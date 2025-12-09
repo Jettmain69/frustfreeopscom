@@ -14,10 +14,16 @@ export const Footer = () => {
             transition={{ duration: 0.6 }}
             className="text-center mb-8"
           >
-            <h3 className="text-2xl font-serif text-gradient-gold mb-2">Frust Free Ops</h3>
-            <p className="text-sm text-muted-foreground">
+            <h3 className="text-2xl font-serif text-gradient-gold mb-2">FrustFreeOps</h3>
+            <p className="text-sm text-muted-foreground mb-4">
               Premium Backend Operations for 7-8 Figure Businesses
             </p>
+            <a 
+              href="mailto:reach@frustfreeops.com" 
+              className="text-gold hover:text-gold-light transition-colors text-sm"
+            >
+              reach@frustfreeops.com
+            </a>
           </motion.div>
 
           {/* Disclaimer */}
