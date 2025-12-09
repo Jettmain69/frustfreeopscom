@@ -1,0 +1,91 @@
+import { motion } from "framer-motion";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+
+const faqs = [
+  {
+    question: "How is Frust Free Ops different from a regular VA service?",
+    answer: "We're not selling hours or administrative help. We deploy trained operators who integrate into your business as an extension of your team. Our operators are pre-trained, come with backup coverage, and are focused purely on execution — not strategy. Think of us as your operations department, not an outsourced assistant.",
+  },
+  {
+    question: "What if my operator isn't a good fit?",
+    answer: "We offer a 48-hour replacement guarantee. If you're not satisfied with your assigned operator for any reason, we'll deploy a replacement within two business days. Your operations continue uninterrupted while we make the switch.",
+  },
+  {
+    question: "Do you handle technical tasks or automation?",
+    answer: "No. We focus exclusively on operational execution — inbox management, scheduling, client operations, documentation, and administrative tasks. We don't provide technical automation, coding, or strategic consulting. We execute your existing systems with precision.",
+  },
+  {
+    question: "How do you ensure confidentiality?",
+    answer: "All operators sign comprehensive NDAs before accessing any client systems. We have strict data handling protocols, and operators are trained on confidentiality best practices. Your business information, client data, and processes remain completely private.",
+  },
+  {
+    question: "What happens if my operator is unavailable?",
+    answer: "Every engagement includes a trained backup VA who is familiar with your systems and processes. If your primary operator is unavailable due to illness, vacation, or any other reason, your backup seamlessly maintains operations. There's no disruption to your workflow.",
+  },
+  {
+    question: "How quickly can you start?",
+    answer: "After your discovery call, we typically match you with an operator within 24-48 hours. The onboarding process takes 3-5 days depending on the complexity of your systems. Most clients are in full execution mode within one week of their initial call.",
+  },
+  {
+    question: "Why do you only accept 3-5 clients per cohort?",
+    answer: "Quality over quantity. We maintain strict capacity limits to ensure every client receives exceptional service. Our operators are not stretched thin across dozens of clients. This exclusivity means better attention, faster response times, and more reliable execution.",
+  },
+  {
+    question: "What's included in the 2-week trial?",
+    answer: "The trial includes a dedicated operator working on your actual operations for two full weeks. You'll see exactly how we execute, communicate, and integrate with your systems. At the end, we provide a performance review and seamless transition to full engagement if you choose to continue.",
+  },
+];
+
+export const FAQ = () => {
+  return (
+    <section className="py-24 lg:py-32 relative">
+      <div className="container px-6">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="text-center max-w-3xl mx-auto mb-16"
+        >
+          <span className="text-gold text-sm font-medium tracking-widest uppercase mb-4 block">
+            Questions Answered
+          </span>
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-serif mb-6">
+            Common{" "}
+            <span className="text-gradient-gold">Questions</span>
+          </h2>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className="max-w-3xl mx-auto"
+        >
+          <Accordion type="single" collapsible className="space-y-4">
+            {faqs.map((faq, index) => (
+              <AccordionItem
+                key={index}
+                value={`item-${index}`}
+                className="border border-border rounded-lg px-6 bg-gradient-card data-[state=open]:border-gold/30"
+              >
+                <AccordionTrigger className="text-left font-serif text-lg hover:no-underline hover:text-gold py-6">
+                  {faq.question}
+                </AccordionTrigger>
+                <AccordionContent className="text-muted-foreground leading-relaxed pb-6">
+                  {faq.answer}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </motion.div>
+      </div>
+    </section>
+  );
+};
