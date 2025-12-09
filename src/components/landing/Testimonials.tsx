@@ -53,7 +53,7 @@ export const Testimonials = () => {
           >
             <Quote className="w-10 h-10 text-gold/30 mb-6" />
             <blockquote className="text-xl font-serif leading-relaxed mb-6">
-              "Frust Free Ops transformed our backend operations. What used to consume my entire 
+              "FrustFreeOps transformed our backend operations. What used to consume my entire
               morning is now handled before I even open my laptop. The consistency is remarkable — 
               I finally trust that things get done without my involvement."
             </blockquote>

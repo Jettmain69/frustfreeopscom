@@ -36,8 +36,12 @@ export const Header = () => {
       <div className="container px-6">
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
-          <a href="#" className="text-xl font-serif text-gradient-gold">
-            Frust Free Ops
+          <a href="#" className="flex items-center gap-3">
+            {/* Logo placeholder - replace src with your actual logo */}
+            <div className="w-10 h-10 rounded-lg bg-gold/20 flex items-center justify-center">
+              <span className="text-gold font-serif font-bold">FF</span>
+            </div>
+            <span className="text-xl font-serif text-gradient-gold">FrustFreeOps</span>
           </a>
 
           {/* Desktop Navigation */}

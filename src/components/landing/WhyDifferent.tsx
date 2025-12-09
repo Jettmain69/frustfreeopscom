@@ -78,7 +78,7 @@ export const WhyDifferent = () => {
               className="space-y-4"
             >
               <h3 className="text-lg font-medium text-gold mb-6 pb-4 border-b border-gold/30">
-                Frust Free Ops
+                FrustFreeOps
               </h3>
               {comparisons.map((item, index) => (
                 <div key={index} className="flex items-start gap-3">

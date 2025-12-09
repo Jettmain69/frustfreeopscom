@@ -17,35 +17,21 @@ const tiers = [
     highlight: false,
   },
   {
-    icon: Star,
-    name: "Full-time Operator",
-    price: "$4,000",
-    period: "per month",
-    description: "Your dedicated operations partner. 160 hours monthly of focused execution on your systems.",
-    features: [
-      "160 hours/month dedicated support",
-      "One primary operator assigned",
-      "Backup VA included",
-      "48-hour replacement guarantee",
-      "Weekly performance reports",
-    ],
-    highlight: true,
-  },
-  {
     icon: Crown,
-    name: "Scale Operator",
+    name: "Full-time Operator",
     price: "$6,800",
     period: "per month",
-    description: "For founders with complex operations requiring enhanced capacity and priority support.",
+    description: "Your dedicated operations partner with enhanced capacity and priority support for complex operations.",
     features: [
-      "Extended operational hours",
+      "160+ hours/month dedicated support",
       "Senior operator assignment",
+      "Backup VA included",
+      "48-hour replacement guarantee",
       "Priority escalation handling",
-      "Multiple backup coverage",
-      "Monthly strategy review calls",
+      "Weekly performance reports",
       "White-glove onboarding",
     ],
-    highlight: false,
+    highlight: true,
   },
 ];
 
@@ -72,7 +58,7 @@ export const Pricing = () => {
           </p>
         </motion.div>
 
-        <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
+        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
           {tiers.map((tier, index) => (
             <motion.div
               key={tier.name}

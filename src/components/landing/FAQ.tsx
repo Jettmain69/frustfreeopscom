@@ -8,7 +8,7 @@ import {
 
 const faqs = [
   {
-    question: "How is Frust Free Ops different from a regular VA service?",
+    question: "How is FrustFreeOps different from a regular VA service?",
     answer: "We're not selling hours or administrative help. We deploy trained operators who integrate into your business as an extension of your team. Our operators are pre-trained, come with backup coverage, and are focused purely on execution — not strategy. Think of us as your operations department, not an outsourced assistant.",
   },
   {
