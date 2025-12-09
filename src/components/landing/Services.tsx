@@ -15,7 +15,7 @@ const services = [
   {
     icon: Users,
     title: "Client Operations",
-    description: "Onboarding execution, client communication, follow-ups, and relationship management support.",
+    description: "Client communication, follow-ups, and relationship management support.",
   },
   {
     icon: ClipboardList,
