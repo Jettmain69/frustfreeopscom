@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Shield } from "lucide-react";
+import { ArrowRight, Shield, Users } from "lucide-react";
 
 export const Hero = () => {
   return (
@@ -25,7 +25,7 @@ export const Hero = () => {
           >
             <Shield className="w-4 h-4 text-gold" />
             <span className="text-sm text-gold font-medium tracking-wide">
-              Private Access Only — Limited to 3-5 Clients Per Cohort
+              Private Access Only — Consultation Required
             </span>
           </motion.div>
 
@@ -47,9 +47,22 @@ export const Hero = () => {
             transition={{ duration: 0.7, delay: 0.2 }}
             className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed"
           >
-            We deploy trained operators and systems that replace your daily execution entirely. 
-            Built for 7-8 figure founders who refuse to be the bottleneck.
+            We deploy premium operators who take over your daily execution entirely. 
+            Built for founders who refuse to be the bottleneck.
           </motion.p>
+
+          {/* Limited onboarding badge */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, delay: 0.25 }}
+            className="inline-flex items-center gap-2 px-4 py-2 mb-8 rounded-full bg-gold/10 border border-gold/20"
+          >
+            <Users className="w-4 h-4 text-gold" />
+            <span className="text-sm text-gold font-medium">
+              Limited onboarding: 5 clients per month
+            </span>
+          </motion.div>
 
           {/* CTA buttons */}
           <motion.div
@@ -59,11 +72,11 @@ export const Hero = () => {
             className="flex flex-col sm:flex-row items-center justify-center gap-4"
           >
             <Button variant="luxury" size="xl" className="group">
-              Book a Private Call
+              Book a Consultation
               <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
             </Button>
             <Button variant="luxuryOutline" size="xl">
-              Check Availability
+              Apply to Work With Us
             </Button>
           </motion.div>
 
@@ -74,7 +87,7 @@ export const Hero = () => {
             transition={{ duration: 0.7, delay: 0.5 }}
             className="mt-12 text-sm text-muted-foreground"
           >
-            Trusted by coaches, course creators, and agency founders generating $1M+ annually
+            Trusted by coaches, course creators, and agency founders scaling their operations
           </motion.p>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Mail, Calendar, FileText, Users, ClipboardList, Database } from "lucide-react";
+import { Mail, Calendar, FileText, Users, ClipboardList, Database, Info } from "lucide-react";
 
 const services = [
   {
@@ -43,7 +43,7 @@ export const Services = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
-          className="text-center max-w-3xl mx-auto mb-16"
+          className="text-center max-w-3xl mx-auto mb-12"
         >
           <span className="text-gold text-sm font-medium tracking-widest uppercase mb-4 block">
             Our Services
@@ -55,6 +55,27 @@ export const Services = () => {
           <p className="text-lg text-muted-foreground">
             We follow your playbook with precision. You provide the SOPs — we execute flawlessly.
           </p>
+        </motion.div>
+
+        {/* Important Note */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className="max-w-4xl mx-auto mb-12"
+        >
+          <div className="p-6 rounded-lg bg-background border border-gold/20">
+            <div className="flex items-start gap-4">
+              <Info className="w-5 h-5 text-gold flex-shrink-0 mt-0.5" />
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                <span className="text-gold font-medium">Note:</span> FrustFreeOps provides trained Executive Assistants 
+                who execute your existing workflows using your SOPs. We do not build software, automations, integrations, 
+                or custom systems. Our focus is on daily operational execution, inbox support, scheduling, coordination, 
+                and admin support only.
+              </p>
+            </div>
+          </div>
         </motion.div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
@@ -85,10 +106,12 @@ export const Services = () => {
           transition={{ duration: 0.6, delay: 0.4 }}
           className="mt-12 text-center"
         >
-          <p className="text-sm text-muted-foreground">
-            <span className="text-gold">Note:</span> We focus on operational execution. 
-            We do not provide strategy, technical automation, or coding services.
-          </p>
+          <div className="p-6 rounded-lg bg-background/50 border border-border max-w-3xl mx-auto">
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Plans are customized based on task volume, available SOPs, and executive support needs. 
+              Exact pricing is only shared during your call after we understand your requirements.
+            </p>
+          </div>
         </motion.div>
       </div>
     </section>

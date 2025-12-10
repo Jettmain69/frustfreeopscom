@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Clock, Shield, Zap } from "lucide-react";
+import { ArrowRight, Clock, Shield, Zap, Users } from "lucide-react";
 
 export const TrialOffer = () => {
   return (
@@ -25,19 +25,19 @@ export const TrialOffer = () => {
               </span>
 
               <h2 className="text-3xl md:text-4xl lg:text-5xl font-serif mb-6">
-                Start With a{" "}
-                <span className="text-gradient-gold">2-Week Execution Trial</span>
+                Experience Our{" "}
+                <span className="text-gradient-gold">Operational Takeover</span>
               </h2>
 
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8 leading-relaxed">
-                Experience the power of dedicated operational support before making a long-term 
-                commitment. See exactly how we execute on your systems and processes.
+                See exactly how our premium operators execute on your systems and processes. 
+                Trial options and terms are discussed privately during your consultation.
               </p>
 
               <div className="grid sm:grid-cols-3 gap-6 mb-10">
                 <div className="flex flex-col items-center p-4">
                   <Clock className="w-8 h-8 text-gold mb-3" />
-                  <span className="text-sm text-muted-foreground">2 Weeks Duration</span>
+                  <span className="text-sm text-muted-foreground">Flexible Duration</span>
                 </div>
                 <div className="flex flex-col items-center p-4">
                   <Shield className="w-8 h-8 text-gold mb-3" />
@@ -49,15 +49,23 @@ export const TrialOffer = () => {
                 </div>
               </div>
 
-              <div className="text-4xl font-serif text-gradient-gold mb-6">$900</div>
+              {/* Limited onboarding badge */}
+              <div className="inline-flex items-center gap-2 px-4 py-2 mb-8 rounded-full bg-gold/10 border border-gold/20">
+                <Users className="w-4 h-4 text-gold" />
+                <span className="text-sm text-gold font-medium">
+                  Limited onboarding: 5 clients per month
+                </span>
+              </div>
 
-              <Button variant="luxury" size="xl" className="group">
-                Request Availability
-                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-              </Button>
+              <div className="block">
+                <Button variant="luxury" size="xl" className="group">
+                  Apply to Work With Us
+                  <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                </Button>
+              </div>
 
               <p className="text-sm text-muted-foreground mt-6">
-                We only accept 3-5 new clients per cohort. Apply early to secure your spot.
+                Consultation first. We discuss terms after understanding your operational needs.
               </p>
             </div>
           </div>

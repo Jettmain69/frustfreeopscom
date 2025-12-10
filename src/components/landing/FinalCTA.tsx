@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Lock } from "lucide-react";
+import { ArrowRight, Lock, Users } from "lucide-react";
 
 export const FinalCTA = () => {
   return (
@@ -17,18 +17,26 @@ export const FinalCTA = () => {
             Ready to{" "}
             <span className="text-gradient-gold">Reclaim Your Time?</span>
           </h2>
-          <p className="text-lg text-muted-foreground mb-10 leading-relaxed max-w-2xl mx-auto">
+          <p className="text-lg text-muted-foreground mb-8 leading-relaxed max-w-2xl mx-auto">
             Join the select group of founders who've eliminated operational bottlenecks 
-            and scaled their impact. Book a private call to discuss your needs.
+            and scaled their impact. Book a consultation to discuss your needs.
           </p>
+
+          {/* Limited onboarding badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-2 mb-8 rounded-full bg-gold/10 border border-gold/20">
+            <Users className="w-4 h-4 text-gold" />
+            <span className="text-sm text-gold font-medium">
+              Limited onboarding: 5 clients per month
+            </span>
+          </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
             <Button variant="luxury" size="xl" className="group">
-              Book a Private Call
+              Book a Consultation
               <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
             </Button>
             <Button variant="luxuryOutline" size="xl">
-              Request Availability
+              Speak With Operations
             </Button>
           </div>
 

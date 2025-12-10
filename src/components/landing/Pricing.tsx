@@ -1,39 +1,6 @@
 import { motion } from "framer-motion";
-import { Zap, Star, Crown } from "lucide-react";
-
-const tiers = [
-  {
-    icon: Zap,
-    name: "Live Execution Trial",
-    price: "$900",
-    period: "2 weeks",
-    description: "Experience our operators in action before committing. Risk-free assessment of our capabilities.",
-    features: [
-      "2 weeks of full execution",
-      "Dedicated trial operator",
-      "Performance review included",
-      "Seamless transition if you continue",
-    ],
-    highlight: false,
-  },
-  {
-    icon: Crown,
-    name: "Full-time Operator",
-    price: "$6,800",
-    period: "per month",
-    description: "Your dedicated operations partner with enhanced capacity and priority support for complex operations.",
-    features: [
-      "160+ hours/month dedicated support",
-      "Senior operator assignment",
-      "Backup VA included",
-      "48-hour replacement guarantee",
-      "Priority escalation handling",
-      "Weekly performance reports",
-      "White-glove onboarding",
-    ],
-    highlight: true,
-  },
-];
+import { Button } from "@/components/ui/button";
+import { ArrowRight, Lock, Users } from "lucide-react";
 
 export const Pricing = () => {
   return (
@@ -47,75 +14,63 @@ export const Pricing = () => {
           className="text-center max-w-3xl mx-auto mb-16"
         >
           <span className="text-gold text-sm font-medium tracking-widest uppercase mb-4 block">
-            Investment Tiers
+            Private Pricing
           </span>
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-serif mb-6">
             Structured for{" "}
             <span className="text-gradient-gold">Serious Partners</span>
           </h2>
-          <p className="text-lg text-muted-foreground">
-            We don't sell hours. We deliver outcomes through dedicated operational capacity.
-          </p>
         </motion.div>
 
-        <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-          {tiers.map((tier, index) => (
-            <motion.div
-              key={tier.name}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              className={`relative p-8 rounded-lg border transition-all duration-300 ${
-                tier.highlight
-                  ? "bg-background border-gold shadow-gold"
-                  : "bg-background/50 border-border hover:border-gold/30"
-              }`}
-            >
-              {tier.highlight && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                  <span className="px-4 py-1 bg-gradient-gold text-primary-foreground text-xs font-medium rounded-full">
-                    Most Popular
-                  </span>
-                </div>
-              )}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className="max-w-3xl mx-auto"
+        >
+          <div className="relative p-10 md:p-14 rounded-2xl bg-background border border-gold/30 shadow-gold overflow-hidden">
+            {/* Decorative elements */}
+            <div className="absolute top-0 right-0 w-64 h-64 bg-gold/5 rounded-full blur-3xl" />
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-gold/5 rounded-full blur-3xl" />
 
-              <div className="w-12 h-12 rounded-lg bg-gold/10 flex items-center justify-center mb-6">
-                <tier.icon className="w-6 h-6 text-gold" />
+            <div className="relative z-10 text-center">
+              <div className="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-8">
+                <Lock className="w-8 h-8 text-gold" />
               </div>
 
-              <h3 className="text-xl font-serif mb-2">{tier.name}</h3>
-              
-              <div className="mb-4">
-                <span className="text-4xl font-serif text-gradient-gold">{tier.price}</span>
-                <span className="text-muted-foreground text-sm ml-2">{tier.period}</span>
-              </div>
+              <h3 className="text-2xl font-serif mb-6">Personalized Investment</h3>
 
-              <p className="text-muted-foreground text-sm mb-6 leading-relaxed">
-                {tier.description}
+              <p className="text-lg text-muted-foreground leading-relaxed mb-8 max-w-2xl mx-auto">
+                Pricing depends on operational complexity and the level of daily execution you require. 
+                We only onboard a limited number of clients per month, and plans are discussed privately 
+                during your operations discovery call.
               </p>
 
-              <ul className="space-y-3">
-                {tier.features.map((feature, featureIndex) => (
-                  <li key={featureIndex} className="flex items-start gap-3 text-sm">
-                    <div className="w-1.5 h-1.5 rounded-full bg-gold mt-2 flex-shrink-0" />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          ))}
-        </div>
+              <div className="p-6 rounded-lg bg-charcoal/50 border border-border mb-8">
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  Plans are customized based on task volume, available SOPs, and executive support needs. 
+                  Exact pricing is only shared during your call after we understand your requirements.
+                </p>
+              </div>
 
-        <motion.p
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.4 }}
-          className="text-center text-sm text-muted-foreground mt-12"
-        >
-          Pricing is by request. Book a call to discuss your specific operational needs.
-        </motion.p>
+              {/* Limited onboarding badge */}
+              <div className="inline-flex items-center gap-2 px-4 py-2 mb-8 rounded-full bg-gold/10 border border-gold/20">
+                <Users className="w-4 h-4 text-gold" />
+                <span className="text-sm text-gold font-medium">
+                  Limited onboarding: 5 clients per month
+                </span>
+              </div>
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                <Button variant="luxury" size="xl" className="group">
+                  Speak With Operations
+                  <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                </Button>
+              </div>
+            </div>
+          </div>
+        </motion.div>
       </div>
     </section>
   );

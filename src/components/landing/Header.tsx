@@ -5,7 +5,7 @@ import { Menu, X } from "lucide-react";
 
 const navLinks = [
   { label: "Services", href: "#services" },
-  { label: "Pricing", href: "#pricing" },
+  { label: "About", href: "#pricing" },
   { label: "Process", href: "#process" },
   { label: "FAQ", href: "#faq" },
 ];
@@ -60,7 +60,7 @@ export const Header = () => {
           {/* Desktop CTA */}
           <div className="hidden md:block">
             <Button variant="luxuryOutline" size="sm">
-              Book a Call
+              Book a Consultation
             </Button>
           </div>
 
@@ -93,7 +93,7 @@ export const Header = () => {
                 </a>
               ))}
               <Button variant="luxury" size="sm" className="mt-2">
-                Book a Call
+                Book a Consultation
               </Button>
             </nav>
           </motion.div>

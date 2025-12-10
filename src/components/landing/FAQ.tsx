@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { Info } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -8,12 +9,20 @@ import {
 
 const faqs = [
   {
+    question: "How much does it cost?",
+    answer: "Our pricing is personalized based on workflow complexity and operator involvement. We only share pricing on a call once we understand your operational needs.",
+  },
+  {
     question: "How is FrustFreeOps different from a regular VA service?",
     answer: "We're not selling hours or administrative help. We deploy trained operators who integrate into your business as an extension of your team. Our operators are pre-trained, come with backup coverage, and are focused purely on execution — not strategy. Think of us as your operations department, not an outsourced assistant.",
   },
   {
+    question: "Do you build systems or automations?",
+    answer: "No. We don't create software or automation systems. We only execute tasks based on your SOPs. If you need automations, we recommend external automation experts and developers.",
+  },
+  {
     question: "What if my operator isn't a good fit?",
-    answer: "We offer a 48-hour replacement guarantee. If you're not satisfied with your assigned operator for any reason, we'll deploy a replacement within two business days. Your operations continue uninterrupted while we make the switch.",
+    answer: "We offer a replacement guarantee. If you're not satisfied with your assigned operator for any reason, we'll deploy a replacement quickly. Your operations continue uninterrupted while we make the switch.",
   },
   {
     question: "Do you handle technical tasks or automation?",
@@ -29,15 +38,11 @@ const faqs = [
   },
   {
     question: "How quickly can you start?",
-    answer: "After your discovery call, we typically match you with an operator within 24-48 hours. The onboarding process takes 3-5 days depending on the complexity of your systems. Most clients are in full execution mode within one week of their initial call.",
+    answer: "After your discovery call, we typically match you with an operator quickly. The onboarding process takes a few days depending on the complexity of your systems. Most clients are in full execution mode within one week of their initial call.",
   },
   {
-    question: "Why do you only accept 3-5 clients per cohort?",
+    question: "Why is onboarding limited?",
     answer: "Quality over quantity. We maintain strict capacity limits to ensure every client receives exceptional service. Our operators are not stretched thin across dozens of clients. This exclusivity means better attention, faster response times, and more reliable execution.",
-  },
-  {
-    question: "What's included in the 2-week trial?",
-    answer: "The trial includes a dedicated operator working on your actual operations for two full weeks. You'll see exactly how we execute, communicate, and integrate with your systems. At the end, we provide a performance review and seamless transition to full engagement if you choose to continue.",
   },
 ];
 
@@ -84,6 +89,27 @@ export const FAQ = () => {
               </AccordionItem>
             ))}
           </Accordion>
+
+          {/* Disclaimer */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+            className="mt-12"
+          >
+            <div className="p-6 rounded-lg bg-gradient-card border border-border">
+              <div className="flex items-start gap-4">
+                <Info className="w-5 h-5 text-gold flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  <span className="text-gold font-medium">Note:</span> FrustFreeOps provides trained Executive Assistants 
+                  who execute your existing workflows using your SOPs. We do not build software, automations, integrations, 
+                  or custom systems. Our focus is on daily operational execution, inbox support, scheduling, coordination, 
+                  and admin support only.
+                </p>
+              </div>
+            </div>
+          </motion.div>
         </motion.div>
       </div>
     </section>
