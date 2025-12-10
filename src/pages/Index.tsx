@@ -30,7 +30,7 @@ const Index = () => {
       </section>
       <WhyDifferent />
       <Results />
-      <section id="pricing">
+      <section id="about">
         <Pricing />
       </section>
       <Testimonials />

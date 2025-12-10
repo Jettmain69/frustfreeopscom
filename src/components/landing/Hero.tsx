@@ -2,6 +2,8 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Shield, Users } from "lucide-react";
 
+const CALENDLY_URL = "https://calendly.com/frustfreeops/30min";
+
 export const Hero = () => {
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
@@ -47,7 +49,7 @@ export const Hero = () => {
             transition={{ duration: 0.7, delay: 0.2 }}
             className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed"
           >
-            We deploy premium operators who take over your daily execution entirely. 
+            We deploy premium Executive Assistants who take over your daily execution entirely. 
             Built for founders who refuse to be the bottleneck.
           </motion.p>
 
@@ -71,13 +73,12 @@ export const Hero = () => {
             transition={{ duration: 0.7, delay: 0.3 }}
             className="flex flex-col sm:flex-row items-center justify-center gap-4"
           >
-            <Button variant="luxury" size="xl" className="group">
-              Book a Consultation
-              <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-            </Button>
-            <Button variant="luxuryOutline" size="xl">
-              Apply to Work With Us
-            </Button>
+            <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">
+              <Button variant="luxury" size="xl" className="group">
+                Book a Call
+                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+              </Button>
+            </a>
           </motion.div>
 
           {/* Trust indicator */}

@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Mail, Calendar, FileText, Users, ClipboardList, Database, Info } from "lucide-react";
+import { Mail, Calendar, FileText, Users, ClipboardList, Info } from "lucide-react";
 
 const services = [
   {
@@ -10,7 +10,7 @@ const services = [
   {
     icon: Calendar,
     title: "Calendar & Scheduling",
-    description: "Full calendar management, meeting coordination, travel arrangements, and time-block optimization.",
+    description: "Meeting coordination, travel arrangements, and time-block optimization based on your preferences.",
   },
   {
     icon: Users,
@@ -26,11 +26,6 @@ const services = [
     icon: FileText,
     title: "Documentation & Systems",
     description: "SOP execution, document organization, report generation, and process documentation.",
-  },
-  {
-    icon: Database,
-    title: "Data & Administrative Tasks",
-    description: "Data entry, CRM management, research compilation, and administrative task execution.",
   },
 ];
 
@@ -69,10 +64,8 @@ export const Services = () => {
             <div className="flex items-start gap-4">
               <Info className="w-5 h-5 text-gold flex-shrink-0 mt-0.5" />
               <p className="text-sm text-muted-foreground leading-relaxed">
-                <span className="text-gold font-medium">Note:</span> FrustFreeOps provides trained Executive Assistants 
-                who execute your existing workflows using your SOPs. We do not build software, automations, integrations, 
-                or custom systems. Our focus is on daily operational execution, inbox support, scheduling, coordination, 
-                and admin support only.
+                <span className="text-gold font-medium">Note:</span> We execute your workflows based on SOPs provided. 
+                We do not build automations, software, technical setups, or custom programming.
               </p>
             </div>
           </div>
@@ -98,21 +91,6 @@ export const Services = () => {
             </motion.div>
           ))}
         </div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.4 }}
-          className="mt-12 text-center"
-        >
-          <div className="p-6 rounded-lg bg-background/50 border border-border max-w-3xl mx-auto">
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Plans are customized based on task volume, available SOPs, and executive support needs. 
-              Exact pricing is only shared during your call after we understand your requirements.
-            </p>
-          </div>
-        </motion.div>
       </div>
     </section>
   );

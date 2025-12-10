@@ -2,6 +2,8 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Lock, Users } from "lucide-react";
 
+const CALENDLY_URL = "https://calendly.com/frustfreeops/30min";
+
 export const FinalCTA = () => {
   return (
     <section className="py-24 lg:py-32 relative bg-charcoal">
@@ -19,7 +21,7 @@ export const FinalCTA = () => {
           </h2>
           <p className="text-lg text-muted-foreground mb-8 leading-relaxed max-w-2xl mx-auto">
             Join the select group of founders who've eliminated operational bottlenecks 
-            and scaled their impact. Book a consultation to discuss your needs.
+            and scaled their impact. Book a call to discuss your needs.
           </p>
 
           {/* Limited onboarding badge */}
@@ -31,13 +33,12 @@ export const FinalCTA = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
-            <Button variant="luxury" size="xl" className="group">
-              Book a Consultation
-              <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-            </Button>
-            <Button variant="luxuryOutline" size="xl">
-              Speak With Operations
-            </Button>
+            <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">
+              <Button variant="luxury" size="xl" className="group">
+                Book a Call
+                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+              </Button>
+            </a>
           </div>
 
           {/* NDA and Confidentiality notice */}
