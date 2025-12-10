@@ -3,9 +3,11 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 
+const CALENDLY_URL = "https://calendly.com/frustfreeops/30min";
+
 const navLinks = [
   { label: "Services", href: "#services" },
-  { label: "About", href: "#pricing" },
+  { label: "About", href: "#about" },
   { label: "Process", href: "#process" },
   { label: "FAQ", href: "#faq" },
 ];
@@ -59,9 +61,11 @@ export const Header = () => {
 
           {/* Desktop CTA */}
           <div className="hidden md:block">
-            <Button variant="luxuryOutline" size="sm">
-              Book a Consultation
-            </Button>
+            <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">
+              <Button variant="luxuryOutline" size="sm">
+                Book a Call
+              </Button>
+            </a>
           </div>
 
           {/* Mobile Menu Button */}
@@ -92,9 +96,11 @@ export const Header = () => {
                   {link.label}
                 </a>
               ))}
-              <Button variant="luxury" size="sm" className="mt-2">
-                Book a Consultation
-              </Button>
+              <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">
+                <Button variant="luxury" size="sm" className="mt-2">
+                  Book a Call
+                </Button>
+              </a>
             </nav>
           </motion.div>
         )}

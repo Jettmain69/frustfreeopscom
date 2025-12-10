@@ -1,31 +1,22 @@
 import { motion } from "framer-motion";
 import { X, Check } from "lucide-react";
 
-const comparisons = [
-  {
-    others: "Freelancers who disappear mid-project",
-    us: "Dedicated operators with backup VAs included",
-  },
-  {
-    others: "Agencies charging for strategy you don't need",
-    us: "Pure execution — we follow your systems",
-  },
-  {
-    others: "Cheap VAs requiring constant micromanagement",
-    us: "Trained professionals requiring minimal oversight",
-  },
-  {
-    others: "Inconsistent quality and availability",
-    us: "160 hours/month of reliable, full-time support",
-  },
-  {
-    others: "No replacement if things go wrong",
-    us: "48-hour replacement guarantee, no questions",
-  },
-  {
-    others: "Generic assistants learning on your dime",
-    us: "Pre-trained operators ready for immediate impact",
-  },
+const traditionalOptions = [
+  "Freelancers who disappear mid-project",
+  "Agencies charging for strategy you don't need",
+  "Cheap VAs requiring constant micromanagement",
+  "Inconsistent quality and availability",
+  "No replacement if things go wrong",
+  "Generic assistants learning on your dime",
+];
+
+const frustFreeOpsAdvantages = [
+  "One dedicated Executive Assistant",
+  "Backup VA included",
+  "Daily operational execution",
+  "SOP-based implementation only",
+  "48-hour replacement guarantee",
+  "No coding, automation, or technical integrations",
 ];
 
 export const WhyDifferent = () => {
@@ -43,8 +34,8 @@ export const WhyDifferent = () => {
             The Difference
           </span>
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-serif mb-6">
-            We're Not a VA Service.{" "}
-            <span className="text-gradient-gold">We're Your Operations Team.</span>
+            We're Not a VA Marketplace.{" "}
+            <span className="text-gradient-gold">We're Your Dedicated Executive Assistant.</span>
           </h2>
         </motion.div>
 
@@ -61,10 +52,10 @@ export const WhyDifferent = () => {
               <h3 className="text-lg font-medium text-muted-foreground mb-6 pb-4 border-b border-border">
                 Traditional Options
               </h3>
-              {comparisons.map((item, index) => (
+              {traditionalOptions.map((item, index) => (
                 <div key={index} className="flex items-start gap-3 text-muted-foreground">
                   <X className="w-5 h-5 text-destructive/70 flex-shrink-0 mt-0.5" />
-                  <span className="text-sm">{item.others}</span>
+                  <span className="text-sm">{item}</span>
                 </div>
               ))}
             </motion.div>
@@ -80,10 +71,10 @@ export const WhyDifferent = () => {
               <h3 className="text-lg font-medium text-gold mb-6 pb-4 border-b border-gold/30">
                 FrustFreeOps
               </h3>
-              {comparisons.map((item, index) => (
+              {frustFreeOpsAdvantages.map((item, index) => (
                 <div key={index} className="flex items-start gap-3">
                   <Check className="w-5 h-5 text-gold flex-shrink-0 mt-0.5" />
-                  <span className="text-sm">{item.us}</span>
+                  <span className="text-sm">{item}</span>
                 </div>
               ))}
             </motion.div>

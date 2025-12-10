@@ -2,6 +2,8 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Clock, Shield, Zap, Users } from "lucide-react";
 
+const CALENDLY_URL = "https://calendly.com/frustfreeops/30min";
+
 export const TrialOffer = () => {
   return (
     <section className="py-24 lg:py-32 relative bg-charcoal">
@@ -30,7 +32,7 @@ export const TrialOffer = () => {
               </h2>
 
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8 leading-relaxed">
-                See exactly how our premium operators execute on your systems and processes. 
+                See exactly how our premium Executive Assistants execute on your systems and processes. 
                 Trial options and terms are discussed privately during your consultation.
               </p>
 
@@ -58,10 +60,12 @@ export const TrialOffer = () => {
               </div>
 
               <div className="block">
-                <Button variant="luxury" size="xl" className="group">
-                  Apply to Work With Us
-                  <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-                </Button>
+                <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">
+                  <Button variant="luxury" size="xl" className="group">
+                    Book a Call
+                    <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
+                  </Button>
+                </a>
               </div>
 
               <p className="text-sm text-muted-foreground mt-6">
