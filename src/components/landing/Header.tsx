@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
 
-const CALENDLY_URL = "https://calendly.com/reach-frustfreeops";
+const CALENDLY_URL = "https://calendly.com/reach-frustfreeops/30min";
 
 const navLinks = [
   { label: "Services", href: "#services" },
