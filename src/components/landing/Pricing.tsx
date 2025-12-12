@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Lock, Users } from "lucide-react";
 
-const CALENDLY_URL = "https://calendly.com/reach-frustfreeops/30min";
+const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/30min";
 
 export const Pricing = () => {
   return (
