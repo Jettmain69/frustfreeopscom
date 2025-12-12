@@ -38,7 +38,7 @@ export const CalendlyModal = ({ open, onOpenChange }: CalendlyModalProps) => {
         </VisuallyHidden>
         <div
           className="calendly-inline-widget w-full h-full"
-          data-url="https://calendly.com/frustfreeopsdiscoverycall/30min"
+          data-url="https://calendly.com/frustfreeopsdiscoverycall/discovery-call"
           style={{ minWidth: "320px", height: "100%" }}
         />
       </DialogContent>
