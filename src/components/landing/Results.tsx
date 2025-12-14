@@ -30,21 +30,21 @@ const results = [
 
 export const Results = () => {
   return (
-    <section className="py-24 lg:py-32 relative">
+    <section className="py-24 lg:py-32 relative bg-background">
       <div className="container px-6">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
           className="text-center max-w-3xl mx-auto mb-16"
         >
-          <span className="text-gold text-sm font-medium tracking-widest uppercase mb-4 block">
+          <span className="text-primary text-sm font-semibold tracking-wide uppercase mb-4 block">
             Why Clients Choose Us
           </span>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-serif mb-6">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-foreground">
             The Results That{" "}
-            <span className="text-gradient-gold">Actually Matter</span>
+            <span className="text-gradient-primary">Actually Matter</span>
           </h2>
         </motion.div>
 
@@ -52,17 +52,17 @@ export const Results = () => {
           {results.map((result, index) => (
             <motion.div
               key={result.label}
-              initial={{ opacity: 0, y: 30 }}
+              initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              className="text-center p-8 rounded-lg bg-gradient-card border border-border hover:border-gold/30 transition-all"
+              transition={{ duration: 0.6, delay: index * 0.08 }}
+              className="text-center p-8 rounded-lg bg-card shadow-card hover:shadow-card-hover transition-all duration-300"
             >
-              <div className="w-14 h-14 rounded-full bg-gold/10 flex items-center justify-center mx-auto mb-6">
-                <result.icon className="w-7 h-7 text-gold" />
+              <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+                <result.icon className="w-7 h-7 text-primary" />
               </div>
-              <div className="text-3xl font-serif text-gradient-gold mb-2">{result.stat}</div>
-              <h3 className="text-lg font-medium mb-3">{result.label}</h3>
+              <div className="text-3xl font-bold text-gradient-primary mb-2">{result.stat}</div>
+              <h3 className="text-lg font-semibold mb-3 text-foreground">{result.label}</h3>
               <p className="text-sm text-muted-foreground leading-relaxed">
                 {result.description}
               </p>

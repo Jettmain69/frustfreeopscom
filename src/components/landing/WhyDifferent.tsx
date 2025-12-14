@@ -21,21 +21,21 @@ const frustFreeOpsAdvantages = [
 
 export const WhyDifferent = () => {
   return (
-    <section className="py-24 lg:py-32 relative">
+    <section className="py-24 lg:py-32 relative bg-background">
       <div className="container px-6">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
           className="text-center max-w-3xl mx-auto mb-16"
         >
-          <span className="text-gold text-sm font-medium tracking-widest uppercase mb-4 block">
+          <span className="text-primary text-sm font-semibold tracking-wide uppercase mb-4 block">
             The Difference
           </span>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-serif mb-6">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-foreground">
             We're Not a VA Marketplace.{" "}
-            <span className="text-gradient-gold">We're Your Dedicated Executive Assistant.</span>
+            <span className="text-gradient-primary">We're Your Dedicated Executive Assistant.</span>
           </h2>
         </motion.div>
 
@@ -43,13 +43,13 @@ export const WhyDifferent = () => {
           <div className="grid md:grid-cols-2 gap-8">
             {/* Others column */}
             <motion.div
-              initial={{ opacity: 0, x: -30 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6 }}
               className="space-y-4"
             >
-              <h3 className="text-lg font-medium text-muted-foreground mb-6 pb-4 border-b border-border">
+              <h3 className="text-lg font-semibold text-muted-foreground mb-6 pb-4 border-b border-border">
                 Traditional Options
               </h3>
               {traditionalOptions.map((item, index) => (
@@ -62,19 +62,19 @@ export const WhyDifferent = () => {
 
             {/* Us column */}
             <motion.div
-              initial={{ opacity: 0, x: 30 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: 0.2 }}
+              transition={{ duration: 0.6, delay: 0.08 }}
               className="space-y-4"
             >
-              <h3 className="text-lg font-medium text-gold mb-6 pb-4 border-b border-gold/30">
+              <h3 className="text-lg font-semibold text-primary mb-6 pb-4 border-b border-primary/30">
                 FrustFreeOps
               </h3>
               {frustFreeOpsAdvantages.map((item, index) => (
                 <div key={index} className="flex items-start gap-3">
-                  <Check className="w-5 h-5 text-gold flex-shrink-0 mt-0.5" />
-                  <span className="text-sm">{item}</span>
+                  <Check className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                  <span className="text-sm text-foreground">{item}</span>
                 </div>
               ))}
             </motion.div>

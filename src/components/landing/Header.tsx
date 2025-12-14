@@ -31,7 +31,7 @@ export const Header = () => {
       transition={{ duration: 0.6 }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled
-          ? "bg-background/90 backdrop-blur-md border-b border-border"
+          ? "bg-background/95 backdrop-blur-md shadow-soft"
           : "bg-transparent"
       }`}
     >
@@ -39,10 +39,10 @@ export const Header = () => {
         <div className="flex items-center justify-between h-20">
           {/* Logo */}
           <a href="#" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gold/20 flex items-center justify-center">
-              <span className="text-gold font-serif font-bold">FF</span>
+            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+              <span className="text-primary font-bold">FF</span>
             </div>
-            <span className="text-xl font-serif text-gradient-gold">FrustFreeOps</span>
+            <span className="text-xl font-bold text-foreground">FrustFreeOps</span>
           </a>
 
           {/* Desktop Navigation */}
@@ -60,7 +60,7 @@ export const Header = () => {
 
           {/* Desktop CTA */}
           <div className="hidden md:block">
-            <Button variant="luxuryOutline" size="sm" asChild>
+            <Button variant="premiumOutline" size="sm" asChild>
               <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">
                 Book a Call
               </a>
@@ -95,7 +95,7 @@ export const Header = () => {
                   {link.label}
                 </a>
               ))}
-              <Button variant="luxury" size="sm" className="mt-2" asChild>
+              <Button variant="premium" size="sm" className="mt-2" asChild>
                 <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">
                   Book a Call
                 </a>
