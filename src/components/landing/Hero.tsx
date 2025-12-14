@@ -6,37 +6,43 @@ const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-c
 
 export const Hero = () => {
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background">
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
+      {/* Subtle gradient background */}
+      <div className="absolute inset-0 bg-gradient-dark" />
+      
+      {/* Subtle radial glow */}
+      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[600px] bg-primary/5 rounded-full blur-3xl" />
+
       <div className="container relative z-10 px-6 py-24 lg:py-32">
         <div className="max-w-4xl mx-auto text-center">
           {/* Exclusive badge */}
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="inline-flex items-center gap-2 px-4 py-2 mb-8 rounded-full border border-border bg-muted/50"
+            className="inline-flex items-center gap-2 px-4 py-2 mb-8 rounded-full border border-border bg-secondary/50 backdrop-blur-sm"
           >
-            <span className="text-sm text-muted-foreground font-medium">
+            <span className="text-sm text-muted-foreground">
               Private Access Only — Consultation Required
             </span>
           </motion.div>
 
           {/* Main headline */}
           <motion.h1
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.08 }}
-            className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight mb-6 text-foreground"
+            transition={{ duration: 0.6, delay: 0.1 }}
+            className="text-4xl md:text-5xl lg:text-[64px] font-semibold leading-[1.1] tracking-tight mb-6 text-foreground"
           >
             Stop Managing.{" "}
-            <span className="text-gradient-primary">Start Scaling.</span>
+            <span className="text-gradient-blue">Start Scaling.</span>
           </motion.h1>
 
           {/* Subheadline */}
           <motion.p
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.16 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
             className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed"
           >
             We deploy premium Executive Assistants who take over your daily execution entirely. 
@@ -45,9 +51,9 @@ export const Hero = () => {
 
           {/* Limited onboarding badge */}
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.24 }}
+            transition={{ duration: 0.6, delay: 0.3 }}
             className="inline-flex items-center gap-2 px-4 py-2 mb-8 rounded-full bg-primary/10 border border-primary/20"
           >
             <Users className="w-4 h-4 text-primary" />
@@ -58,9 +64,9 @@ export const Hero = () => {
 
           {/* CTA buttons */}
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.32 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
             className="flex flex-col sm:flex-row items-center justify-center gap-4"
           >
             <Button variant="premium" size="xl" className="group" asChild>
@@ -75,8 +81,8 @@ export const Hero = () => {
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.48 }}
-            className="mt-12 text-sm text-muted-foreground"
+            transition={{ duration: 0.6, delay: 0.6 }}
+            className="mt-16 text-sm text-muted-foreground"
           >
             Trusted by coaches, course creators, and agency founders scaling their operations
           </motion.p>

@@ -48,29 +48,29 @@ const faqs = [
 
 export const FAQ = () => {
   return (
-    <section className="py-24 lg:py-32 relative bg-background">
+    <section className="py-24 lg:py-32 relative">
       <div className="container px-6">
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
           className="text-center max-w-3xl mx-auto mb-16"
         >
-          <span className="text-primary text-sm font-semibold tracking-wide uppercase mb-4 block">
+          <span className="text-primary text-sm font-medium tracking-wide uppercase mb-4 block">
             Questions Answered
           </span>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-foreground">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight mb-6 text-foreground">
             Common{" "}
-            <span className="text-gradient-primary">Questions</span>
+            <span className="text-gradient-blue italic">Questions</span>
           </h2>
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.08 }}
+          transition={{ duration: 0.6, delay: 0.1 }}
           className="max-w-3xl mx-auto"
         >
           <Accordion type="single" collapsible className="space-y-4">
@@ -78,9 +78,9 @@ export const FAQ = () => {
               <AccordionItem
                 key={index}
                 value={`item-${index}`}
-                className="border border-border rounded-lg px-6 bg-card shadow-card data-[state=open]:border-primary/30 data-[state=open]:shadow-card-hover transition-all duration-300"
+                className="border border-border/50 rounded-xl px-6 bg-card/50 backdrop-blur-sm data-[state=open]:border-primary/30 data-[state=open]:shadow-card-hover transition-all duration-300"
               >
-                <AccordionTrigger className="text-left font-semibold text-lg hover:no-underline hover:text-primary py-6 text-foreground">
+                <AccordionTrigger className="text-left font-medium text-lg hover:no-underline hover:text-primary py-6 text-foreground">
                   {faq.question}
                 </AccordionTrigger>
                 <AccordionContent className="text-muted-foreground leading-relaxed pb-6">
@@ -92,17 +92,17 @@ export const FAQ = () => {
 
           {/* Disclaimer */}
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.16 }}
+            transition={{ duration: 0.6, delay: 0.2 }}
             className="mt-12"
           >
-            <div className="p-6 rounded-lg bg-card shadow-card">
+            <div className="p-6 rounded-xl bg-card/50 border border-border/50 backdrop-blur-sm">
               <div className="flex items-start gap-4">
                 <Info className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  <span className="text-primary font-semibold">Note:</span> FrustFreeOps provides trained Executive Assistants 
+                  <span className="text-primary font-medium">Note:</span> FrustFreeOps provides trained Executive Assistants 
                   who execute your existing workflows using your SOPs. We do not build software, automations, integrations, 
                   or custom systems. Our focus is on daily operational execution, inbox support, scheduling, coordination, 
                   and admin support only.

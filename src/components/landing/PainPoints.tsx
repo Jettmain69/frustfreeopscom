@@ -26,18 +26,18 @@ const painPoints = [
 
 export const PainPoints = () => {
   return (
-    <section className="py-24 lg:py-32 relative bg-background">
+    <section className="py-24 lg:py-32 relative">
       <div className="container px-6">
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
           className="text-center max-w-3xl mx-auto mb-16"
         >
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-foreground">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight mb-6 text-foreground">
             You Didn't Build a Business to{" "}
-            <span className="text-gradient-primary">Babysit Operations</span>
+            <span className="text-gradient-blue">Babysit Operations</span>
           </h2>
           <p className="text-lg text-muted-foreground leading-relaxed">
             Yet here you are — the highest-paid assistant in your own company.
@@ -48,16 +48,16 @@ export const PainPoints = () => {
           {painPoints.map((point, index) => (
             <motion.div
               key={point.title}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: index * 0.08 }}
-              className="p-8 rounded-lg bg-card shadow-card hover:shadow-card-hover transition-all duration-300"
+              transition={{ duration: 0.6, delay: index * 0.1 }}
+              className="group p-8 rounded-2xl bg-gradient-card border border-border/50 hover:border-primary/30 hover:shadow-card-hover transition-all duration-300"
             >
-              <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mb-5">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-5 group-hover:glow-blue transition-all duration-300">
                 <point.icon className="w-6 h-6 text-primary" />
               </div>
-              <h3 className="text-xl font-bold mb-3 text-foreground">{point.title}</h3>
+              <h3 className="text-xl font-semibold mb-3 text-foreground">{point.title}</h3>
               <p className="text-muted-foreground leading-relaxed">
                 {point.description}
               </p>

@@ -12,10 +12,10 @@ const indicators = [
 
 export const TrustIndicators = () => {
   return (
-    <section className="py-16 relative bg-background">
+    <section className="py-16 relative">
       <div className="container px-6">
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
@@ -24,7 +24,7 @@ export const TrustIndicators = () => {
           {indicators.map((indicator, index) => (
             <motion.div
               key={indicator.label}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: index * 0.05 }}

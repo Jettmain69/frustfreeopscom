@@ -22,12 +22,10 @@ export default {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
-        indigo: {
-          DEFAULT: "hsl(var(--indigo))",
-          hover: "hsl(var(--indigo-hover))",
+        blue: {
+          DEFAULT: "hsl(var(--blue))",
+          hover: "hsl(var(--blue-hover))",
         },
-        charcoal: "hsl(var(--charcoal))",
-        slate: "hsl(var(--slate))",
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
@@ -82,7 +80,7 @@ export default {
           to: { height: "0" },
         },
         "fade-up": {
-          from: { opacity: "0", transform: "translateY(12px)" },
+          from: { opacity: "0", transform: "translateY(10px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
       },
