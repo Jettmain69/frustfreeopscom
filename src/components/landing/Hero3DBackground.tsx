@@ -7,8 +7,8 @@ function WaveGrid() {
   const geometryRef = useRef<THREE.PlaneGeometry>(null);
   
   const { positions, originalPositions } = useMemo(() => {
-    const segments = 80;
-    const geometry = new THREE.PlaneGeometry(40, 40, segments, segments);
+    const segments = 30;
+    const geometry = new THREE.PlaneGeometry(60, 60, segments, segments);
     const positions = geometry.attributes.position.array as Float32Array;
     const originalPositions = new Float32Array(positions.length);
     originalPositions.set(positions);
@@ -40,10 +40,10 @@ function WaveGrid() {
   return (
     <mesh 
       ref={meshRef} 
-      rotation={[-Math.PI / 2.5, 0, 0]} 
-      position={[0, -2, -5]}
+      rotation={[-Math.PI / 2.2, 0, 0]} 
+      position={[0, 2, -8]}
     >
-      <planeGeometry ref={geometryRef} args={[40, 40, 80, 80]} />
+      <planeGeometry ref={geometryRef} args={[60, 60, 30, 30]} />
       <meshStandardMaterial 
         color="#1a1a1a"
         wireframe
@@ -68,7 +68,7 @@ export const Hero3DBackground = () => {
   return (
     <div className="absolute inset-0 z-0">
       <Canvas
-        camera={{ position: [0, 5, 12], fov: 50 }}
+        camera={{ position: [0, 8, 6], fov: 65 }}
         dpr={[1, 2]}
         style={{ background: 'transparent' }}
       >
