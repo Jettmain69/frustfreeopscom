@@ -40,8 +40,8 @@ function WaveGrid() {
   return (
     <mesh 
       ref={meshRef} 
-      rotation={[-Math.PI / 2.2, 0, 0]} 
-      position={[0, 2, -8]}
+      rotation={[-Math.PI / 3, 0, 0]} 
+      position={[0, -4, -15]}
     >
       <planeGeometry ref={geometryRef} args={[60, 60, 30, 30]} />
       <meshStandardMaterial 
@@ -68,7 +68,7 @@ export const Hero3DBackground = () => {
   return (
     <div className="absolute inset-0 z-0">
       <Canvas
-        camera={{ position: [0, 8, 6], fov: 65 }}
+        camera={{ position: [0, 2, 15], fov: 60 }}
         dpr={[1, 2]}
         style={{ background: 'transparent' }}
       >
