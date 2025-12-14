@@ -31,21 +31,24 @@ const services = [
 
 export const Services = () => {
   return (
-    <section className="py-24 lg:py-32 relative bg-muted/30">
-      <div className="container px-6">
+    <section className="py-24 lg:py-32 relative">
+      {/* Subtle section fade */}
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-transparent" />
+      
+      <div className="container px-6 relative z-10">
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
           className="text-center max-w-3xl mx-auto mb-12"
         >
-          <span className="text-primary text-sm font-semibold tracking-wide uppercase mb-4 block">
+          <span className="text-primary text-sm font-medium tracking-wide uppercase mb-4 block">
             Our Services
           </span>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-foreground">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight mb-6 text-foreground">
             Pure Execution.{" "}
-            <span className="text-gradient-primary">No Strategy Required.</span>
+            <span className="text-gradient-blue">No Strategy Required.</span>
           </h2>
           <p className="text-lg text-muted-foreground leading-relaxed">
             We follow your playbook with precision. You provide the SOPs — we execute flawlessly.
@@ -54,17 +57,17 @@ export const Services = () => {
 
         {/* Important Note */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.08 }}
+          transition={{ duration: 0.6, delay: 0.1 }}
           className="max-w-4xl mx-auto mb-12"
         >
-          <div className="p-6 rounded-lg bg-card shadow-card">
+          <div className="p-6 rounded-xl bg-card/50 border border-border/50 backdrop-blur-sm">
             <div className="flex items-start gap-4">
               <Info className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
               <p className="text-sm text-muted-foreground leading-relaxed">
-                <span className="text-primary font-semibold">Note:</span> We execute your workflows based on SOPs provided. 
+                <span className="text-primary font-medium">Note:</span> We execute your workflows based on SOPs provided. 
                 We do not build automations, software, technical setups, or custom programming.
               </p>
             </div>
@@ -75,16 +78,16 @@ export const Services = () => {
           {services.map((service, index) => (
             <motion.div
               key={service.title}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: index * 0.08 }}
-              className="group p-8 rounded-lg bg-card shadow-card hover:shadow-card-hover transition-all duration-300"
+              transition={{ duration: 0.6, delay: index * 0.1 }}
+              className="group p-8 rounded-2xl bg-gradient-card border border-border/50 hover:border-primary/30 hover:shadow-card-hover transition-all duration-300"
             >
-              <div className="w-14 h-14 rounded-lg bg-primary/10 flex items-center justify-center mb-6 group-hover:bg-primary/15 transition-colors">
+              <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center mb-6 group-hover:glow-blue transition-all duration-300">
                 <service.icon className="w-7 h-7 text-primary" />
               </div>
-              <h3 className="text-xl font-bold mb-3 text-foreground">{service.title}</h3>
+              <h3 className="text-xl font-semibold mb-3 text-foreground">{service.title}</h3>
               <p className="text-muted-foreground leading-relaxed text-sm">
                 {service.description}
               </p>

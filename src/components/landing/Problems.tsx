@@ -30,21 +30,21 @@ const problems = [
 
 export const Problems = () => {
   return (
-    <section className="py-24 lg:py-32 relative bg-background">
+    <section className="py-24 lg:py-32 relative">
       <div className="container px-6">
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
           className="text-center max-w-3xl mx-auto mb-16"
         >
-          <span className="text-primary text-sm font-semibold tracking-wide uppercase mb-4 block">
+          <span className="text-primary text-sm font-medium tracking-wide uppercase mb-4 block">
             Problems We Eliminate
           </span>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-foreground">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight mb-6 text-foreground">
             From Chaos to{" "}
-            <span className="text-gradient-primary">Clockwork Precision</span>
+            <span className="text-gradient-blue">Clockwork Precision</span>
           </h2>
         </motion.div>
 
@@ -52,11 +52,11 @@ export const Problems = () => {
           {problems.map((item, index) => (
             <motion.div
               key={index}
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: index * 0.08 }}
-              className="grid md:grid-cols-[1fr,auto,1fr] items-center gap-4 p-6 rounded-lg bg-card shadow-card"
+              transition={{ duration: 0.6, delay: index * 0.1 }}
+              className="grid md:grid-cols-[1fr,auto,1fr] items-center gap-4 p-6 rounded-xl bg-card/50 border border-border/50 backdrop-blur-sm"
             >
               <div className="flex items-center gap-3">
                 <X className="w-5 h-5 text-destructive flex-shrink-0" />

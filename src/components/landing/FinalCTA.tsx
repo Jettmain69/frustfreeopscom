@@ -6,18 +6,21 @@ const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-c
 
 export const FinalCTA = () => {
   return (
-    <section className="py-24 lg:py-32 relative bg-muted/30">
-      <div className="container px-6">
+    <section className="py-24 lg:py-32 relative">
+      {/* Subtle section fade */}
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-transparent" />
+      
+      <div className="container px-6 relative z-10">
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
           className="max-w-3xl mx-auto text-center"
         >
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-foreground">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight mb-6 text-foreground">
             Ready to{" "}
-            <span className="text-gradient-primary">Reclaim Your Time?</span>
+            <span className="text-gradient-blue italic">Reclaim Your Time?</span>
           </h2>
           <p className="text-lg text-muted-foreground mb-8 leading-relaxed max-w-2xl mx-auto">
             Join the select group of founders who've eliminated operational bottlenecks 
@@ -46,12 +49,12 @@ export const FinalCTA = () => {
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.16 }}
-            className="pt-12 border-t border-border"
+            transition={{ duration: 0.6, delay: 0.2 }}
+            className="pt-12 border-t border-border/50"
           >
             <div className="flex items-center justify-center gap-2 mb-4">
               <Lock className="w-4 h-4 text-primary" />
-              <span className="text-sm font-semibold text-primary">Private & Confidential</span>
+              <span className="text-sm font-medium text-primary">Private & Confidential</span>
             </div>
             <p className="text-sm text-muted-foreground max-w-xl mx-auto leading-relaxed">
               All conversations and client information are protected under strict NDA. 

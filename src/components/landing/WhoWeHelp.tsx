@@ -12,21 +12,24 @@ const audiences = [
 
 export const WhoWeHelp = () => {
   return (
-    <section className="py-24 lg:py-32 relative bg-muted/30">
-      <div className="container px-6">
+    <section className="py-24 lg:py-32 relative">
+      {/* Subtle section fade */}
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-transparent" />
+      
+      <div className="container px-6 relative z-10">
         <div className="grid lg:grid-cols-2 gap-16 items-center max-w-6xl mx-auto">
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-            <span className="text-primary text-sm font-semibold tracking-wide uppercase mb-4 block">
+            <span className="text-primary text-sm font-medium tracking-wide uppercase mb-4 block">
               Who This Is For
             </span>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-foreground">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight mb-6 text-foreground">
               Built for Founders Who{" "}
-              <span className="text-gradient-primary">Refuse to Stall</span>
+              <span className="text-gradient-blue">Refuse to Stall</span>
             </h2>
             <p className="text-lg text-muted-foreground leading-relaxed">
               We partner with established entrepreneurs who understand the cost of staying 
@@ -36,20 +39,20 @@ export const WhoWeHelp = () => {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.08 }}
+            transition={{ duration: 0.6, delay: 0.1 }}
             className="space-y-4"
           >
             {audiences.map((audience, index) => (
               <motion.div
                 key={index}
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: 0.08 * index }}
-                className="flex items-start gap-4 p-4 rounded-lg bg-card shadow-card"
+                transition={{ duration: 0.6, delay: 0.1 * index }}
+                className="flex items-start gap-4 p-4 rounded-xl bg-card/50 border border-border/50 backdrop-blur-sm"
               >
                 <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <Check className="w-4 h-4 text-primary" />

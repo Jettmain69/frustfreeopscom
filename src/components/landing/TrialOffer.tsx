@@ -6,25 +6,32 @@ const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-c
 
 export const TrialOffer = () => {
   return (
-    <section className="py-24 lg:py-32 relative bg-muted/30">
-      <div className="container px-6">
+    <section className="py-24 lg:py-32 relative">
+      {/* Subtle section fade */}
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-transparent" />
+      
+      <div className="container px-6 relative z-10">
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
           className="max-w-4xl mx-auto"
         >
-          <div className="relative p-10 md:p-16 rounded-2xl bg-card shadow-card-hover overflow-hidden">
+          <div className="relative p-10 md:p-16 rounded-2xl bg-gradient-card border border-border/50 overflow-hidden">
+            {/* Subtle glow */}
+            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl" />
+            <div className="absolute bottom-0 left-0 w-48 h-48 bg-primary/5 rounded-full blur-3xl" />
+
             <div className="relative z-10 text-center">
-              <span className="inline-flex items-center gap-2 px-4 py-2 mb-6 rounded-full border border-primary/30 bg-primary/5 text-primary text-sm font-semibold">
+              <span className="inline-flex items-center gap-2 px-4 py-2 mb-6 rounded-full border border-primary/30 bg-primary/10 text-primary text-sm font-medium">
                 <Zap className="w-4 h-4" />
                 Limited Availability
               </span>
 
-              <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-foreground">
+              <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight mb-6 text-foreground">
                 Experience Our{" "}
-                <span className="text-gradient-primary">Operational Takeover</span>
+                <span className="text-gradient-blue italic">Operational Takeover</span>
               </h2>
 
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8 leading-relaxed">
