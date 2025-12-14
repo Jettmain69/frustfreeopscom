@@ -128,17 +128,17 @@
     pointer-events: none;
   }
 
-  /* Animated border spin */
-  @keyframes border-spin {
-    from {
+  /* Animated border spin - linear speed */
+  @keyframes border-spin-linear {
+    0% {
       transform: rotate(0deg);
     }
-    to {
+    100% {
       transform: rotate(360deg);
     }
   }
 
-  .animate-border-spin {
-    animation: border-spin 3s linear infinite;
+  .animate-border-spin-linear {
+    animation: border-spin-linear 4s linear infinite;
   }
 }
