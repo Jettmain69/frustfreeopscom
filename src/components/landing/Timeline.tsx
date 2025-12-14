@@ -34,21 +34,21 @@ const steps = [
 
 export const Timeline = () => {
   return (
-    <section className="py-24 lg:py-32 relative bg-charcoal">
+    <section className="py-24 lg:py-32 relative bg-muted/30">
       <div className="container px-6">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
           className="text-center max-w-3xl mx-auto mb-16"
         >
-          <span className="text-gold text-sm font-medium tracking-widest uppercase mb-4 block">
+          <span className="text-primary text-sm font-semibold tracking-wide uppercase mb-4 block">
             Client Onboarding
           </span>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-serif mb-6">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-foreground">
             From Call to{" "}
-            <span className="text-gradient-gold">Execution in Days</span>
+            <span className="text-gradient-primary">Execution in Days</span>
           </h2>
         </motion.div>
 
@@ -61,26 +61,26 @@ export const Timeline = () => {
               {steps.map((step, index) => (
                 <motion.div
                   key={step.step}
-                  initial={{ opacity: 0, x: -30 }}
-                  whileInView={{ opacity: 1, x: 0 }}
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
+                  transition={{ duration: 0.6, delay: index * 0.08 }}
                   className="relative flex items-start gap-6 md:gap-8"
                 >
                   {/* Step indicator */}
-                  <div className="relative z-10 w-16 h-16 rounded-full bg-background border border-gold/30 flex items-center justify-center flex-shrink-0">
-                    <step.icon className="w-7 h-7 text-gold" />
+                  <div className="relative z-10 w-16 h-16 rounded-full bg-card shadow-card border border-primary/30 flex items-center justify-center flex-shrink-0">
+                    <step.icon className="w-7 h-7 text-primary" />
                   </div>
 
                   {/* Content */}
                   <div className="flex-1 pb-8">
                     <div className="flex items-center gap-4 mb-2">
-                      <span className="text-gold text-sm font-medium">Step {step.step}</span>
+                      <span className="text-primary text-sm font-semibold">Step {step.step}</span>
                       <span className="text-xs text-muted-foreground px-2 py-1 rounded bg-muted">
                         {step.duration}
                       </span>
                     </div>
-                    <h3 className="text-xl font-serif mb-2">{step.title}</h3>
+                    <h3 className="text-xl font-bold mb-2 text-foreground">{step.title}</h3>
                     <p className="text-muted-foreground leading-relaxed">
                       {step.description}
                     </p>

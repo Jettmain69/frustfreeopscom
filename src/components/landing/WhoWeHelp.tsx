@@ -12,21 +12,21 @@ const audiences = [
 
 export const WhoWeHelp = () => {
   return (
-    <section className="py-24 lg:py-32 relative bg-charcoal">
+    <section className="py-24 lg:py-32 relative bg-muted/30">
       <div className="container px-6">
         <div className="grid lg:grid-cols-2 gap-16 items-center max-w-6xl mx-auto">
           <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-            <span className="text-gold text-sm font-medium tracking-widest uppercase mb-4 block">
+            <span className="text-primary text-sm font-semibold tracking-wide uppercase mb-4 block">
               Who This Is For
             </span>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-serif mb-6">
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-foreground">
               Built for Founders Who{" "}
-              <span className="text-gradient-gold">Refuse to Stall</span>
+              <span className="text-gradient-primary">Refuse to Stall</span>
             </h2>
             <p className="text-lg text-muted-foreground leading-relaxed">
               We partner with established entrepreneurs who understand the cost of staying 
@@ -36,23 +36,23 @@ export const WhoWeHelp = () => {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.2 }}
+            transition={{ duration: 0.6, delay: 0.08 }}
             className="space-y-4"
           >
             {audiences.map((audience, index) => (
               <motion.div
                 key={index}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: 0.1 * index }}
-                className="flex items-start gap-4 p-4 rounded-lg bg-background/50 border border-border"
+                transition={{ duration: 0.6, delay: 0.08 * index }}
+                className="flex items-start gap-4 p-4 rounded-lg bg-card shadow-card"
               >
-                <div className="w-6 h-6 rounded-full bg-gold/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Check className="w-4 h-4 text-gold" />
+                <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <Check className="w-4 h-4 text-primary" />
                 </div>
                 <span className="text-foreground">{audience}</span>
               </motion.div>

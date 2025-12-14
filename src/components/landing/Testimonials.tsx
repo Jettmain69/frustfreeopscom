@@ -12,43 +12,43 @@ const trustBrands = [
 
 export const Testimonials = () => {
   return (
-    <section className="py-24 lg:py-32 relative">
+    <section className="py-24 lg:py-32 relative bg-background">
       <div className="container px-6">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
           className="text-center max-w-3xl mx-auto mb-16"
         >
-          <span className="text-gold text-sm font-medium tracking-widest uppercase mb-4 block">
+          <span className="text-primary text-sm font-semibold tracking-wide uppercase mb-4 block">
             Our Partners
           </span>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-serif mb-6">
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-6 text-foreground">
             Trusted By{" "}
-            <span className="text-gradient-gold">Growing Online Brands</span>
+            <span className="text-gradient-primary">Growing Online Brands</span>
           </h2>
-          <p className="text-lg text-muted-foreground">
+          <p className="text-lg text-muted-foreground leading-relaxed">
             Trusted by fast-growing online businesses and digital founders.
           </p>
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.2 }}
+          transition={{ duration: 0.6, delay: 0.08 }}
           className="max-w-4xl mx-auto"
         >
           <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
             {trustBrands.map((brand, index) => (
               <motion.div
                 key={brand.label}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: index * 0.1 }}
-                className="flex flex-col items-center p-8 rounded-lg bg-gradient-card border border-border"
+                transition={{ duration: 0.6, delay: index * 0.08 }}
+                className="flex flex-col items-center p-8 rounded-lg bg-card shadow-card hover:shadow-card-hover transition-all duration-300"
               >
                 <brand.icon className="w-10 h-10 text-muted-foreground/50 mb-4" strokeWidth={1.5} />
                 <span className="text-sm text-muted-foreground">{brand.label}</span>
