@@ -12,14 +12,14 @@ const indicators = [
 
 export const TrustIndicators = () => {
   return (
-    <section className="py-16 relative">
+    <section className="py-20 relative border-y border-border/20">
       <div className="container px-6">
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="flex flex-wrap justify-center items-center gap-8 md:gap-12"
+          transition={{ duration: 1 }}
+          className="flex flex-wrap justify-center items-center gap-10 md:gap-16"
         >
           {indicators.map((indicator, index) => (
             <motion.div
@@ -27,11 +27,11 @@ export const TrustIndicators = () => {
               initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.6, delay: index * 0.05 }}
-              className="flex items-center gap-3 text-muted-foreground"
+              transition={{ duration: 0.6, delay: index * 0.1 }}
+              className="flex items-center gap-3 text-muted-foreground/60"
             >
-              <indicator.icon className="w-5 h-5 text-primary" />
-              <span className="text-sm font-medium">{indicator.label}</span>
+              <indicator.icon className="w-5 h-5 text-primary/60" strokeWidth={1.5} />
+              <span className="text-sm font-light tracking-wide">{indicator.label}</span>
             </motion.div>
           ))}
         </motion.div>
