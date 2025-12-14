@@ -1,16 +1,20 @@
 import { motion } from "framer-motion";
 import { ArrowRight, ChevronDown, Zap } from "lucide-react";
+import { Hero3DBackground } from "./Hero3DBackground";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
 export const Hero = () => {
   return (
     <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden bg-background">
+      {/* 3D animated background */}
+      <Hero3DBackground />
+      
       {/* Subtle gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-background via-background to-secondary/20" />
+      <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/60 to-background/80 pointer-events-none" />
       
       {/* Animated particles/dots background */}
-      <div className="absolute inset-0 overflow-hidden">
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {[...Array(50)].map((_, i) => (
           <motion.div
             key={i}
