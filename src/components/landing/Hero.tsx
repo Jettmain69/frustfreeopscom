@@ -91,19 +91,14 @@ export const Hero = () => {
               href={CALENDLY_URL} 
               target="_blank" 
               rel="noopener noreferrer"
-              className="group relative"
+              className="group relative inline-flex items-center gap-3 px-10 py-4 rounded-xl text-primary-foreground font-medium overflow-hidden hover:shadow-[0_0_30px_rgba(255,255,255,0.15)] transition-shadow duration-500"
             >
-              {/* Animated border glow */}
-              <div className="absolute -inset-[1px] rounded-xl overflow-hidden">
-                <div className="absolute inset-0 animate-border-spin-linear">
-                  <div className="absolute inset-0 bg-[conic-gradient(from_0deg,transparent_0deg,transparent_80deg,rgba(255,255,255,0.6)_90deg,rgba(255,255,255,0.8)_100deg,rgba(255,255,255,0.6)_110deg,transparent_120deg,transparent_360deg)]" />
-                </div>
+              <div className="absolute inset-0 rounded-xl overflow-hidden">
+                <div className="absolute inset-[-2px] rounded-xl bg-gradient-to-r from-white/20 via-white/60 to-white/20 animate-border-spin-linear" />
+                <div className="absolute inset-[1px] rounded-xl bg-primary" />
               </div>
-              <div className="absolute inset-0 rounded-xl bg-background" />
-              <div className="relative flex items-center gap-2 px-8 py-4 bg-secondary/80 rounded-xl border border-border/50 text-foreground font-medium transition-all duration-300 group-hover:bg-secondary group-hover:shadow-[0_0_30px_rgba(255,255,255,0.15)]">
-                Book A Free Call
-                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-              </div>
+              <span className="relative z-10">Book A Free Call</span>
+              <ArrowRight className="relative z-10 w-5 h-5 transition-transform group-hover:translate-x-1" />
             </a>
           </motion.div>
 
