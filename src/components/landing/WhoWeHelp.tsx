@@ -2,62 +2,60 @@ import { motion } from "framer-motion";
 import { Check } from "lucide-react";
 
 const audiences = [
-  "Coaches generating $500K+ annually seeking operational freedom",
-  "Course creators scaling beyond 7-figures with complex fulfillment",
-  "Trading brands requiring consistent daily execution",
-  "Agency founders drowning in client operations",
-  "SMMA owners ready to step out of delivery",
-  "Entrepreneurs who've outgrown freelancers and VA services",
+  "Coaches generating $500K+ annually",
+  "Course creators scaling beyond 7-figures",
+  "Trading brands requiring daily execution",
+  "Agency founders in client operations",
+  "SMMA owners ready to step back",
+  "Entrepreneurs who've outgrown VAs",
 ];
 
 export const WhoWeHelp = () => {
   return (
-    <section className="py-24 lg:py-32 relative">
-      {/* Subtle section fade */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-transparent" />
+    <section className="py-32 lg:py-40 relative">
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/20 to-transparent" />
       
       <div className="container px-6 relative z-10">
-        <div className="grid lg:grid-cols-2 gap-16 items-center max-w-6xl mx-auto">
+        <div className="grid lg:grid-cols-2 gap-20 items-center max-w-6xl mx-auto">
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
+            transition={{ duration: 0.8 }}
           >
-            <span className="text-primary text-sm font-medium tracking-wide uppercase mb-4 block">
+            <span className="text-primary/80 text-xs font-medium tracking-[0.2em] uppercase mb-6 block">
               Who This Is For
             </span>
-            <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight mb-6 text-foreground">
+            <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
               Built for Founders Who{" "}
-              <span className="text-gradient-blue">Refuse to Stall</span>
+              <span className="italic font-light">Refuse to Stall.</span>
             </h2>
             <p className="text-lg text-muted-foreground leading-relaxed">
               We partner with established entrepreneurs who understand the cost of staying 
-              stuck in execution. If you're generating serious revenue but spending your days 
-              on operations instead of growth, we're built for you.
+              stuck in execution.
             </p>
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.1 }}
+            transition={{ duration: 0.8, delay: 0.2 }}
             className="space-y-4"
           >
             {audiences.map((audience, index) => (
               <motion.div
                 key={index}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                initial={{ opacity: 0, x: 20 }}
+                whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6, delay: 0.1 * index }}
-                className="flex items-start gap-4 p-4 rounded-xl bg-card/50 border border-border/50 backdrop-blur-sm"
+                className="flex items-center gap-4 p-5 rounded-xl bg-card/30 border border-border/30 backdrop-blur-sm hover:border-primary/30 transition-all duration-500"
               >
-                <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <Check className="w-4 h-4 text-primary" />
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <Check className="w-4 h-4 text-primary/80" strokeWidth={1.5} />
                 </div>
-                <span className="text-foreground">{audience}</span>
+                <span className="text-foreground/90 font-light">{audience}</span>
               </motion.div>
             ))}
           </motion.div>

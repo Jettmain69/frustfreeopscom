@@ -1,64 +1,67 @@
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
 import { ArrowRight, Lock, Users } from "lucide-react";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
 export const FinalCTA = () => {
   return (
-    <section className="py-24 lg:py-32 relative">
-      {/* Subtle section fade */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/30 to-transparent" />
+    <section className="py-32 lg:py-40 relative">
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/20 to-transparent" />
       
       <div className="container px-6 relative z-10">
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="max-w-3xl mx-auto text-center"
+          transition={{ duration: 0.8 }}
+          className="max-w-4xl mx-auto text-center"
         >
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight mb-6 text-foreground">
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
             Ready to{" "}
-            <span className="text-gradient-blue italic">Reclaim Your Time?</span>
+            <span className="italic font-light">Reclaim Your Time?</span>
           </h2>
-          <p className="text-lg text-muted-foreground mb-8 leading-relaxed max-w-2xl mx-auto">
+          <p className="text-lg text-muted-foreground mb-10 leading-relaxed max-w-2xl mx-auto font-light">
             Join the select group of founders who've eliminated operational bottlenecks 
-            and scaled their impact. Book a call to discuss your needs.
+            and scaled their impact.
           </p>
 
-          {/* Limited onboarding badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-2 mb-8 rounded-full bg-primary/10 border border-primary/20">
-            <Users className="w-4 h-4 text-primary" />
-            <span className="text-sm text-primary font-medium">
-              Limited onboarding: 5 clients per month
+          <div className="inline-flex items-center gap-2 px-5 py-2.5 mb-10 rounded-full bg-primary/10 border border-primary/20">
+            <Users className="w-4 h-4 text-primary/80" strokeWidth={1.5} />
+            <span className="text-sm text-primary/90 font-light">
+              Limited: 5 clients per month
             </span>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
-            <Button variant="premium" size="xl" className="group" asChild>
-              <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">
-                Book a Call
-                <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-              </a>
-            </Button>
+          <div className="flex justify-center mb-16">
+            <a
+              href={CALENDLY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group relative inline-flex items-center gap-3 px-10 py-4 rounded-xl text-primary-foreground font-medium overflow-hidden hover:shadow-[0_0_30px_rgba(255,255,255,0.15)] transition-shadow duration-500"
+            >
+              <div className="absolute inset-0 rounded-xl overflow-hidden">
+                <div className="absolute inset-[-2px] rounded-xl bg-gradient-to-r from-white/20 via-white/60 to-white/20 animate-border-spin-linear" />
+                <div className="absolute inset-[1px] rounded-xl bg-primary" />
+              </div>
+              <span className="relative z-10">Book A Free Call</span>
+              <ArrowRight className="relative z-10 w-5 h-5 transition-transform group-hover:translate-x-1" />
+            </a>
           </div>
 
-          {/* NDA and Confidentiality notice */}
           <motion.div
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="pt-12 border-t border-border/50"
+            transition={{ duration: 0.8, delay: 0.3 }}
+            className="pt-12 border-t border-border/30"
           >
             <div className="flex items-center justify-center gap-2 mb-4">
-              <Lock className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-primary">Private & Confidential</span>
+              <Lock className="w-4 h-4 text-primary/70" strokeWidth={1.5} />
+              <span className="text-sm font-light text-primary/80">Private & Confidential</span>
             </div>
-            <p className="text-sm text-muted-foreground max-w-xl mx-auto leading-relaxed">
+            <p className="text-sm text-muted-foreground/60 max-w-xl mx-auto leading-relaxed font-light">
               All conversations and client information are protected under strict NDA. 
-              We maintain complete confidentiality throughout the discovery process and engagement.
+              Complete confidentiality throughout discovery and engagement.
             </p>
           </motion.div>
         </motion.div>

@@ -12,21 +12,21 @@ const trustBrands = [
 
 export const Testimonials = () => {
   return (
-    <section className="py-24 lg:py-32 relative">
+    <section className="py-32 lg:py-40 relative">
       <div className="container px-6">
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center max-w-3xl mx-auto mb-16"
+          transition={{ duration: 0.8 }}
+          className="text-center max-w-4xl mx-auto mb-20"
         >
-          <span className="text-primary text-sm font-medium tracking-wide uppercase mb-4 block">
+          <span className="text-primary/80 text-xs font-medium tracking-[0.2em] uppercase mb-6 block">
             Our Partners
           </span>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight mb-6 text-foreground">
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
             Trusted By{" "}
-            <span className="text-gradient-blue italic">Growing Online Brands</span>
+            <span className="italic font-light">Growing Online Brands.</span>
           </h2>
           <p className="text-lg text-muted-foreground leading-relaxed">
             Trusted by fast-growing online businesses and digital founders.
@@ -34,24 +34,24 @@ export const Testimonials = () => {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.1 }}
+          transition={{ duration: 0.8, delay: 0.2 }}
           className="max-w-4xl mx-auto"
         >
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
             {trustBrands.map((brand, index) => (
               <motion.div
                 key={brand.label}
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="group flex flex-col items-center p-8 rounded-2xl bg-gradient-card border border-border/50 hover:border-primary/30 hover:shadow-card-hover transition-all duration-300"
+                className="group flex flex-col items-center p-10 rounded-2xl bg-card/30 border border-border/30 hover:border-primary/30 transition-all duration-500"
               >
-                <brand.icon className="w-10 h-10 text-muted-foreground/50 mb-4 group-hover:text-primary/50 transition-colors" strokeWidth={1.5} />
-                <span className="text-sm text-muted-foreground">{brand.label}</span>
+                <brand.icon className="w-10 h-10 text-muted-foreground/30 mb-4 group-hover:text-primary/50 transition-colors duration-500" strokeWidth={1} />
+                <span className="text-sm text-muted-foreground/70 font-light">{brand.label}</span>
               </motion.div>
             ))}
           </div>
