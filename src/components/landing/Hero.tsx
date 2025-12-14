@@ -73,12 +73,24 @@ export const Hero = () => {
             transition={{ duration: 0.6, delay: 0.4 }}
             className="flex flex-col sm:flex-row items-center justify-center gap-4"
           >
-            <Button variant="premium" size="xl" className="group" asChild>
-              <a href={CALENDLY_URL} target="_blank" rel="noopener noreferrer">
-                Book a Call
+            <a 
+              href={CALENDLY_URL} 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="group relative"
+            >
+              {/* Animated border glow */}
+              <div className="absolute -inset-[1px] rounded-xl overflow-hidden">
+                <div className="absolute inset-0 animate-border-spin">
+                  <div className="absolute inset-0 bg-[conic-gradient(from_0deg,transparent_0deg,transparent_60deg,rgba(255,255,255,0.8)_120deg,transparent_180deg,transparent_360deg)]" />
+                </div>
+              </div>
+              <div className="absolute inset-0 rounded-xl bg-background" />
+              <div className="relative flex items-center gap-2 px-8 py-4 bg-secondary/80 rounded-xl border border-border/50 text-foreground font-medium transition-all group-hover:bg-secondary">
+                Book A Free Call
                 <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-1" />
-              </a>
-            </Button>
+              </div>
+            </a>
           </motion.div>
 
           {/* Trust indicator */}
