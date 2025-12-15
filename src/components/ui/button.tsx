@@ -15,7 +15,7 @@ const buttonVariants = cva(
         secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "hover:bg-secondary hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        premium: "relative bg-[#1a1a1a] text-foreground font-medium border border-white/10 shadow-[0_0_40px_rgba(255,255,255,0.08),0_4px_20px_rgba(0,0,0,0.5),0_8px_40px_rgba(0,0,0,0.4),inset_0_1px_0_rgba(255,255,255,0.1)] hover:shadow-[0_0_50px_rgba(255,255,255,0.12),0_4px_25px_rgba(0,0,0,0.6),0_10px_50px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.15)] hover:border-white/20 active:scale-[0.98]",
+        premium: "relative bg-[#0d0d0d] text-foreground font-medium border border-white/15 shadow-[0_0_20px_rgba(255,255,255,0.06),0_0_40px_rgba(255,255,255,0.03)] hover:border-white/30 hover:shadow-[0_0_30px_rgba(255,255,255,0.1),0_0_60px_rgba(255,255,255,0.05)]",
         premiumOutline: "border border-primary/40 text-primary bg-transparent hover:bg-primary/10 hover:border-primary font-medium",
       },
       size: {
