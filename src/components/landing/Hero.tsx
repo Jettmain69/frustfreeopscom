@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Hero3DBackground } from "./Hero3DBackground";
-import logo from "@/assets/logo.jpg";
+import logo from "@/assets/logo-icon.svg";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
