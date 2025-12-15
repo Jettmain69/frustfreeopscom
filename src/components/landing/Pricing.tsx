@@ -21,7 +21,7 @@ export const Pricing = () => {
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-foreground">
             Built for{" "}
-            <span className="italic font-light">Serious Partners.</span>
+            <span className="font-semibold underline-curve">Serious Partners.</span>
           </h2>
         </motion.div>
 

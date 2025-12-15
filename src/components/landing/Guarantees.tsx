@@ -35,7 +35,7 @@ export const Guarantees = () => {
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
             Your Investment,{" "}
-            <span className="italic font-light">Protected.</span>
+            <span className="font-semibold underline-curve">Protected.</span>
           </h2>
           <p className="text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
             We stand behind our service with guarantees that eliminate your risk entirely.

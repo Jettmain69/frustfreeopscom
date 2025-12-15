@@ -50,7 +50,7 @@ export const Timeline = () => {
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-foreground">
             From Call to{" "}
-            <span className="italic font-light">Execution in Days.</span>
+            <span className="font-semibold underline-curve">Execution in Days.</span>
           </h2>
         </motion.div>
 

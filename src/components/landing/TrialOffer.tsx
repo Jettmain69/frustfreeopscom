@@ -28,7 +28,7 @@ export const TrialOffer = () => {
 
               <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
                 Experience Our{" "}
-                <span className="italic font-light">Operational Takeover.</span>
+                <span className="font-semibold underline-curve">Operational Takeover.</span>
               </h2>
 
               <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-12 leading-relaxed font-light">

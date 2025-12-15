@@ -88,6 +88,23 @@
     font-family: var(--font-sans);
   }
 
+  .underline-curve {
+    position: relative;
+    display: inline-block;
+  }
+
+  .underline-curve::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.1em;
+    height: 0.15em;
+    background: currentColor;
+    border-radius: 50%;
+    opacity: 0.6;
+  }
+
   .text-gradient-gold {
     background: linear-gradient(135deg, hsl(43 74% 55%), hsl(43 60% 45%));
     -webkit-background-clip: text;

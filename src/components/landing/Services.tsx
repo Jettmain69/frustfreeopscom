@@ -47,7 +47,7 @@ export const Services = () => {
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
             Pure Execution.{" "}
-            <span className="italic font-light">No Strategy Required.</span>
+            <span className="font-semibold underline-curve">No Strategy Required.</span>
           </h2>
           <p className="text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
             We follow your playbook with precision. You provide the SOPs — we execute flawlessly.
