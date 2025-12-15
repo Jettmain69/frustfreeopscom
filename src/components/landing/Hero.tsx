@@ -8,11 +8,26 @@ const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-c
 export const Hero = () => {
   return (
     <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden bg-background">
+      {/* Video background */}
+      <div className="absolute inset-0 overflow-hidden">
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="absolute w-full h-full object-cover opacity-20 mix-blend-screen"
+        >
+          <source src="/videos/hero-bg.mp4" type="video/mp4" />
+        </video>
+        {/* White glow overlay */}
+        <div className="absolute inset-0 bg-gradient-radial from-white/10 via-transparent to-transparent" />
+      </div>
+      
       {/* 3D animated background */}
       <Hero3DBackground />
       
       {/* Subtle gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/60 to-background/80 pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/70 to-background/90 pointer-events-none" />
       
       {/* Animated particles/dots background */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
