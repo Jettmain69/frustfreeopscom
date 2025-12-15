@@ -30,7 +30,7 @@ export const TrustIndicators = () => {
               transition={{ duration: 0.6, delay: index * 0.1 }}
               className="flex items-center gap-3 text-white/90"
             >
-              <indicator.icon className="w-5 h-5 text-primary/60" strokeWidth={1.5} />
+              <indicator.icon className="w-5 h-5 text-gold" strokeWidth={1.5} />
               <span className="text-sm font-medium tracking-wide">{indicator.label}</span>
             </motion.div>
           ))}
