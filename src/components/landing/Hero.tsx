@@ -6,7 +6,12 @@ const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-c
 
 export const Hero = () => {
   return (
-    <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden bg-background">
+    <motion.section 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 1.2, ease: "easeOut" }}
+      className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden bg-background"
+    >
       {/* Video background */}
       <div className="absolute inset-0 overflow-hidden">
         <video
@@ -51,7 +56,7 @@ export const Hero = () => {
       <motion.div 
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
+        transition={{ duration: 0.8, ease: "easeOut", delay: 0.3 }}
         className="container relative z-10 px-6 py-24 lg:py-32"
       >
         <div className="max-w-4xl mx-auto text-center">
@@ -59,7 +64,7 @@ export const Hero = () => {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
+            transition={{ duration: 0.6, delay: 0.4 }}
             className="flex justify-center mb-8"
           >
             <img src={logo} alt="FrustFreeOps Logo" className="w-20 h-20 rounded-2xl shadow-lg" />
@@ -69,7 +74,7 @@ export const Hero = () => {
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
+            transition={{ duration: 0.6, delay: 0.5 }}
             className="inline-flex items-center gap-2 px-4 py-2 mb-8"
           >
             <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
@@ -82,7 +87,7 @@ export const Hero = () => {
           <motion.h1
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
+            transition={{ duration: 0.6, delay: 0.6 }}
             className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.1] tracking-tight mb-6 text-foreground"
           >
             Stop Managing. Grow Faster.{" "}
@@ -93,7 +98,7 @@ export const Hero = () => {
           <motion.p
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
+            transition={{ duration: 0.6, delay: 0.7 }}
             className="text-base md:text-lg text-muted-foreground max-w-xl mx-auto mb-10 leading-relaxed"
           >
             We deploy premium Executive Assistants who take over your daily execution entirely. Built for founders who refuse to be the bottleneck.
@@ -103,7 +108,7 @@ export const Hero = () => {
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
+            transition={{ duration: 0.6, delay: 0.8 }}
             className="flex justify-center mb-10"
           >
             <a 
@@ -121,7 +126,7 @@ export const Hero = () => {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.5 }}
+            transition={{ duration: 0.6, delay: 0.9 }}
             className="flex items-center justify-center gap-6 mb-16"
           >
             <a href="#" className="text-muted-foreground hover:text-foreground transition-colors">
@@ -141,7 +146,7 @@ export const Hero = () => {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.6 }}
+            transition={{ duration: 0.6, delay: 1.0 }}
             className="flex justify-center"
           >
             <motion.div
@@ -154,6 +159,6 @@ export const Hero = () => {
           </motion.div>
         </div>
       </motion.div>
-    </section>
+    </motion.section>
   );
 };
