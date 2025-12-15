@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
-import { ArrowRight, ChevronDown, Zap } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { Hero3DBackground } from "./Hero3DBackground";
+import logo from "@/assets/logo.jpg";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
@@ -45,9 +46,7 @@ export const Hero = () => {
             transition={{ duration: 0.6 }}
             className="flex justify-center mb-8"
           >
-            <div className="w-20 h-20 rounded-2xl bg-secondary border border-border flex items-center justify-center shadow-lg">
-              <Zap className="w-10 h-10 text-foreground" />
-            </div>
+            <img src={logo} alt="FrustFreeOps Logo" className="w-20 h-20 rounded-2xl shadow-lg" />
           </motion.div>
 
           {/* Badge */}
