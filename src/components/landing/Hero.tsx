@@ -1,6 +1,5 @@
 import { motion } from "framer-motion";
 import { ArrowRight, ChevronDown } from "lucide-react";
-import { Hero3DBackground } from "./Hero3DBackground";
 import logo from "@/assets/logo-icon.svg";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
@@ -22,9 +21,6 @@ export const Hero = () => {
         {/* White glow overlay */}
         <div className="absolute inset-0 bg-gradient-radial from-white/10 via-transparent to-transparent" />
       </div>
-      
-      {/* 3D animated background */}
-      <Hero3DBackground />
       
       {/* Subtle gradient overlay */}
       <div className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/70 to-background/90 pointer-events-none" />
