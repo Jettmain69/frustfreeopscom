@@ -100,9 +100,9 @@
     right: 0;
     bottom: -0.1em;
     height: 0.15em;
-    background: currentColor;
+    background: hsl(43 74% 49%);
     border-radius: 50%;
-    opacity: 0.6;
+    box-shadow: 0 4px 12px hsl(43 74% 49% / 0.5);
   }
 
   .text-gradient-gold {
