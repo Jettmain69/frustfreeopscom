@@ -105,7 +105,7 @@ export const Hero = () => {
               href={CALENDLY_URL} 
               target="_blank" 
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-3 px-10 py-4 rounded-xl bg-primary text-primary-foreground font-medium transition-colors hover:bg-primary/90"
+              className="inline-flex items-center gap-3 px-10 py-4 rounded-xl bg-[#0d0d0d] text-foreground font-medium border border-white/15 shadow-[0_0_20px_rgba(255,255,255,0.06),0_0_40px_rgba(255,255,255,0.03)] transition-all duration-300 hover:border-white/30 hover:shadow-[0_0_30px_rgba(255,255,255,0.1),0_0_60px_rgba(255,255,255,0.05)]"
             >
               <span>Book A Free Call</span>
               <ArrowRight className="w-5 h-5" />
