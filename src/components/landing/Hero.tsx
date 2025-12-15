@@ -14,12 +14,12 @@ export const Hero = () => {
           loop
           muted
           playsInline
-          className="absolute w-full h-full object-cover opacity-20 mix-blend-screen"
+          className="absolute w-full h-full object-cover opacity-30 brightness-200 contrast-50 saturate-0 mix-blend-screen"
         >
           <source src="/videos/hero-bg.mp4" type="video/mp4" />
         </video>
         {/* White glow overlay */}
-        <div className="absolute inset-0 bg-gradient-radial from-white/10 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-radial from-white/15 via-white/5 to-transparent" />
       </div>
       
       {/* Subtle gradient overlay */}
