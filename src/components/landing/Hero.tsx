@@ -48,7 +48,12 @@ export const Hero = () => {
         ))}
       </div>
 
-      <div className="container relative z-10 px-6 py-24 lg:py-32">
+      <motion.div 
+        initial={{ opacity: 0, y: 40 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, ease: "easeOut" }}
+        className="container relative z-10 px-6 py-24 lg:py-32"
+      >
         <div className="max-w-4xl mx-auto text-center">
           {/* Logo icon */}
           <motion.div
@@ -148,7 +153,7 @@ export const Hero = () => {
             </motion.div>
           </motion.div>
         </div>
-      </div>
+      </motion.div>
     </section>
   );
 };
