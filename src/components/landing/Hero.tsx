@@ -81,7 +81,7 @@ export const Hero = () => {
             className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.1] tracking-tight mb-6 text-foreground"
           >
             Stop Managing. Grow Faster.{" "}
-            <span className="italic text-muted-foreground">With Us.</span>
+            <span className="font-semibold underline-curve text-muted-foreground">With Us.</span>
           </motion.h1>
 
           {/* Subheadline */}

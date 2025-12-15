@@ -44,7 +44,7 @@ export const Problems = () => {
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-foreground">
             From Chaos to{" "}
-            <span className="italic font-light">Clockwork Precision.</span>
+            <span className="font-semibold underline-curve">Clockwork Precision.</span>
           </h2>
         </motion.div>
 

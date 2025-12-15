@@ -37,7 +37,7 @@ export const PainPoints = () => {
         >
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
             You Didn't Build a Business to{" "}
-            <span className="italic font-light">Babysit Operations.</span>
+            <span className="font-semibold underline-curve">Babysit Operations.</span>
           </h2>
           <p className="text-lg text-muted-foreground leading-relaxed">
             Yet here you are — the highest-paid assistant in your own company.

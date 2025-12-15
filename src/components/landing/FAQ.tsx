@@ -62,7 +62,7 @@ export const FAQ = () => {
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-foreground">
             Common{" "}
-            <span className="italic font-light">Questions.</span>
+            <span className="font-semibold underline-curve">Questions.</span>
           </h2>
         </motion.div>
 

@@ -18,7 +18,7 @@ export const FinalCTA = () => {
         >
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
             Ready to{" "}
-            <span className="italic font-light">Reclaim Your Time?</span>
+            <span className="font-semibold underline-curve">Reclaim Your Time?</span>
           </h2>
           <p className="text-lg text-muted-foreground mb-10 leading-relaxed max-w-2xl mx-auto font-light">
             Join the select group of founders who've eliminated operational bottlenecks 

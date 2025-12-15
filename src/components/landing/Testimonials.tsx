@@ -26,7 +26,7 @@ export const Testimonials = () => {
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
             Trusted By{" "}
-            <span className="italic font-light">Growing Online Brands.</span>
+            <span className="font-semibold underline-curve">Growing Online Brands.</span>
           </h2>
           <p className="text-lg text-muted-foreground leading-relaxed">
             Trusted by fast-growing online businesses and digital founders.

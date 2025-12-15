@@ -46,7 +46,7 @@ export const Results = () => {
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-foreground">
             The Results That{" "}
-            <span className="italic font-light">Actually Matter.</span>
+            <span className="font-semibold underline-curve">Actually Matter.</span>
           </h2>
         </motion.div>
 

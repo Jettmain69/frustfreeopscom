@@ -28,7 +28,7 @@ export const WhoWeHelp = () => {
             </span>
             <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
               Built for Founders Who{" "}
-              <span className="italic font-light">Refuse to Stall.</span>
+              <span className="font-semibold underline-curve">Refuse to Stall.</span>
             </h2>
             <p className="text-lg text-muted-foreground leading-relaxed">
               We partner with established entrepreneurs who understand the cost of staying 

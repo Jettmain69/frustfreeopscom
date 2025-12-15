@@ -35,7 +35,7 @@ export const WhyDifferent = () => {
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-foreground">
             Not a VA Marketplace.{" "}
-            <span className="italic font-light">Your Dedicated Partner.</span>
+            <span className="font-semibold underline-curve">Your Dedicated Partner.</span>
           </h2>
         </motion.div>
 
