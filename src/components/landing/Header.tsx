@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Menu, X, ArrowRight } from "lucide-react";
-import logo from "@/assets/logo.jpg";
+import logoFull from "@/assets/logo-full.png";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
@@ -37,9 +37,8 @@ export const Header = () => {
     >
       <div className="container px-6">
         <div className="flex items-center justify-between h-20">
-          <a href="#" className="flex items-center gap-3">
-            <img src={logo} alt="FrustFreeOps Logo" className="w-10 h-10 rounded-lg" />
-            <span className="text-xl font-light tracking-wide text-foreground">FrustFreeOps</span>
+          <a href="#" className="flex items-center">
+            <img src={logoFull} alt="FrustFreeOps Logo" className="h-8" />
           </a>
 
           <nav className="hidden md:flex items-center gap-10">
