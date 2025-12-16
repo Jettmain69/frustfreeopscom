@@ -6,6 +6,7 @@ import { Problems } from "@/components/landing/Problems";
 import { Services } from "@/components/landing/Services";
 import { WhyDifferent } from "@/components/landing/WhyDifferent";
 import { Results } from "@/components/landing/Results";
+import { TrustedOperators } from "@/components/landing/TrustedOperators";
 import { Pricing } from "@/components/landing/Pricing";
 import { Testimonials } from "@/components/landing/Testimonials";
 import { TrialOffer } from "@/components/landing/TrialOffer";
@@ -30,6 +31,7 @@ const Index = () => {
       </section>
       <WhyDifferent />
       <Results />
+      <TrustedOperators />
       <section id="about">
         <Pricing />
       </section>

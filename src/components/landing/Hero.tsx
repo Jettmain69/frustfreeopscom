@@ -90,8 +90,8 @@ export const Hero = () => {
             transition={{ duration: 0.6, delay: 0.6 }}
             className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.1] tracking-tight mb-6 text-foreground"
           >
-            Stop Managing. Grow Faster.{" "}
-            <span className="font-semibold underline-curve text-muted-foreground">With Us.</span>
+            Reclaim 10–15 Hours a Week by Offloading{" "}
+            <span className="font-semibold underline-curve text-muted-foreground">SOP-Based Operations</span>
           </motion.h1>
 
           {/* Subheadline */}
@@ -101,7 +101,7 @@ export const Hero = () => {
             transition={{ duration: 0.6, delay: 0.7 }}
             className="text-base md:text-lg text-muted-foreground max-w-xl mx-auto mb-10 leading-relaxed"
           >
-            We deploy premium Executive Assistants who take over your daily execution entirely. Built for founders who refuse to be the bottleneck.
+            We execute your existing SOPs across inbox, admin, coordination, and operations — so founders can focus on growth, not execution.
           </motion.p>
 
           {/* CTA button */}
@@ -109,7 +109,7 @@ export const Hero = () => {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.8 }}
-            className="flex justify-center mb-10"
+            className="flex flex-col items-center mb-10"
           >
             <a 
               href={CALENDLY_URL} 
@@ -117,9 +117,12 @@ export const Hero = () => {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-3 px-10 py-4 rounded-xl bg-[#0d0d0d] text-foreground font-medium border border-white/15 shadow-[0_0_20px_rgba(255,255,255,0.06),0_0_40px_rgba(255,255,255,0.03)] transition-all duration-300 hover:border-white/30 hover:shadow-[0_0_30px_rgba(255,255,255,0.1),0_0_60px_rgba(255,255,255,0.05)]"
             >
-              <span>Book A Free Call</span>
+              <span>Book an Operations Audit</span>
               <ArrowRight className="w-5 h-5" />
             </a>
+            <p className="text-sm text-muted-foreground/70 mt-4 font-light">
+              Trusted by brands like TheTradingGeek & 1% Club.
+            </p>
           </motion.div>
 
           {/* Social icons */}
