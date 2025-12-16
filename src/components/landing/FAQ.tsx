@@ -10,7 +10,7 @@ import {
 const faqs = [
   {
     question: "How much does it cost?",
-    answer: "Our pricing is personalized based on workflow complexity. We only share pricing on a call once we understand your operational needs.",
+    answer: "We offer tiered engagement levels based on scope and complexity. Most partners start with a smaller execution scope to prove fit, then scale as trust builds. Exact pricing is shared privately during your operations audit call.",
   },
   {
     question: "How is FrustFreeOps different from a regular VA service?",

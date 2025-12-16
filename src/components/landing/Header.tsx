@@ -60,7 +60,7 @@ export const Header = () => {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-light text-primary border border-primary/40 rounded-xl hover:bg-primary/10 hover:border-primary/60 transition-all duration-300"
             >
-              Book a Call
+              Book an Audit
               <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </a>
           </div>
@@ -97,7 +97,7 @@ export const Header = () => {
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 mt-4 px-6 py-3 text-sm font-medium text-primary-foreground bg-primary rounded-xl"
               >
-                Book a Call
+                Book an Audit
                 <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </a>
             </nav>
