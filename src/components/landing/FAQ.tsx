@@ -1,5 +1,4 @@
 import { motion } from "framer-motion";
-import { Info } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -9,40 +8,36 @@ import {
 
 const faqs = [
   {
-    question: "How much does it cost?",
-    answer: "We offer tiered engagement levels based on scope and complexity. Most partners start with a smaller execution scope to prove fit, then scale as trust builds. Exact pricing is shared privately during your operations audit call.",
+    question: "Do you replace my existing team?",
+    answer: "No. We complement your team by handling operational execution and building AI systems that amplify their output. Think of us as your operations layer — not a replacement.",
   },
   {
-    question: "How is FrustFreeOps different from a regular VA service?",
-    answer: "We deploy trained operators who integrate into your business as an extension of your team. Our operators come with backup coverage and focus purely on execution.",
+    question: "Do you build automations and AI systems?",
+    answer: "Yes. We design and build custom AI automations tailored to your specific workflows — from lead nurture and CRM automation to client onboarding and internal operations.",
   },
   {
-    question: "Do you build systems or automations?",
-    answer: "No. We execute tasks based on your SOPs. If you need automations, we recommend external experts.",
+    question: "How fast can we start?",
+    answer: "After your operations audit, we can begin workflow mapping within 48 hours. Most clients have their first AI systems live within 1-2 weeks.",
   },
   {
-    question: "What if my operator isn't a good fit?",
-    answer: "We offer a replacement guarantee. We'll deploy a replacement quickly while your operations continue uninterrupted.",
+    question: "Is this scalable?",
+    answer: "Absolutely. Our AI systems scale infinitely, and we add operators as your needs grow. The infrastructure is built to handle 10x your current volume.",
   },
   {
-    question: "Do you handle technical tasks?",
-    answer: "No. We focus exclusively on operational execution — inbox, scheduling, client ops, documentation, and admin tasks.",
+    question: "Who manages the systems after they're built?",
+    answer: "We do. Ongoing management, monitoring, and optimization are core to our service. You get full visibility and control, while we handle the day-to-day.",
+  },
+  {
+    question: "What industries do you work with?",
+    answer: "We specialize in online businesses — coaches, course creators, agencies, SaaS founders, trading brands, and digital entrepreneurs doing $20K+/month.",
+  },
+  {
+    question: "How is this different from hiring a VA?",
+    answer: "VAs execute tasks. We build entire operational systems using AI + trained operators. The result is a scalable, self-improving operations engine — not just task completion.",
   },
   {
     question: "How do you ensure confidentiality?",
-    answer: "All operators sign comprehensive NDAs. We have strict data handling protocols and confidentiality training.",
-  },
-  {
-    question: "What happens if my operator is unavailable?",
-    answer: "Every engagement includes a trained backup VA familiar with your systems. There's no disruption to your workflow.",
-  },
-  {
-    question: "How quickly can you start?",
-    answer: "After discovery call, we match you with an operator quickly. Most clients are in full execution mode within one week.",
-  },
-  {
-    question: "Why is onboarding limited?",
-    answer: "Quality over quantity. We maintain strict capacity limits to ensure exceptional service and reliable execution.",
+    answer: "Every engagement is protected under comprehensive NDAs. We have strict data handling protocols and all operators undergo confidentiality training.",
   },
 ];
 
@@ -89,24 +84,6 @@ export const FAQ = () => {
               </AccordionItem>
             ))}
           </Accordion>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.3 }}
-            className="mt-16"
-          >
-            <div className="p-6 rounded-xl bg-card/30 border border-border/30 backdrop-blur-sm">
-              <div className="flex items-start gap-4">
-                <Info className="w-5 h-5 text-primary/60 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-                <p className="text-sm text-muted-foreground/70 leading-relaxed font-light">
-                  <span className="text-primary/80">Note:</span> FrustFreeOps provides trained Executive Assistants 
-                  who execute your existing workflows. We do not build software, automations, or custom systems.
-                </p>
-              </div>
-            </div>
-          </motion.div>
         </motion.div>
       </div>
     </section>

@@ -1,31 +1,36 @@
 import { motion } from "framer-motion";
-import { Mail, Calendar, FileText, Users, ClipboardList, Info } from "lucide-react";
+import { Cpu, Settings, BarChart3, UserCheck, Users, Zap } from "lucide-react";
 
 const services = [
   {
-    icon: Mail,
-    title: "Inbox & Communication",
-    description: "Complete email management, priority filtering, and response drafting.",
+    icon: Cpu,
+    title: "AI Workflow Automation",
+    description: "Custom AI systems that handle repetitive tasks, data processing, and workflow triggers automatically.",
   },
   {
-    icon: Calendar,
-    title: "Calendar & Scheduling",
-    description: "Meeting coordination, travel arrangements, and time-block optimization.",
+    icon: Settings,
+    title: "Custom Operations Systems",
+    description: "End-to-end operational infrastructure designed around your business model and growth trajectory.",
+  },
+  {
+    icon: BarChart3,
+    title: "Lead & CRM Automation",
+    description: "Automated lead nurture, pipeline management, and CRM workflows that never miss a follow-up.",
+  },
+  {
+    icon: UserCheck,
+    title: "Executive Support",
+    description: "Dedicated operators for inbox management, scheduling, and executive-level coordination.",
   },
   {
     icon: Users,
     title: "Client Operations",
-    description: "Client communication, follow-ups, and relationship management support.",
+    description: "Onboarding, communication, and client success workflows managed by trained professionals.",
   },
   {
-    icon: ClipboardList,
-    title: "Project Coordination",
-    description: "Task management, team coordination, and deadline tracking.",
-  },
-  {
-    icon: FileText,
-    title: "Documentation & Systems",
-    description: "SOP execution, document organization, and process documentation.",
+    icon: Zap,
+    title: "Process Optimization",
+    description: "Continuous analysis and refinement of your workflows for maximum efficiency and scalability.",
   },
 ];
 
@@ -46,31 +51,12 @@ export const Services = () => {
             Our Services
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
-            Pure Execution.{" "}
-            <span className="font-semibold underline-curve">No Strategy Required.</span>
+            Everything You Need to{" "}
+            <span className="font-semibold underline-curve">Scale Operations.</span>
           </h2>
           <p className="text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-            We follow your playbook with precision. You provide the SOPs — we execute flawlessly.
+            From AI automation to human execution — we cover the full operations stack.
           </p>
-        </motion.div>
-
-        {/* Important Note */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, delay: 0.1 }}
-          className="max-w-4xl mx-auto mb-16"
-        >
-          <div className="p-6 rounded-2xl bg-card/30 border border-border/30 backdrop-blur-sm">
-            <div className="flex items-start gap-4">
-              <Info className="w-5 h-5 text-primary/70 flex-shrink-0 mt-0.5" />
-              <p className="text-sm text-muted-foreground leading-relaxed">
-                <span className="text-primary/80">Note:</span> We execute your workflows based on SOPs provided. 
-                We do not build automations, software, or custom programming.
-              </p>
-            </div>
-          </div>
         </motion.div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-px max-w-5xl mx-auto bg-border/20 rounded-2xl overflow-hidden">

@@ -7,8 +7,8 @@ const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-c
 
 const navLinks = [
   { label: "Services", href: "#services" },
-  { label: "About", href: "#about" },
   { label: "Process", href: "#process" },
+  { label: "About", href: "#about" },
   { label: "FAQ", href: "#faq" },
 ];
 

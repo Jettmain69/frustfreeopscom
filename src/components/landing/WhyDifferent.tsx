@@ -1,22 +1,37 @@
 import { motion } from "framer-motion";
-import { X, Check } from "lucide-react";
+import { Cpu, Users, Shield, Settings, HeartHandshake, Sparkles } from "lucide-react";
 
-const traditionalOptions = [
-  "Freelancers who disappear mid-project",
-  "Agencies charging for strategy you don't need",
-  "Cheap VAs requiring constant micromanagement",
-  "Inconsistent quality and availability",
-  "No replacement if things go wrong",
-  "Generic assistants learning on your dime",
-];
-
-const frustFreeOpsAdvantages = [
-  "One dedicated Executive Assistant",
-  "Backup VA included",
-  "Daily operational execution",
-  "SOP-based implementation only",
-  "48-hour replacement guarantee",
-  "No coding or technical integrations",
+const advantages = [
+  {
+    icon: Cpu,
+    title: "AI + Human Hybrid Model",
+    description: "The power of AI automation backed by elite human operators for tasks that need judgment.",
+  },
+  {
+    icon: Users,
+    title: "Dedicated Team",
+    description: "Not a marketplace. You get a dedicated ops team that knows your business inside and out.",
+  },
+  {
+    icon: Shield,
+    title: "NDA Protected",
+    description: "Every engagement is fully confidential. Comprehensive NDAs and strict data protocols.",
+  },
+  {
+    icon: Settings,
+    title: "Custom Systems",
+    description: "No templates. Every automation and system is built specifically for your workflows.",
+  },
+  {
+    icon: HeartHandshake,
+    title: "White-Glove Support",
+    description: "High-touch partnership. We're not a vendor — we're an extension of your team.",
+  },
+  {
+    icon: Sparkles,
+    title: "Continuous Improvement",
+    description: "We don't just build and leave. Your systems are continuously refined for peak performance.",
+  },
 ];
 
 export const WhyDifferent = () => {
@@ -31,68 +46,33 @@ export const WhyDifferent = () => {
           className="text-center max-w-4xl mx-auto mb-20"
         >
           <span className="text-primary/80 text-xs font-medium tracking-[0.2em] uppercase mb-6 block">
-            The Difference
+            Why FrustFreeOps
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-foreground">
-            Not a VA Marketplace.{" "}
-            <span className="font-semibold underline-curve">Your Dedicated Partner.</span>
+            Not an Agency.{" "}
+            <span className="font-semibold underline-curve">Your Operations Partner.</span>
           </h2>
         </motion.div>
 
-        <div className="max-w-5xl mx-auto">
-          <div className="grid md:grid-cols-2 gap-16">
-            {/* Others column */}
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
+          {advantages.map((item, index) => (
             <motion.div
+              key={item.title}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.8 }}
-              className="space-y-5"
+              transition={{ duration: 0.8, delay: index * 0.1 }}
+              className="group text-center p-10 rounded-2xl bg-card/30 border border-border/30 hover:border-primary/30 transition-all duration-500"
             >
-              <h3 className="text-sm font-medium tracking-[0.15em] uppercase text-muted-foreground/60 mb-8 pb-4 border-b border-border/30">
-                Traditional Options
-              </h3>
-              {traditionalOptions.map((item, index) => (
-                <motion.div 
-                  key={index} 
-                  initial={{ opacity: 0, x: -10 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className="flex items-start gap-4 text-muted-foreground/70"
-                >
-                  <X className="w-5 h-5 text-destructive/50 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-                  <span className="font-light">{item}</span>
-                </motion.div>
-              ))}
+              <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center mx-auto mb-6 group-hover:bg-primary/20 transition-all duration-500">
+                <item.icon className="w-7 h-7 text-primary/70" strokeWidth={1.5} />
+              </div>
+              <h3 className="text-lg font-light mb-3 text-foreground">{item.title}</h3>
+              <p className="text-sm text-muted-foreground/80 leading-relaxed">
+                {item.description}
+              </p>
             </motion.div>
-
-            {/* Us column */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.8, delay: 0.2 }}
-              className="space-y-5"
-            >
-              <h3 className="text-sm font-medium tracking-[0.15em] uppercase text-primary/80 mb-8 pb-4 border-b border-primary/30">
-                FrustFreeOps
-              </h3>
-              {frustFreeOpsAdvantages.map((item, index) => (
-                <motion.div 
-                  key={index}
-                  initial={{ opacity: 0, x: 10 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
-                  className="flex items-start gap-4"
-                >
-                  <Check className="w-5 h-5 text-primary/80 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-                  <span className="font-light text-foreground/90">{item}</span>
-                </motion.div>
-              ))}
-            </motion.div>
-          </div>
+          ))}
         </div>
       </div>
     </section>

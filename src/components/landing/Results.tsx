@@ -1,30 +1,36 @@
 import { motion } from "framer-motion";
-import { TrendingUp, Clock, Target, Users } from "lucide-react";
+import { Clock, TrendingDown, Expand, Gauge, ShieldCheck } from "lucide-react";
 
 const results = [
   {
     icon: Clock,
-    stat: "4+ Hours",
-    label: "Daily Time Reclaimed",
-    description: "Stop spending mornings on inbox and admin.",
+    stat: "15+ Hours",
+    label: "Saved Weekly",
+    description: "Reclaim your time by automating and delegating daily operations.",
   },
   {
-    icon: TrendingUp,
-    stat: "100%",
-    label: "Execution Consistency",
-    description: "Your SOPs executed flawlessly, every day.",
+    icon: TrendingDown,
+    stat: "40-60%",
+    label: "Cost Reduction",
+    description: "AI automation dramatically reduces the cost of operational execution.",
   },
   {
-    icon: Target,
-    stat: "Zero",
-    label: "Operational Bottlenecks",
-    description: "Scale without being the limiting factor.",
+    icon: Expand,
+    stat: "10x",
+    label: "Scalability",
+    description: "Systems that grow with you — no hiring, no training, no overhead.",
   },
   {
-    icon: Users,
-    stat: "1:1",
-    label: "Dedicated Support",
-    description: "Your operator knows your business inside out.",
+    icon: Gauge,
+    stat: "99%",
+    label: "Execution Rate",
+    description: "AI doesn't forget. Workflows execute with precision, every time.",
+  },
+  {
+    icon: ShieldCheck,
+    stat: "Full",
+    label: "Control Retained",
+    description: "You own the systems. Complete visibility and control over every process.",
   },
 ];
 
@@ -42,7 +48,7 @@ export const Results = () => {
           className="text-center max-w-4xl mx-auto mb-20"
         >
           <span className="text-primary/80 text-xs font-medium tracking-[0.2em] uppercase mb-6 block">
-            Why Clients Choose Us
+            Results & Outcomes
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-foreground">
             The Results That{" "}
@@ -50,7 +56,7 @@ export const Results = () => {
           </h2>
         </motion.div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-6xl mx-auto">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
           {results.map((result, index) => (
             <motion.div
               key={result.label}

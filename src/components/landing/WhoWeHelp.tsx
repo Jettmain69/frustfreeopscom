@@ -2,12 +2,12 @@ import { motion } from "framer-motion";
 import { Check } from "lucide-react";
 
 const audiences = [
-  "Coaches generating $500K+ annually",
-  "Course creators scaling beyond 7-figures",
-  "Trading brands requiring daily execution",
-  "Agency founders in client operations",
-  "SMMA owners ready to step back",
-  "Entrepreneurs who've outgrown VAs",
+  "Coaches & consultants scaling past $20K/month",
+  "Course creators automating delivery & ops",
+  "Trading brands needing daily execution",
+  "Agency founders drowning in client ops",
+  "SaaS founders building ops infrastructure",
+  "Digital entrepreneurs ready to systematize",
 ];
 
 export const WhoWeHelp = () => {
@@ -28,11 +28,11 @@ export const WhoWeHelp = () => {
             </span>
             <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
               Built for Founders Who{" "}
-              <span className="font-semibold underline-curve">Refuse to Stall.</span>
+              <span className="font-semibold underline-curve">Demand Scale.</span>
             </h2>
             <p className="text-lg text-muted-foreground leading-relaxed">
-              We partner with established entrepreneurs who understand the cost of staying 
-              stuck in execution.
+              We partner with ambitious founders who know that operations is the bottleneck 
+              between where they are and where they want to be.
             </p>
           </motion.div>
 

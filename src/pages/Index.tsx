@@ -1,18 +1,14 @@
 import { Header } from "@/components/landing/Header";
 import { Hero } from "@/components/landing/Hero";
+import { TrustIndicators } from "@/components/landing/TrustIndicators";
 import { PainPoints } from "@/components/landing/PainPoints";
+import { Solutions } from "@/components/landing/Solutions";
 import { WhoWeHelp } from "@/components/landing/WhoWeHelp";
-import { Problems } from "@/components/landing/Problems";
 import { Services } from "@/components/landing/Services";
+import { Timeline } from "@/components/landing/Timeline";
 import { WhyDifferent } from "@/components/landing/WhyDifferent";
 import { Results } from "@/components/landing/Results";
-import { TrustedOperators } from "@/components/landing/TrustedOperators";
 import { Pricing } from "@/components/landing/Pricing";
-import { Testimonials } from "@/components/landing/Testimonials";
-import { TrialOffer } from "@/components/landing/TrialOffer";
-import { Guarantees } from "@/components/landing/Guarantees";
-import { Timeline } from "@/components/landing/Timeline";
-import { TrustIndicators } from "@/components/landing/TrustIndicators";
 import { FAQ } from "@/components/landing/FAQ";
 import { FinalCTA } from "@/components/landing/FinalCTA";
 import { Footer } from "@/components/landing/Footer";
@@ -24,22 +20,18 @@ const Index = () => {
       <Hero />
       <TrustIndicators />
       <PainPoints />
+      <Solutions />
       <WhoWeHelp />
-      <Problems />
       <section id="services">
         <Services />
       </section>
-      <WhyDifferent />
-      <Results />
-      <TrustedOperators />
-      <section id="about">
-        <Pricing />
-      </section>
-      <Testimonials />
-      <TrialOffer />
-      <Guarantees />
       <section id="process">
         <Timeline />
+      </section>
+      <WhyDifferent />
+      <Results />
+      <section id="about">
+        <Pricing />
       </section>
       <section id="faq">
         <FAQ />
