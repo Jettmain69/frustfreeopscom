@@ -58,7 +58,7 @@ export const Pricing = () => {
                     <div className="absolute inset-[-2px] rounded-xl bg-gradient-to-r from-white/20 via-white/60 to-white/20 animate-border-spin-linear" />
                     <div className="absolute inset-[1px] rounded-xl bg-primary" />
                   </div>
-                  <span className="relative z-10">Book an Operations Audit</span>
+                  <span className="relative z-10">Book Your Free Ops Audit</span>
                   <ArrowRight className="relative z-10 w-5 h-5 transition-transform group-hover:translate-x-1" />
                 </a>
               </div>

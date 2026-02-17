@@ -1,36 +1,35 @@
 import { motion } from "framer-motion";
-import { Cpu, Settings, BarChart3, UserCheck, Users, Zap } from "lucide-react";
+import { Cpu, Settings, BarChart3, UserCheck, Users, Zap, RefreshCcw, Gauge, Mail, GitBranch } from "lucide-react";
 
-const services = [
+const pillars = [
   {
+    title: "Workflow Automation",
     icon: Cpu,
-    title: "AI Workflow Automation",
-    description: "Custom AI systems that handle repetitive tasks, data processing, and workflow triggers automatically.",
+    items: [
+      { icon: BarChart3, label: "CRM Automation" },
+      { icon: GitBranch, label: "Lead Routing" },
+      { icon: Gauge, label: "Reporting Systems" },
+      { icon: Settings, label: "Process Automation" },
+    ],
   },
   {
-    icon: Settings,
-    title: "Custom Operations Systems",
-    description: "End-to-end operational infrastructure designed around your business model and growth trajectory.",
-  },
-  {
-    icon: BarChart3,
-    title: "Lead & CRM Automation",
-    description: "Automated lead nurture, pipeline management, and CRM workflows that never miss a follow-up.",
-  },
-  {
-    icon: UserCheck,
-    title: "Executive Support",
-    description: "Dedicated operators for inbox management, scheduling, and executive-level coordination.",
-  },
-  {
+    title: "Managed Operations",
     icon: Users,
-    title: "Client Operations",
-    description: "Onboarding, communication, and client success workflows managed by trained professionals.",
+    items: [
+      { icon: UserCheck, label: "Dedicated Operators" },
+      { icon: Zap, label: "Daily Execution" },
+      { icon: Settings, label: "Admin Management" },
+      { icon: Mail, label: "Client Follow-ups" },
+    ],
   },
   {
-    icon: Zap,
-    title: "Process Optimization",
-    description: "Continuous analysis and refinement of your workflows for maximum efficiency and scalability.",
+    title: "Continuous Optimization",
+    icon: RefreshCcw,
+    items: [
+      { icon: RefreshCcw, label: "Monthly Workflow Improvements" },
+      { icon: Zap, label: "Efficiency Upgrades" },
+      { icon: Gauge, label: "Performance Monitoring" },
+    ],
   },
 ];
 
@@ -51,29 +50,36 @@ export const Services = () => {
             Our Services
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
-            Everything You Need to{" "}
-            <span className="font-semibold underline-curve">Scale Operations.</span>
+            Automation-First Operations With{" "}
+            <span className="font-semibold underline-curve">Human Execution Support.</span>
           </h2>
           <p className="text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-            From AI automation to human execution — we cover the full operations stack.
+            Three structured pillars powering your entire operations stack.
           </p>
         </motion.div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-px max-w-5xl mx-auto bg-border/20 rounded-2xl overflow-hidden">
-          {services.map((service, index) => (
+        <div className="grid md:grid-cols-3 gap-6 max-w-5xl mx-auto">
+          {pillars.map((pillar, index) => (
             <motion.div
-              key={service.title}
+              key={pillar.title}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.8, delay: index * 0.1 }}
-              className="group p-10 bg-background hover:bg-card/50 transition-all duration-500"
+              transition={{ duration: 0.8, delay: index * 0.15 }}
+              className="group p-10 rounded-2xl bg-card/30 border border-border/30 hover:border-primary/30 transition-all duration-500"
             >
-              <service.icon className="w-8 h-8 text-primary/60 mb-6 group-hover:text-primary transition-colors duration-500" strokeWidth={1.5} />
-              <h3 className="text-xl font-light mb-3 text-foreground">{service.title}</h3>
-              <p className="text-muted-foreground/80 leading-relaxed text-sm">
-                {service.description}
-              </p>
+              <div className="w-14 h-14 rounded-xl bg-primary/10 flex items-center justify-center mb-6 group-hover:bg-primary/20 transition-all duration-500">
+                <pillar.icon className="w-7 h-7 text-primary/70" strokeWidth={1.5} />
+              </div>
+              <h3 className="text-xl font-light mb-6 text-foreground">{pillar.title}</h3>
+              <ul className="space-y-4">
+                {pillar.items.map((item) => (
+                  <li key={item.label} className="flex items-center gap-3">
+                    <item.icon className="w-4 h-4 text-primary/60 flex-shrink-0" strokeWidth={1.5} />
+                    <span className="text-sm text-muted-foreground/80 font-light">{item.label}</span>
+                  </li>
+                ))}
+              </ul>
             </motion.div>
           ))}
         </div>

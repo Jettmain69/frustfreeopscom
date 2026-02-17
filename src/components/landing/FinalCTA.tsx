@@ -25,7 +25,7 @@ export const FinalCTA = () => {
             while you focus on scaling.
           </p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
+          <div className="flex justify-center mb-16">
             <a
               href={CALENDLY_URL}
               target="_blank"
@@ -36,16 +36,8 @@ export const FinalCTA = () => {
                 <div className="absolute inset-[-2px] rounded-xl bg-gradient-to-r from-white/20 via-white/60 to-white/20 animate-border-spin-linear" />
                 <div className="absolute inset-[1px] rounded-xl bg-primary" />
               </div>
-              <span className="relative z-10">Book an Operations Audit</span>
+              <span className="relative z-10">Book Your Free Ops Audit</span>
               <ArrowRight className="relative z-10 w-5 h-5 transition-transform group-hover:translate-x-1" />
-            </a>
-            <a
-              href={CALENDLY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-foreground font-light border border-border/40 hover:border-primary/40 transition-all duration-300"
-            >
-              Get a Workflow Analysis
             </a>
           </div>
 

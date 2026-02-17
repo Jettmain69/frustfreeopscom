@@ -8,36 +8,36 @@ import {
 
 const faqs = [
   {
+    question: "Do you build custom automation systems?",
+    answer: "Yes. We design and deploy tailored automation systems aligned to your workflows — from CRM automation and lead routing to client onboarding and internal operations.",
+  },
+  {
+    question: "What if automation cannot handle everything?",
+    answer: "Our trained operators manage exceptions and ensure smooth execution. The hybrid model combines AI precision with human judgment for tasks that require it.",
+  },
+  {
+    question: "Is this cheaper than hiring internally?",
+    answer: "In most cases, yes — clients reduce staffing costs while increasing output. You get a full operations team and AI systems without the overhead of hiring, training, and managing.",
+  },
+  {
+    question: "Who manages the systems long-term?",
+    answer: "We handle maintenance, optimization, and ongoing improvements. You get full visibility and control while we manage the day-to-day execution.",
+  },
+  {
     question: "Do you replace my existing team?",
     answer: "No. We complement your team by handling operational execution and building AI systems that amplify their output. Think of us as your operations layer — not a replacement.",
   },
   {
-    question: "Do you build automations and AI systems?",
-    answer: "Yes. We design and build custom AI automations tailored to your specific workflows — from lead nurture and CRM automation to client onboarding and internal operations.",
-  },
-  {
     question: "How fast can we start?",
-    answer: "After your operations audit, we can begin workflow mapping within 48 hours. Most clients have their first AI systems live within 1-2 weeks.",
+    answer: "After your operations audit, we can begin workflow design within 48 hours. Most clients have their first automation systems live within 1-2 weeks.",
   },
   {
     question: "Is this scalable?",
     answer: "Absolutely. Our AI systems scale infinitely, and we add operators as your needs grow. The infrastructure is built to handle 10x your current volume.",
   },
   {
-    question: "Who manages the systems after they're built?",
-    answer: "We do. Ongoing management, monitoring, and optimization are core to our service. You get full visibility and control, while we handle the day-to-day.",
-  },
-  {
     question: "What industries do you work with?",
     answer: "We specialize in online businesses — coaches, course creators, agencies, SaaS founders, trading brands, and digital entrepreneurs doing $20K+/month.",
-  },
-  {
-    question: "How is this different from hiring a VA?",
-    answer: "VAs execute tasks. We build entire operational systems using AI + trained operators. The result is a scalable, self-improving operations engine — not just task completion.",
-  },
-  {
-    question: "How do you ensure confidentiality?",
-    answer: "Every engagement is protected under comprehensive NDAs. We have strict data handling protocols and all operators undergo confidentiality training.",
   },
 ];
 
