@@ -1,13 +1,13 @@
 import { motion } from "framer-motion";
-import { Clock, Shield, UserCheck, Award, FileCheck, Users } from "lucide-react";
+import { Cpu, Shield, UserCheck, Zap, Settings, Users } from "lucide-react";
 
 const indicators = [
-  { icon: Clock, label: "160hrs/month" },
+  { icon: Cpu, label: "AI-Powered" },
   { icon: Shield, label: "NDA Protected" },
-  { icon: UserCheck, label: "48hr Replacement" },
-  { icon: Award, label: "Trained Operators" },
-  { icon: FileCheck, label: "SOP Execution" },
-  { icon: Users, label: "Backup Included" },
+  { icon: UserCheck, label: "Elite Operators" },
+  { icon: Zap, label: "Custom Automations" },
+  { icon: Settings, label: "Fully Managed" },
+  { icon: Users, label: "Dedicated Team" },
 ];
 
 export const TrustIndicators = () => {
@@ -28,9 +28,9 @@ export const TrustIndicators = () => {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.6, delay: index * 0.1 }}
-              className="flex items-center gap-3 text-white/90"
+              className="flex items-center gap-3 text-foreground/90"
             >
-              <indicator.icon className="w-5 h-5 text-gold" strokeWidth={1.5} />
+              <indicator.icon className="w-5 h-5 text-primary" strokeWidth={1.5} />
               <span className="text-sm font-medium tracking-wide">{indicator.label}</span>
             </motion.div>
           ))}

@@ -1,33 +1,40 @@
 import { motion } from "framer-motion";
-import { MessageSquare, UserCheck, Cog, Rocket } from "lucide-react";
+import { MessageSquare, Map, Cpu, UserCheck, RefreshCcw } from "lucide-react";
 
 const steps = [
   {
     icon: MessageSquare,
     step: "01",
-    title: "Discovery Call",
-    description: "We discuss your operational pain points and determine if we're the right fit.",
+    title: "Discovery & Audit",
+    description: "Deep-dive into your operations, identifying bottlenecks, inefficiencies, and automation opportunities.",
     duration: "30 minutes",
   },
   {
-    icon: UserCheck,
+    icon: Map,
     step: "02",
-    title: "Operator Matching",
-    description: "We select and assign a dedicated operator aligned with your needs.",
-    duration: "24-48 hours",
+    title: "Workflow Mapping",
+    description: "We document every process and create a detailed blueprint of your ideal operations system.",
+    duration: "48 hours",
   },
   {
-    icon: Cog,
+    icon: Cpu,
     step: "03",
-    title: "System Onboarding",
-    description: "Your operator learns your tools, SOPs, and communication preferences.",
+    title: "AI System Design",
+    description: "Custom AI automations built specifically for your workflows — no cookie-cutter templates.",
+    duration: "1-2 weeks",
+  },
+  {
+    icon: UserCheck,
+    step: "04",
+    title: "Operator Assignment",
+    description: "Elite operators trained on your systems take over execution of tasks requiring human judgment.",
     duration: "3-5 days",
   },
   {
-    icon: Rocket,
-    step: "04",
-    title: "Full Execution",
-    description: "Your operator takes over daily operations. You focus on growth.",
+    icon: RefreshCcw,
+    step: "05",
+    title: "Continuous Optimization",
+    description: "Ongoing refinement of systems and processes as your business scales and evolves.",
     duration: "Ongoing",
   },
 ];
@@ -46,11 +53,11 @@ export const Timeline = () => {
           className="text-center max-w-4xl mx-auto mb-20"
         >
           <span className="text-primary/80 text-xs font-medium tracking-[0.2em] uppercase mb-6 block">
-            Client Onboarding
+            How It Works
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-foreground">
-            From Call to{" "}
-            <span className="font-semibold underline-curve">Execution in Days.</span>
+            From Audit to{" "}
+            <span className="font-semibold underline-curve">Autopilot.</span>
           </h2>
         </motion.div>
 

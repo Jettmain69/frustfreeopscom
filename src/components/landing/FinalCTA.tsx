@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Lock, Users } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
@@ -17,22 +17,15 @@ export const FinalCTA = () => {
           className="max-w-4xl mx-auto text-center"
         >
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
-            Ready to{" "}
-            <span className="font-semibold underline-curve">Reclaim Your Time?</span>
+            Reclaim Control of{" "}
+            <span className="font-semibold underline-curve">Your Operations.</span>
           </h2>
           <p className="text-lg text-muted-foreground mb-10 leading-relaxed max-w-2xl mx-auto font-light">
-            Join the select group of founders who've eliminated operational bottlenecks 
-            and scaled their impact.
+            Stop doing everything yourself. Let AI and elite operators run your daily workflows 
+            while you focus on scaling.
           </p>
 
-          <div className="inline-flex items-center gap-2 px-5 py-2.5 mb-10 rounded-full bg-primary/10 border border-primary/20">
-            <Users className="w-4 h-4 text-primary/80" strokeWidth={1.5} />
-            <span className="text-sm text-primary/90 font-light">
-              Limited: 5 clients per month
-            </span>
-          </div>
-
-          <div className="flex justify-center mb-16">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16">
             <a
               href={CALENDLY_URL}
               target="_blank"
@@ -46,11 +39,15 @@ export const FinalCTA = () => {
               <span className="relative z-10">Book an Operations Audit</span>
               <ArrowRight className="relative z-10 w-5 h-5 transition-transform group-hover:translate-x-1" />
             </a>
+            <a
+              href={CALENDLY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-foreground font-light border border-border/40 hover:border-primary/40 transition-all duration-300"
+            >
+              Get a Workflow Analysis
+            </a>
           </div>
-
-          <p className="text-sm text-muted-foreground/60 mb-12 font-light italic">
-            CEO video testimonials shared privately during consultation.
-          </p>
 
           <motion.div
             initial={{ opacity: 0 }}

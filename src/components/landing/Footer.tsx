@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Shield, Lock, AlertCircle } from "lucide-react";
+import { Shield, Lock } from "lucide-react";
 
 export const Footer = () => {
   return (
@@ -15,7 +15,7 @@ export const Footer = () => {
           >
             <h3 className="text-2xl font-light text-foreground mb-3">FrustFreeOps</h3>
             <p className="text-sm text-muted-foreground/60 mb-4 font-light">
-              Premium Backend Operations for Growing Businesses
+              AI-Powered Operations & Automation Partner
             </p>
             <a 
               href="mailto:reach@frustfreeops.com" 
@@ -23,22 +23,6 @@ export const Footer = () => {
             >
               reach@frustfreeops.com
             </a>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.1 }}
-            className="py-8 border-t border-border/30"
-          >
-            <div className="flex items-start gap-3 justify-center max-w-2xl mx-auto">
-              <AlertCircle className="w-4 h-4 text-muted-foreground/40 flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-              <p className="text-xs text-muted-foreground/50 text-center leading-relaxed font-light">
-                FrustFreeOps does not provide programming, automation development, or technical build services. 
-                Our team only performs SOP-based operational execution.
-              </p>
-            </div>
           </motion.div>
 
           <motion.div
@@ -60,7 +44,7 @@ export const Footer = () => {
             </div>
 
             <p className="text-xs text-muted-foreground/40 max-w-lg mx-auto font-light">
-              Access is by private request only. All information shared is protected under comprehensive NDAs.
+              All engagements are protected under comprehensive NDAs. Your business data remains strictly confidential.
             </p>
           </motion.div>
 

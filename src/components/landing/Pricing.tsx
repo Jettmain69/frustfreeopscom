@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Lock, Users } from "lucide-react";
+import { ArrowRight, Lock, Settings } from "lucide-react";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
@@ -17,11 +17,11 @@ export const Pricing = () => {
           className="text-center max-w-4xl mx-auto mb-20"
         >
           <span className="text-primary/80 text-xs font-medium tracking-[0.2em] uppercase mb-6 block">
-            Work With Us
+            Pricing
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight text-foreground">
-            Built for{" "}
-            <span className="font-semibold underline-curve">Serious Partners.</span>
+            Custom Systems.{" "}
+            <span className="font-semibold underline-curve">Custom Pricing.</span>
           </h2>
         </motion.div>
 
@@ -37,22 +37,15 @@ export const Pricing = () => {
 
             <div className="relative z-10 text-center">
               <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-10">
-                <Lock className="w-8 h-8 text-primary/70" strokeWidth={1.5} />
+                <Settings className="w-8 h-8 text-primary/70" strokeWidth={1.5} />
               </div>
 
-              <h3 className="text-2xl font-light mb-6 text-foreground">Consultation First</h3>
+              <h3 className="text-2xl font-light mb-6 text-foreground">Every Engagement Is Tailored</h3>
 
               <p className="text-lg text-muted-foreground leading-relaxed mb-10 max-w-2xl mx-auto">
-                We only onboard a limited number of clients per month, and engagement details are discussed privately 
-                during your operations discovery call.
+                Your operations are unique — your solution should be too. We scope every project based on 
+                complexity, automation depth, and operator requirements. No one-size-fits-all packages.
               </p>
-
-              <div className="inline-flex items-center gap-2 px-5 py-2.5 mb-10 rounded-full bg-primary/10 border border-primary/20">
-                <Users className="w-4 h-4 text-primary/80" strokeWidth={1.5} />
-                <span className="text-sm text-primary/90 font-light">
-                  Limited: 5 clients per month
-                </span>
-              </div>
 
               <div className="flex justify-center">
                 <a
@@ -69,8 +62,8 @@ export const Pricing = () => {
                   <ArrowRight className="relative z-10 w-5 h-5 transition-transform group-hover:translate-x-1" />
                 </a>
               </div>
-              <p className="text-sm text-muted-foreground/50 mt-6 font-light italic">
-                CEO video testimonials shared privately during consultation.
+              <p className="text-sm text-muted-foreground/50 mt-6 font-light">
+                Starts with a free workflow analysis. No commitment required.
               </p>
             </div>
           </div>
