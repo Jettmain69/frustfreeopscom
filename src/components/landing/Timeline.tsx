@@ -1,33 +1,33 @@
 import { motion } from "framer-motion";
-import { MessageSquare, Map, Cpu, UserCheck, RefreshCcw } from "lucide-react";
+import { Search, Map, Cpu, UserCheck, RefreshCcw } from "lucide-react";
 
 const steps = [
   {
-    icon: MessageSquare,
+    icon: Search,
     step: "01",
-    title: "Discovery & Audit",
-    description: "Deep-dive into your operations, identifying bottlenecks, inefficiencies, and automation opportunities.",
+    title: "Operations Audit",
+    description: "Deep-dive into your workflows, identifying bottlenecks, inefficiencies, and automation opportunities.",
     duration: "30 minutes",
   },
   {
     icon: Map,
     step: "02",
-    title: "Workflow Mapping",
+    title: "Workflow Design",
     description: "We document every process and create a detailed blueprint of your ideal operations system.",
     duration: "48 hours",
   },
   {
     icon: Cpu,
     step: "03",
-    title: "AI System Design",
+    title: "Automation Build",
     description: "Custom AI automations built specifically for your workflows — no cookie-cutter templates.",
     duration: "1-2 weeks",
   },
   {
     icon: UserCheck,
     step: "04",
-    title: "Operator Assignment",
-    description: "Elite operators trained on your systems take over execution of tasks requiring human judgment.",
+    title: "Team Deployment",
+    description: "Trained operators aligned to your systems take over execution of tasks requiring human judgment.",
     duration: "3-5 days",
   },
   {

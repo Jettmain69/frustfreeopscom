@@ -14,8 +14,8 @@ const steps = [
   },
   {
     icon: UserCheck,
-    title: "Human Execution",
-    description: "Elite operators handle tasks requiring human judgment — client comms, coordination, and quality control.",
+    title: "Human Execution Support",
+    description: "Trained operators handle tasks requiring human judgment — client comms, coordination, and quality control.",
   },
   {
     icon: RefreshCcw,
@@ -41,8 +41,8 @@ export const Solutions = () => {
             The Solution
           </span>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
-            AI Systems +{" "}
-            <span className="font-semibold underline-curve">Elite Human Operators.</span>
+            Automation-First Operations With{" "}
+            <span className="font-semibold underline-curve">Human Execution Support.</span>
           </h2>
           <p className="text-lg text-muted-foreground leading-relaxed max-w-2xl mx-auto">
             A fully managed operations engine — powered by custom AI and backed by trained professionals.

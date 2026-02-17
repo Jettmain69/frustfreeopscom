@@ -85,8 +85,8 @@ export const Hero = () => {
             transition={{ duration: 0.6, delay: 0.6 }}
             className="text-4xl md:text-5xl lg:text-6xl font-light leading-[1.1] tracking-tight mb-6 text-foreground"
           >
-            Scale Your Operations With{" "}
-            <span className="font-semibold underline-curve">AI + Elite Execution</span>
+            Reclaim Control of Your Operations —{" "}
+            <span className="font-semibold underline-curve">Without Hiring More Staff.</span>
           </motion.h1>
 
           <motion.p
@@ -95,35 +95,27 @@ export const Hero = () => {
             transition={{ duration: 0.6, delay: 0.7 }}
             className="text-base md:text-lg text-muted-foreground max-w-xl mx-auto mb-10 leading-relaxed"
           >
-            We design, automate, and run your workflows — so you can focus on growth, not admin.
+            We design, automate, and run your workflows using AI systems and trained operators so you can focus on scaling.
           </motion.p>
 
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.8 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-10"
+            className="flex justify-center mb-10"
           >
             <a 
               href={CALENDLY_URL} 
               target="_blank" 
               rel="noopener noreferrer"
-              className="group relative inline-flex items-center gap-3 px-10 py-4 rounded-xl text-primary-foreground font-medium overflow-hidden"
+              className="group relative inline-flex items-center gap-3 px-10 py-4 rounded-xl text-primary-foreground font-medium overflow-hidden hover:shadow-[0_0_30px_rgba(255,255,255,0.15)] transition-shadow duration-500"
             >
               <div className="absolute inset-0 rounded-xl overflow-hidden">
                 <div className="absolute inset-[-2px] rounded-xl bg-gradient-to-r from-white/20 via-white/60 to-white/20 animate-border-spin-linear" />
                 <div className="absolute inset-[1px] rounded-xl bg-primary" />
               </div>
-              <span className="relative z-10">Book an Operations Audit</span>
+              <span className="relative z-10">Book Your Free Ops Audit</span>
               <ArrowRight className="relative z-10 w-5 h-5 transition-transform group-hover:translate-x-1" />
-            </a>
-            <a 
-              href={CALENDLY_URL} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-foreground font-light border border-border/40 hover:border-primary/40 transition-all duration-300"
-            >
-              Get a Workflow Analysis
             </a>
           </motion.div>
 

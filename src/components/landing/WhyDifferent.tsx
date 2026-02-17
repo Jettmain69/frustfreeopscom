@@ -9,8 +9,8 @@ const advantages = [
   },
   {
     icon: Users,
-    title: "Dedicated Team",
-    description: "Not a marketplace. You get a dedicated ops team that knows your business inside and out.",
+    title: "Dedicated Ops & Automation Team",
+    description: "You get a focused team combining automation engineers and trained operators aligned to your workflows. Behind every system is a team ensuring performance, reliability, and continuous improvement.",
   },
   {
     icon: Shield,
