@@ -28,7 +28,9 @@ export const Careers = () => {
           </p>
 
           <a
-            href="mailto:reach@frustfreeops.com?subject=Career%20Inquiry%20-%20Virtual%20Assistant"
+            href="https://docs.google.com/forms/d/e/1FAIpQLScZjVZxeE1ebdR9fxalvFKvVeiKJgmdQWSgd4tOxR0Q_WWdwg/viewform?usp=publish-editor"
+            target="_blank"
+            rel="noopener noreferrer"
             className="group inline-flex items-center gap-3 px-8 py-4 rounded-xl border border-primary/30 text-primary hover:bg-primary/10 transition-all duration-300 font-medium"
           >
             <span>Apply Now — reach@frustfreeops.com</span>
