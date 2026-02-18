@@ -11,6 +11,7 @@ import { Results } from "@/components/landing/Results";
 import { Pricing } from "@/components/landing/Pricing";
 import { FAQ } from "@/components/landing/FAQ";
 import { FinalCTA } from "@/components/landing/FinalCTA";
+import { Careers } from "@/components/landing/Careers";
 import { Footer } from "@/components/landing/Footer";
 
 const Index = () => {
@@ -37,6 +38,7 @@ const Index = () => {
         <FAQ />
       </section>
       <FinalCTA />
+      <Careers />
       <Footer />
     </main>
   );
