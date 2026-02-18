@@ -99,27 +99,6 @@ export const Hero = () => {
           </motion.p>
 
           <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.8 }}
-            className="flex justify-center mb-10"
-          >
-            <a 
-              href={CALENDLY_URL} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="group relative inline-flex items-center gap-3 px-10 py-4 rounded-xl text-primary-foreground font-medium overflow-hidden hover:shadow-[0_0_30px_rgba(255,255,255,0.15)] transition-shadow duration-500"
-            >
-              <div className="absolute inset-0 rounded-xl overflow-hidden">
-                <div className="absolute inset-[-2px] rounded-xl bg-gradient-to-r from-white/20 via-white/60 to-white/20 animate-border-spin-linear" />
-                <div className="absolute inset-[1px] rounded-xl bg-primary" />
-              </div>
-              <span className="relative z-10">Book Your Free Ops Audit</span>
-              <ArrowRight className="relative z-10 w-5 h-5 transition-transform group-hover:translate-x-1" />
-            </a>
-          </motion.div>
-
-          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.6, delay: 0.9 }}
