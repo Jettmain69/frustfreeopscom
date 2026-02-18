@@ -10,7 +10,7 @@ import { WhyDifferent } from "@/components/landing/WhyDifferent";
 import { Results } from "@/components/landing/Results";
 import { Pricing } from "@/components/landing/Pricing";
 import { FAQ } from "@/components/landing/FAQ";
-import { FinalCTA } from "@/components/landing/FinalCTA";
+
 import { Careers } from "@/components/landing/Careers";
 import { Footer } from "@/components/landing/Footer";
 
@@ -37,7 +37,7 @@ const Index = () => {
       <section id="faq">
         <FAQ />
       </section>
-      <FinalCTA />
+      
       <Careers />
       <Footer />
     </main>
