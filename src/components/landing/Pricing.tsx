@@ -1,9 +1,20 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Lock, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
+import { useEffect } from "react";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
 export const Pricing = () => {
+  useEffect(() => {
+    const script = document.createElement("script");
+    script.src = "//embed.typeform.com/next/embed.js";
+    script.async = true;
+    document.body.appendChild(script);
+    return () => {
+      document.body.removeChild(script);
+    };
+  }, []);
+
   return (
     <section className="py-32 lg:py-40 relative">
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/20 to-transparent" />
@@ -47,21 +58,8 @@ export const Pricing = () => {
                 complexity, automation depth, and operator requirements. No one-size-fits-all packages.
               </p>
 
-              <div className="flex justify-center">
-                <a
-                  href={CALENDLY_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group relative inline-flex items-center gap-3 px-10 py-4 rounded-xl text-primary-foreground font-medium overflow-hidden"
-                >
-                  <div className="absolute inset-0 rounded-xl overflow-hidden">
-                    <div className="absolute inset-[-2px] rounded-xl bg-gradient-to-r from-white/20 via-white/60 to-white/20 animate-border-spin-linear" />
-                    <div className="absolute inset-[1px] rounded-xl bg-primary" />
-                  </div>
-                  <span className="relative z-10">Book Your Free Ops Audit</span>
-                  <ArrowRight className="relative z-10 w-5 h-5 transition-transform group-hover:translate-x-1" />
-                </a>
-              </div>
+              <div data-tf-live="01KHRC0V8AFE8VQR18Y02YRSFF"></div>
+
               <p className="text-sm text-muted-foreground/50 mt-6 font-light">
                 Starts with a free workflow analysis. No commitment required.
               </p>
