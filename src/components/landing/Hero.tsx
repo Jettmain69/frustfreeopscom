@@ -1,20 +1,8 @@
 import { motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import logo from "@/assets/logo-icon.svg";
-import { useEffect } from "react";
-
-const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
 export const Hero = () => {
-  useEffect(() => {
-    const script = document.createElement("script");
-    script.src = "//embed.typeform.com/next/embed.js";
-    script.async = true;
-    document.body.appendChild(script);
-    return () => {
-      document.body.removeChild(script);
-    };
-  }, []);
 
   return (
     <motion.section 
@@ -109,14 +97,6 @@ export const Hero = () => {
             We design, automate, and run your workflows using AI systems and trained operators so you can focus on scaling.
           </motion.p>
 
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.8 }}
-            className="mb-10"
-          >
-            <div data-tf-live="01KHRC0V8AFE8VQR18Y02YRSFF"></div>
-          </motion.div>
 
           <motion.div
             initial={{ opacity: 0 }}
