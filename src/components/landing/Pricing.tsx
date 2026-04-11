@@ -83,19 +83,19 @@ export const Pricing = () => {
           </p>
         </motion.div>
 
-        <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto items-center">
-{plans.map((plan, i) => (
+        <div className="flex flex-col md:grid md:grid-cols-3 gap-8 max-w-5xl mx-auto items-center">
+          {plans.map((plan, i) => (
             <motion.div
               key={plan.name}
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ delay: i * 0.1 }}
-              style={{ order: plan.desktopOrder }}
-              className={`relative rounded-2xl p-8 border ${
+              style={{ order: undefined }}
+              className={`relative rounded-2xl p-8 border w-full ${
                 plan.popular
-                  ? `border-primary/60 bg-card shadow-[0_10px_40px_-10px_hsl(252_85%_60%/0.2)] md:scale-105 ring-1 ring-primary/20 order-${plan.mobileOrder} md:!order-[var(--desktop-order)]`
-                  : `border-border bg-card shadow-card order-${plan.mobileOrder} md:!order-[var(--desktop-order)]`
+                  ? "border-primary/60 bg-card shadow-[0_10px_40px_-10px_hsl(252_85%_60%/0.2)] md:scale-105 ring-1 ring-primary/20 -order-1 md:order-none"
+                  : "border-border bg-card shadow-card"
               }`}
             >
               {plan.popular && (
