@@ -1,58 +1,24 @@
-import { motion } from "framer-motion";
-import { Shield, Lock } from "lucide-react";
+import { Link } from "react-router-dom";
+import logoFull from "@/assets/logo-full.svg";
 
 export const Footer = () => {
   return (
-    <footer className="py-16 relative border-t border-border/30">
+    <footer className="py-12 border-t border-border bg-card">
       <div className="container px-6">
-        <div className="max-w-4xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="text-center mb-10"
-          >
-            <h3 className="text-2xl font-light text-foreground mb-3">FrustFreeOps</h3>
-            <p className="text-sm text-muted-foreground/60 mb-4 font-light">
-              AI-Powered Operations & Automation Partner
-            </p>
-            <a 
-              href="mailto:reach@frustfreeops.com" 
-              className="text-primary/80 hover:text-primary transition-colors text-sm font-light"
-            >
-              reach@frustfreeops.com
-            </a>
-          </motion.div>
+        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+          <Link to="/">
+            <img src={logoFull} alt="FrustFreeOps" className="h-6" />
+          </Link>
 
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-            className="text-center space-y-6 py-8 border-t border-border/30"
-          >
-            <div className="flex items-center justify-center gap-8">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground/50">
-                <Shield className="w-4 h-4 text-primary/50" strokeWidth={1.5} />
-                <span className="font-light">NDA Protected</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground/50">
-                <Lock className="w-4 h-4 text-primary/50" strokeWidth={1.5} />
-                <span className="font-light">Confidential</span>
-              </div>
-            </div>
+          <nav className="flex items-center gap-6 text-sm text-muted-foreground">
+            <Link to="/" className="hover:text-foreground transition-colors">Home</Link>
+            <Link to="/scaling" className="hover:text-foreground transition-colors">Scaling</Link>
+            <Link to="/book-call" className="hover:text-foreground transition-colors">Book a Call</Link>
+          </nav>
 
-            <p className="text-xs text-muted-foreground/40 max-w-lg mx-auto font-light">
-              All engagements are protected under comprehensive NDAs. Your business data remains strictly confidential.
-            </p>
-          </motion.div>
-
-          <div className="text-center pt-8 border-t border-border/30">
-            <p className="text-xs text-muted-foreground/40 font-light">
-              © {new Date().getFullYear()} FrustFreeOps. All rights reserved.
-            </p>
-          </div>
+          <p className="text-sm text-muted-foreground">
+            © {new Date().getFullYear()} FrustFreeOps. All rights reserved.
+          </p>
         </div>
       </div>
     </footer>

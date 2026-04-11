@@ -1,66 +1,91 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Menu, X, ArrowRight } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import logoFull from "@/assets/logo-full.svg";
 
-const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
-
 const navLinks = [
-  { label: "Services", href: "#services" },
-  { label: "Process", href: "#process" },
-  { label: "About", href: "#about" },
-  { label: "FAQ", href: "#faq" },
+  { label: "Home", href: "/" },
+  { label: "Scaling", href: "/scaling" },
+  { label: "Pricing", href: "/#pricing" },
 ];
 
 export const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const location = useLocation();
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-    };
+    const handleScroll = () => setIsScrolled(window.scrollY > 50);
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  const handleNavClick = (href: string) => {
+    setIsMobileMenuOpen(false);
+    if (href.startsWith("/#")) {
+      const id = href.slice(2);
+      if (location.pathname === "/") {
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      }
+    }
+  };
 
   return (
     <motion.header
       initial={{ y: -100 }}
       animate={{ y: 0 }}
-      transition={{ duration: 0.8 }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
+      transition={{ duration: 0.6 }}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled
-          ? "bg-background/80 backdrop-blur-xl border-b border-border/30"
+          ? "bg-background/80 backdrop-blur-xl border-b border-border shadow-sm"
           : "bg-transparent"
       }`}
     >
       <div className="container px-6">
-        <div className="flex items-center justify-between h-20">
-          <a href="#" className="flex items-center">
-            <img src={logoFull} alt="FrustFreeOps Logo" className="h-8" />
-          </a>
+        <div className="flex items-center justify-between h-16">
+          <Link to="/" className="flex items-center">
+            <img src={logoFull} alt="FrustFreeOps" className="h-7" />
+          </Link>
 
-          <nav className="hidden md:flex items-center gap-10">
-            {navLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                className="text-sm text-muted-foreground/70 hover:text-foreground transition-colors duration-300 font-light tracking-wide"
-              >
-                {link.label}
-              </a>
-            ))}
+          <nav className="hidden md:flex items-center gap-8">
+            {navLinks.map((link) =>
+              link.href.startsWith("/#") ? (
+                <Link
+                  key={link.label}
+                  to={link.href}
+                  onClick={() => handleNavClick(link.href)}
+                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {link.label}
+                </Link>
+              ) : (
+                <Link
+                  key={link.label}
+                  to={link.href}
+                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {link.label}
+                </Link>
+              )
+            )}
           </nav>
 
-
-
+          <div className="hidden md:flex items-center gap-3">
+            <Button asChild variant="outline" size="sm">
+              <Link to="/book-call">Book a Call</Link>
+            </Button>
+            <Button asChild size="sm">
+              <Link to="/book-call">Get Started</Link>
+            </Button>
+          </div>
 
           <button
             className="md:hidden text-foreground"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           >
-            {isMobileMenuOpen ? <X className="w-6 h-6" strokeWidth={1.5} /> : <Menu className="w-6 h-6" strokeWidth={1.5} />}
+            {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
 
@@ -68,22 +93,22 @@ export const Header = () => {
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            className="md:hidden py-6 border-t border-border/30"
+            className="md:hidden py-4 border-t border-border"
           >
-            <nav className="flex flex-col gap-4">
+            <nav className="flex flex-col gap-3">
               {navLinks.map((link) => (
-                <a
+                <Link
                   key={link.label}
-                  href={link.href}
-                  className="text-sm text-muted-foreground/70 hover:text-foreground transition-colors py-2 font-light"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                  to={link.href}
+                  className="text-sm text-muted-foreground hover:text-foreground py-2"
+                  onClick={() => handleNavClick(link.href)}
                 >
                   {link.label}
-                </a>
+                </Link>
               ))}
-
-
+              <Button asChild size="sm" className="mt-2">
+                <Link to="/book-call">Get Started</Link>
+              </Button>
             </nav>
           </motion.div>
         )}
