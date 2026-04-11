@@ -4,23 +4,6 @@ import { Button } from "@/components/ui/button";
 
 const plans = [
   {
-    name: "Full-Time VA",
-    price: "$1,200",
-    period: "/month",
-    description: "Dedicated 9–5 support for your business",
-    features: [
-      "40 hours/week dedicated assistant",
-      "Email & calendar management",
-      "Data entry & research",
-      "Customer support handling",
-      "Daily task reporting",
-      "Dedicated account manager",
-    ],
-    cta: "Hire Now",
-    popular: true,
-    href: "#", // Replace with Wise/Whop payment link
-  },
-  {
     name: "Flexible VA",
     price: "$6",
     period: "/hour",
@@ -36,6 +19,25 @@ const plans = [
     cta: "Hire Now",
     popular: false,
     href: "#",
+    order: 2, // mobile order
+  },
+  {
+    name: "Full-Time VA",
+    price: "$1,200",
+    period: "/month",
+    description: "Dedicated 9–5 support for your business",
+    features: [
+      "40 hours/week dedicated assistant",
+      "Email & calendar management",
+      "Data entry & research",
+      "Customer support handling",
+      "Daily task reporting",
+      "Dedicated account manager",
+    ],
+    cta: "Hire Now",
+    popular: true,
+    href: "https://wise.com/pay/r/92T9H4qJend7XYQ",
+    order: 1,
   },
   {
     name: "Task-Based VA",
@@ -53,6 +55,7 @@ const plans = [
     cta: "Hire Now",
     popular: false,
     href: "#",
+    order: 3,
   },
 ];
 
