@@ -19,7 +19,8 @@ const plans = [
     cta: "Hire Now",
     popular: false,
     href: "#",
-    order: 2, // mobile order
+    mobileOrder: 2,
+    desktopOrder: 1,
   },
   {
     name: "Full-Time VA",
@@ -37,7 +38,8 @@ const plans = [
     cta: "Hire Now",
     popular: true,
     href: "https://wise.com/pay/r/92T9H4qJend7XYQ",
-    order: 1,
+    mobileOrder: 1,
+    desktopOrder: 2,
   },
   {
     name: "Task-Based VA",
@@ -55,7 +57,8 @@ const plans = [
     cta: "Hire Now",
     popular: false,
     href: "#",
-    order: 3,
+    mobileOrder: 3,
+    desktopOrder: 3,
   },
 ];
 
