@@ -35,7 +35,7 @@ const plans = [
       "Daily task reporting",
       "Dedicated account manager",
     ],
-    cta: "Hire Now",
+    cta: "Pay & Get Started",
     popular: true,
     href: "https://wise.com/pay/r/92T9H4qJend7XYQ",
     mobileOrder: 1,
@@ -126,10 +126,23 @@ export const Pricing = () => {
                 className="w-full"
                 variant={plan.popular ? "default" : "outline"}
               >
-                <a href={plan.href}>
+                <a href={plan.href} target={plan.popular ? "_blank" : undefined} rel={plan.popular ? "noopener noreferrer" : undefined}>
                   {plan.cta} <ArrowRight className="w-4 h-4 ml-1" />
                 </a>
               </Button>
+
+              {plan.popular && (
+                <div className="mt-4 space-y-3">
+                  <p className="text-xs text-muted-foreground text-center">
+                    After completing payment, please return and book your onboarding call.
+                  </p>
+                  <Button asChild variant="outline" className="w-full" size="sm">
+                    <a href="https://calendly.com/frustfreeopsdiscoverycall/discovery-call" target="_blank" rel="noopener noreferrer">
+                      Book Onboarding Call <ArrowRight className="w-4 h-4 ml-1" />
+                    </a>
+                  </Button>
+                </div>
+              )}
             </motion.div>
           ))}
         </div>
