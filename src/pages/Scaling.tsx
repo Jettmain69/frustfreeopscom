@@ -60,9 +60,6 @@ const Scaling = () => {
               <Button asChild size="lg" className="text-base px-8">
                 <Link to="/book-call">Book Strategy Call <ArrowRight className="w-4 h-4 ml-1" /></Link>
               </Button>
-              <Button asChild variant="outline" size="lg" className="text-base px-8">
-                <Link to="/book-call">See Demo</Link>
-              </Button>
             </motion.div>
           </div>
         </div>
