@@ -4,23 +4,6 @@ import { Button } from "@/components/ui/button";
 
 const plans = [
   {
-    name: "Full-Time VA",
-    price: "$1,200",
-    period: "/month",
-    description: "Dedicated 9–5 support for your business",
-    features: [
-      "40 hours/week dedicated assistant",
-      "Email & calendar management",
-      "Data entry & research",
-      "Customer support handling",
-      "Daily task reporting",
-      "Dedicated account manager",
-    ],
-    cta: "Hire Now",
-    popular: true,
-    href: "#", // Replace with Wise/Whop payment link
-  },
-  {
     name: "Flexible VA",
     price: "$6",
     period: "/hour",
@@ -36,6 +19,25 @@ const plans = [
     cta: "Hire Now",
     popular: false,
     href: "#",
+    order: 2, // mobile order
+  },
+  {
+    name: "Full-Time VA",
+    price: "$1,200",
+    period: "/month",
+    description: "Dedicated 9–5 support for your business",
+    features: [
+      "40 hours/week dedicated assistant",
+      "Email & calendar management",
+      "Data entry & research",
+      "Customer support handling",
+      "Daily task reporting",
+      "Dedicated account manager",
+    ],
+    cta: "Hire Now",
+    popular: true,
+    href: "https://wise.com/pay/r/92T9H4qJend7XYQ",
+    order: 1,
   },
   {
     name: "Task-Based VA",
@@ -53,6 +55,7 @@ const plans = [
     cta: "Hire Now",
     popular: false,
     href: "#",
+    order: 3,
   },
 ];
 
@@ -77,8 +80,8 @@ export const Pricing = () => {
           </p>
         </motion.div>
 
-        <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-          {plans.map((plan, i) => (
+        <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto items-center">
+          {[...plans].sort((a, b) => a.order - b.order).map((plan, i) => (
             <motion.div
               key={plan.name}
               initial={{ opacity: 0, y: 20 }}
@@ -87,7 +90,7 @@ export const Pricing = () => {
               transition={{ delay: i * 0.1 }}
               className={`relative rounded-2xl p-8 border ${
                 plan.popular
-                  ? "border-primary bg-card shadow-card-hover scale-105"
+                  ? "border-primary/60 bg-card shadow-[0_10px_40px_-10px_hsl(252_85%_60%/0.2)] md:scale-105 ring-1 ring-primary/20 order-first md:order-none"
                   : "border-border bg-card shadow-card"
               }`}
             >
