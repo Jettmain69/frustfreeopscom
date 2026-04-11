@@ -50,13 +50,18 @@ export const Header = () => {
           </Link>
 
           <nav className="hidden md:flex items-center gap-8">
-            {navLinks.map((link) =>
-              link.href.startsWith("/#") ? (
+            {navLinks.map((link) => {
+              const isScaling = link.label === "Scaling";
+              const baseClass = isScaling
+                ? "text-sm font-medium text-primary hover:text-primary/80 hover:drop-shadow-[0_0_6px_hsl(252_85%_60%/0.4)] transition-all flex items-center gap-1.5"
+                : "text-sm text-muted-foreground hover:text-foreground transition-colors";
+
+              return link.href.startsWith("/#") ? (
                 <Link
                   key={link.label}
                   to={link.href}
                   onClick={() => handleNavClick(link.href)}
-                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  className={baseClass}
                 >
                   {link.label}
                 </Link>
@@ -64,12 +69,17 @@ export const Header = () => {
                 <Link
                   key={link.label}
                   to={link.href}
-                  className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                  className={baseClass}
                 >
                   {link.label}
+                  {isScaling && (
+                    <span className="text-[10px] font-semibold bg-primary/10 text-primary px-1.5 py-0.5 rounded-full leading-none">
+                      New
+                    </span>
+                  )}
                 </Link>
-              )
-            )}
+              );
+            })}
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
