@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import logoFull from "@/assets/logo-full.svg";
 
 const navLinks = [
-  { label: "Home", href: "/" },
+  { label: "Home", href: "/#hero" },
   { label: "Scaling", href: "/scaling" },
   { label: "Pricing", href: "/#pricing" },
 ];
