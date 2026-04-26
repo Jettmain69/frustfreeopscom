@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 const plans = [
   {
     name: "Flexible VA",
-    price: "$10",
+    price: "$14",
     period: "/hour",
     description: "Pay only for the hours you need",
     features: [
