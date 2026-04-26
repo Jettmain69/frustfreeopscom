@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 const plans = [
   {
     name: "Flexible VA",
-    price: "$6",
+    price: "$10",
     period: "/hour",
     description: "Pay only for the hours you need",
     features: [
       "Flexible scheduling",
       "Email & calendar management",
-      "Data entry & research",
+      "Data entry",
       "Minimum 10 hours/week",
       "Weekly task reporting",
       "Slack/Teams communication",
@@ -43,13 +43,13 @@ const plans = [
   },
   {
     name: "Task-Based VA",
-    price: "$10",
+    price: "$20",
     period: "/hour",
     description: "For specific projects and one-off tasks",
     features: [
       "Project-based assignments",
       "Quick turnaround",
-      "Specialized skill matching",
+      "Fast response and fast execution",
       "No minimum commitment",
       "Pay per task completed",
       "Quality guarantee",
