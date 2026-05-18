@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { SEO } from "@/components/SEO";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
@@ -36,6 +37,11 @@ const BookCall = () => {
 
   return (
     <main className="min-h-screen bg-background">
+      <SEO
+        title="Book a Discovery Call | FrustFreeOps"
+        description="Schedule a free discovery call to see how FrustFreeOps can take operations off your plate and help your business grow."
+        path="/book-call"
+      />
       <Header />
 
       <section className="pt-32 pb-20">

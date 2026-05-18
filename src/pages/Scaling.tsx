@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { Button } from "@/components/ui/button";
+import { SEO } from "@/components/SEO";
 
 const systemsFeatures = [
   { icon: Workflow, title: "Workflow Automation", desc: "Automate repetitive tasks across your tools — CRM, email, project management, and more." },
@@ -20,6 +21,19 @@ const aiFeatures = [
 const Scaling = () => {
   return (
     <main className="min-h-screen bg-background">
+      <SEO
+        title="Scale With Systems & AI Voice Agents | FrustFreeOps"
+        description="Custom workflow automation, CRM setup, SOPs, and AI voice agents that handle calls and follow-ups 24/7. Scale without hiring more people."
+        path="/scaling"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Service",
+          name: "Systems & AI Voice Agents",
+          provider: { "@type": "Organization", name: "FrustFreeOps" },
+          description: "Workflow automation, CRM setup, SOPs, and AI voice agents for calls and follow-ups.",
+          areaServed: "Worldwide",
+        }}
+      />
       <Header />
 
       {/* Hero */}
