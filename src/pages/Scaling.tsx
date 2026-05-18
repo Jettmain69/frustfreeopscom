@@ -21,6 +21,19 @@ const aiFeatures = [
 const Scaling = () => {
   return (
     <main className="min-h-screen bg-background">
+      <SEO
+        title="Scale With Systems & AI Voice Agents | FrustFreeOps"
+        description="Custom workflow automation, CRM setup, SOPs, and AI voice agents that handle calls and follow-ups 24/7. Scale without hiring more people."
+        path="/scaling"
+        jsonLd={{
+          "@context": "https://schema.org",
+          "@type": "Service",
+          name: "Systems & AI Voice Agents",
+          provider: { "@type": "Organization", name: "FrustFreeOps" },
+          description: "Workflow automation, CRM setup, SOPs, and AI voice agents for calls and follow-ups.",
+          areaServed: "Worldwide",
+        }}
+      />
       <Header />
 
       {/* Hero */}
