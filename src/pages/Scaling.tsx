@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { Button } from "@/components/ui/button";
+import { SEO } from "@/components/SEO";
 
 const systemsFeatures = [
   { icon: Workflow, title: "Workflow Automation", desc: "Automate repetitive tasks across your tools — CRM, email, project management, and more." },
