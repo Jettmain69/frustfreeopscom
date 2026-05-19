@@ -5,6 +5,7 @@ import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
+import { trackBookingClick } from "@/lib/analytics";
 
 const systemsFeatures = [
   { icon: Workflow, title: "Workflow Automation", desc: "Automate repetitive tasks across your tools — CRM, email, project management, and more." },
@@ -72,7 +73,7 @@ const Scaling = () => {
               className="flex flex-col sm:flex-row items-center justify-center gap-4"
             >
               <Button asChild size="lg" className="text-base px-8">
-                <Link to="/book-call">Book Strategy Call <ArrowRight className="w-4 h-4 ml-1" /></Link>
+                <Link to="/book-call" onClick={() => trackBookingClick("scaling_hero", "Book Strategy Call")}>Book Strategy Call <ArrowRight className="w-4 h-4 ml-1" /></Link>
               </Button>
             </motion.div>
           </div>
@@ -166,7 +167,7 @@ const Scaling = () => {
             className="text-center mt-12"
           >
             <Button asChild size="lg" className="text-base px-8">
-              <Link to="/book-call">Book Strategy Call <ArrowRight className="w-4 h-4 ml-1" /></Link>
+              <Link to="/book-call" onClick={() => trackBookingClick("scaling_ai", "Book Strategy Call")}>Book Strategy Call <ArrowRight className="w-4 h-4 ml-1" /></Link>
             </Button>
           </motion.div>
         </div>

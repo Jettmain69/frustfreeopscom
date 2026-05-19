@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { ArrowRight, Lock } from "lucide-react";
+import { trackBookingClick } from "@/lib/analytics";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
@@ -30,6 +31,7 @@ export const FinalCTA = () => {
               href={CALENDLY_URL}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackBookingClick("final_cta", "Book Your Free Ops Audit")}
               className="group relative inline-flex items-center gap-3 px-10 py-4 rounded-xl text-primary-foreground font-medium overflow-hidden hover:shadow-[0_0_30px_rgba(255,255,255,0.15)] transition-shadow duration-500"
             >
               <div className="absolute inset-0 rounded-xl overflow-hidden">

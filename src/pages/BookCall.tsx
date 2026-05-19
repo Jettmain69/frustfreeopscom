@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { SEO } from "@/components/SEO";
+import { trackEvent } from "@/lib/analytics";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
@@ -28,6 +29,9 @@ const BookCall = () => {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    trackEvent("contact_form_submit", {
+      business: formData.business,
+    });
     toast({
       title: "Message sent!",
       description: "We'll get back to you within 24 hours.",
