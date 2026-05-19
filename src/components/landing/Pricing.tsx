@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { Check, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { trackBookingClick, trackEvent } from "@/lib/analytics";
 
 const plans = [
   {
@@ -126,7 +127,16 @@ export const Pricing = () => {
                 className="w-full"
                 variant={plan.popular ? "default" : "outline"}
               >
-                <a href={plan.href} target={plan.popular ? "_blank" : undefined} rel={plan.popular ? "noopener noreferrer" : undefined}>
+                <a
+                  href={plan.href}
+                  target={plan.popular ? "_blank" : undefined}
+                  rel={plan.popular ? "noopener noreferrer" : undefined}
+                  onClick={() =>
+                    plan.popular
+                      ? trackEvent("checkout_click", { plan: plan.name, label: plan.cta })
+                      : trackBookingClick(`pricing_${plan.name}`, plan.cta)
+                  }
+                >
                   {plan.cta} <ArrowRight className="w-4 h-4 ml-1" />
                 </a>
               </Button>
@@ -137,7 +147,12 @@ export const Pricing = () => {
                     After completing payment, please return and book your onboarding call.
                   </p>
                   <Button asChild variant="outline" className="w-full" size="sm">
-                    <a href="https://calendly.com/frustfreeopsdiscoverycall/discovery-call" target="_blank" rel="noopener noreferrer">
+                    <a
+                      href="https://calendly.com/frustfreeopsdiscoverycall/discovery-call"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackBookingClick("pricing_onboarding", "Book Onboarding Call")}
+                    >
                       Book Onboarding Call <ArrowRight className="w-4 h-4 ml-1" />
                     </a>
                   </Button>

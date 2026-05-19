@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import logoFull from "@/assets/logo-full.svg";
+import { trackBookingClick } from "@/lib/analytics";
 
 const navLinks = [
   { label: "Home", href: "/#hero" },
