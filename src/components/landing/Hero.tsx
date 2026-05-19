@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Play } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { trackBookingClick } from "@/lib/analytics";
 
 export const Hero = () => {
   return (
@@ -48,7 +49,7 @@ export const Hero = () => {
             className="flex flex-col sm:flex-row items-center justify-center gap-4"
           >
             <Button asChild size="lg" className="text-base px-8">
-              <Link to="/book-call">
+              <Link to="/book-call" onClick={() => trackBookingClick("hero", "Get Started")}>
                 Get Started <ArrowRight className="w-4 h-4 ml-1" />
               </Link>
             </Button>

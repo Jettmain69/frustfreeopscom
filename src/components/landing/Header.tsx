@@ -84,10 +84,10 @@ export const Header = () => {
 
           <div className="hidden md:flex items-center gap-3">
             <Button asChild variant="outline" size="sm">
-              <Link to="/book-call">Book a Call</Link>
+              <Link to="/book-call" onClick={() => trackBookingClick("header", "Book a Call")}>Book a Call</Link>
             </Button>
             <Button asChild size="sm">
-              <Link to="/book-call">Get Started</Link>
+              <Link to="/book-call" onClick={() => trackBookingClick("header", "Get Started")}>Get Started</Link>
             </Button>
           </div>
 
@@ -117,7 +117,7 @@ export const Header = () => {
                 </Link>
               ))}
               <Button asChild size="sm" className="mt-2">
-                <Link to="/book-call">Get Started</Link>
+                <Link to="/book-call" onClick={() => trackBookingClick("mobile_menu", "Get Started")}>Get Started</Link>
               </Button>
             </nav>
           </motion.div>
