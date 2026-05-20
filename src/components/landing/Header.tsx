@@ -40,22 +40,22 @@ export const Header = () => {
       transition={{ duration: 0.6 }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled
-          ? "bg-background/80 backdrop-blur-xl border-b border-border shadow-sm"
-          : "bg-transparent"
+          ? "bg-[hsl(252_45%_12%)]/90 backdrop-blur-xl border-b border-white/10 shadow-sm"
+          : "bg-[hsl(252_45%_12%)]"
       }`}
     >
       <div className="container px-6">
         <div className="flex items-center justify-between h-16">
           <Link to="/#hero" onClick={() => handleNavClick("/#hero")} className="flex items-center">
-            <img src={logoFull} alt="FrustFreeOps" className="h-7" />
+            <img src={logoFull} alt="FrustFreeOps" className="h-7 brightness-0 invert" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-8">
             {navLinks.map((link) => {
               const isScaling = link.label === "Scaling";
               const baseClass = isScaling
-                ? "text-sm font-medium text-primary hover:text-primary/80 hover:drop-shadow-[0_0_6px_hsl(252_85%_60%/0.4)] transition-all flex items-center gap-1.5"
-                : "text-sm text-muted-foreground hover:text-foreground transition-colors";
+                ? "text-sm font-medium text-primary-foreground hover:text-white hover:drop-shadow-[0_0_6px_hsl(252_85%_60%/0.6)] transition-all flex items-center gap-1.5"
+                : "text-sm text-white/70 hover:text-white transition-colors";
 
               return link.href.startsWith("/#") ? (
                 <Link
@@ -84,16 +84,16 @@ export const Header = () => {
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
-            <Button asChild variant="outline" size="sm">
+            <Button asChild variant="outline" size="sm" className="border-white/30 text-white bg-transparent hover:bg-white/10 hover:text-white">
               <Link to="/book-call" onClick={() => trackBookingClick("header", "Book a Call")}>Book a Call</Link>
             </Button>
-            <Button asChild size="sm">
+            <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">
               <Link to="/book-call" onClick={() => trackBookingClick("header", "Get Started")}>Get Started</Link>
             </Button>
           </div>
 
           <button
-            className="md:hidden text-foreground"
+            className="md:hidden text-white"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           >
             {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
