@@ -38,10 +38,8 @@ export const Header = () => {
       initial={{ y: -100 }}
       animate={{ y: 0 }}
       transition={{ duration: 0.6 }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled
-          ? "bg-[hsl(252_45%_12%)]/90 backdrop-blur-xl border-b border-white/10 shadow-sm"
-          : "bg-[hsl(252_45%_12%)]"
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 bg-[hsl(252_45%_12%)] ${
+        isScrolled ? "border-b border-white/10 shadow-sm" : ""
       }`}
     >
       <div className="container px-6">
