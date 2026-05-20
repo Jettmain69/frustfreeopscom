@@ -54,8 +54,8 @@ export const Header = () => {
             {navLinks.map((link) => {
               const isScaling = link.label === "Scaling";
               const baseClass = isScaling
-                ? "text-sm font-medium text-primary hover:text-primary/80 hover:drop-shadow-[0_0_6px_hsl(252_85%_60%/0.4)] transition-all flex items-center gap-1.5"
-                : "text-sm text-muted-foreground hover:text-foreground transition-colors";
+                ? "text-sm font-medium text-primary-foreground hover:text-white hover:drop-shadow-[0_0_6px_hsl(252_85%_60%/0.6)] transition-all flex items-center gap-1.5"
+                : "text-sm text-white/70 hover:text-white transition-colors";
 
               return link.href.startsWith("/#") ? (
                 <Link
