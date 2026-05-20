@@ -47,7 +47,7 @@ export const Header = () => {
       <div className="container px-6">
         <div className="flex items-center justify-between h-16">
           <Link to="/#hero" onClick={() => handleNavClick("/#hero")} className="flex items-center">
-            <img src={logoFull} alt="FrustFreeOps" className="h-7" />
+            <img src={logoFull} alt="FrustFreeOps" className="h-7 brightness-0 invert" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-8">
