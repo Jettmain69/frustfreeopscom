@@ -15,6 +15,7 @@ const navLinks = [
 export const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<string>("hero");
   const location = useLocation();
 
   useEffect(() => {
@@ -22,6 +23,46 @@ export const Header = () => {
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
+
+  // Scroll-spy: observe in-page sections on the home route
+  useEffect(() => {
+    if (location.pathname !== "/") {
+      setActiveSection("");
+      return;
+    }
+
+    const ids = navLinks
+      .filter((l) => l.href.startsWith("/#"))
+      .map((l) => l.href.slice(2));
+    const elements = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => !!el);
+
+    if (!elements.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]) setActiveSection(visible[0].target.id);
+      },
+      {
+        rootMargin: "-40% 0px -55% 0px",
+        threshold: [0, 0.25, 0.5, 0.75, 1],
+      }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [location.pathname]);
+
+  const isActive = (href: string) => {
+    if (href.startsWith("/#")) {
+      return location.pathname === "/" && activeSection === href.slice(2);
+    }
+    return location.pathname === href;
+  };
 
   const handleNavClick = (href: string) => {
     setIsMobileMenuOpen(false);
