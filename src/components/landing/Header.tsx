@@ -92,9 +92,24 @@ export const Header = () => {
           <nav className="hidden md:flex items-center gap-8">
             {navLinks.map((link) => {
               const isScaling = link.label === "Scaling";
+              const active = isActive(link.href);
               const baseClass = isScaling
-                ? "text-sm font-medium text-primary-foreground hover:text-white hover:drop-shadow-[0_0_6px_hsl(252_85%_60%/0.6)] transition-all flex items-center gap-1.5"
-                : "text-sm text-white/70 hover:text-white transition-colors";
+                ? `relative text-sm font-medium transition-all flex items-center gap-1.5 ${
+                    active
+                      ? "text-white drop-shadow-[0_0_8px_hsl(252_85%_60%/0.8)]"
+                      : "text-primary-foreground hover:text-white hover:drop-shadow-[0_0_6px_hsl(252_85%_60%/0.6)]"
+                  }`
+                : `relative text-sm transition-colors ${
+                    active ? "text-white" : "text-white/70 hover:text-white"
+                  }`;
+
+              const underline = active && (
+                <motion.span
+                  layoutId="nav-active-underline"
+                  className="absolute -bottom-1.5 left-0 right-0 h-[2px] rounded-full bg-gradient-to-r from-primary via-[hsl(252_85%_70%)] to-primary shadow-[0_0_8px_hsl(252_85%_60%/0.8)]"
+                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                />
+              );
 
               return link.href.startsWith("/#") ? (
                 <Link
@@ -102,14 +117,17 @@ export const Header = () => {
                   to={link.href}
                   onClick={() => handleNavClick(link.href)}
                   className={baseClass}
+                  aria-current={active ? "page" : undefined}
                 >
                   {link.label}
+                  {underline}
                 </Link>
               ) : (
                 <Link
                   key={link.label}
                   to={link.href}
                   className={baseClass}
+                  aria-current={active ? "page" : undefined}
                 >
                   {link.label}
                   {isScaling && (
@@ -117,6 +135,7 @@ export const Header = () => {
                       New
                     </span>
                   )}
+                  {underline}
                 </Link>
               );
             })}
