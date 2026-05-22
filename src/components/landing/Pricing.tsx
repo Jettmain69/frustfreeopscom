@@ -3,100 +3,112 @@ import { Check, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { trackBookingClick, trackEvent } from "@/lib/analytics";
 
+const CALENDLY = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
+const WISE = "https://wise.com/pay/r/92T9H4qJend7XYQ";
+
 const plans = [
   {
-    name: "Flexible VA",
+    name: "Starter Support",
+    tagline: "Embedded execution support",
     price: "$14",
     period: "/hour",
-    description: "Pay only for the hours you need",
+    minimum: "Minimum 10 hrs/week",
+    description:
+      "An embedded operator handling inbox, calendar, and day-to-day execution.",
     features: [
-      "Flexible scheduling",
-      "Email & calendar management",
-      "Data entry",
-      "Minimum 10 hours/week",
-      "Weekly task reporting",
-      "Slack/Teams communication",
+      "Dedicated trained operator",
+      "Inbox & calendar management",
+      "Light automation support",
+      "Weekly reporting cadence",
+      "Slack / Teams integration",
     ],
-    cta: "Hire Now",
+    cta: "Book Strategy Call",
     popular: false,
-    href: "https://calendly.com/frustfreeopsdiscoverycall/discovery-call",
-    mobileOrder: 2,
-    desktopOrder: 1,
+    href: CALENDLY,
+    type: "calendly" as const,
   },
   {
-    name: "Full-Time VA",
+    name: "Growth Operations",
+    tagline: "Full-time operational pod",
     price: "$1,200",
     period: "/month",
-    description: "Dedicated 9–5 support for your business",
+    minimum: "40 hrs/week dedicated",
+    description:
+      "A dedicated ops pod owning your entire operational backend, end-to-end.",
     features: [
-      "40 hours/week dedicated assistant",
-      "Email & calendar management",
-      "Data entry & research",
-      "Customer support handling",
-      "Daily task reporting",
-      "Dedicated account manager",
+      "Dedicated ops manager",
+      "Operations & SOP buildout",
+      "Customer support systems",
+      "CRM & pipeline ownership",
+      "Daily reporting + dashboards",
+      "Automation integrations",
     ],
-    cta: "Pay & Get Started",
+    cta: "Pay & Onboard",
     popular: true,
-    href: "https://wise.com/pay/r/92T9H4qJend7XYQ",
-    mobileOrder: 1,
-    desktopOrder: 2,
+    href: WISE,
+    type: "checkout" as const,
   },
   {
-    name: "Task-Based VA",
+    name: "Scale Infrastructure",
+    tagline: "Project execution + system builds",
     price: "$20",
     period: "/hour",
-    description: "For specific projects and one-off tasks",
+    minimum: "Project-based",
+    description:
+      "Custom system builds: automations, AI agents, dashboards, and rollouts.",
     features: [
-      "Project-based assignments",
-      "Quick turnaround",
-      "Fast response and fast execution",
-      "No minimum commitment",
-      "Pay per task completed",
-      "Quality guarantee",
+      "Automation & AI system builds",
+      "Workflow re-architecture",
+      "Custom dashboards",
+      "Senior operator-led delivery",
+      "Quality guarantee on every build",
     ],
-    cta: "Hire Now",
+    cta: "Book Strategy Call",
     popular: false,
-    href: "https://calendly.com/frustfreeopsdiscoverycall/discovery-call",
-    mobileOrder: 3,
-    desktopOrder: 3,
+    href: CALENDLY,
+    type: "calendly" as const,
   },
 ];
 
 export const Pricing = () => {
   return (
-    <section id="pricing" className="py-24 lg:py-32 bg-gradient-section">
-      <div className="container px-6">
+    <section
+      id="pricing"
+      className="relative bg-dark-base text-white py-24 lg:py-32 border-t border-dark-hairline"
+    >
+      <div className="absolute inset-0 bg-radial-violet opacity-40" />
+      <div className="container px-6 relative z-10">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
           className="text-center max-w-2xl mx-auto mb-16"
         >
-          <span className="text-primary text-sm font-semibold tracking-wider uppercase mb-4 block">
-            Pricing
+          <span className="text-primary text-xs font-semibold tracking-[0.2em] uppercase mb-3 block">
+            Engagement Tiers
           </span>
-          <h2 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4">
-            Simple, transparent pricing
+          <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight text-white mb-4">
+            Pick the level of operational ownership.
           </h2>
-          <p className="text-lg text-muted-foreground">
-            Choose the plan that fits your needs. No hidden fees.
+          <p className="text-white/60 text-lg">
+            Priced by depth of integration, not by tasks. Every tier includes the
+            people, systems, and automation to run it.
           </p>
         </motion.div>
 
-        <div className="flex flex-col md:grid md:grid-cols-3 gap-8 max-w-5xl mx-auto items-center">
+        <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto items-stretch">
           {plans.map((plan, i) => (
             <motion.div
               key={plan.name}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              style={{ order: undefined }}
-              className={`relative rounded-2xl p-8 border w-full ${
+              transition={{ duration: 0.6, delay: i * 0.08 }}
+              className={`relative rounded-2xl p-8 flex flex-col ${
                 plan.popular
-                  ? "border-primary/60 bg-card shadow-[0_10px_40px_-10px_hsl(252_85%_60%/0.2)] md:scale-105 ring-1 ring-primary/20 -order-1 md:order-none"
-                  : "border-border bg-card shadow-card"
+                  ? "bg-gradient-to-b from-primary/15 to-dark-card border border-primary/40 shadow-glow-violet md:scale-[1.04] z-10"
+                  : "bg-dark-card border border-dark-hairline"
               }`}
             >
               {plan.popular && (
@@ -105,17 +117,25 @@ export const Pricing = () => {
                 </div>
               )}
 
-              <h3 className="text-xl font-semibold mb-2">{plan.name}</h3>
-              <p className="text-sm text-muted-foreground mb-6">{plan.description}</p>
-
-              <div className="flex items-baseline gap-1 mb-8">
-                <span className="text-4xl font-bold">{plan.price}</span>
-                <span className="text-muted-foreground">{plan.period}</span>
+              <div className="mb-6">
+                <h3 className="text-xl font-semibold text-white">{plan.name}</h3>
+                <p className="text-xs text-primary/80 mt-1">{plan.tagline}</p>
               </div>
 
-              <ul className="space-y-3 mb-8">
+              <div className="flex items-baseline gap-1 mb-1">
+                <span className="text-4xl font-semibold text-white">{plan.price}</span>
+                <span className="text-white/50">{plan.period}</span>
+              </div>
+              <p className="text-xs text-white/40 mb-6">{plan.minimum}</p>
+
+              <p className="text-sm text-white/65 mb-6">{plan.description}</p>
+
+              <ul className="space-y-3 mb-8 flex-1">
                 {plan.features.map((f) => (
-                  <li key={f} className="flex items-start gap-3 text-sm">
+                  <li
+                    key={f}
+                    className="flex items-start gap-3 text-sm text-white/75"
+                  >
                     <Check className="w-4 h-4 text-primary mt-0.5 shrink-0" />
                     <span>{f}</span>
                   </li>
@@ -124,16 +144,21 @@ export const Pricing = () => {
 
               <Button
                 asChild
-                className="w-full"
+                className={`w-full ${
+                  plan.popular ? "shadow-glow-violet" : ""
+                }`}
                 variant={plan.popular ? "default" : "outline"}
               >
                 <a
                   href={plan.href}
-                  target={plan.popular ? "_blank" : undefined}
-                  rel={plan.popular ? "noopener noreferrer" : undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   onClick={() =>
-                    plan.popular
-                      ? trackEvent("checkout_click", { plan: plan.name, label: plan.cta })
+                    plan.type === "checkout"
+                      ? trackEvent("checkout_click", {
+                          plan: plan.name,
+                          label: plan.cta,
+                        })
                       : trackBookingClick(`pricing_${plan.name}`, plan.cta)
                   }
                 >
@@ -142,16 +167,23 @@ export const Pricing = () => {
               </Button>
 
               {plan.popular && (
-                <div className="mt-4 space-y-3">
-                  <p className="text-xs text-muted-foreground text-center">
-                    After completing payment, please return and book your onboarding call.
+                <div className="mt-4 pt-4 border-t border-white/10 space-y-3">
+                  <p className="text-[11px] text-white/50 text-center">
+                    After payment, book your onboarding call.
                   </p>
-                  <Button asChild variant="outline" className="w-full" size="sm">
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="w-full bg-white/5 border-white/15 text-white hover:bg-white/10 hover:text-white"
+                  >
                     <a
-                      href="https://calendly.com/frustfreeopsdiscoverycall/discovery-call"
+                      href={CALENDLY}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={() => trackBookingClick("pricing_onboarding", "Book Onboarding Call")}
+                      onClick={() =>
+                        trackBookingClick("pricing_onboarding", "Book Onboarding Call")
+                      }
                     >
                       Book Onboarding Call <ArrowRight className="w-4 h-4 ml-1" />
                     </a>
