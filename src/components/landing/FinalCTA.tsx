@@ -6,8 +6,8 @@ const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-c
 
 export const FinalCTA = () => {
   return (
-    <section className="py-32 lg:py-40 relative">
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-secondary/20 to-transparent" />
+    <section className="py-32 lg:py-40 relative bg-dark-base text-white border-t border-dark-hairline overflow-hidden">
+      <div className="absolute inset-0 bg-radial-violet opacity-60" />
       
       <div className="container px-6 relative z-10">
         <motion.div
@@ -17,14 +17,15 @@ export const FinalCTA = () => {
           transition={{ duration: 0.8 }}
           className="max-w-4xl mx-auto text-center"
         >
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-light tracking-tight mb-8 text-foreground">
-            Reclaim Control of{" "}
-            <span className="font-semibold underline-curve">Your Operations.</span>
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-semibold tracking-tight mb-8 text-white">
+            Ready to run on systems{" "}
+            <span className="text-gradient-purple">instead of stress?</span>
           </h2>
-          <p className="text-lg text-muted-foreground mb-10 leading-relaxed max-w-2xl mx-auto font-light">
-            Stop doing everything yourself. Let AI and elite operators run your daily workflows 
-            while you focus on scaling.
+          <p className="text-lg text-white/65 mb-10 leading-relaxed max-w-2xl mx-auto">
+            Book a 30-minute strategy call. We'll map your operational bottlenecks and
+            show you exactly what we'd build, run, and automate for your business.
           </p>
+
 
           <div className="flex justify-center mb-16">
             <a

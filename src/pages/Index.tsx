@@ -1,17 +1,22 @@
 import { Header } from "@/components/landing/Header";
 import { Hero } from "@/components/landing/Hero";
+import { TrustStrip } from "@/components/landing/TrustStrip";
+import { ServicesGrid } from "@/components/landing/ServicesGrid";
+import { SystemsShowcase } from "@/components/landing/SystemsShowcase";
+import { Transformation } from "@/components/landing/Transformation";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { Pricing } from "@/components/landing/Pricing";
+import { FinalCTA } from "@/components/landing/FinalCTA";
 import { Footer } from "@/components/landing/Footer";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { SEO } from "@/components/SEO";
 
 const Index = () => {
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-screen bg-dark-base">
       <SEO
-        title="FrustFreeOps | Trained Virtual Executive Assistants in 48 Hours"
-        description="Hire a pre-vetted, trained Virtual Executive Assistant in 48 hours. Flexible and full-time plans for 7-8 figure businesses."
+        title="FrustFreeOps | Operational Infrastructure for Online Businesses"
+        description="Executive support, operations, customer ops, and AI automation for founders scaling past $300K/mo. We run the backend so you can focus on growth."
         path="/"
         jsonLd={[
           {
@@ -31,8 +36,13 @@ const Index = () => {
       />
       <Header />
       <Hero />
+      <TrustStrip />
+      <ServicesGrid />
+      <SystemsShowcase />
+      <Transformation />
       <HowItWorks />
       <Pricing />
+      <FinalCTA />
       <Footer />
       <ScrollToTop />
     </main>
