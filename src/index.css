@@ -99,4 +99,36 @@
   .shadow-card-hover {
     box-shadow: 0 10px 40px -10px hsl(252 85% 60% / 0.15);
   }
+
+  .bg-dark-base {
+    background-color: hsl(252 45% 8%);
+  }
+
+  .bg-dark-surface {
+    background-color: hsl(252 35% 12%);
+  }
+
+  .bg-dark-card {
+    background: linear-gradient(180deg, hsl(252 35% 13%) 0%, hsl(252 40% 10%) 100%);
+  }
+
+  .border-dark-hairline {
+    border-color: hsl(252 30% 22% / 0.6);
+  }
+
+  .shadow-glow-violet {
+    box-shadow: 0 20px 60px -20px hsl(252 85% 60% / 0.45);
+  }
+
+  .bg-grid-dark {
+    background-image:
+      linear-gradient(hsl(252 40% 18% / 0.35) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(252 40% 18% / 0.35) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  .bg-radial-violet {
+    background: radial-gradient(ellipse at top, hsl(252 85% 60% / 0.18), transparent 60%);
+  }
 }
+
