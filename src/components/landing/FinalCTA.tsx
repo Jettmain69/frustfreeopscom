@@ -32,14 +32,14 @@ export const FinalCTA = () => {
               href={CALENDLY_URL}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackBookingClick("final_cta", "Book Your Free Ops Audit")}
-              className="group relative inline-flex items-center gap-3 px-10 py-4 rounded-xl text-primary-foreground font-medium overflow-hidden hover:shadow-[0_0_30px_rgba(255,255,255,0.15)] transition-shadow duration-500"
+              onClick={() => trackBookingClick("final_cta", "Book Strategy Call")}
+              className="group relative inline-flex items-center gap-3 px-10 py-4 rounded-xl text-primary-foreground font-medium overflow-hidden hover:shadow-[0_0_30px_rgba(124,58,237,0.45)] transition-shadow duration-500"
             >
               <div className="absolute inset-0 rounded-xl overflow-hidden">
                 <div className="absolute inset-[-2px] rounded-xl bg-gradient-to-r from-white/20 via-white/60 to-white/20 animate-border-spin-linear" />
                 <div className="absolute inset-[1px] rounded-xl bg-primary" />
               </div>
-              <span className="relative z-10">Book Your Free Ops Audit</span>
+              <span className="relative z-10">Book Strategy Call</span>
               <ArrowRight className="relative z-10 w-5 h-5 transition-transform group-hover:translate-x-1" />
             </a>
           </div>
@@ -49,17 +49,18 @@ export const FinalCTA = () => {
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8, delay: 0.3 }}
-            className="pt-12 border-t border-border/30"
+            className="pt-12 border-t border-white/10"
           >
             <div className="flex items-center justify-center gap-2 mb-4">
-              <Lock className="w-4 h-4 text-primary/70" strokeWidth={1.5} />
-              <span className="text-sm font-light text-primary/80">Private & Confidential</span>
+              <Lock className="w-4 h-4 text-primary" strokeWidth={1.5} />
+              <span className="text-sm text-white/80">Private & Confidential</span>
             </div>
-            <p className="text-sm text-muted-foreground/60 max-w-xl mx-auto leading-relaxed font-light">
-              All conversations and client information are protected under strict NDA. 
+            <p className="text-sm text-white/50 max-w-xl mx-auto leading-relaxed">
+              All conversations and client information are protected under strict NDA.
               Complete confidentiality throughout discovery and engagement.
             </p>
           </motion.div>
+
         </motion.div>
       </div>
     </section>
