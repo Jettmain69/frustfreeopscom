@@ -1,6 +1,7 @@
 import { Header } from "@/components/landing/Header";
 import { Hero } from "@/components/landing/Hero";
 import { TrustStrip } from "@/components/landing/TrustStrip";
+import { FounderTestimonial } from "@/components/landing/FounderTestimonial";
 import { ServicesGrid } from "@/components/landing/ServicesGrid";
 import { SystemsShowcase } from "@/components/landing/SystemsShowcase";
 import { Transformation } from "@/components/landing/Transformation";
@@ -37,6 +38,7 @@ const Index = () => {
       <Header />
       <Hero />
       <TrustStrip />
+      <FounderTestimonial />
       <ServicesGrid />
       <SystemsShowcase />
       <Transformation />
