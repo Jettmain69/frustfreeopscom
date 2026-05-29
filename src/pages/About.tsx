@@ -14,6 +14,7 @@ import {
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { FounderTestimonial } from "@/components/landing/FounderTestimonial";
+import { EmailCaptureForm } from "@/components/EmailCaptureForm";
 import { SEO } from "@/components/SEO";
 import { trackBookingClick } from "@/lib/analytics";
 import founderImage from "@/assets/founder-sukesh.jpg";
@@ -354,6 +355,33 @@ const About = () => {
 
       {/* TESTIMONIAL */}
       <FounderTestimonial />
+
+      {/* EMAIL CAPTURE */}
+      <section className="py-24 lg:py-28 relative bg-dark-base text-white overflow-hidden">
+        <div className="absolute inset-0 bg-radial-violet opacity-30" />
+        <div className="container px-6 relative z-10">
+          <motion.div
+            {...fadeUp}
+            className="max-w-2xl mx-auto text-center"
+          >
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight mb-5 text-white">
+              Want More Operational &{" "}
+              <span className="text-gradient-purple">Automation Insights?</span>
+            </h2>
+            <p className="text-lg text-white/65 mb-10 leading-relaxed">
+              Join founders receiving practical strategies on operations,
+              systems, automation, AI, and scaling without operational
+              bottlenecks.
+            </p>
+            <div className="max-w-md mx-auto rounded-2xl bg-[hsl(252_45%_10%)]/80 border border-white/10 p-6 backdrop-blur-xl text-left">
+              <EmailCaptureForm
+                source="about_page_signup"
+                buttonLabel="Join The List"
+              />
+            </div>
+          </motion.div>
+        </div>
+      </section>
 
       {/* FINAL CTA */}
       <section className="py-32 lg:py-40 relative bg-dark-base text-white overflow-hidden">
