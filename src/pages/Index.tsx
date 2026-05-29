@@ -43,8 +43,11 @@ const Index = () => {
       <TrustStrip />
       <FounderTestimonial />
       <ServicesGrid />
+      <WhyAutomate />
+      <AIAutomationSystems />
       <SystemsShowcase />
       <Transformation />
+
       <HowItWorks />
       <Pricing />
       <FinalCTA />
