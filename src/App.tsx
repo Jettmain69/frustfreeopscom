@@ -8,6 +8,7 @@ import Scaling from "./pages/Scaling";
 import BookCall from "./pages/BookCall";
 import About from "./pages/About";
 import NotFound from "./pages/NotFound";
+import { ExitIntentPopup } from "./components/ExitIntentPopup";
 
 const queryClient = new QueryClient();
 
