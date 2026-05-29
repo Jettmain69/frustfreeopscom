@@ -16,6 +16,7 @@ import { Footer } from "@/components/landing/Footer";
 import { FounderTestimonial } from "@/components/landing/FounderTestimonial";
 import { SEO } from "@/components/SEO";
 import { trackBookingClick } from "@/lib/analytics";
+import founderImage from "@/assets/founder-sukesh.jpg";
 
 const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
 
@@ -295,19 +296,20 @@ const About = () => {
               <div className="relative group">
                 <div className="absolute -inset-1 rounded-3xl bg-gradient-to-tr from-primary/40 via-primary/10 to-primary/40 blur-2xl opacity-60 group-hover:opacity-90 transition-opacity duration-700" />
                 <div className="relative aspect-[4/5] rounded-3xl overflow-hidden border border-white/10 bg-dark-card shadow-glow-violet">
-                  <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/20 via-dark-surface to-dark-base">
-                    <div className="text-7xl font-semibold text-white/90 tracking-tight">
-                      ST
-                    </div>
-                  </div>
-                  <div className="absolute bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-black/80 to-transparent">
+                  <img
+                    src={founderImage}
+                    alt="Sukesh Talawar, Founder of FrustFreeOps"
+                    className="absolute inset-0 w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                  <div className="absolute bottom-0 left-0 right-0 p-5 bg-gradient-to-t from-black/85 via-black/40 to-transparent">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-white">
                         Sukesh Talawar
                       </span>
                       <BadgeCheck className="w-4 h-4 text-primary" />
                     </div>
-                    <div className="text-xs text-white/60">
+                    <div className="text-xs text-white/70">
                       Founder, FrustFreeOps
                     </div>
                   </div>
