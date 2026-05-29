@@ -14,6 +14,7 @@ import {
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { FounderTestimonial } from "@/components/landing/FounderTestimonial";
+import { EmailCaptureForm } from "@/components/EmailCaptureForm";
 import { SEO } from "@/components/SEO";
 import { trackBookingClick } from "@/lib/analytics";
 import founderImage from "@/assets/founder-sukesh.jpg";
