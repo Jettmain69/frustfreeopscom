@@ -19,7 +19,12 @@ export const Hero = () => {
         <div className="grid lg:grid-cols-12 gap-12 items-center">
           {/* Copy */}
           <div className="lg:col-span-6">
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-white/80 mb-6 backdrop-blur"
+
             >
               <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
               Operations, Automation & AI Infrastructure for Online Businesses
@@ -46,7 +51,11 @@ export const Hero = () => {
               free up time for growth.
             </motion.p>
 
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.24 }}
+
               className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-10"
             >
               <Button asChild size="lg" className="text-base px-7 shadow-glow-violet">
