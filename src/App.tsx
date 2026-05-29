@@ -25,6 +25,7 @@ const App = () => (
         <Route path="/book-call" element={<BookCall />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <ExitIntentPopup />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
