@@ -72,7 +72,6 @@ export const ServicesGrid = () => {
           </p>
         </motion.div>
 
-        </motion.div>
 
         <div className="grid md:grid-cols-2 gap-5">
           {services.map((s, i) => (
