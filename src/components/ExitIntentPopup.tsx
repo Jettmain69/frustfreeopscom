@@ -61,7 +61,7 @@ export const ExitIntentPopup = () => {
             </button>
             <div className="absolute -inset-px rounded-2xl bg-gradient-to-br from-primary/30 via-transparent to-transparent pointer-events-none" />
             <div className="relative">
-              <h3 className="text-2xl md:text-3xl font-semibold tracking-tight mb-3">
+              <h3 className="text-2xl md:text-3xl font-semibold tracking-tight mb-3 text-white">
                 Before You Leave…
               </h3>
               <p className="text-white/65 mb-6 leading-relaxed">
