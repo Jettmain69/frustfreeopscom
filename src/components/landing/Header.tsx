@@ -9,6 +9,7 @@ import { trackBookingClick } from "@/lib/analytics";
 const navLinks = [
   { label: "Home", href: "/#hero" },
   { label: "Scaling", href: "/scaling" },
+  { label: "About", href: "/about" },
   { label: "Pricing", href: "/#pricing" },
 ];
 
