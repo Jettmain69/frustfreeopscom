@@ -8,6 +8,7 @@ import { AIAutomationSystems } from "@/components/landing/AIAutomationSystems";
 import { SystemsShowcase } from "@/components/landing/SystemsShowcase";
 import { Transformation } from "@/components/landing/Transformation";
 import { HowItWorks } from "@/components/landing/HowItWorks";
+import { LeadMagnet } from "@/components/landing/LeadMagnet";
 
 import { FinalCTA } from "@/components/landing/FinalCTA";
 import { Footer } from "@/components/landing/Footer";
