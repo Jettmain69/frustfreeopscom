@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Shield, Zap, Users, Clock, Sparkles } from "lucide-react";
+import { Shield, Zap, Users, Workflow, Cpu, Settings2, Headphones, TrendingUp } from "lucide-react";
 
 const stats = [
   { value: "$300K+", label: "MRR clients supported" },
@@ -9,11 +9,14 @@ const stats = [
 ];
 
 const pills = [
-  { icon: Sparkles, label: "AI + Human hybrid" },
-  { icon: Users, label: "Dedicated ops pod" },
-  { icon: Shield, label: "NDA-protected" },
-  { icon: Zap, label: "Custom automations" },
-  { icon: Clock, label: "Same-day response" },
+  { icon: Settings2, label: "Operations Management" },
+  { icon: Workflow, label: "Business Systems" },
+  { icon: Zap, label: "Workflow Automation" },
+  { icon: Cpu, label: "AI Infrastructure" },
+  { icon: Headphones, label: "Customer Support Ops" },
+  { icon: Users, label: "Founder Support" },
+  { icon: TrendingUp, label: "Process Optimization" },
+  { icon: Shield, label: "Operational Scalability" },
 ];
 
 export const TrustStrip = () => {

@@ -19,14 +19,10 @@ export const Hero = () => {
         <div className="grid lg:grid-cols-12 gap-12 items-center">
           {/* Copy */}
           <div className="lg:col-span-6">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
               className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-white/80 mb-6 backdrop-blur"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-              Operational infrastructure for $300K+/mo online businesses
+              Operations, Automation & AI Infrastructure for Online Businesses
             </motion.div>
 
             <motion.h1
@@ -45,14 +41,11 @@ export const Hero = () => {
               transition={{ duration: 0.6, delay: 0.16 }}
               className="text-lg md:text-xl text-white/70 max-w-xl mb-10 leading-relaxed"
             >
-              We build the backend systems — executive support, customer ops, workflow
-              management, and AI automation — that keep fast-growing online businesses
-              running smoothly.
+              We help founders and growing businesses build the systems, automations, and
+              operational support that eliminate bottlenecks, streamline workflows, and
+              free up time for growth.
             </motion.p>
 
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.24 }}
               className="flex flex-col sm:flex-row items-start sm:items-center gap-4 mb-10"
             >
