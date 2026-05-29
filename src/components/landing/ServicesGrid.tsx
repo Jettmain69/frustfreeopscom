@@ -1,55 +1,53 @@
 import { motion } from "framer-motion";
-import { Briefcase, Settings2, Headphones, Cpu, ArrowRight } from "lucide-react";
+import { Briefcase, Workflow, Settings2, Cpu } from "lucide-react";
 
 const services = [
   {
     icon: Briefcase,
-    title: "Executive Support",
-    outcome: "Get your time back.",
+    title: "Operations Support",
+    outcome: "Take execution off the founder's plate.",
     items: [
-      "Inbox & calendar management",
-      "Founder assistance",
-      "Follow-ups & coordination",
-      "Travel & logistics",
+      "Executive & founder support",
+      "Customer support operations",
+      "Client onboarding & coordination",
+      "Day-to-day team coordination",
+    ],
+  },
+  {
+    icon: Workflow,
+    title: "Systems & SOP Development",
+    outcome: "Replace tribal knowledge with structure.",
+    items: [
+      "Process mapping",
+      "SOP creation & rollout",
+      "Workflow optimization",
+      "Internal documentation hubs",
     ],
   },
   {
     icon: Settings2,
-    title: "Operations Management",
-    outcome: "Run on systems, not chaos.",
+    title: "Automation Systems",
+    outcome: "Remove repetitive work entirely.",
     items: [
-      "SOP design & rollout",
-      "Team coordination",
-      "Live operational dashboards",
-      "Workflow management",
-    ],
-  },
-  {
-    icon: Headphones,
-    title: "Customer Support Systems",
-    outcome: "Never drop a customer again.",
-    items: [
-      "Ticket handling",
-      "Client onboarding",
-      "Refunds & disputes",
-      "CRM organization",
+      "CRM automation",
+      "Client onboarding automation",
+      "Workflow & task automation",
+      "Reporting & dashboard automation",
     ],
   },
   {
     icon: Cpu,
-    title: "Automation & AI Systems",
-    outcome: "Scale without adding headcount.",
+    title: "AI Infrastructure",
+    outcome: "Scale capacity without adding headcount.",
     items: [
-      "Workflow automation",
       "AI agents & assistants",
-      "Lead tracking & routing",
-      "Onboarding automation",
+      "AI chatbots & support flows",
+      "AI voice & booking systems",
+      "AI-powered internal workflows",
     ],
   },
 ];
 
-export const ServicesGrid = () => {
-  return (
     <section id="services" className="relative bg-dark-base text-white py-24 lg:py-32">
       <div className="absolute inset-0 bg-grid-dark opacity-20" />
       <div className="container px-6 relative z-10">
