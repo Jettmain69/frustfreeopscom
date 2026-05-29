@@ -8,7 +8,7 @@ import { AIAutomationSystems } from "@/components/landing/AIAutomationSystems";
 import { SystemsShowcase } from "@/components/landing/SystemsShowcase";
 import { Transformation } from "@/components/landing/Transformation";
 import { HowItWorks } from "@/components/landing/HowItWorks";
-import { Pricing } from "@/components/landing/Pricing";
+
 import { FinalCTA } from "@/components/landing/FinalCTA";
 import { Footer } from "@/components/landing/Footer";
 import { ScrollToTop } from "@/components/ScrollToTop";
@@ -49,7 +49,7 @@ const Index = () => {
       <Transformation />
 
       <HowItWorks />
-      <Pricing />
+      
       <FinalCTA />
       <Footer />
       <ScrollToTop />
