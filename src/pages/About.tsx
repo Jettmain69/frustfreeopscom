@@ -18,7 +18,7 @@ import { SEO } from "@/components/SEO";
 import { trackBookingClick } from "@/lib/analytics";
 import founderImage from "@/assets/founder-sukesh.jpg";
 
-const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
+const CALENDLY_URL = "https://calendly.com/talawarsukesh/30min";
 
 const capabilities = [
   "Operations Management",

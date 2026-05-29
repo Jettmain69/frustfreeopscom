@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Lock } from "lucide-react";
 import { trackBookingClick } from "@/lib/analytics";
 
-const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
+const CALENDLY_URL = "https://calendly.com/talawarsukesh/30min";
 
 export const FinalCTA = () => {
   return (

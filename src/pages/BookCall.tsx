@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { SEO } from "@/components/SEO";
 import { trackEvent } from "@/lib/analytics";
 
-const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
+const CALENDLY_URL = "https://calendly.com/talawarsukesh/30min";
 
 const BookCall = () => {
   const { toast } = useToast();
