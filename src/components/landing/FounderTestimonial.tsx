@@ -50,14 +50,14 @@ export const FounderTestimonial = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-            <h2 className="text-4xl md:text-5xl lg:text-[3.4rem] font-semibold tracking-tight leading-[1.05] mb-6">
-              Trusted by founders running{" "}
-              <span className="text-gradient-purple">high-volume operations.</span>
-            </h2>
             <h2 className="text-4xl md:text-5xl lg:text-[3.4rem] font-semibold tracking-tight leading-[1.05] mb-6 text-white">
               Trusted by founders running{" "}
               <span className="text-gradient-purple">high-volume operations.</span>
             </h2>
+            <p className="text-lg text-white/65 leading-relaxed mb-8 max-w-xl">
+              We help founders remove operational chaos, organize backend systems,
+              and build execution layers that actually scale — from customer support
+              to workflows, SOPs, and the daily ops behind the business.
             </p>
 
             <ul className="space-y-3 mb-10">
