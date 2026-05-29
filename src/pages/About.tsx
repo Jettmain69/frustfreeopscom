@@ -59,7 +59,7 @@ const About = () => {
       <SEO
         title="About FrustFreeOps — Operations, Automation & AI Infrastructure"
         description="FrustFreeOps helps online businesses remove operational chaos through better operations, smarter systems, and AI-powered automation."
-        canonical="https://frustfreeops.com/about"
+        
       />
       <Header />
 
