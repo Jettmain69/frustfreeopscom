@@ -50,7 +50,7 @@ export const FounderTestimonial = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.6 }}
           >
-            <h2 className="text-4xl md:text-5xl lg:text-[3.4rem] font-semibold tracking-tight leading-[1.05] mb-6">
+            <h2 className="text-4xl md:text-5xl lg:text-[3.4rem] font-semibold tracking-tight leading-[1.05] mb-6 text-white">
               Trusted by founders running{" "}
               <span className="text-gradient-purple">high-volume operations.</span>
             </h2>
