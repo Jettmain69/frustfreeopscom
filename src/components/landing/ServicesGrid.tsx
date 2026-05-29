@@ -61,15 +61,17 @@ export const ServicesGrid = () => {
           className="max-w-2xl mb-16"
         >
           <span className="text-primary text-xs font-semibold tracking-[0.2em] uppercase mb-3 block">
-            What We Run For You
+            Four Service Pillars
           </span>
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight text-white mb-4">
-            Operational outcomes, not task lists.
+            People, systems & AI — under one roof.
           </h2>
           <p className="text-white/60 text-lg">
-            Four integrated layers of operational infrastructure that take execution off
-            the founder's plate.
+            Four integrated pillars of operational infrastructure: human execution,
+            documented systems, business automation, and AI.
           </p>
+        </motion.div>
+
         </motion.div>
 
         <div className="grid md:grid-cols-2 gap-5">
