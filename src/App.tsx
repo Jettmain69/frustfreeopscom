@@ -19,8 +19,9 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
-          <Route path="/scaling" element={<Scaling />} />
-          <Route path="/book-call" element={<BookCall />} />
+        <Route path="/scaling" element={<Scaling />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/book-call" element={<BookCall />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
