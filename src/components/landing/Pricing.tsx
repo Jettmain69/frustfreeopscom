@@ -3,7 +3,7 @@ import { Check, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { trackBookingClick, trackEvent } from "@/lib/analytics";
 
-const CALENDLY = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
+const CALENDLY = "https://calendly.com/talawarsukesh/30min";
 const WISE = "https://wise.com/pay/r/92T9H4qJend7XYQ";
 
 const plans = [

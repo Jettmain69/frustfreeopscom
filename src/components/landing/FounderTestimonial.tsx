@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { Play, BadgeCheck, ArrowRight, Check } from "lucide-react";
 import { trackBookingClick } from "@/lib/analytics";
 
-const CALENDLY_URL = "https://calendly.com/frustfreeopsdiscoverycall/discovery-call";
+const CALENDLY_URL = "https://calendly.com/talawarsukesh/30min";
 const VIDEO_SRC = "/testimonials/brad-goh.mp4";
 
 const trustBullets = [
