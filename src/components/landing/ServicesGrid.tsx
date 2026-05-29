@@ -47,8 +47,10 @@ const services = [
     ],
   },
 ];
-
+export const ServicesGrid = () => {
+  return (
     <section id="services" className="relative bg-dark-base text-white py-24 lg:py-32">
+
       <div className="absolute inset-0 bg-grid-dark opacity-20" />
       <div className="container px-6 relative z-10">
         <motion.div
