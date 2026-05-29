@@ -16,13 +16,14 @@ export const SystemsShowcase = () => {
             Built For You
           </span>
           <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold tracking-tight text-white mb-4">
-            Operational systems we build.
+            Systems & automations we build.
           </h2>
           <p className="text-white/60 text-lg">
-            Real infrastructure. Not advice. Every system below is built, deployed, and
-            run for you.
+            CRM automations, AI agents, onboarding systems, workflow maps, and reporting
+            dashboards — built, deployed, and run for you.
           </p>
         </motion.div>
+
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
           <Tile title="Notion Operations Hub" subtitle="Single source of truth">

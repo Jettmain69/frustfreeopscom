@@ -18,13 +18,14 @@ export const FinalCTA = () => {
           className="max-w-4xl mx-auto text-center"
         >
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-semibold tracking-tight mb-8 text-white">
-            Ready to run on systems{" "}
-            <span className="text-gradient-purple">instead of stress?</span>
+            Ready to remove operational chaos{" "}
+            <span className="text-gradient-purple">from your business?</span>
           </h2>
           <p className="text-lg text-white/65 mb-10 leading-relaxed max-w-2xl mx-auto">
-            Book a 30-minute strategy call. We'll map your operational bottlenecks and
-            show you exactly what we'd build, run, and automate for your business.
+            Let's build the systems, automations, and operational support your business
+            needs to scale efficiently — without throwing more headcount at the problem.
           </p>
+
 
 
           <div className="flex justify-center mb-16">

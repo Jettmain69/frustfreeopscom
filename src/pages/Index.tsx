@@ -2,7 +2,9 @@ import { Header } from "@/components/landing/Header";
 import { Hero } from "@/components/landing/Hero";
 import { TrustStrip } from "@/components/landing/TrustStrip";
 import { FounderTestimonial } from "@/components/landing/FounderTestimonial";
+import { WhyAutomate } from "@/components/landing/WhyAutomate";
 import { ServicesGrid } from "@/components/landing/ServicesGrid";
+import { AIAutomationSystems } from "@/components/landing/AIAutomationSystems";
 import { SystemsShowcase } from "@/components/landing/SystemsShowcase";
 import { Transformation } from "@/components/landing/Transformation";
 import { HowItWorks } from "@/components/landing/HowItWorks";
@@ -12,12 +14,13 @@ import { Footer } from "@/components/landing/Footer";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { SEO } from "@/components/SEO";
 
+
 const Index = () => {
   return (
     <main className="min-h-screen bg-dark-base">
       <SEO
-        title="FrustFreeOps | Operational Infrastructure for Online Businesses"
-        description="Executive support, operations, customer ops, and AI automation for founders scaling past $300K/mo. We run the backend so you can focus on growth."
+        title="FrustFreeOps | Operations, Automation & AI Infrastructure"
+        description="We help founders scale through people, systems & AI — operations support, workflow automation, and AI infrastructure that remove bottlenecks and free up time for growth."
         path="/"
         jsonLd={[
           {
@@ -40,8 +43,11 @@ const Index = () => {
       <TrustStrip />
       <FounderTestimonial />
       <ServicesGrid />
+      <WhyAutomate />
+      <AIAutomationSystems />
       <SystemsShowcase />
       <Transformation />
+
       <HowItWorks />
       <Pricing />
       <FinalCTA />
