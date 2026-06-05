@@ -140,38 +140,6 @@ export const FounderTestimonial = () => {
             </p>
           </motion.div>
         </div>
-
-        {/* CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="mt-24 lg:mt-32 max-w-3xl mx-auto text-center"
-        >
-          <h3 className="text-3xl md:text-4xl font-semibold tracking-tight mb-6 text-white">
-            Ready to remove operational chaos{" "}
-            <span className="text-gradient-purple">from your business?</span>
-          </h3>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href={CALENDLY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackBookingClick("founder_testimonial", "Book Strategy Call")}
-              className="group inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-primary text-primary-foreground font-medium hover:shadow-[0_0_30px_rgba(124,58,237,0.45)] transition-all duration-300"
-            >
-              Book Strategy Call
-              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-            </a>
-            <a
-              href="#how-it-works"
-              className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-white/[0.04] border border-white/15 text-white font-medium hover:bg-white/[0.08] hover:border-white/25 transition-all duration-300"
-            >
-              See How We Work
-            </a>
-          </div>
-        </motion.div>
       </div>
     </section>
   );
