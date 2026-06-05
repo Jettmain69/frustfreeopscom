@@ -142,9 +142,6 @@ export const Header = () => {
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
-            <Button asChild variant="outline" size="sm" className="border-white/30 text-white bg-transparent hover:bg-white/10 hover:text-white">
-              <Link to="/book-call" onClick={() => trackBookingClick("header", "Book a Call")}>Book a Call</Link>
-            </Button>
             <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">
               <Link to="/book-call" onClick={() => trackBookingClick("header", "Get Started")}>Get Started</Link>
             </Button>
