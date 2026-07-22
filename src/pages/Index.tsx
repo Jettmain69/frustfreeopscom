@@ -41,7 +41,6 @@ const Index = () => {
       <Header />
       <Hero />
       <TrustStrip />
-      <FounderTestimonial />
       <ServicesGrid />
       
       <WhyAutomate />
