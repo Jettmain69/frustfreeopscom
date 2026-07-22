@@ -1,7 +1,6 @@
 import { Header } from "@/components/landing/Header";
 import { Hero } from "@/components/landing/Hero";
 import { TrustStrip } from "@/components/landing/TrustStrip";
-import { FounderTestimonial } from "@/components/landing/FounderTestimonial";
 import { WhyAutomate } from "@/components/landing/WhyAutomate";
 import { ServicesGrid } from "@/components/landing/ServicesGrid";
 import { AIAutomationSystems } from "@/components/landing/AIAutomationSystems";
