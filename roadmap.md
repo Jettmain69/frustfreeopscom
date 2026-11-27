@@ -1,0 +1,4 @@
+- [ ] Create Cloud tables, signup profile/role provisioning, and row-level access rules.
+- [ ] Add email/password signup and login with Client/Worker selection and email-confirmation messaging.
+- [ ] Add role-specific dashboards, task creation/browsing, and sign-out.
+- [ ] Validate database policies, app rendering, and preview diagnostics.
