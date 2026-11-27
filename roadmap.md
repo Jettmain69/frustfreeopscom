@@ -5,4 +5,5 @@
 - [x] Add validated client task posting with fixed categories, price, and deadline.
 - [x] Add worker category/price filters and secure task locking.
 - [x] Test task rules and validate dashboard types, lint, database rules, and preview build.
+- [x] Add lock expiry (2h under $20, 24h otherwise), expired-lock release, locked tasks with countdown and Submit Work.
 - [ ] Verify a confirmed Client can post a task and a Worker can filter and lock it — test-account creation failed, so the real two-account round-trip remains unchecked.

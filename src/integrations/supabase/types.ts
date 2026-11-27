@@ -247,6 +247,28 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      release_expired_locks: { Args: never; Returns: number }
+      submit_task_work: {
+        Args: {
+          _deliverable_text: string
+          _deliverable_url: string
+          _task_id: string
+        }
+        Returns: {
+          deliverable_text: string | null
+          deliverable_url: string | null
+          id: string
+          submitted_at: string
+          task_id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "submissions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       app_role: "client" | "worker"

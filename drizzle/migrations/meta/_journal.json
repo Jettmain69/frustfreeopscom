@@ -15,6 +15,13 @@
       "when": 1795800491268,
       "tag": "0001_add_task_validation_and_locking",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795801336735,
+      "tag": "0002_lock_expiry_and_submit_work",
+      "breakpoints": true
     }
   ]
 }

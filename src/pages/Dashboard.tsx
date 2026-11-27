@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { CalendarDays, ClipboardList, LoaderCircle, LockKeyhole, LogOut, Plus, Search } from "lucide-react";
+import { CalendarDays, ClipboardList, Send, Timer, LoaderCircle, LockKeyhole, LogOut, Plus, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { TASK_CATEGORIES, filterTasks, taskFormSchema } from "@/lib/tasks";
+import { TASK_CATEGORIES, filterTasks, formatCountdown, taskFormSchema } from "@/lib/tasks";
 import type { TaskCategory, TaskFilterValues } from "@/lib/tasks";
 import { toast } from "@/hooks/use-toast";
 import logoFull from "@/assets/logo-full.svg";
@@ -43,6 +43,23 @@ const formatPrice = (value: number) => value.toLocaleString(undefined, {
   maximumFractionDigits: 2,
 });
 
+const Countdown = ({ expiresAt, onExpire }: { expiresAt: string; onExpire: () => void }) => {
+  const [now, setNow] = useState(() => Date.now());
+  const remaining = new Date(expiresAt).getTime() - now;
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  useEffect(() => {
+    if (remaining <= 0) onExpire();
+  }, [remaining <= 0]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <span className={`inline-flex items-center gap-1.5 font-mono text-sm tabular-nums ${remaining < 15 * 60 * 1000 ? "text-destructive" : "text-primary"}`}>
+      <Timer className="h-4 w-4" aria-hidden="true" /> {formatCountdown(remaining)}
+    </span>
+  );
+};
+
 const Dashboard = () => {
   const { user, profile, role, loading: authLoading } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -55,11 +72,26 @@ const Dashboard = () => {
   const [signingOut, setSigningOut] = useState(false);
   const [filters, setFilters] = useState<TaskFilterValues>(emptyFilters);
   const [lockingTaskId, setLockingTaskId] = useState<string | null>(null);
+  const [myLocked, setMyLocked] = useState<Task[]>([]);
+  const [submitTask, setSubmitTask] = useState<Task | null>(null);
+  const [submitText, setSubmitText] = useState("");
+  const [submitUrl, setSubmitUrl] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
   const loadTasks = useCallback(async () => {
     if (!user || !role) return;
     setTasksLoading(true);
     setTasksError("");
+
+    if (role === "worker") {
+      await supabase.rpc("release_expired_locks");
+      const { data: lockedData } = await supabase
+        .from("tasks").select("*")
+        .eq("status", "locked").eq("locked_by", user.id)
+        .order("lock_expires_at", { ascending: true });
+      setMyLocked(lockedData ?? []);
+    }
 
     const query = role === "client"
       ? supabase.from("tasks").select("*").eq("client_id", user.id)
@@ -145,10 +177,37 @@ const Dashboard = () => {
       });
       await loadTasks();
     } else {
-      setTasks((currentTasks) => currentTasks.filter((task) => task.id !== taskId));
-      toast({ title: "Task locked", description: "This task is now assigned to you." });
+      toast({ title: "Task locked", description: "It's now in your locked tasks with a countdown." });
+      await loadTasks();
     }
     setLockingTaskId(null);
+  };
+
+  const handleSubmitWork = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!submitTask) return;
+    if (!submitText.trim() && !submitUrl.trim()) {
+      setSubmitError("Add a description or a link to your work.");
+      return;
+    }
+    setSubmitError("");
+    setSubmitting(true);
+    const { error } = await supabase.rpc("submit_task_work", {
+      _task_id: submitTask.id,
+      _deliverable_text: submitText,
+      _deliverable_url: submitUrl,
+    });
+    setSubmitting(false);
+    if (error) {
+      setSubmitError("Your work could not be submitted. The lock may have expired.");
+      await loadTasks();
+      return;
+    }
+    setSubmitTask(null);
+    setSubmitText("");
+    setSubmitUrl("");
+    toast({ title: "Work submitted", description: "The client can now review your submission." });
+    await loadTasks();
   };
 
   if (!profile || !role) {
@@ -227,6 +286,32 @@ const Dashboard = () => {
                 <Input id="filter-max-price" type="number" min="0" step="0.01" placeholder="No maximum" value={filters.maxPrice} onChange={(event) => setFilters({ ...filters, maxPrice: event.target.value })} />
               </div>
               <Button variant="outline" onClick={() => setFilters(emptyFilters)} disabled={!filtersActive}>Clear filters</Button>
+            </div>
+          </div>
+        )}
+
+        {!isClient && myLocked.length > 0 && (
+          <div className="mt-8">
+            <h2 className="text-xl font-semibold">My locked tasks</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Submit before the timer runs out, or the task goes back to the open feed.</p>
+            <div className="mt-4 divide-y divide-border rounded-lg border border-primary/40 bg-card">
+              {myLocked.map((task) => (
+                <article key={task.id} className="grid gap-3 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="break-words font-semibold">{task.title}</h3>
+                      <Badge variant="outline">{task.category}</Badge>
+                    </div>
+                    <p className="mt-1 text-sm text-muted-foreground">Fixed price {formatPrice(task.price)}</p>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    {task.lock_expires_at && <Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} />}
+                    <Button size="sm" onClick={() => { setSubmitError(""); setSubmitTask(task); }}>
+                      <Send aria-hidden="true" /> Submit Work
+                    </Button>
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
         )}
@@ -334,6 +419,32 @@ const Dashboard = () => {
               <Button type="submit" disabled={savingTask}>
                 {savingTask && <LoaderCircle className="animate-spin" aria-hidden="true" />}
                 {savingTask ? "Posting…" : "Post task"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={submitTask !== null} onOpenChange={(open) => { if (!open) setSubmitTask(null); }}>
+        <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Submit work</DialogTitle>
+            <DialogDescription>{submitTask?.title}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmitWork} className="space-y-4">
+            {submitError && <Alert variant="destructive"><AlertDescription>{submitError}</AlertDescription></Alert>}
+            <div className="space-y-2">
+              <Label htmlFor="submit-text">Describe your work</Label>
+              <Textarea id="submit-text" rows={4} maxLength={5000} value={submitText} onChange={(e) => setSubmitText(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="submit-url">Link to deliverable (optional)</Label>
+              <Input id="submit-url" type="url" placeholder="https://" value={submitUrl} onChange={(e) => setSubmitUrl(e.target.value)} />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setSubmitTask(null)} disabled={submitting}>Cancel</Button>
+              <Button type="submit" disabled={submitting}>
+                {submitting && <LoaderCircle className="animate-spin" aria-hidden="true" />}
+                {submitting ? "Submitting…" : "Submit work"}
               </Button>
             </DialogFooter>
           </form>

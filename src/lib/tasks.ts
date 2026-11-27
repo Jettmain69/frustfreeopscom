@@ -52,3 +52,16 @@ export const filterTasks = <T extends FilterableTask>(tasks: T[], filters: TaskF
     return matchesCategory && matchesMinimum && matchesMaximum;
   });
 };
+
+/** Lock window: 2 hours for tasks under $20, 24 hours for $20 and above (mirrors the database rule). */
+export const lockDurationHours = (price: number) => (price < 20 ? 2 : 24);
+
+export const formatCountdown = (msRemaining: number) => {
+  if (msRemaining <= 0) return "Expired";
+  const totalSeconds = Math.floor(msRemaining / 1000);
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${h}:${pad(m)}:${pad(s)}`;
+};

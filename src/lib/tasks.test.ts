@@ -55,3 +55,16 @@ describe("worker task filters", () => {
     expect(result).toEqual([]);
   });
 });
+
+import { lockDurationHours, formatCountdown } from "./tasks";
+describe("lock duration", () => {
+  it("gives 2 hours under $20", () => expect(lockDurationHours(19.99)).toBe(2));
+  it("gives 24 hours at $20 and above", () => {
+    expect(lockDurationHours(20)).toBe(24);
+    expect(lockDurationHours(150)).toBe(24);
+  });
+  it("formats countdown and expiry", () => {
+    expect(formatCountdown(2 * 3600 * 1000)).toBe("2:00:00");
+    expect(formatCountdown(0)).toBe("Expired");
+  });
+});
