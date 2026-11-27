@@ -6,4 +6,6 @@
 - [x] Add worker category/price filters and secure task locking.
 - [x] Test task rules and validate dashboard types, lint, database rules, and preview build.
 - [x] Add lock expiry (2h under $20, 24h otherwise), expired-lock release, locked tasks with countdown and Submit Work.
+- [x] Submit Work with notes, file or link; client Approve / Request Revision / Dispute review.
+- [ ] Admin screen for disputed tasks — no admin role exists yet.
 - [ ] Verify a confirmed Client can post a task and a Worker can filter and lock it — test-account creation failed, so the real two-account round-trip remains unchecked.

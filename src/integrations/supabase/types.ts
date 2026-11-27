@@ -98,6 +98,7 @@ export type Database = {
       }
       submissions: {
         Row: {
+          deliverable_file_path: string | null
           deliverable_text: string | null
           deliverable_url: string | null
           id: string
@@ -106,6 +107,7 @@ export type Database = {
           worker_id: string
         }
         Insert: {
+          deliverable_file_path?: string | null
           deliverable_text?: string | null
           deliverable_url?: string | null
           id?: string
@@ -114,6 +116,7 @@ export type Database = {
           worker_id: string
         }
         Update: {
+          deliverable_file_path?: string | null
           deliverable_text?: string | null
           deliverable_url?: string | null
           id?: string
@@ -145,11 +148,14 @@ export type Database = {
           created_at: string
           deadline: string | null
           description: string
+          dispute_reason: string | null
+          flagged_for_admin: boolean
           id: string
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
           price: number
+          revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           title: string
         }
@@ -159,11 +165,14 @@ export type Database = {
           created_at?: string
           deadline?: string | null
           description: string
+          dispute_reason?: string | null
+          flagged_for_admin?: boolean
           id?: string
           lock_expires_at?: string | null
           locked_at?: string | null
           locked_by?: string | null
           price: number
+          revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           title: string
         }
@@ -173,11 +182,14 @@ export type Database = {
           created_at?: string
           deadline?: string | null
           description?: string
+          dispute_reason?: string | null
+          flagged_for_admin?: boolean
           id?: string
           lock_expires_at?: string | null
           locked_at?: string | null
           locked_by?: string | null
           price?: number
+          revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           title?: string
         }
@@ -232,11 +244,14 @@ export type Database = {
           created_at: string
           deadline: string | null
           description: string
+          dispute_reason: string | null
+          flagged_for_admin: boolean
           id: string
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
           price: number
+          revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           title: string
         }
@@ -248,13 +263,41 @@ export type Database = {
         }
       }
       release_expired_locks: { Args: never; Returns: number }
+      review_submission: {
+        Args: { _action: string; _comment?: string; _task_id: string }
+        Returns: {
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          description: string
+          dispute_reason: string | null
+          flagged_for_admin: boolean
+          id: string
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          price: number
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       submit_task_work: {
         Args: {
+          _deliverable_file_path?: string
           _deliverable_text: string
           _deliverable_url: string
           _task_id: string
         }
         Returns: {
+          deliverable_file_path: string | null
           deliverable_text: string | null
           deliverable_url: string | null
           id: string

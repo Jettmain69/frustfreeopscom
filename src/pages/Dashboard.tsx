@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { CalendarDays, ClipboardList, Send, Timer, LoaderCircle, LockKeyhole, LogOut, Plus, Search } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, LockKeyhole, LogOut, Plus, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -19,6 +19,7 @@ import { toast } from "@/hooks/use-toast";
 import logoFull from "@/assets/logo-full.svg";
 
 type Task = Tables<"tasks">;
+type Submission = Tables<"submissions">;
 
 type TaskFormState = {
   title: string;
@@ -78,6 +79,12 @@ const Dashboard = () => {
   const [submitUrl, setSubmitUrl] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [submitFile, setSubmitFile] = useState<File | null>(null);
+  const [submissionsByTask, setSubmissionsByTask] = useState<Record<string, Submission>>({});
+  const [reviewing, setReviewing] = useState<{ task: Task; action: "revision" | "dispute" } | null>(null);
+  const [reviewComment, setReviewComment] = useState("");
+  const [reviewError, setReviewError] = useState("");
+  const [reviewBusy, setReviewBusy] = useState<string | null>(null);
 
   const loadTasks = useCallback(async () => {
     if (!user || !role) return;
@@ -97,6 +104,17 @@ const Dashboard = () => {
       ? supabase.from("tasks").select("*").eq("client_id", user.id)
       : supabase.from("tasks").select("*").eq("status", "open");
     const { data, error } = await query.order("created_at", { ascending: false });
+
+    if (!error && role === "client") {
+      const submittedIds = (data ?? []).filter((t) => t.status === "submitted").map((t) => t.id);
+      if (submittedIds.length) {
+        const { data: subs } = await supabase.from("submissions").select("*")
+          .in("task_id", submittedIds).order("submitted_at", { ascending: false });
+        const latest: Record<string, Submission> = {};
+        (subs ?? []).forEach((sub) => { if (!latest[sub.task_id]) latest[sub.task_id] = sub; });
+        setSubmissionsByTask(latest);
+      } else setSubmissionsByTask({});
+    }
 
     if (error) {
       setTasksError("Tasks could not be loaded. Please try again.");
@@ -186,16 +204,37 @@ const Dashboard = () => {
   const handleSubmitWork = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!submitTask) return;
-    if (!submitText.trim() && !submitUrl.trim()) {
-      setSubmitError("Add a description or a link to your work.");
+    const url = submitUrl.trim();
+    if (!submitText.trim() && !url && !submitFile) {
+      setSubmitError("Add notes, a file or a link to your work.");
+      return;
+    }
+    if (url && !/^https?:\/\/\S+$/i.test(url)) {
+      setSubmitError("Enter a link starting with http:// or https://.");
+      return;
+    }
+    if (submitFile && submitFile.size > 20 * 1024 * 1024) {
+      setSubmitError("Files must be 20 MB or smaller.");
       return;
     }
     setSubmitError("");
     setSubmitting(true);
+    let filePath: string | null = null;
+    if (submitFile) {
+      const safeName = submitFile.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+      filePath = `${submitTask.id}/${crypto.randomUUID()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage.from("submission-files").upload(filePath, submitFile);
+      if (uploadError) {
+        setSubmitting(false);
+        setSubmitError("Your file could not be uploaded. Try again.");
+        return;
+      }
+    }
     const { error } = await supabase.rpc("submit_task_work", {
       _task_id: submitTask.id,
       _deliverable_text: submitText,
-      _deliverable_url: submitUrl,
+      _deliverable_url: url,
+      _deliverable_file_path: filePath,
     });
     setSubmitting(false);
     if (error) {
@@ -206,8 +245,43 @@ const Dashboard = () => {
     setSubmitTask(null);
     setSubmitText("");
     setSubmitUrl("");
+    setSubmitFile(null);
     toast({ title: "Work submitted", description: "The client can now review your submission." });
     await loadTasks();
+  };
+
+  const runReview = async (task: Task, action: "approve" | "revision" | "dispute", comment?: string) => {
+    setReviewBusy(task.id);
+    const { error } = await supabase.rpc("review_submission", { _task_id: task.id, _action: action, _comment: comment ?? null });
+    setReviewBusy(null);
+    if (error) return error;
+    const messages = {
+      approve: ["Work approved", "The task is marked approved."],
+      revision: ["Revision requested", "The task is back with the worker."],
+      dispute: ["Dispute opened", "The task is flagged for admin review."],
+    } as const;
+    toast({ title: messages[action][0], description: messages[action][1] });
+    await loadTasks();
+    return null;
+  };
+
+  const handleReviewSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!reviewing) return;
+    if (reviewing.action === "revision" && !reviewComment.trim()) {
+      setReviewError("Explain what needs to change.");
+      return;
+    }
+    const error = await runReview(reviewing.task, reviewing.action, reviewComment.trim().slice(0, 2000));
+    if (error) { setReviewError("This could not be saved. Refresh and try again."); return; }
+    setReviewing(null);
+    setReviewComment("");
+  };
+
+  const openFile = async (path: string) => {
+    const { data, error } = await supabase.storage.from("submission-files").createSignedUrl(path, 300);
+    if (error || !data) { toast({ variant: "destructive", title: "File could not be opened" }); return; }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   };
 
   if (!profile || !role) {
@@ -303,6 +377,9 @@ const Dashboard = () => {
                       <Badge variant="outline">{task.category}</Badge>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground">Fixed price {formatPrice(task.price)}</p>
+                    {task.revision_note && (
+                      <p className="mt-2 rounded-md border border-border bg-muted/40 p-3 text-sm"><span className="font-medium">Revision requested:</span> {task.revision_note}</p>
+                    )}
                   </div>
                   <div className="flex items-center gap-4">
                     {task.lock_expires_at && <Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} />}
@@ -312,6 +389,44 @@ const Dashboard = () => {
                   </div>
                 </article>
               ))}
+            </div>
+          </div>
+        )}
+
+        {isClient && tasks.some((t) => t.status === "submitted") && (
+          <div className="mt-8">
+            <h2 className="text-xl font-semibold">Awaiting your review</h2>
+            <div className="mt-4 divide-y divide-border rounded-lg border border-primary/40 bg-card">
+              {tasks.filter((t) => t.status === "submitted").map((task) => {
+                const sub = submissionsByTask[task.id];
+                return (
+                  <article key={task.id} className="space-y-3 p-5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="break-words font-semibold">{task.title}</h3>
+                      <Badge variant="outline">{task.category}</Badge>
+                    </div>
+                    {sub ? (
+                      <div className="space-y-2 text-sm">
+                        <p className="text-xs text-muted-foreground">Submitted {formatDate(sub.submitted_at)}</p>
+                        {sub.deliverable_text && <p className="whitespace-pre-wrap break-words">{sub.deliverable_text}</p>}
+                        {sub.deliverable_url && /^https?:\/\//i.test(sub.deliverable_url) && (
+                          <a href={sub.deliverable_url} target="_blank" rel="noopener noreferrer" className="block break-all text-primary underline">{sub.deliverable_url}</a>
+                        )}
+                        {sub.deliverable_file_path && (
+                          <Button variant="outline" size="sm" onClick={() => void openFile(sub.deliverable_file_path!)}>
+                            <FileText aria-hidden="true" /> Open attached file
+                          </Button>
+                        )}
+                      </div>
+                    ) : <p className="text-sm text-muted-foreground">Submission details unavailable.</p>}
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" disabled={reviewBusy === task.id} onClick={() => void runReview(task, "approve")}><CheckCircle2 aria-hidden="true" /> Approve</Button>
+                      <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>
+                      <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
         )}
@@ -433,18 +548,43 @@ const Dashboard = () => {
           <form onSubmit={handleSubmitWork} className="space-y-4">
             {submitError && <Alert variant="destructive"><AlertDescription>{submitError}</AlertDescription></Alert>}
             <div className="space-y-2">
-              <Label htmlFor="submit-text">Describe your work</Label>
+              <Label htmlFor="submit-text">Notes</Label>
               <Textarea id="submit-text" rows={4} maxLength={5000} value={submitText} onChange={(e) => setSubmitText(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="submit-url">Link to deliverable (optional)</Label>
               <Input id="submit-url" type="url" placeholder="https://" value={submitUrl} onChange={(e) => setSubmitUrl(e.target.value)} />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="submit-file">Upload a file (optional, up to 20 MB)</Label>
+              <Input id="submit-file" type="file" onChange={(e) => setSubmitFile(e.target.files?.[0] ?? null)} />
+            </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setSubmitTask(null)} disabled={submitting}>Cancel</Button>
               <Button type="submit" disabled={submitting}>
                 {submitting && <LoaderCircle className="animate-spin" aria-hidden="true" />}
                 {submitting ? "Submitting…" : "Submit work"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={reviewing !== null} onOpenChange={(open) => { if (!open) setReviewing(null); }}>
+        <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{reviewing?.action === "revision" ? "Request a revision" : "Open a dispute"}</DialogTitle>
+            <DialogDescription>{reviewing?.action === "revision" ? "Explain what needs to change. The worker gets a fresh time window." : "Tell us what went wrong. An admin will review this task."}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleReviewSubmit} className="space-y-4">
+            {reviewError && <Alert variant="destructive"><AlertDescription>{reviewError}</AlertDescription></Alert>}
+            <div className="space-y-2">
+              <Label htmlFor="review-comment">{reviewing?.action === "revision" ? "What's needed" : "Reason (optional)"}</Label>
+              <Textarea id="review-comment" rows={4} maxLength={2000} value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setReviewing(null)}>Cancel</Button>
+              <Button type="submit" variant={reviewing?.action === "dispute" ? "destructive" : "default"} disabled={reviewBusy !== null}>
+                {reviewing?.action === "revision" ? "Send back to worker" : "Open dispute"}
               </Button>
             </DialogFooter>
           </form>
