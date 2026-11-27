@@ -224,7 +224,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      lock_task: {
+        Args: { _task_id: string }
+        Returns: {
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          description: string
+          id: string
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          price: number
+          status: Database["public"]["Enums"]["task_status"]
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       app_role: "client" | "worker"

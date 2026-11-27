@@ -8,6 +8,13 @@
       "when": 1795797573752,
       "tag": "0000_create_task_marketplace_data",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795800491268,
+      "tag": "0001_add_task_validation_and_locking",
+      "breakpoints": true
     }
   ]
 }
