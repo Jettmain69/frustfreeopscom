@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, LoaderCircle, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,8 +17,11 @@ type SignupRole = "client" | "worker";
 const Auth = () => {
   const navigate = useNavigate();
   const { user, role, loading } = useAuth();
-  const [mode, setMode] = useState<AuthMode>("sign-in");
-  const [signupRole, setSignupRole] = useState<SignupRole | null>(null);
+  const [searchParams] = useSearchParams();
+  const roleParam = searchParams.get("role");
+  const initialRole: SignupRole | null = roleParam === "client" || roleParam === "worker" ? roleParam : null;
+  const [mode, setMode] = useState<AuthMode>(searchParams.get("mode") === "signup" || initialRole ? "sign-up" : "sign-in");
+  const [signupRole, setSignupRole] = useState<SignupRole | null>(initialRole);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
