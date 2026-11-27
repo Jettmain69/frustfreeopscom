@@ -2,7 +2,7 @@
 - [x] Add email/password signup and login with Client/Worker selection and email-confirmation messaging.
 - [x] Add role-specific dashboards, task creation/browsing, and sign-out.
 - [x] Validate database policies, app rendering, responsive navigation, and preview diagnostics.
-- [ ] Verify a confirmed Client can post a task and a Worker can read it — requires confirmed accounts for both roles; email confirmation remains enabled.
-- [ ] Add validated client task posting with fixed categories, price, and deadline.
-- [ ] Add worker category/price filters and secure task locking.
-- [ ] Test task rules and verify both dashboard workflows.
+- [x] Add validated client task posting with fixed categories, price, and deadline.
+- [x] Add worker category/price filters and secure task locking.
+- [x] Test task rules and validate dashboard types, lint, database rules, and preview build.
+- [ ] Verify a confirmed Client can post a task and a Worker can filter and lock it — test-account creation failed, so the real two-account round-trip remains unchecked.
