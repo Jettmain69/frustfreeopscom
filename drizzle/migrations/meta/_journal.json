@@ -29,6 +29,13 @@
       "when": 1795801520859,
       "tag": "0003_submission_files_and_client_review",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795801831964,
+      "tag": "0004_ratings_badges_admin",
+      "breakpoints": true
     }
   ]
 }

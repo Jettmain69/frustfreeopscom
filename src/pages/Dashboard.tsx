@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardList, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, LockKeyhole, LogOut, Plus, Search } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, LockKeyhole, LogOut, Plus, ShieldCheck, Star, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,6 +16,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { TASK_CATEGORIES, filterTasks, formatCountdown, taskFormSchema } from "@/lib/tasks";
 import type { TaskCategory, TaskFilterValues } from "@/lib/tasks";
 import { toast } from "@/hooks/use-toast";
+import { RatingForm } from "@/components/tasks/RatingForm";
 import logoFull from "@/assets/logo-full.svg";
 
 type Task = Tables<"tasks">;
@@ -85,6 +86,15 @@ const Dashboard = () => {
   const [reviewComment, setReviewComment] = useState("");
   const [reviewError, setReviewError] = useState("");
   const [reviewBusy, setReviewBusy] = useState<string | null>(null);
+  const [myApproved, setMyApproved] = useState<Task[]>([]);
+  const [ratedTaskIds, setRatedTaskIds] = useState<Set<string>>(new Set());
+  const [badges, setBadges] = useState<Record<string, { name: string; rating_avg: number; verified: boolean }>>({});
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    void supabase.rpc("is_admin").then(({ data }) => setIsAdmin(Boolean(data)));
+  }, [user]);
 
   const loadTasks = useCallback(async () => {
     if (!user || !role) return;
@@ -98,6 +108,10 @@ const Dashboard = () => {
         .eq("status", "locked").eq("locked_by", user.id)
         .order("lock_expires_at", { ascending: true });
       setMyLocked(lockedData ?? []);
+      const { data: approvedData } = await supabase
+        .from("tasks").select("*").eq("status", "approved").eq("locked_by", user.id)
+        .order("created_at", { ascending: false });
+      setMyApproved(approvedData ?? []);
     }
 
     const query = role === "client"
@@ -105,7 +119,17 @@ const Dashboard = () => {
       : supabase.from("tasks").select("*").eq("status", "open");
     const { data, error } = await query.order("created_at", { ascending: false });
 
+    const { data: myRatings } = await supabase.from("ratings").select("task_id").eq("rater_id", user.id);
+    setRatedTaskIds(new Set((myRatings ?? []).map((x) => x.task_id)));
+
     if (!error && role === "client") {
+      const workerIds = [...new Set((data ?? []).map((t) => t.locked_by).filter(Boolean))] as string[];
+      if (workerIds.length) {
+        const { data: b } = await supabase.rpc("worker_badges", { _worker_ids: workerIds });
+        const map: Record<string, { name: string; rating_avg: number; verified: boolean }> = {};
+        (b ?? []).forEach((x) => { map[x.user_id] = { name: x.name, rating_avg: Number(x.rating_avg), verified: x.verified }; });
+        setBadges(map);
+      }
       const submittedIds = (data ?? []).filter((t) => t.status === "submitted").map((t) => t.id);
       if (submittedIds.length) {
         const { data: subs } = await supabase.from("submissions").select("*")
@@ -310,7 +334,14 @@ const Dashboard = () => {
             <div className="hidden min-w-0 text-right sm:block">
               <p className="truncate text-sm font-medium">{profile.name}</p>
               <p className="truncate text-xs text-muted-foreground">{profile.email}</p>
+              {role === "worker" && (
+                <div className="mt-1 flex justify-end gap-1">
+                  <Badge variant="outline"><Star className="mr-1 h-3 w-3 fill-primary text-primary" aria-hidden="true" />{Number(profile.rating_avg).toFixed(1)}</Badge>
+                  {profile.verification_status === "verified" && <Badge><ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />Verified</Badge>}
+                </div>
+              )}
             </div>
+            {isAdmin && <Button asChild variant="outline" size="sm"><Link to="/admin">Admin</Link></Button>}
             <Button variant="outline" size="sm" onClick={handleSignOut} disabled={signingOut}>
               {signingOut ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <LogOut aria-hidden="true" />}
               <span className="hidden sm:inline">Sign out</span>
@@ -360,6 +391,20 @@ const Dashboard = () => {
                 <Input id="filter-max-price" type="number" min="0" step="0.01" placeholder="No maximum" value={filters.maxPrice} onChange={(event) => setFilters({ ...filters, maxPrice: event.target.value })} />
               </div>
               <Button variant="outline" onClick={() => setFilters(emptyFilters)} disabled={!filtersActive}>Clear filters</Button>
+            </div>
+          </div>
+        )}
+
+        {!isClient && myApproved.some((t) => !ratedTaskIds.has(t.id)) && (
+          <div className="mt-8">
+            <h2 className="text-xl font-semibold">Approved — rate your client</h2>
+            <div className="mt-4 divide-y divide-border rounded-lg border border-border bg-card">
+              {myApproved.filter((t) => !ratedTaskIds.has(t.id)).map((task) => (
+                <article key={task.id} className="p-5">
+                  <h3 className="font-semibold">{task.title}</h3>
+                  <RatingForm taskId={task.id} raterId={user.id} rateeId={task.client_id} rateeLabel="the client" onDone={() => void loadTasks()} />
+                </article>
+              ))}
             </div>
           </div>
         )}
@@ -459,6 +504,16 @@ const Dashboard = () => {
                     <Badge variant="outline">{task.category}</Badge>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>
+                  {isClient && task.locked_by && badges[task.locked_by] && (
+                    <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      Worker: {badges[task.locked_by].name}
+                      <Badge variant="outline"><Star className="mr-1 h-3 w-3 fill-primary text-primary" aria-hidden="true" />{badges[task.locked_by].rating_avg.toFixed(1)}</Badge>
+                      {badges[task.locked_by].verified && <Badge><ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />Verified</Badge>}
+                    </p>
+                  )}
+                  {isClient && task.status === "approved" && task.locked_by && !ratedTaskIds.has(task.id) && (
+                    <RatingForm taskId={task.id} raterId={user.id} rateeId={task.locked_by} rateeLabel="the worker" onDone={() => void loadTasks()} />
+                  )}
                   <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                     <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                     {task.deadline ? `Deadline ${formatDate(task.deadline)}` : isClient ? `Posted ${formatDate(task.created_at)}` : "No deadline"}

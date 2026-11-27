@@ -14,6 +14,18 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_emails: {
+        Row: {
+          email: string
+        }
+        Insert: {
+          email: string
+        }
+        Update: {
+          email?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -236,6 +248,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_mark_verified: { Args: { _user_id: string }; Returns: undefined }
+      admin_overview: { Args: never; Returns: Json }
+      is_admin: { Args: never; Returns: boolean }
       lock_task: {
         Args: { _task_id: string }
         Returns: {
@@ -311,6 +326,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      worker_badges: {
+        Args: { _worker_ids: string[] }
+        Returns: {
+          name: string
+          rating_avg: number
+          user_id: string
+          verified: boolean
+        }[]
       }
     }
     Enums: {
