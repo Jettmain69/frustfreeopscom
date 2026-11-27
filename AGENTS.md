@@ -1,0 +1,2 @@
+- Keep authentication, profile, and role loading in one React context shared by route guards and screens; this avoids inconsistent session checks.
+- Store Client/Worker assignments in the protected `user_roles` table rather than profile records; role-driven data access must rely on server-enforced row policies.

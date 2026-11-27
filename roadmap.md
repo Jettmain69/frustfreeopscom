@@ -1,4 +1,5 @@
-- [ ] Create Cloud tables, signup profile/role provisioning, and row-level access rules.
-- [ ] Add email/password signup and login with Client/Worker selection and email-confirmation messaging.
-- [ ] Add role-specific dashboards, task creation/browsing, and sign-out.
-- [ ] Validate database policies, app rendering, and preview diagnostics.
+- [x] Create Cloud tables, signup profile/role provisioning, and row-level access rules.
+- [x] Add email/password signup and login with Client/Worker selection and email-confirmation messaging.
+- [x] Add role-specific dashboards, task creation/browsing, and sign-out.
+- [x] Validate database policies, app rendering, responsive navigation, and preview diagnostics.
+- [ ] Verify a confirmed Client can post a task and a Worker can read it — requires confirmed accounts for both roles; email confirmation remains enabled.

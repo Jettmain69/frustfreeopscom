@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/contexts/auth-context";
 import logoFull from "@/assets/logo-full.svg";
 import { trackBookingClick } from "@/lib/analytics";
 
@@ -17,6 +18,7 @@ export const Header = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("hero");
   const location = useLocation();
+  const { user } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 50);
@@ -142,17 +144,24 @@ export const Header = () => {
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
+            <Button asChild size="sm" variant="outline" className="border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+              <Link to={user ? "/dashboard" : "/auth"}>{user ? "Dashboard" : "Sign in"}</Link>
+            </Button>
             <Button asChild size="sm" className="bg-primary text-primary-foreground hover:bg-primary/90">
               <Link to="/book-call" onClick={() => trackBookingClick("header", "Get Started")}>Get Started</Link>
             </Button>
           </div>
 
-          <button
-            className="md:hidden text-white"
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={isMobileMenuOpen ? "Close navigation" : "Open navigation"}
+            className="md:hidden text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           >
             {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+          </Button>
         </div>
 
         {isMobileMenuOpen && (
@@ -172,6 +181,9 @@ export const Header = () => {
                   {link.label}
                 </Link>
               ))}
+              <Button asChild size="sm" variant="outline" className="mt-2 border-border text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+                <Link to={user ? "/dashboard" : "/auth"}>{user ? "Dashboard" : "Sign in"}</Link>
+              </Button>
               <Button asChild size="sm" className="mt-2">
                 <Link to="/book-call" onClick={() => trackBookingClick("mobile_menu", "Get Started")}>Get Started</Link>
               </Button>

@@ -45,6 +45,24 @@
     --sidebar-border: 240 6% 90%;
     --sidebar-ring: 252 85% 60%;
   }
+
+  .workspace-theme {
+    --background: 252 45% 8%;
+    --foreground: 240 20% 98%;
+    --card: 252 35% 12%;
+    --card-foreground: 240 20% 98%;
+    --popover: 252 35% 12%;
+    --popover-foreground: 240 20% 98%;
+    --secondary: 252 30% 18%;
+    --secondary-foreground: 240 20% 98%;
+    --muted: 252 30% 16%;
+    --muted-foreground: 240 8% 74%;
+    --accent: 252 30% 19%;
+    --accent-foreground: 240 20% 98%;
+    --border: 252 30% 25%;
+    --input: 252 30% 25%;
+    --ring: 252 85% 70%;
+  }
 }
 
 @layer base {

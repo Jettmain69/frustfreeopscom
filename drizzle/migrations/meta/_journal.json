@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795797573752,
+      "tag": "0000_create_task_marketplace_data",
+      "breakpoints": true
+    }
+  ]
 }
