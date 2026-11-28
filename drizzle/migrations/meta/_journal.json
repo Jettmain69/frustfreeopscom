@@ -169,6 +169,13 @@
       "when": 1795881850032,
       "tag": "0023_premium_membership_access",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795882168618,
+      "tag": "0024_restrict_premium_settings_reads",
+      "breakpoints": true
     }
   ]
 }
