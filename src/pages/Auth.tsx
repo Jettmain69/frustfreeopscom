@@ -12,7 +12,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import logoFull from "@/assets/logo-full.svg";
 import { SignupPreferences } from "@/components/tasks/SignupPreferences";
-import { addSkill, signupBasicsSchema, signupPreferences } from "@/lib/signup";
+import { addSkill, COUNTRIES, signupBasicsSchema, signupCountry, signupPreferences } from "@/lib/signup";
 
 type AuthMode = "sign-in" | "sign-up";
 type SignupRole = "client" | "worker";
@@ -31,6 +31,7 @@ const Auth = () => {
   const [skills, setSkills] = useState<string[]>([]);
   const [skillDraft, setSkillDraft] = useState("");
   const [otherTasks, setOtherTasks] = useState("");
+  const [country, setCountry] = useState("");
   const reducedMotion = useReducedMotion();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -69,6 +70,7 @@ const Auth = () => {
           data: {
             name: name.trim(),
             role: signupRole,
+            country: signupCountry(country),
             ...signupPreferences(signupRole, categories, addSkill(skills, skillDraft), otherTasks, skip),
           },
         },
@@ -210,6 +212,13 @@ const Auth = () => {
                   <div className="space-y-2">
                     <Label htmlFor="full-name">Full name</Label>
                     <Input id="full-name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="country">Country <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                    <select id="country" autoComplete="country" value={country} disabled={busy} onChange={(event) => setCountry(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <option value="">Prefer not to say</option>
+                      {COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+                    </select>
                   </div>
                 </>
               )}

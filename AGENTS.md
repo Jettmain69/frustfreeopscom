@@ -13,3 +13,4 @@
 - Wallet writes use atomic server-checked functions and an approval trigger; a unique task credit prevents duplicates and locked profile rows prevent withdrawal overdrafts.
 - Approval fee calculations are authoritative in task_marketplace_fee; client-side estimates are checked against it and earnings retain gross and separate fee snapshots without backfilling old approvals.
 - Payout requests reserve available balance immediately; admin completion records an external payment without transferring funds, and pending plus processing requests count toward liability.
+- Profile country is an optional ISO 3166 alpha-2 code set from signup metadata by the account trigger; codes stay locale-neutral and names render via Intl.DisplayNames.

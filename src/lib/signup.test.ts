@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addSkill, signupBasicsSchema, signupPreferences } from "./signup";
+import { addSkill, signupBasicsSchema, signupCountry, signupPreferences } from "./signup";
 
 const basic = { name: "Alex", email: "alex@example.com", password: "example-password", role: "client" };
 describe("signup rules", () => {
@@ -24,5 +24,10 @@ describe("signup rules", () => {
     expect(skills).toEqual(["Excel", "Writing"]);
     expect(addSkill(skills, "excel")).toEqual(skills);
     expect(addSkill(skills, " ")).toEqual(skills);
+  });
+});describe("signup country", () => {
+  it("keeps a chosen country code and treats no choice as unset", () => {
+    expect(signupCountry("FR")).toBe("FR");
+    expect(signupCountry("")).toBeNull();
   });
 });

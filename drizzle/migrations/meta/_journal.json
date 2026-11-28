@@ -99,6 +99,13 @@
       "when": 1795856857271,
       "tag": "0013_restrict_wallet_data_api_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795858253877,
+      "tag": "0014_profile_country",
+      "breakpoints": true
     }
   ]
 }

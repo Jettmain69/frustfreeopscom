@@ -176,6 +176,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          country: string | null
           created_at: string
           email: string
           name: string
@@ -190,6 +191,7 @@ export type Database = {
           work_categories: string[]
         }
         Insert: {
+          country?: string | null
           created_at?: string
           email: string
           name: string
@@ -204,6 +206,7 @@ export type Database = {
           work_categories?: string[]
         }
         Update: {
+          country?: string | null
           created_at?: string
           email?: string
           name?: string
