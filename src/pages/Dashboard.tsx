@@ -77,7 +77,7 @@ const Countdown = ({ expiresAt, onExpire }: { expiresAt: string; onExpire: () =>
 };
 
 const Dashboard = () => {
-  const { user, profile, role, loading: authLoading } = useAuth();
+  const { user, profile, role, teamRole, loading: authLoading } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [tasksLoading, setTasksLoading] = useState(true);
   const [tasksError, setTasksError] = useState("");
@@ -117,7 +117,7 @@ const Dashboard = () => {
   const [myApproved, setMyApproved] = useState<Task[]>([]);
   const [ratedTaskIds, setRatedTaskIds] = useState<Set<string>>(new Set());
   const [badges, setBadges] = useState<Record<string, { name: string; rating_avg: number; verified: boolean }>>({});
-  const [isAdmin, setIsAdmin] = useState(false);
+  const isAdmin = teamRole !== null;
   const [conversations, setConversations] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">[]>([]);
   const [chatTask, setChatTask] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by"> | null>(null);
   const [conversationError, setConversationError] = useState("");
@@ -143,11 +143,6 @@ const Dashboard = () => {
     try { const r = await whopPayoutSetup(user.id, user.email, "start"); if (r.url) window.location.assign(r.url); else window.location.reload(); }
     catch (e) { setPayoutError((e as Error).message); setPayoutBusy(false); }
   };
-
-  useEffect(() => {
-    if (!user) return;
-    void supabase.rpc("is_admin").then(({ data }) => setIsAdmin(Boolean(data)));
-  }, [user]);
 
   const loadTasks = useCallback(async () => {
     if (!user || !role) return;

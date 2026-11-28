@@ -6,7 +6,7 @@
 - Store Client/Worker assignments in the protected `user_roles` table rather than profile records; role-driven data access must rely on server-enforced row policies.- Task state changes (lock, release expired locks, submit) go through SECURITY DEFINER RPCs, not direct UPDATEs; tasks have no UPDATE policy so rules stay server-enforced.
 - Expired locks are released when the worker feed loads and before each lock (no cron); avoids recurring database cost.
 - Client review (approve/revision/dispute) goes through the review_submission RPC; submission files live in the private submission-files bucket under <task_id>/ so storage policies can check task ownership.
-- Admin access is checked server-side by is_admin() against the protected admin_emails table (signed-in email), never in client code alone.
+- Admin access uses user_team_roles via is_admin(), not emails.
 - Task chat writes use a server-checked RPC and immutable assignment history for read access; this preserves conversations across lock expiry and reassignment without letting previous workers send new messages.
 - Dispute resolutions use one atomic admin-checked RPC with price-balanced allocations and immutable admin snapshots; decisions are records only, never claims of a money transfer.
 - Admin task lists are paginated and filtered server-side; task changes emit append-only before/after snapshots and deletion/truncation guards preserve all audit evidence.
@@ -19,7 +19,7 @@
 - Whop payout onboarding runs only in the create-whop-subaccount edge function with the private sandbox key; profile Whop fields are written by the service role after checking the signed-in worker, and Verified comes from Whop's retrieved verification status, not the return URL.
 - lock_task requires a cached approved Whop status on the profile; the dashboard refreshes that cache through the edge function so the gate is enforced server-side.
 - Chat contact detection runs in send_task_message (message_contact_flags) and only flags, never blocks; admins read flags via admin_flagged_messages.
-- Admin membership is managed only through admin_set_admin/admin_set_user_role RPCs (is_admin-checked, no self-removal); keeps role changes server-enforced.
+- Team-role RPCs require super-admins and forbid self-demotion.
 - Task posting/resubmission and pricing decisions use owner/admin-checked RPCs; ranged tasks stay out of the worker feed until approved_price is set and mirrored to the execution price so existing earnings and lock rules remain consistent.
 - Standard task acceptance uses task-row-locked negotiation RPCs and a unique active negotiation per task; only client acceptance assigns the worker and starts the work timer, preventing direct-lock bypasses.
 - Negotiation messages carry a negotiation ID and participant-specific read checks; declined conversations remain read-only audit evidence without exposing them to later workers.

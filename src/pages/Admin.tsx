@@ -74,9 +74,7 @@ function AdminTasks({ mode, refresh, onResolved }: { mode: 'disputed' | 'resolve
 }
 
 export default function Admin() {
-  const { user, loading } = useAuth();
-  const [access, setAccess] = useState<{ userId: string; allowed: boolean } | null>(null);
-  const [accessError, setAccessError] = useState('');
+  const { user, loading, teamRole } = useAuth();
   const [data, setData] = useState<Overview | null>(null);
   const [disputedCount, setDisputedCount] = useState<number | null>(null);
   const [error, setError] = useState('');
@@ -93,21 +91,11 @@ export default function Admin() {
     else { setData(result.data as unknown as Overview); setError(''); }
   }, []);
   useEffect(() => {
-    let active = true;
-    if (!user) return;
-    setAccessError('');
-    void supabase.rpc('is_admin').then(({ data: ok, error: checkError }) => {
-      if (!active) return;
-      if (checkError) { setAccessError('Admin access could not be checked. Reload and try again.'); return; }
-      setAccess({ userId: user.id, allowed: Boolean(ok) });
-      if (ok) void load();
-    });
-    return () => { active = false; };
-  }, [user, load]);
-  if (accessError) return <main className="workspace-theme min-h-screen bg-background p-10 text-foreground"><p role="alert">{accessError}</p><Button className="mt-4" onClick={() => window.location.reload()}>Retry</Button></main>;
-  if (loading || (user && access?.userId !== user.id)) return <main className="workspace-theme flex min-h-screen items-center justify-center bg-background"><LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading admin" /></main>;
+    if (!loading && user && teamRole) void load();
+  }, [user, loading, teamRole, load]);
+  if (loading) return <main className="workspace-theme flex min-h-screen items-center justify-center bg-background"><LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading admin" /></main>;
   if (!user) return <Navigate to="/auth" replace />;
-  if (!access?.allowed) return <Navigate to="/dashboard" replace />;
+  if (!teamRole) return <Navigate to="/dashboard" replace />;
   const resolved = () => { setRefresh(n => n + 1); setTab('resolved'); void load(); };
   const markVerified = async (id: string) => {
     setBusy(id);
@@ -131,7 +119,7 @@ export default function Admin() {
       <TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="pricing">Pricing Review</TabsTrigger><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger><TabsTrigger value="qualification">Qualification Review</TabsTrigger><TabsTrigger value="payouts">Payout Requests</TabsTrigger><TabsTrigger value="flagged">Flagged Messages</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger></TabsList>
       <TabsContent value="pricing"><PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /></TabsContent>
       <TabsContent value="qualification"><QualificationReview /></TabsContent>
-      <TabsContent value="users"><AdminUsers currentEmail={user.email ?? ''} /></TabsContent>
+      <TabsContent value="users"><AdminUsers currentUserId={user.id} /></TabsContent>
       <TabsContent value="flagged"><FlaggedMessages /></TabsContent>
       <TabsContent value="payouts"><AdminPayouts /></TabsContent>
       <TabsContent value="disputed"><AdminTasks mode="disputed" refresh={refresh} onResolved={resolved} /></TabsContent>

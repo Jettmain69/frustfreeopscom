@@ -211,6 +211,13 @@
       "when": 1795890922129,
       "tag": "0029_worker_qualification_stage",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1795891970773,
+      "tag": "0030_admin_team_roles_and_user_directory",
+      "breakpoints": true
     }
   ]
 }

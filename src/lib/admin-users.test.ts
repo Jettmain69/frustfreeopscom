@@ -1,0 +1,14 @@
+import { expect, it } from 'vitest';
+import { csvCell, usersCsv } from './admin-users';
+
+it('exports the seven requested account fields with quoted Unicode and timestamps', () => {
+  const csv = usersCsv([{ user_id: '1', name: 'Zoë, "Z"', email: 'zoe@example.com', role: 'worker', team_role: 'verifier', verification_status: 'verified', worker_stage: 'qualified', rating_avg: 4.7, created_at: '2026-11-28T18:00:00Z' }]);
+  expect(csv).toContain('"Zoë, ""Z""","zoe@example.com","worker","verifier","verified","4.7","2026-11-28T18:00:00Z"');
+  expect(csv.split('\r\n')[0].split(',')).toHaveLength(7);
+});
+it('neutralizes spreadsheet formulas in account data', () => {
+  for (const value of ['=HYPERLINK("bad")', '+123', '-1', '@SUM(1)', '  =1', '\t=1']) {
+    expect(csvCell(value).startsWith('"\'')).toBe(true);
+  }
+  expect(csvCell('Normal name')).toBe('"Normal name"');
+});

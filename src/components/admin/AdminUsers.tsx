@@ -1,42 +1,59 @@
 import { useEffect, useState } from 'react';
+import { Download, RefreshCw, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import type { AppRole } from '@/contexts/auth-context';
 import { Switch } from '@/components/ui/switch';
+import { TEAM_ROLES, teamRoleLabel, usersCsv, deliverUsersCsv } from '@/lib/admin-users';
+import type { TeamRole, UserDirectory } from '@/lib/admin-users';
 
-type AdminUser = { user_id: string; name: string; email: string; role: AppRole | null; is_admin: boolean };
-
-export function AdminUsers({ currentEmail }: { currentEmail: string }) {
+export function AdminUsers({ currentUserId }: { currentUserId: string }) {
   const [search, setSearch] = useState('');
+  const [role, setRole] = useState('all');
+  const [verification, setVerification] = useState('all');
+  const [sort, setSort] = useState('newest');
   const [page, setPage] = useState(0);
-  const [data, setData] = useState<{ users: AdminUser[]; total: number } | null>(null);
+  const [data, setData] = useState<UserDirectory | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [members, setMembers] = useState<Record<string, boolean>>({});
   const [membersReady, setMembersReady] = useState(false);
+  const [csv, setCsv] = useState<Blob | null>(null);
+  const [exportError, setExportError] = useState('');
 
   useEffect(() => {
     let active = true;
-    setMembersReady(false);
-    void supabase.rpc('admin_user_list', { _search: search, _page: page }).then(async ({ data: d, error: e }) => {
+    setMembersReady(false); setData(null); setError('');
+    void supabase.rpc('admin_users', { _search: search, _role: role, _verification: verification, _sort: sort, _page: page }).then(async ({ data: d, error: e }) => {
       if (!active) return;
-      if (e) setError('Users could not be loaded.'); else {
-        const result = d as unknown as { users: AdminUser[]; total: number };
-        setError(''); setData(result);
-        if (!result.users.length) { setMembersReady(true); return; }
-        const membership = await supabase.from('premium_memberships').select('*').in('user_id', result.users.map(u => u.user_id));
-        if (!active) return;
-        if (membership.error) { setError('Premium memberships could not be loaded.'); return; }
-        setMembers(Object.fromEntries((membership.data ?? []).map(m => [m.user_id, m.active && (!m.expires_at || new Date(m.expires_at).getTime() > Date.now())])));
-        setMembersReady(true);
-      }
+      if (e) { setError('Users could not be loaded.'); return; }
+      const result = d as unknown as UserDirectory;
+      setData(result);
+      if (!result.users.length) { setMembersReady(true); return; }
+      const membership = await supabase.from('premium_memberships').select('*').in('user_id', result.users.map(u => u.user_id));
+      if (!active) return;
+      if (membership.error) { setError('Premium memberships could not be loaded.'); return; }
+      setMembers(Object.fromEntries((membership.data ?? []).map(m => [m.user_id, m.active && (!m.expires_at || new Date(m.expires_at).getTime() > Date.now())])));
+      setMembersReady(true);
     });
     return () => { active = false; };
-  }, [search, page, reload]);
+  }, [search, role, verification, sort, page, reload]);
+
+  useEffect(() => {
+    let active = true;
+    setCsv(null); setExportError('');
+    void supabase.rpc('admin_users', { _search: search, _role: role, _verification: verification, _sort: sort, _export: true }).then(({ data: d, error: e }) => {
+      if (!active) return;
+      if (e) { setExportError('CSV could not be prepared. Refresh to retry.'); return; }
+      setCsv(new Blob([usersCsv((d as unknown as UserDirectory).users)], { type: 'text/csv;charset=utf-8' }));
+    });
+    return () => { active = false; };
+  }, [search, role, verification, sort, reload]);
 
   const run = async (id: string, call: PromiseLike<{ error: { message: string } | null }>, done: string) => {
     setBusy(id);
@@ -45,30 +62,41 @@ export function AdminUsers({ currentEmail }: { currentEmail: string }) {
     if (e) { toast({ variant: 'destructive', title: 'Change failed', description: e.message }); return; }
     toast({ title: done }); setReload(n => n + 1);
   };
+  const filter = (setter: (value: string) => void, value: string) => { setData(null); setCsv(null); setter(value); setPage(0); };
 
-  return <div className="space-y-4 pt-5">
-    <h2 className="text-xl font-semibold">Users</h2>
-    <Input placeholder="Search by name or email" value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} className="max-w-sm" aria-label="Search users" />
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <div className="divide-y divide-border border-y border-border">
-      {!data ? <p className="py-5 text-sm text-muted-foreground">Loading users…</p> : !data.users.length && <p className="py-5 text-sm text-muted-foreground">No users found.</p>}
-      {data?.users.map(u => {
-        const self = u.email.toLowerCase() === currentEmail.toLowerCase();
-        return <div key={u.user_id} className="flex flex-wrap items-center justify-between gap-4 py-4 text-sm">
-          <div className="min-w-0"><p className="break-words font-medium">{u.name}{u.is_admin && <span className="ml-2 rounded bg-primary/10 px-2 py-0.5 text-xs text-primary">Admin</span>}</p><p className="break-all text-muted-foreground">{u.email}</p></div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="mr-2 flex items-center gap-2 text-xs"><Switch aria-label={`Premium membership for ${u.email}`} checked={Boolean(members[u.user_id])} disabled={busy !== null || !membersReady} onCheckedChange={active => void run(u.user_id, supabase.rpc('admin_set_premium_membership', { _user_id: u.user_id, _active: active }), active ? 'Premium access activated — no payment collected' : 'Premium access removed')} />Premium access</label>
-            <Select value={u.role ?? ''} disabled={busy !== null} onValueChange={v => void run(u.user_id, supabase.rpc('admin_set_user_role', { _user_id: u.user_id, _role: v as AppRole }), 'Role updated')}>
-              <SelectTrigger className="w-32" aria-label={`Role for ${u.email}`}><SelectValue placeholder="No role" /></SelectTrigger>
-              <SelectContent><SelectItem value="client">Client</SelectItem><SelectItem value="worker">Worker</SelectItem></SelectContent>
-            </Select>
-            <Button size="sm" variant="outline" disabled={busy !== null || (self && u.is_admin)} onClick={() => void run(u.user_id, supabase.rpc('admin_set_admin', { _user_id: u.user_id, _make_admin: !u.is_admin }), u.is_admin ? 'Admin access removed' : 'Admin access granted')}>
-              {u.is_admin ? 'Remove admin' : 'Make admin'}
-            </Button>
-          </div>
-        </div>;
-      })}
+  return <section className="space-y-5 pt-5" aria-labelledby="users-heading">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div><h2 id="users-heading" className="text-xl font-semibold">Users</h2><p className="mt-1 text-sm text-muted-foreground">{data ? `${data.total} matching accounts` : 'Loading accounts…'}</p></div>
+      <div className="flex items-center gap-2">
+        <Button variant="outline" disabled={!csv || !data} onClick={() => { if (csv) void deliverUsersCsv(csv, `frustfreeops-users-${new Date().toISOString().slice(0, 10)}.csv`).catch(() => toast({ variant: 'destructive', title: 'Export failed. Please try again.' })); }}><Download className="h-4 w-4" />Export to CSV</Button>
+        <Button size="icon" variant="outline" aria-label="Refresh users" title="Refresh users" onClick={() => { setCsv(null); setReload(n => n + 1); }}><RefreshCw className="h-4 w-4" /></Button>
+      </div>
     </div>
-    {(data?.total ?? 0) > 25 && <div className="flex items-center justify-between"><Button variant="outline" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Previous</Button><span className="text-sm text-muted-foreground">Page {page + 1} of {Math.ceil((data?.total ?? 0) / 25)}</span><Button variant="outline" disabled={(page + 1) * 25 >= (data?.total ?? 0)} onClick={() => setPage(p => p + 1)}>Next</Button></div>}
-  </div>;
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="space-y-2"><Label htmlFor="users-search">Search</Label><Input id="users-search" placeholder="Name or email" value={search} onChange={e => filter(setSearch, e.target.value)} /></div>
+      <div className="space-y-2"><Label htmlFor="users-role">Role</Label><Select value={role} onValueChange={v => filter(setRole, v)}><SelectTrigger id="users-role"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All roles</SelectItem><SelectItem value="client">Client</SelectItem><SelectItem value="worker">Worker</SelectItem></SelectContent></Select></div>
+      <div className="space-y-2"><Label htmlFor="users-verification">Verification status</Label><Select value={verification} onValueChange={v => filter(setVerification, v)}><SelectTrigger id="users-verification"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{['unverified', 'pending', 'verified'].map(v => <SelectItem key={v} value={v}>{teamRoleLabel(v)}</SelectItem>)}</SelectContent></Select></div>
+      <div className="space-y-2"><Label htmlFor="users-sort">Sort by</Label><Select value={sort} onValueChange={v => filter(setSort, v)}><SelectTrigger id="users-sort"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="newest">Newest signup</SelectItem><SelectItem value="oldest">Oldest signup</SelectItem><SelectItem value="role">Role</SelectItem><SelectItem value="verification">Verification status</SelectItem><SelectItem value="rating">Highest rating</SelectItem></SelectContent></Select></div>
+    </div>
+    {(error || exportError) && <p role="alert" className="text-sm text-destructive">{error || exportError}</p>}
+    <div className="overflow-x-auto border-y border-border">
+      <table className="w-full text-left text-sm">
+        <thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{['Account', 'Role', 'Verification', 'Worker stage', 'Rating', 'Signup date (UTC)', 'Team role', 'Premium'].map(h => <th key={h} className="whitespace-nowrap px-3 py-3 font-medium">{h}</th>)}</tr></thead>
+        <tbody className="divide-y divide-border">
+          {!data ? <tr><td colSpan={8} className="px-3 py-8 text-muted-foreground">{error ? 'Unable to load users.' : 'Loading users…'}</td></tr> : !data.users.length && <tr><td colSpan={8} className="px-3 py-8 text-muted-foreground">No users match these filters.</td></tr>}
+          {data?.users.map(u => <tr key={u.user_id}>
+            <td className="min-w-48 max-w-72 px-3 py-4"><p className="break-words font-medium">{u.name || 'No name provided'}</p><p className="mt-1 break-all text-xs text-muted-foreground">{u.email}</p></td>
+            <td className="px-3 py-4"><Select value={u.role ?? ''} disabled={busy !== null || !u.role} onValueChange={v => void run(u.user_id, supabase.rpc('admin_set_user_role', { _user_id: u.user_id, _role: v as AppRole }), 'Marketplace role updated')}><SelectTrigger className="w-28" aria-label={`Role for ${u.email}`}><SelectValue placeholder="No role" /></SelectTrigger><SelectContent><SelectItem value="client">Client</SelectItem><SelectItem value="worker">Worker</SelectItem></SelectContent></Select></td>
+            <td className="whitespace-nowrap px-3 py-4"><span className={u.verification_status === 'verified' ? 'text-primary font-medium' : 'text-muted-foreground'}>{teamRoleLabel(u.verification_status)}</span></td>
+            <td className="whitespace-nowrap px-3 py-4 text-muted-foreground">{u.role === 'worker' ? u.worker_stage === 'qualified' ? 'Qualified' : 'Pending qualification' : '—'}</td>
+            <td className="px-3 py-4"><span className="inline-flex items-center gap-1 tabular-nums"><Star className="h-3 w-3 text-primary" />{Number(u.rating_avg).toFixed(1)}</span></td>
+            <td className="whitespace-nowrap px-3 py-4 text-muted-foreground">{new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(u.created_at))}</td>
+            <td className="px-3 py-4">{data.can_manage_team ? <Select value={u.team_role ?? 'none'} disabled={busy !== null || (u.user_id === currentUserId && u.team_role === 'super_admin')} onValueChange={v => void run(u.user_id, supabase.rpc('admin_set_team_role', { _user_id: u.user_id, _team_role: v === 'none' ? undefined : v as TeamRole }), 'Team role updated')}><SelectTrigger className="w-36" aria-label={`Team role for ${u.email}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No team access</SelectItem>{TEAM_ROLES.map(r => <SelectItem key={r} value={r}>{teamRoleLabel(r)}</SelectItem>)}</SelectContent></Select> : <span className="whitespace-nowrap text-muted-foreground">{u.team_role ? teamRoleLabel(u.team_role) : 'No team access'}</span>}</td>
+            <td className="px-3 py-4"><Switch aria-label={`Premium membership for ${u.email}`} checked={Boolean(members[u.user_id])} disabled={busy !== null || !membersReady || !u.role} onCheckedChange={active => void run(u.user_id, supabase.rpc('admin_set_premium_membership', { _user_id: u.user_id, _active: active }), active ? 'Premium access activated — no payment collected' : 'Premium access removed')} /></td>
+          </tr>)}
+        </tbody>
+      </table>
+    </div>
+    {(data?.total ?? 0) > 25 && <div className="flex items-center justify-between gap-3"><Button variant="outline" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Previous</Button><span className="text-sm text-muted-foreground">Page {page + 1} of {Math.ceil((data?.total ?? 0) / 25)}</span><Button variant="outline" disabled={(page + 1) * 25 >= (data?.total ?? 0)} onClick={() => setPage(p => p + 1)}>Next</Button></div>}
+  </section>;
 }

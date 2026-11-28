@@ -4,11 +4,13 @@ import type { Enums, Tables } from "@/integrations/supabase/types";
 
 export type AppRole = Enums<"app_role">;
 export type Profile = Tables<"profiles">;
+export type TeamRole = Enums<"team_role">;
 
 type AuthContextValue = {
   user: User | null;
   profile: Profile | null;
   role: AppRole | null;
+  teamRole: TeamRole | null;
   loading: boolean;
 };
 

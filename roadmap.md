@@ -44,3 +44,6 @@
 - [ ] Email copies of deadline reminders — waits on the user setting up an email sending domain.
 - [x] Client verification before posting; non-blocking worker payout banner, daily in-app reminder, withdrawals gated on verification.
 - [ ] Verify client sandbox verification end to end with a real client account.
+- [x] Expand Users with all accounts, role/verification filters and sorting, and complete filtered CSV export; live signed-in filtered CSV downloaded and desktop/mobile checked.
+- [x] Replace email-based admin checks with protected team roles and super-admin-only assignments; bootstrap checked, 111 tests pass, live admin access/export verified.
+- [ ] Verify changing a team role through the live UI — no disposable account supplied; existing real staff permissions were not changed, isolated assignment/security tests pass.

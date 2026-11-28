@@ -872,6 +872,27 @@ export type Database = {
         }
         Relationships: []
       }
+      user_team_roles: {
+        Row: {
+          team_role: Database["public"]["Enums"]["team_role"]
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          team_role: Database["public"]["Enums"]["team_role"]
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          team_role?: Database["public"]["Enums"]["team_role"]
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       verification_reminders: {
         Row: {
           body: string
@@ -1129,6 +1150,13 @@ export type Database = {
         Args: { _active: boolean; _expires_at?: string; _user_id: string }
         Returns: undefined
       }
+      admin_set_team_role: {
+        Args: {
+          _team_role?: Database["public"]["Enums"]["team_role"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
       admin_set_user_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1145,8 +1173,23 @@ export type Database = {
         Args: { _page: number; _search: string }
         Returns: Json
       }
+      admin_users: {
+        Args: {
+          _export?: boolean
+          _page?: number
+          _role?: string
+          _search?: string
+          _sort?: string
+          _verification?: string
+        }
+        Returns: Json
+      }
       can_read_negotiation: { Args: { _id: string }; Returns: boolean }
       can_read_task_thread: { Args: { _task_id: string }; Returns: boolean }
+      current_team_role: {
+        Args: never
+        Returns: Database["public"]["Enums"]["team_role"]
+      }
       decide_extra_charge: {
         Args: { _approve: boolean; _charge_id: string }
         Returns: {
@@ -1255,6 +1298,7 @@ export type Database = {
       dispute_window: { Args: never; Returns: string }
       has_premium_membership: { Args: { _user_id: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
+      is_super_admin: { Args: never; Returns: boolean }
       lock_task: {
         Args: { _task_id: string }
         Returns: {
@@ -1768,6 +1812,7 @@ export type Database = {
         | "pending_price_review"
         | "needs_client_revision"
         | "declined"
+      team_role: "super_admin" | "support" | "verifier" | "moderator"
       verification_status: "unverified" | "pending" | "verified"
     }
     CompositeTypes: {
@@ -1908,6 +1953,7 @@ export const Constants = {
         "needs_client_revision",
         "declined",
       ],
+      team_role: ["super_admin", "support", "verifier", "moderator"],
       verification_status: ["unverified", "pending", "verified"],
     },
   },
