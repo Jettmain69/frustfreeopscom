@@ -1,9 +1,9 @@
 # FrustFreeOps
 
-> Premium backend operations and trained Virtual Executive Assistants for 7-8 figure businesses. Hire a VEA in 48 hours, plus systems and AI agents to scale without hiring more people.
+> A task marketplace for quick paid work. Clients post fixed-price tasks with details and deadlines; available workers browse, lock, and complete them to earn money. No monthly retainers or hiring process.
 
 ## Pages
 
-- [Home](/): Overview, VA pricing tiers, and how it works.
-- [Scaling](/scaling): Systems builds, workflow automation, and AI voice agents.
-- [Book a Call](/book-call): Schedule a discovery call.
+- [Home](https://frustfreeops.com/): Post a Task, Find Work, task categories, and how it works.
+- [About](https://frustfreeops.com/about): About the FrustFreeOps task marketplace and its founder.
+- [Join](https://frustfreeops.com/auth?mode=signup): Create a Client or Worker account.

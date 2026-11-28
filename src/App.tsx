@@ -3,12 +3,10 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 
-const Scaling = lazy(() => import("./pages/Scaling"));
-const BookCall = lazy(() => import("./pages/BookCall"));
 const About = lazy(() => import("./pages/About"));
 const Auth = lazy(() => import("./pages/Auth"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -27,9 +25,9 @@ const App = () => (
           <Suspense fallback={<div className="min-h-screen bg-dark-base" />}>
             <Routes>
               <Route path="/" element={<Index />} />
-              <Route path="/scaling" element={<Scaling />} />
+              <Route path="/scaling" element={<Navigate to="/#how-it-works" replace />} />
               <Route path="/about" element={<About />} />
-              <Route path="/book-call" element={<BookCall />} />
+              <Route path="/book-call" element={<Navigate to="/auth?mode=signup" replace />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/admin" element={<Admin />} />

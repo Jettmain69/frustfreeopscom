@@ -1,27 +1,19 @@
 import { Link } from "react-router-dom";
 import logoFull from "@/assets/logo-full.svg";
 
-export const Footer = () => {
-  return (
-    <footer className="border-t border-white/10 bg-[hsl(252_45%_12%)] text-white">
-      <div className="container px-6 py-12">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          <Link to="/">
-            <img src={logoFull} alt="FrustFreeOps" className="h-6 brightness-0 invert" />
-          </Link>
-
-          <nav className="flex items-center gap-6 text-sm text-white/70">
-            <Link to="/" className="hover:text-white transition-colors">Home</Link>
-            <Link to="/scaling" className="hover:text-white transition-colors">Scaling</Link>
-            <Link to="/about" className="hover:text-white transition-colors">About</Link>
-            <Link to="/book-call" className="hover:text-white transition-colors">Book a Call</Link>
-          </nav>
-
-          <p className="text-sm text-white/60">
-            © {new Date().getFullYear()} FrustFreeOps. All rights reserved.
-          </p>
-        </div>
+export const Footer = () => (
+  <footer className="workspace-theme border-t border-border bg-card text-foreground">
+    <div className="container px-6 py-10">
+      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+        <div><Link to="/#hero" aria-label="FrustFreeOps home"><img src={logoFull} alt="FrustFreeOps" className="h-6 brightness-0 invert" /></Link><p className="mt-3 text-sm text-muted-foreground">Quick tasks. Flexible work. No monthly retainers.</p></div>
+        <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground">
+          <Link to="/#how-it-works" className="hover:text-foreground">How it works</Link>
+          <Link to="/about" className="hover:text-foreground">About</Link>
+          <Link to="/auth?mode=signup&role=client" className="hover:text-foreground">Post a Task</Link>
+          <Link to="/auth?mode=signup&role=worker" className="hover:text-foreground">Find Work</Link>
+        </nav>
       </div>
-    </footer>
-  );
-};
+      <p className="mt-8 border-t border-border pt-5 text-xs text-muted-foreground">© {new Date().getFullYear()} FrustFreeOps. All rights reserved.</p>
+    </div>
+  </footer>
+);
