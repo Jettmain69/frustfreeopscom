@@ -32,6 +32,9 @@
 - [x] Verify negotiation/premium database rules and simulated client/worker screens; 35 tests pass and desktop/mobile dialogs checked.
 - [ ] Verify negotiation with two live participants — no authorized test task and verified worker supplied; isolated database functions and simulated UI flows passed without changing real tasks.
 - [x] Add protected subscription-member premium access, $700+ project classification, a separate worker feed, and admin access toggles.
-- [ ] Enable premium worker acceptance — waiting on minimum star-rating answer; acceptance is safely disabled until configured.
+- [x] Replace premium worker self-acceptance with client-selected tag matches ranked by rating; no numeric cutoff is invented.
 - [x] Set Premium subscription display to $97 every month.
 - [ ] Connect recurring premium payments — billing provider not connected; admin access toggles do not collect payment.
+- [x] Add explicit client Premium placement and task tags, pricing-approved matching notifications, ranked worker selection, and direct final assignment/chat without negotiation.
+- [x] Test premium matching, notification privacy, final selection, and standard-flow regression; isolated database flow and simulated desktop/mobile posting, selection/chat and notification readback pass.
+- [ ] Verify premium pricing approval → notifications → final selection with live participants — no authorized premium test task and verified matching worker supplied; real tasks were not changed.

@@ -23,4 +23,5 @@
 - Task posting/resubmission and pricing decisions use owner/admin-checked RPCs; ranged tasks stay out of the worker feed until approved_price is set and mirrored to the execution price so existing earnings and lock rules remain consistent.
 - Standard task acceptance uses task-row-locked negotiation RPCs and a unique active negotiation per task; only client acceptance assigns the worker and starts the work timer, preventing direct-lock bypasses.
 - Negotiation messages carry a negotiation ID and participant-specific read checks; declined conversations remain read-only audit evidence without exposing them to later workers.
-- Premium access lives in protected membership records, never profile metadata; task classification and worker eligibility are enforced server-side, and a missing rating criterion denies premium acceptance until configured.
+- Premium placement is an explicit client choice saved through submit_task_placement; protected client membership and premium budget rules are checked server-side, not inferred from task price.
+- Pricing approval notifies all normalized category/skill-tag matches; owner-only ranked matching and atomic final worker selection replace premium feed/self-locking, while payout verification and assignment-based chat access remain enforced.

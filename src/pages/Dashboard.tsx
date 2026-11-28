@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardList, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, LockKeyhole, LogOut, Plus, ShieldCheck, Star, Search } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, LogOut, Plus, ShieldCheck, Star, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -24,8 +24,11 @@ import { RatingForm } from "@/components/tasks/RatingForm";
 import { TaskChat } from "@/components/tasks/TaskChat";
 import { NegotiationPanel } from "@/components/tasks/NegotiationPanel";
 import { canExpressInterest, type Negotiation } from "@/lib/negotiations";
-import { premiumWorkerEligible, PREMIUM_SUBSCRIPTION, PREMIUM_MIN_PRICE } from "@/lib/premium";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PREMIUM_SUBSCRIPTION, PREMIUM_MIN_PRICE } from "@/lib/premium";
+import { Switch } from "@/components/ui/switch";
+import { TaskTagsInput } from "@/components/tasks/TaskTagsInput";
+import { PremiumWorkerMatches } from "@/components/tasks/PremiumWorkerMatches";
+import { WorkerNotifications } from "@/components/tasks/WorkerNotifications";
 import { whopPayoutSetup } from "@/lib/payouts";
 import logoFull from "@/assets/logo-full.svg";
 
@@ -39,9 +42,11 @@ type TaskFormState = {
   min_price: string;
   max_price: string;
   deadline: string;
+  premium: boolean;
+  tags: string[];
 };
 
-const emptyTaskForm: TaskFormState = { title: "", description: "", category: "", min_price: "", max_price: "", deadline: "" };
+const emptyTaskForm: TaskFormState = { title: "", description: "", category: "", min_price: "", max_price: "", deadline: "", premium: false, tags: [] };
 const emptyFilters: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "" };
 
 const formatDate = (value: string | null) => {
@@ -85,9 +90,7 @@ const Dashboard = () => {
   const [negotiations, setNegotiations] = useState<Negotiation[]>([]);
   const [selectedNegotiationId, setSelectedNegotiationId] = useState<string | null>(null);
   const [negotiationError, setNegotiationError] = useState('');
-  const [feedTier, setFeedTier] = useState('standard');
   const [premiumMember, setPremiumMember] = useState(false);
-  const [minimumRating, setMinimumRating] = useState<number | null>(null);
   const [premiumError, setPremiumError] = useState('');
   const selectedNegotiation = negotiations.find(n => n.id === selectedNegotiationId);
 
@@ -119,15 +122,11 @@ const Dashboard = () => {
   const [payoutError, setPayoutError] = useState("");
   const [payoutStatus, setPayoutStatus] = useState<string | null>(null);
   const payoutVerified = Boolean(profile?.whop_account_id) && (payoutStatus ?? profile?.whop_verification_status) === "approved";
-  const premiumEligible = premiumWorkerEligible(premiumMember, Number(profile?.rating_avg ?? 0), minimumRating, payoutVerified);
   useEffect(() => {
     if (!user) return;
-    void Promise.all([
-      supabase.rpc('has_premium_membership', { _user_id: user.id }),
-      supabase.from('premium_settings').select('minimum_worker_rating').eq('id', true).single(),
-    ]).then(([membership, settings]) => {
-      if (membership.error || settings.error) { setPremiumError('Premium access could not be loaded. Please refresh.'); return; }
-      setPremiumError(''); setPremiumMember(Boolean(membership.data)); setMinimumRating(settings.data?.minimum_worker_rating ?? null);
+    void supabase.rpc('has_premium_membership', { _user_id: user.id }).then(membership => {
+      if (membership.error) { setPremiumError('Premium access could not be loaded. Please refresh.'); return; }
+      setPremiumError(''); setPremiumMember(Boolean(membership.data));
     });
   }, [user]);
   useEffect(() => {
@@ -166,7 +165,7 @@ const Dashboard = () => {
 
     const query = role === "client"
       ? supabase.from("tasks").select("*").eq("client_id", user.id)
-      : supabase.from("tasks").select("*").eq("status", "open").eq('is_premium', feedTier === 'premium');
+      : supabase.from("tasks").select("*").eq("status", "open").eq('premium', false);
     const { data, error } = await query.order("created_at", { ascending: false });
     await loadNegotiations();
 
@@ -202,7 +201,7 @@ const Dashboard = () => {
       setTasks(data ?? []);
     }
     setTasksLoading(false);
-  }, [user, role, loadNegotiations, feedTier]);
+  }, [user, role, loadNegotiations]);
 
   useEffect(() => {
     void loadTasks();
@@ -215,14 +214,14 @@ const Dashboard = () => {
       void loadNegotiations();
       const query = role === 'client'
         ? supabase.from('tasks').select('*').eq('client_id', user.id)
-        : supabase.from('tasks').select('*').eq('status', 'open').eq('is_premium', feedTier === 'premium');
+        : supabase.from('tasks').select('*').eq('status', 'open').eq('premium', false);
       void query.order('created_at', { ascending: false }).then(({ data, error }) => { if (!error) setTasks(data ?? []); });
       if (role === 'worker') {
         void supabase.from('tasks').select('*').eq('status', 'locked').eq('locked_by', user.id).order('lock_expires_at', { ascending: true }).then(({ data, error }) => { if (!error) setMyLocked(data ?? []); });
       }
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [user, role, loadNegotiations, feedTier]);
+  }, [user, role, loadNegotiations]);
 
   const filteredTasks = filterTasks(tasks, filters);
   const filtersActive = filters.category !== "all" || filters.minPrice !== "" || filters.maxPrice !== "";
@@ -255,7 +254,7 @@ const Dashboard = () => {
 
     setFormError("");
     setSavingTask(true);
-    const { error } = await supabase.rpc("submit_task_for_pricing", {
+    const { error } = await supabase.rpc("submit_task_placement", {
       _task_id: editingTask?.id,
       _title: result.data.title,
       _description: result.data.description,
@@ -263,11 +262,13 @@ const Dashboard = () => {
       _min_price: result.data.min_price,
       _max_price: result.data.max_price,
       _deadline: new Date(`${result.data.deadline}T12:00:00`).toISOString(),
+      _premium: form.premium,
+      _tags: form.tags,
     });
     setSavingTask(false);
 
     if (error) {
-      setFormError("Your task could not be posted. Check the details and try again.");
+      setFormError(error.message);
       return;
     }
 
@@ -298,13 +299,10 @@ const Dashboard = () => {
     setLockingTaskId(null);
   };
 
-  const handlePremiumLock = async (taskId: string) => {
-    if (lockingTaskId) return;
-    setLockingTaskId(taskId);
-    const { error } = await supabase.rpc('lock_task', { _task_id: taskId });
-    if (error) toast({ variant: 'destructive', title: 'Premium task could not be accepted', description: error.message });
-    else toast({ title: 'Premium task accepted' });
-    await loadTasks(); setLockingTaskId(null);
+  const openSelectedTaskChat = async (taskId: string) => {
+    const { data, error } = await supabase.from('tasks').select('*').eq('id', taskId).maybeSingle();
+    if (error || !data) { toast({ variant: 'destructive', title: 'Task is no longer assigned to you' }); return; }
+    setChatTask(data);
   };
 
   const handleSubmitWork = async (event: FormEvent<HTMLFormElement>) => {
@@ -458,11 +456,10 @@ const Dashboard = () => {
           <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Premium</h2><Badge variant="outline">{premiumMember ? 'Member access active' : 'Subscription members only'}</Badge></div>
           <p className="mt-2 text-lg font-semibold tabular-nums">{money(PREMIUM_SUBSCRIPTION.amountUsd)} / {PREMIUM_SUBSCRIPTION.interval}</p>
           <p className="mt-2 text-sm text-muted-foreground">Projects from {money(PREMIUM_MIN_PRICE)} · Highly rated workers</p>
-          {minimumRating === null && <p className="mt-2 text-xs text-muted-foreground">Premium enrollment and worker selection are not open yet.</p>}
-          {minimumRating !== null && <p className="mt-2 text-xs text-muted-foreground">Minimum worker rating: {minimumRating.toFixed(1)} stars</p>}
+          <p className="mt-2 text-xs text-muted-foreground">{isClient ? 'Premium placement · Client-selected workers' : 'Premium matches arrive in your notifications'}</p>
           {premiumError && <p role="alert" className="mt-2 text-sm text-destructive">{premiumError}</p>}
         </section>
-        {!isClient && <Tabs value={feedTier} onValueChange={setFeedTier} className="mt-6"><TabsList><TabsTrigger value="standard">Standard Tasks</TabsTrigger><TabsTrigger value="premium">Premium Projects</TabsTrigger></TabsList></Tabs>}
+        {!isClient && <WorkerNotifications onOpenTask={openSelectedTaskChat} />}
 
         {!isClient && (
           <div className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-5">
@@ -619,10 +616,12 @@ const Dashboard = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="break-words text-lg font-semibold">{task.title}</h2>
                     <TaskStatusBadge status={task.status} />
-                    {task.is_premium && <Badge variant="outline">Premium</Badge>}
+                    {task.premium && <Badge variant="outline">Premium</Badge>}
                     <Badge variant="outline">{task.category}</Badge>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>
+                  {task.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{task.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</div>}
+                  {isClient && task.premium && task.status === 'open' && task.approved_price !== null && <p className="mt-2 text-sm font-medium text-primary">{task.premium_selected_worker_id ? 'Worker selection recorded' : 'Awaiting worker selection'}</p>}
                   {isClient && task.pricing_review_comment && <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-primary pl-3 text-sm"><span className="font-semibold">{task.status === "declined" ? "Decline reason" : "Pricing review comment"}:</span> {task.pricing_review_comment}</p>}
                   {isClient && task.locked_by && badges[task.locked_by] && (
                     <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -643,17 +642,19 @@ const Dashboard = () => {
                   <p className="text-xs uppercase text-muted-foreground">{task.min_price !== null && task.approved_price === null ? "Budget range" : "Approved price"}</p>
                   <p className="mt-1 break-words text-xl font-semibold tabular-nums">{task.min_price !== null && task.max_price !== null && task.approved_price === null ? `${money(task.min_price)} – ${money(task.max_price)}` : money(task.approved_price ?? task.price)}</p>
                   {isClient && task.approved_price !== null && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))} · Total {money(task.approved_price + marketplaceFee(task.approved_price))}</p>}
-                  {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" onClick={() => { setEditingTask(task); setForm({ title: task.title, description: task.description, category: task.category as TaskCategory, min_price: String(task.min_price ?? ""), max_price: String(task.max_price ?? ""), deadline: task.deadline?.slice(0,10) ?? "" }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
+                  {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" onClick={() => { setEditingTask(task); setForm({ title: task.title, description: task.description, category: task.category as TaskCategory, min_price: String(task.min_price ?? ""), max_price: String(task.max_price ?? ""), deadline: task.deadline?.slice(0,10) ?? "", premium: task.premium, tags: task.tags }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
+                  {isClient && task.locked_by && <Button className="mt-4" size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>}
+                  {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {!isClient && !payoutVerified && <p className="mt-4 text-sm font-medium text-destructive sm:max-w-48">Complete payout verification before accepting tasks</p>}
                   {task.active_negotiation_id && <p className="mt-4 text-sm font-medium text-primary">Negotiation in progress</p>}
-                  {!isClient && !task.is_premium && payoutVerified && canExpressInterest(task.active_negotiation_id, negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
+                  {!isClient && !task.premium && payoutVerified && canExpressInterest(task.active_negotiation_id, negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
                     <Button className="mt-4 w-full" size="sm" onClick={() => setInterestTask(task)} disabled={lockingTaskId !== null}>
                       <CheckCircle2 aria-hidden="true" />I'm Interested
                     </Button>
                   )}
-                  {!isClient && task.is_premium && (premiumEligible ? <Button className="mt-4 w-full" size="sm" disabled={lockingTaskId !== null} onClick={() => void handlePremiumLock(task.id)}><LockKeyhole />Lock Task</Button> : <p className="mt-4 text-sm text-muted-foreground">{minimumRating === null ? 'Premium worker selection is not open yet' : 'Premium membership and minimum worker rating required'}</p>)}
                 </div>
+                {isClient && task.premium && task.status === 'open' && task.approved_price !== null && !task.premium_selected_worker_id && <PremiumWorkerMatches taskId={task.id} onSelected={async selected => { toast({ title: 'Worker selected', description: 'The work timer has started.' }); await loadTasks(); setChatTask(selected); }} />}
               </article>
             ))}
           </div>
@@ -699,6 +700,7 @@ const Dashboard = () => {
           </DialogHeader>
           <form onSubmit={handleCreateTask} className="space-y-4">
             {formError && <Alert variant="destructive"><AlertDescription>{formError}</AlertDescription></Alert>}
+            <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-4"><div><Label htmlFor="premium-placement">Premium placement</Label><p className="mt-1 text-xs text-muted-foreground">{premiumMember ? `Projects from ${money(PREMIUM_MIN_PRICE)} · Select a matching worker` : 'Active Premium membership required'}</p></div><Switch id="premium-placement" checked={form.premium} disabled={!premiumMember && !form.premium} onCheckedChange={premium => setForm({ ...form, premium })} /></div>
             <div className="space-y-2">
               <Label htmlFor="task-title">Task title</Label>
               <Input id="task-title" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} required maxLength={140} />
@@ -720,8 +722,9 @@ const Dashboard = () => {
                 </Select>
               </div>
             </div>
+            {form.premium && <TaskTagsInput value={form.tags} onChange={tags => setForm({ ...form, tags })} />}
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2"><Label htmlFor="task-min-price">Minimum price (USD)</Label><CurrencyInput id="task-min-price" min="0.01" value={form.min_price} onChange={e => setForm({ ...form, min_price: e.target.value })} required /></div>
+              <div className="space-y-2"><Label htmlFor="task-min-price">Minimum price (USD)</Label><CurrencyInput id="task-min-price" min={form.premium ? PREMIUM_MIN_PRICE : 0.01} value={form.min_price} onChange={e => setForm({ ...form, min_price: e.target.value })} required /></div>
               <div className="space-y-2"><Label htmlFor="task-max-price">Maximum price (USD)</Label><CurrencyInput id="task-max-price" min="0.01" value={form.max_price} onChange={e => setForm({ ...form, max_price: e.target.value })} required /></div>
             </div>
             <div className="space-y-2">

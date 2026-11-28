@@ -575,12 +575,15 @@ export type Database = {
           locked_by: string | null
           max_price: number | null
           min_price: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
           price: number
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
+          tags: string[]
           title: string
         }
         Insert: {
@@ -600,12 +603,15 @@ export type Database = {
           locked_by?: string | null
           max_price?: number | null
           min_price?: number | null
+          premium?: boolean
+          premium_selected_worker_id?: string | null
           price?: number
           pricing_review_comment?: string | null
           pricing_reviewed_at?: string | null
           pricing_reviewed_by?: string | null
           revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
+          tags?: string[]
           title: string
         }
         Update: {
@@ -625,12 +631,15 @@ export type Database = {
           locked_by?: string | null
           max_price?: number | null
           min_price?: number | null
+          premium?: boolean
+          premium_selected_worker_id?: string | null
           price?: number
           pricing_review_comment?: string | null
           pricing_reviewed_at?: string | null
           pricing_reviewed_by?: string | null
           revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
+          tags?: string[]
           title?: string
         }
         Relationships: [
@@ -651,6 +660,13 @@ export type Database = {
           {
             foreignKeyName: "tasks_locked_by_fkey"
             columns: ["locked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "tasks_premium_selected_worker_id_fkey"
+            columns: ["premium_selected_worker_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
@@ -695,6 +711,54 @@ export type Database = {
           id?: boolean
         }
         Relationships: []
+      }
+      worker_notifications: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          read_at: string | null
+          task_id: string
+          title: string
+          worker_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          kind: string
+          read_at?: string | null
+          task_id: string
+          title: string
+          worker_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          read_at?: string | null
+          task_id?: string
+          title?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "worker_notifications_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "worker_notifications_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
     }
     Views: {
@@ -777,12 +841,15 @@ export type Database = {
           locked_by: string | null
           max_price: number | null
           min_price: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
           price: number
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
+          tags: string[]
           title: string
         }
         SetofOptions: {
@@ -837,12 +904,15 @@ export type Database = {
           locked_by: string | null
           max_price: number | null
           min_price: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
           price: number
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
+          tags: string[]
           title: string
         }
         SetofOptions: {
@@ -873,12 +943,15 @@ export type Database = {
           locked_by: string | null
           max_price: number | null
           min_price: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
           price: number
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
+          tags: string[]
           title: string
         }
         SetofOptions: {
@@ -888,8 +961,28 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      mark_worker_notification_read: {
+        Args: { _notification_id: string }
+        Returns: undefined
+      }
       message_contact_flags: { Args: { _body: string }; Returns: string[] }
       negotiation_conversations: { Args: never; Returns: Json }
+      normalized_task_tags: { Args: { _tags: string[] }; Returns: string[] }
+      premium_task_workers: {
+        Args: { _task_id: string }
+        Returns: {
+          matched_tags: string[]
+          name: string
+          payout_verified: boolean
+          rating_avg: number
+          user_id: string
+          verified: boolean
+        }[]
+      }
+      premium_worker_matches: {
+        Args: { _task_id: string; _worker_id: string }
+        Returns: boolean
+      }
       release_expired_locks: { Args: never; Returns: number }
       request_withdrawal: {
         Args: { _amount: number }
@@ -930,12 +1023,52 @@ export type Database = {
           locked_by: string | null
           max_price: number | null
           min_price: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
           price: number
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
+          tags: string[]
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      select_premium_worker: {
+        Args: { _task_id: string; _worker_id: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          description: string
+          dispute_reason: string | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          tags: string[]
           title: string
         }
         SetofOptions: {
@@ -1035,12 +1168,62 @@ export type Database = {
           locked_by: string | null
           max_price: number | null
           min_price: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
           price: number
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
+          tags: string[]
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      submit_task_placement: {
+        Args: {
+          _category: string
+          _deadline: string
+          _description: string
+          _max_price: number
+          _min_price: number
+          _premium?: boolean
+          _tags?: string[]
+          _task_id?: string
+          _title: string
+        }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          description: string
+          dispute_reason: string | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          tags: string[]
           title: string
         }
         SetofOptions: {
