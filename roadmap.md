@@ -9,3 +9,6 @@
 - [x] Submit Work with notes, file or link; client Approve / Request Revision / Dispute review.
 - [x] Ratings after approval, worker rating/Verified badges, admin page (talawarsukesh@gmail.com).
 - [ ] Verify a confirmed Client can post a task and a Worker can filter and lock it — test-account creation failed, so the real two-account round-trip remains unchecked.
+- [ ] Add permanent task/message/status audit records and server-checked dispute resolutions.
+- [ ] Add participant task chat and admin evidence, resolved history, all-task filters.
+- [ ] Test resolution amounts, access controls, permanent history, and the signed-in dispute flow.

@@ -3,3 +3,6 @@
 - Expired locks are released when the worker feed loads and before each lock (no cron); avoids recurring database cost.
 - Client review (approve/revision/dispute) goes through the review_submission RPC; submission files live in the private submission-files bucket under <task_id>/ so storage policies can check task ownership.
 - Admin access is checked server-side by is_admin() against the protected admin_emails table (signed-in email), never in client code alone.
+- Task chat writes use a server-checked RPC and immutable assignment history for read access; this preserves conversations across lock expiry and reassignment without letting previous workers send new messages.
+- Dispute resolutions use one atomic admin-checked RPC with price-balanced allocations and immutable admin snapshots; decisions are records only, never claims of a money transfer.
+- Admin task lists are paginated and filtered server-side; task changes emit append-only before/after snapshots and deletion/truncation guards preserve all audit evidence.

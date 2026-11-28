@@ -17,6 +17,7 @@ import { TASK_CATEGORIES, filterTasks, formatCountdown, taskFormSchema } from "@
 import type { TaskCategory, TaskFilterValues } from "@/lib/tasks";
 import { toast } from "@/hooks/use-toast";
 import { RatingForm } from "@/components/tasks/RatingForm";
+import { TaskChat } from "@/components/tasks/TaskChat";
 import logoFull from "@/assets/logo-full.svg";
 
 type Task = Tables<"tasks">;
@@ -90,6 +91,9 @@ const Dashboard = () => {
   const [ratedTaskIds, setRatedTaskIds] = useState<Set<string>>(new Set());
   const [badges, setBadges] = useState<Record<string, { name: string; rating_avg: number; verified: boolean }>>({});
   const [isAdmin, setIsAdmin] = useState(false);
+  const [conversations, setConversations] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">[]>([]);
+  const [chatTask, setChatTask] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by"> | null>(null);
+  const [conversationError, setConversationError] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -118,6 +122,10 @@ const Dashboard = () => {
       ? supabase.from("tasks").select("*").eq("client_id", user.id)
       : supabase.from("tasks").select("*").eq("status", "open");
     const { data, error } = await query.order("created_at", { ascending: false });
+
+    const { data: threadData, error: threadError } = await supabase.rpc("task_conversations");
+    if (threadError) setConversationError("Conversations could not be loaded. Refresh and try again.");
+    else { setConversationError(""); setConversations(threadData as unknown as Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">[]); }
 
     const { data: myRatings } = await supabase.from("ratings").select("task_id").eq("rater_id", user.id);
     setRatedTaskIds(new Set((myRatings ?? []).map((x) => x.task_id)));
@@ -395,6 +403,15 @@ const Dashboard = () => {
           </div>
         )}
 
+        {(conversations.length > 0 || conversationError) && <section className="mt-8 border-y border-border py-5">
+          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Task conversations</h2><Button variant="outline" size="sm" onClick={() => void loadTasks()}>Refresh</Button></div>
+          {conversationError && <p role="alert" className="mt-3 text-sm text-destructive">{conversationError}</p>}
+          <div className="mt-3 divide-y divide-border">{conversations.map(task => <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0"><p className="break-words text-sm font-medium">{task.title}</p><Badge className="mt-1" variant="secondary">{formatStatus(task.status)}</Badge></div>
+            <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
+          </div>)}</div>
+        </section>}
+
         {!isClient && myApproved.some((t) => !ratedTaskIds.has(t.id)) && (
           <div className="mt-8">
             <h2 className="text-xl font-semibold">Approved — rate your client</h2>
@@ -458,7 +475,7 @@ const Dashboard = () => {
                           <a href={sub.deliverable_url} target="_blank" rel="noopener noreferrer" className="block break-all text-primary underline">{sub.deliverable_url}</a>
                         )}
                         {sub.deliverable_file_path && (
-                          <Button variant="outline" size="sm" onClick={() => void openFile(sub.deliverable_file_path!)}>
+                          <Button variant="outline" size="sm" onClick={() => { if (sub.deliverable_file_path) void openFile(sub.deliverable_file_path); }}>
                             <FileText aria-hidden="true" /> Open attached file
                           </Button>
                         )}
@@ -547,6 +564,12 @@ const Dashboard = () => {
         )}
       </section>
 
+      <Dialog open={chatTask !== null} onOpenChange={open => { if (!open) setChatTask(null); }}>
+        <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
+          <DialogHeader><DialogTitle>{chatTask?.title}</DialogTitle><DialogDescription>{chatTask ? formatStatus(chatTask.status) : "Task conversation"}</DialogDescription></DialogHeader>
+          {chatTask && <TaskChat taskId={chatTask.id} canSend={chatTask.locked_by !== null && ["locked", "submitted", "approved", "disputed"].includes(chatTask.status) && (user.id === chatTask.client_id || user.id === chatTask.locked_by)} />}
+        </DialogContent>
+      </Dialog>
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-xl">
           <DialogHeader>

@@ -26,6 +26,56 @@ export type Database = {
         }
         Relationships: []
       }
+      dispute_resolutions: {
+        Row: {
+          action: string
+          admin_email: string
+          admin_id: string
+          admin_name: string
+          client_amount: number
+          created_at: string
+          id: string
+          note: string | null
+          payment_state: string
+          task_id: string
+          worker_amount: number
+        }
+        Insert: {
+          action: string
+          admin_email: string
+          admin_id: string
+          admin_name: string
+          client_amount: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          payment_state?: string
+          task_id: string
+          worker_amount: number
+        }
+        Update: {
+          action?: string
+          admin_email?: string
+          admin_id?: string
+          admin_name?: string
+          client_amount?: number
+          created_at?: string
+          id?: string
+          note?: string | null
+          payment_state?: string
+          task_id?: string
+          worker_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispute_resolutions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -153,6 +203,111 @@ export type Database = {
           },
         ]
       }
+      task_assignments: {
+        Row: {
+          id: string
+          locked_at: string
+          task_id: string
+          worker_id: string
+        }
+        Insert: {
+          id?: string
+          locked_at?: string
+          task_id: string
+          worker_id: string
+        }
+        Update: {
+          id?: string
+          locked_at?: string
+          task_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_assignments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_events: {
+        Row: {
+          actor_email: string | null
+          actor_id: string | null
+          created_at: string
+          event: string
+          id: string
+          previous_state: Json | null
+          task_id: string
+          task_state: Json
+        }
+        Insert: {
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          event: string
+          id?: string
+          previous_state?: Json | null
+          task_id: string
+          task_state: Json
+        }
+        Update: {
+          actor_email?: string | null
+          actor_id?: string | null
+          created_at?: string
+          event?: string
+          id?: string
+          previous_state?: Json | null
+          task_id?: string
+          task_state?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_events_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          sender_id: string
+          sender_name: string
+          task_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          sender_id: string
+          sender_name: string
+          task_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+          sender_name?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_messages_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           category: string
@@ -250,6 +405,40 @@ export type Database = {
     Functions: {
       admin_mark_verified: { Args: { _user_id: string }; Returns: undefined }
       admin_overview: { Args: never; Returns: Json }
+      admin_resolve_dispute: {
+        Args: {
+          _action: string
+          _client_amount?: number
+          _note?: string
+          _task_id: string
+          _worker_amount?: number
+        }
+        Returns: {
+          action: string
+          admin_email: string
+          admin_id: string
+          admin_name: string
+          client_amount: number
+          created_at: string
+          id: string
+          note: string | null
+          payment_state: string
+          task_id: string
+          worker_amount: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dispute_resolutions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      admin_task_detail: { Args: { _task_id: string }; Returns: Json }
+      admin_task_list: {
+        Args: { _from?: string; _page?: number; _status?: string; _to?: string }
+        Returns: Json
+      }
+      can_read_task_thread: { Args: { _task_id: string }; Returns: boolean }
       is_admin: { Args: never; Returns: boolean }
       lock_task: {
         Args: { _task_id: string }
@@ -304,6 +493,23 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      send_task_message: {
+        Args: { _body: string; _task_id: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          sender_id: string
+          sender_name: string
+          task_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       submit_task_work: {
         Args: {
           _deliverable_file_path?: string
@@ -327,6 +533,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      task_conversations: { Args: never; Returns: Json }
       worker_badges: {
         Args: { _worker_ids: string[] }
         Returns: {
@@ -339,7 +546,13 @@ export type Database = {
     }
     Enums: {
       app_role: "client" | "worker"
-      task_status: "open" | "locked" | "submitted" | "approved" | "disputed"
+      task_status:
+        | "open"
+        | "locked"
+        | "submitted"
+        | "approved"
+        | "disputed"
+        | "resolved"
       verification_status: "unverified" | "pending" | "verified"
     }
     CompositeTypes: {
@@ -469,7 +682,14 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["client", "worker"],
-      task_status: ["open", "locked", "submitted", "approved", "disputed"],
+      task_status: [
+        "open",
+        "locked",
+        "submitted",
+        "approved",
+        "disputed",
+        "resolved",
+      ],
       verification_status: ["unverified", "pending", "verified"],
     },
   },
