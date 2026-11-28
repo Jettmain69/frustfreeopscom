@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { SEO } from "@/components/SEO";
-import founderImage from "@/assets/founder-sukesh.jpg";
+import founderPhoto from "@/assets/sukesh-founder.jpg.asset.json";
 
 const About = () => (
   <main className="min-h-screen bg-background text-foreground">
@@ -21,7 +21,7 @@ const About = () => (
       <div><h2 className="text-2xl">Work without the wait</h2><ul className="mt-4 space-y-4 text-muted-foreground">{["Fixed prices and clear task details.", "No monthly retainers or hiring process.", "Worker lock windows keep tasks moving.", "Client reviews, revisions, and ratings."].map(text => <li key={text} className="flex gap-3"><CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-primary" />{text}</li>)}</ul></div>
     </div></section>
     <section className="container grid items-center gap-10 px-6 py-16 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-      <img src={founderImage} alt="Sukesh Talawar, founder of FrustFreeOps" loading="lazy" className="aspect-[4/5] w-full max-w-xs rounded-lg object-cover" />
+      <img src={founderPhoto.url} alt="Sukesh Talawar, founder of FrustFreeOps" loading="lazy" className="aspect-square w-full max-w-xs rounded-lg object-cover" />
       <div><p className="text-sm font-semibold uppercase text-primary">Meet the founder</p><h2 className="mt-3 text-3xl">Sukesh Talawar</h2><p className="mt-2 text-sm text-muted-foreground">Founder, FrustFreeOps</p><p className="mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">FrustFreeOps brings clients and workers together around a simple idea: a task that needs doing can become an opportunity for someone ready to work.</p></div>
     </section>
     <Footer />
