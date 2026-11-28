@@ -1522,6 +1522,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      sync_deadline_reminders: { Args: never; Returns: number }
       task_conversations: { Args: never; Returns: Json }
       task_marketplace_fee: { Args: { _price: number }; Returns: number }
       worker_badges: {

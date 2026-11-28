@@ -14,6 +14,7 @@ export function WorkerNotifications({ onOpenTask }: { onOpenTask: (taskId: strin
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     if (!user) return;
+    await supabase.rpc('sync_deadline_reminders');
     const { data, error: e } = await supabase.from('worker_notifications').select('*').eq('worker_id', user.id).order('created_at', { ascending: false }).limit(100);
     if (e) setError('Notifications could not be loaded.');
     else { setNotifications(data ?? []); setError(''); }
@@ -30,7 +31,7 @@ export function WorkerNotifications({ onOpenTask }: { onOpenTask: (taskId: strin
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {open && <div className="max-h-96 divide-y divide-border overflow-y-auto">{!notifications.length && <p className="py-4 text-sm text-muted-foreground">No notifications yet.</p>}{notifications.map(n => <article key={n.id} className="flex flex-wrap justify-between gap-3 py-4">
       <div className="min-w-0"><p className="break-words text-sm font-semibold">{n.title}{!n.read_at && <Badge variant="outline" className="ml-2">New</Badge>}</p><p className="mt-1 text-sm text-muted-foreground">{n.body}</p><time className="mt-1 block text-xs text-muted-foreground" dateTime={n.created_at}>{timestamp(n.created_at)}</time></div>
-      <div className="flex items-center gap-2">{n.kind === 'premium_selected' && <Button size="sm" variant="outline" onClick={() => void onOpenTask(n.task_id)}>Open task chat</Button>}{!n.read_at && <Button size="icon" variant="ghost" title="Mark as read" aria-label={`Mark ${n.title} as read`} onClick={() => void markRead(n.id)}><Check className="h-4 w-4" /></Button>}</div>
+      <div className="flex items-center gap-2">{n.kind === 'premium_selected' && <Button size="sm" variant="outline" onClick={() => void onOpenTask(n.task_id)}>Open task chat</Button>}{n.kind.startsWith('deadline_') && <Button size="sm" variant="outline" onClick={() => void onOpenTask(n.task_id)}>Open task</Button>}{!n.read_at && <Button size="icon" variant="ghost" title="Mark as read" aria-label={`Mark ${n.title} as read`} onClick={() => void markRead(n.id)}><Check className="h-4 w-4" /></Button>}</div>
     </article>)}</div>}
   </section>;
 }

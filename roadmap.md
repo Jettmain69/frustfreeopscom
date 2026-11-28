@@ -40,3 +40,5 @@
 - [ ] Verify premium pricing approval → notifications → final selection with live participants — no authorized premium test task and verified matching worker supplied; real tasks were not changed.
 - [x] Add 48h dispute window, Mark as Used/Delivered Final, worker revision-round proposals, all-admin dispute alerts with admin chat, and client-approved extra charges.
 - [ ] Verify the dispute window and extra-charge approval with live client/worker accounts — no authorized test task supplied.
+- [x] In-app worker deadline reminders at 50%, 24h and 2h before deadline, skipped once submitted.
+- [ ] Email copies of deadline reminders — waits on the user setting up an email sending domain.
