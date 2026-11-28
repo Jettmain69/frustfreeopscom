@@ -76,17 +76,117 @@ export type Database = {
           },
         ]
       }
+      earnings_ledger: {
+        Row: {
+          amount: number
+          client_fee_amount: number | null
+          client_total_amount: number | null
+          commission_amount: number | null
+          created_at: string
+          gross_amount: number | null
+          id: string
+          task_id: string
+          type: string
+          worker_id: string
+        }
+        Insert: {
+          amount: number
+          client_fee_amount?: number | null
+          client_total_amount?: number | null
+          commission_amount?: number | null
+          created_at?: string
+          gross_amount?: number | null
+          id?: string
+          task_id: string
+          type?: string
+          worker_id: string
+        }
+        Update: {
+          amount?: number
+          client_fee_amount?: number | null
+          client_total_amount?: number | null
+          commission_amount?: number | null
+          created_at?: string
+          gross_amount?: number | null
+          id?: string
+          task_id?: string
+          type?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "earnings_ledger_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "earnings_ledger_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      payout_requests: {
+        Row: {
+          amount: number
+          completed_at: string | null
+          completed_by: string | null
+          completed_by_email: string | null
+          id: string
+          payout_preference: string
+          requested_at: string
+          status: string
+          worker_id: string
+        }
+        Insert: {
+          amount: number
+          completed_at?: string | null
+          completed_by?: string | null
+          completed_by_email?: string | null
+          id?: string
+          payout_preference: string
+          requested_at?: string
+          status?: string
+          worker_id: string
+        }
+        Update: {
+          amount?: number
+          completed_at?: string | null
+          completed_by?: string | null
+          completed_by_email?: string | null
+          id?: string
+          payout_preference?: string
+          requested_at?: string
+          status?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_requests_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
           email: string
           name: string
           other_tasks: string | null
+          payout_preference: string
           phone: string | null
           rating_avg: number
           skills: string[]
           user_id: string
           verification_status: Database["public"]["Enums"]["verification_status"]
+          wallet_balance: number
           work_categories: string[]
         }
         Insert: {
@@ -94,11 +194,13 @@ export type Database = {
           email: string
           name: string
           other_tasks?: string | null
+          payout_preference?: string
           phone?: string | null
           rating_avg?: number
           skills?: string[]
           user_id: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
+          wallet_balance?: number
           work_categories?: string[]
         }
         Update: {
@@ -106,11 +208,13 @@ export type Database = {
           email?: string
           name?: string
           other_tasks?: string | null
+          payout_preference?: string
           phone?: string | null
           rating_avg?: number
           skills?: string[]
           user_id?: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
+          wallet_balance?: number
           work_categories?: string[]
         }
         Relationships: []
@@ -407,13 +511,52 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_commission_settings: {
+        Row: {
+          commission_type: string | null
+          commission_value: number | null
+          id: boolean
+        }
+        Insert: {
+          commission_type?: string | null
+          commission_value?: number | null
+          id?: boolean
+        }
+        Update: {
+          commission_type?: string | null
+          commission_value?: number | null
+          id?: boolean
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      admin_mark_payout_paid: {
+        Args: { _request_id: string }
+        Returns: {
+          amount: number
+          completed_at: string | null
+          completed_by: string | null
+          completed_by_email: string | null
+          id: string
+          payout_preference: string
+          requested_at: string
+          status: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payout_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_mark_verified: { Args: { _user_id: string }; Returns: undefined }
       admin_overview: { Args: never; Returns: Json }
+      admin_payout_requests: { Args: { _page?: number }; Returns: Json }
       admin_resolve_dispute: {
         Args: {
           _action: string
@@ -476,6 +619,26 @@ export type Database = {
         }
       }
       release_expired_locks: { Args: never; Returns: number }
+      request_withdrawal: {
+        Args: { _amount: number }
+        Returns: {
+          amount: number
+          completed_at: string | null
+          completed_by: string | null
+          completed_by_email: string | null
+          id: string
+          payout_preference: string
+          requested_at: string
+          status: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payout_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       review_submission: {
         Args: { _action: string; _comment?: string; _task_id: string }
         Returns: {
@@ -519,6 +682,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      set_payout_preference: {
+        Args: { _preference: string }
+        Returns: undefined
+      }
       submit_task_work: {
         Args: {
           _deliverable_file_path?: string
@@ -543,6 +710,7 @@ export type Database = {
         }
       }
       task_conversations: { Args: never; Returns: Json }
+      task_marketplace_fee: { Args: { _price: number }; Returns: number }
       worker_badges: {
         Args: { _worker_ids: string[] }
         Returns: {

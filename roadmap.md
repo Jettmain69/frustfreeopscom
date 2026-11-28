@@ -17,3 +17,7 @@
 - [x] Add participant task chat and admin evidence, resolved history, all-task filters.
 - [x] Test resolution amounts, database safeguards, signed-in evidence/filters/decision forms, and worker conversation access (24 checks pass).
 - [ ] Verify an actual message send and final recorded resolution end-to-end — the only live task is a real dispute; no test messages or final decisions were saved to it.
+- [x] Add secure worker balances, earnings ledger, withdrawal requests, worker wallet and admin payout tracking; saved preference read back through signed-in UI, desktop/mobile checked.
+- [x] Credit net earnings atomically on approval with unique ledger entries; no retroactive credits.
+- [x] Apply tiered client/worker fees: under $20 10% min $1; from $20 8%, from $100 6%, from $500 5%; fee snapshots and 44 tests pass.
+- [ ] Verify approval → funded withdrawal → manual paid completion through live UI — only a real disputed task and zero balances exist; read-only test connection prevents rollback fixtures, so no real money records were fabricated.

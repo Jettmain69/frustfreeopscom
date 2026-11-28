@@ -1,0 +1,74 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import { ArrowLeft, ArrowUpRight, LoaderCircle, RefreshCw, Wallet as WalletIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { CurrencyInput } from '@/components/ui/currency-input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useAuth } from '@/contexts/auth-context';
+import { supabase } from '@/integrations/supabase/client';
+import type { Tables } from '@/integrations/supabase/types';
+import { money } from '@/lib/currency';
+import { timestamp } from '@/lib/disputes';
+import { PAYOUT_PREFERENCES, payoutLabel, withdrawalSchema } from '@/lib/wallet';
+import { toast } from '@/hooks/use-toast';
+
+export default function Wallet() {
+ const { user, role, loading: authLoading } = useAuth();
+ const [balance, setBalance] = useState(0);
+ const [preference, setPreference] = useState('weekly');
+ const [savedPreference, setSavedPreference] = useState('weekly');
+ const [requests, setRequests] = useState<Tables<'payout_requests'>[]>([]);
+ const [earnings, setEarnings] = useState<Tables<'earnings_ledger'>[]>([]);
+ const [amount, setAmount] = useState('');
+ const [page, setPage] = useState(0);
+ const [total, setTotal] = useState(0);
+ const [busy, setBusy] = useState(false);
+ const [loading, setLoading] = useState(true);
+ const [error, setError] = useState('');
+ const load = useCallback(async () => {
+  if (!user || role !== 'worker') return;
+  setLoading(true); setError('');
+  const [profile, history, credits] = await Promise.all([
+   supabase.from('profiles').select('wallet_balance,payout_preference').eq('user_id', user.id).single(),
+   supabase.from('payout_requests').select('*', { count: 'exact' }).eq('worker_id', user.id).order('requested_at', { ascending: false }).order('id').range(page * 25, page * 25 + 24),
+   supabase.from('earnings_ledger').select('*').eq('worker_id', user.id).order('created_at', { ascending: false }).limit(10),
+  ]);
+  if (profile.error || history.error || credits.error) setError('Your wallet could not be loaded. Please try again.');
+  else { setBalance(Number(profile.data.wallet_balance)); setPreference(profile.data.payout_preference); setSavedPreference(profile.data.payout_preference); setRequests(history.data ?? []); setTotal(history.count ?? 0); setEarnings(credits.data ?? []); }
+  setLoading(false);
+ }, [user, role, page]);
+ useEffect(() => { void load(); }, [load]);
+ const savePreference = async () => {
+  setBusy(true); setError('');
+  const result = await supabase.rpc('set_payout_preference', { _preference: preference });
+  setBusy(false);
+  if (result.error) setError(result.error.message);
+  else { setSavedPreference(preference); toast({ title: 'Payout preference saved' }); }
+ };
+ const withdraw = async (event: React.FormEvent) => {
+  event.preventDefault();
+  const parsed = withdrawalSchema(balance).safeParse(amount);
+  if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? 'Check the amount.'); return; }
+  setBusy(true); setError('');
+  const result = await supabase.rpc('request_withdrawal', { _amount: parsed.data });
+  setBusy(false);
+  if (result.error) { setError(result.error.message); return; }
+  setAmount(''); toast({ title: 'Withdrawal requested', description: `${money(parsed.data)} reserved for payout.` });
+  if (page !== 0) setPage(0); else await load();
+ };
+ if (authLoading) return <main className="workspace-theme flex min-h-screen items-center justify-center bg-background text-foreground"><LoaderCircle className="h-6 w-6 animate-spin" aria-label="Loading wallet" /></main>;
+ if (!user) return <Navigate to="/auth" replace />;
+ if (role !== 'worker') return <Navigate to="/dashboard" replace />;
+ return <main className="workspace-theme min-h-screen bg-background text-foreground"><div className="container max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+  <div className="flex flex-wrap items-center justify-between gap-4"><Button asChild variant="outline" size="sm"><Link to="/dashboard"><ArrowLeft />Back to dashboard</Link></Button><Button variant="outline" size="icon" aria-label="Refresh wallet" title="Refresh wallet" disabled={busy || loading} onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button></div>
+  <h1 className="mt-8 flex items-center gap-3 text-3xl"><WalletIcon className="h-7 w-7 text-primary" />Worker Wallet</h1>
+  {error && <p role="alert" className="mt-5 text-sm text-destructive">{error}</p>}
+  {loading ? <p role="status" className="py-10 text-muted-foreground">Loading wallet…</p> : <>
+   <section className="mt-8 grid gap-8 border-y border-border py-8 sm:grid-cols-2"><div><h2 className="text-sm font-medium text-muted-foreground">Available balance</h2><p className="mt-3 text-4xl font-semibold tabular-nums">{money(balance)}</p><p className="mt-3 text-sm text-muted-foreground">Pending withdrawals are already deducted.</p></div><form onSubmit={withdraw} className="space-y-3"><Label htmlFor="withdrawal-amount">Withdrawal amount (USD)</Label><CurrencyInput id="withdrawal-amount" min="0.01" max={balance} required value={amount} onChange={e => setAmount(e.target.value)} disabled={busy || balance <= 0} placeholder="0.00" /><Button type="submit" disabled={busy || balance <= 0}><ArrowUpRight />Request Withdrawal</Button></form></section>
+   <section className="border-b border-border py-8"><h2 className="text-xl font-semibold">Payout Preference</h2><RadioGroup value={preference} onValueChange={setPreference} disabled={busy} className="mt-5 grid gap-4 sm:grid-cols-3">{PAYOUT_PREFERENCES.map(p => <Label key={p.value} htmlFor={`payout-${p.value}`} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-4 text-sm leading-5"><RadioGroupItem id={`payout-${p.value}`} value={p.value} />{p.label}</Label>)}</RadioGroup><Button className="mt-5" variant="outline" disabled={busy || preference === savedPreference} onClick={() => void savePreference()}>Save preference</Button></section>
+   <section className="py-8"><h2 className="text-xl font-semibold">Withdrawal history</h2><div className="mt-5 divide-y divide-border border-y border-border">{!requests.length && <p className="py-6 text-muted-foreground">No withdrawals yet.</p>}{requests.map(r => <article key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-5"><div><p className="font-semibold tabular-nums">{money(r.amount)}</p><p className="mt-1 text-sm text-muted-foreground">{timestamp(r.requested_at)} · {payoutLabel(r.payout_preference)}</p>{r.completed_at && <p className="mt-1 text-sm text-muted-foreground">Paid {timestamp(r.completed_at)}</p>}</div><span className="text-sm font-medium capitalize">{r.status}</span></article>)}</div>{total > 25 && <div className="mt-5 flex items-center justify-between"><Button variant="outline" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Previous</Button><span>Page {page + 1}</span><Button variant="outline" disabled={(page + 1) * 25 >= total} onClick={() => setPage(p => p + 1)}>Next</Button></div>}</section>
+   <section className="pb-8"><h2 className="text-xl font-semibold">Recent earnings</h2><div className="mt-5 divide-y divide-border border-y border-border">{!earnings.length && <p className="py-6 text-muted-foreground">No wallet earnings recorded yet.</p>}{earnings.map(e => <article key={e.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="min-w-0"><p className="break-all text-sm">Task {e.task_id}</p><p className="mt-1 text-sm text-muted-foreground">{timestamp(e.created_at)}</p>{e.gross_amount !== null && e.commission_amount !== null && <p className="mt-1 text-sm text-muted-foreground">Task price {money(e.gross_amount)} · Worker fee {money(e.commission_amount)}</p>}</div><span className="font-semibold tabular-nums">+{money(e.amount)}</span></article>)}</div></section>
+  </>}
+ </div></main>;
+}

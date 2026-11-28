@@ -71,6 +71,34 @@
       "when": 1795854399111,
       "tag": "0009_signup_profile_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795856449214,
+      "tag": "0010_worker_wallets_and_payouts",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795856544335,
+      "tag": "0011_atomic_approval_wallet_credits",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795856690356,
+      "tag": "0012_tiered_marketplace_fees",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795856857271,
+      "tag": "0013_restrict_wallet_data_api_writes",
+      "breakpoints": true
     }
   ]
 }

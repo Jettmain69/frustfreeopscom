@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { TaskStatusBadge } from "@/components/tasks/TaskStatusBadge";
 import { money } from "@/lib/currency";
+import { marketplaceFee } from "@/lib/wallet";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -286,7 +287,7 @@ const Dashboard = () => {
     setReviewBusy(null);
     if (error) return error;
     const messages = {
-      approve: ["Work approved", "The task is marked approved."],
+      approve: ["Work approved", "Net earnings have been credited to the worker’s wallet."],
       revision: ["Revision requested", "The task is back with the worker."],
       dispute: ["Dispute opened", "The task is flagged for admin review."],
     } as const;
@@ -347,6 +348,7 @@ const Dashboard = () => {
                 </div>
               )}
             </div>
+            {role === "worker" && <Button asChild variant="outline" size="sm"><Link to="/wallet">Wallet</Link></Button>}
             {isAdmin && <Button asChild variant="outline" size="sm"><Link to="/admin">Admin</Link></Button>}
             <Button variant="outline" size="sm" onClick={handleSignOut} disabled={signingOut}>
               {signingOut ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <LogOut aria-hidden="true" />}
@@ -540,6 +542,7 @@ const Dashboard = () => {
                 <div className="border-t border-border pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 sm:text-right">
                   <p className="text-xs uppercase text-muted-foreground">Fixed price</p>
                   <p className="mt-1 break-words text-xl font-semibold tabular-nums">{money(task.price)}</p>
+                  {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {!isClient && (
                     <Button className="mt-4 w-full" size="sm" onClick={() => void handleLockTask(task.id)} disabled={lockingTaskId !== null}>
                       {lockingTaskId === task.id ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}
@@ -602,6 +605,7 @@ const Dashboard = () => {
               <div className="space-y-2">
                 <Label htmlFor="task-price">Fixed price (USD)</Label>
                 <CurrencyInput id="task-price" min="0.01" placeholder="50.00" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} onBlur={() => { if (form.price && Number.isFinite(Number(form.price))) setForm({ ...form, price: Number(form.price).toFixed(2) }); }} required />
+                {Number(form.price) > 0 && Number.isFinite(Number(form.price)) && <p className="text-xs leading-5 text-muted-foreground">Client fee {money(marketplaceFee(Number(form.price)))} · Estimated total {money(Number(form.price) + marketplaceFee(Number(form.price)))}</p>}
               </div>
             </div>
             <div className="space-y-2">
