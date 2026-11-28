@@ -7,12 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import logoFull from "@/assets/logo-full.svg";
 import { SignupPreferences } from "@/components/tasks/SignupPreferences";
-import { addSkill, COUNTRIES, signupBasicsSchema, signupCountry, signupPreferences } from "@/lib/signup";
+import { addSkill, COUNTRIES, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences } from "@/lib/signup";
 
 type AuthMode = "sign-in" | "sign-up";
 type SignupRole = "client" | "worker";
@@ -32,6 +33,7 @@ const Auth = () => {
   const [skillDraft, setSkillDraft] = useState("");
   const [otherTasks, setOtherTasks] = useState("");
   const [country, setCountry] = useState("");
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const reducedMotion = useReducedMotion();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -52,12 +54,18 @@ const Auth = () => {
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode);
     setStep(1);
+    setAgreedToTerms(false);
     setErrorMessage("");
     setSuccessMessage("");
   };
 
   const createAccount = async (skip = false) => {
     if (!signupRole || busy) return;
+    const consent = signupConsentSchema.safeParse(agreedToTerms);
+    if (!consent.success) {
+      setErrorMessage(consent.error.issues[0]?.message ?? "Agree to the terms to create your account.");
+      return;
+    }
     setErrorMessage("");
     setSuccessMessage("");
     setBusy(true);
@@ -70,6 +78,7 @@ const Auth = () => {
           data: {
             name: name.trim(),
             role: signupRole,
+            agreed_to_terms: consent.data,
             country: signupCountry(country),
             ...signupPreferences(signupRole, categories, addSkill(skills, skillDraft), otherTasks, skip),
           },
@@ -241,12 +250,18 @@ const Auth = () => {
               </>}
               {mode === "sign-up" && step === 2 && signupRole && <SignupPreferences role={signupRole} categories={categories} onCategories={setCategories} skills={skills} onSkills={setSkills} draft={skillDraft} onDraft={setSkillDraft} onAddSkill={() => { setSkills(addSkill(skills, skillDraft)); setSkillDraft(""); }} otherTasks={otherTasks} onOtherTasks={setOtherTasks} disabled={busy} />}
               {mode === "sign-up" && step === 2 && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => { setStep(1); setErrorMessage(""); }}><ArrowLeft />Back</Button>}
-              <Button type="submit" className="h-11 w-full" disabled={busy}>
+              {mode === "sign-up" && <div className="flex items-start gap-3">
+                <Checkbox id="terms-consent" checked={agreedToTerms} required disabled={busy} onCheckedChange={(checked) => { setAgreedToTerms(checked === true); setErrorMessage(""); }} className="mt-1" />
+                <Label htmlFor="terms-consent" className="text-sm font-normal leading-6">
+                  I agree to the <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">Terms of Service</Link> and <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">Privacy Policy</Link>
+                </Label>
+              </div>}
+              <Button type="submit" className="h-11 w-full" disabled={busy || (mode === "sign-up" && !agreedToTerms)}>
                 {busy && <LoaderCircle className="animate-spin" aria-hidden="true" />}
                 {busy ? "Please wait…" : mode === "sign-up" ? step === 1 ? "Continue" : "Create account" : "Sign in"}
                 {mode === "sign-up" && step === 1 && <ArrowRight />}
               </Button>
-              {mode === "sign-up" && step === 2 && <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => void createAccount(true)}>Skip and create account</Button>}
+              {mode === "sign-up" && step === 2 && <Button type="button" variant="ghost" className="w-full" disabled={busy || !agreedToTerms} onClick={() => void createAccount(true)}>Skip and create account</Button>}
               </motion.div>
               </AnimatePresence>
             </form>}

@@ -14,3 +14,5 @@
 - Approval fee calculations are authoritative in task_marketplace_fee; client-side estimates are checked against it and earnings retain gross and separate fee snapshots without backfilling old approvals.
 - Payout requests reserve available balance immediately; admin completion records an external payment without transferring funds, and pending plus processing requests count toward liability.
 - Profile country is an optional ISO 3166 alpha-2 code set from signup metadata by the account trigger; codes stay locale-neutral and names render via Intl.DisplayNames.
+- Signup consent is validated in the form and account-creation trigger, with acceptance time generated server-side; existing profiles are never retroactively marked as consenting.
+- Legal routes use one shared long-text page with the public Header/Footer and route-specific SEO; placeholder text can be replaced without changing navigation.

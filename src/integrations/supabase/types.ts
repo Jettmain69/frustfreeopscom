@@ -176,6 +176,8 @@ export type Database = {
       }
       profiles: {
         Row: {
+          agreed_at: string | null
+          agreed_to_terms: boolean
           country: string | null
           created_at: string
           email: string
@@ -191,6 +193,8 @@ export type Database = {
           work_categories: string[]
         }
         Insert: {
+          agreed_at?: string | null
+          agreed_to_terms?: boolean
           country?: string | null
           created_at?: string
           email: string
@@ -206,6 +210,8 @@ export type Database = {
           work_categories?: string[]
         }
         Update: {
+          agreed_at?: string | null
+          agreed_to_terms?: boolean
           country?: string | null
           created_at?: string
           email?: string

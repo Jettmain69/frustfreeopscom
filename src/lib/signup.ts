@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const SIGNUP_CATEGORIES = ["Data Entry", "Customer Support", "Research", "Content Writing", "Design", "Virtual Assistance", "Social Media", "Translation", "Other"] as const;
 
+export const signupConsentSchema = z.literal(true, { errorMap: () => ({ message: "Agree to the Terms of Service and Privacy Policy to create your account." }) });
+
 export const signupBasicsSchema = z.object({
   name: z.string().trim().min(1, "Enter your name."),
   email: z.string().trim().email("Enter a valid email address."),

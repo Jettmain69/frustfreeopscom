@@ -12,6 +12,7 @@ const Auth = lazy(() => import("./pages/Auth"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Wallet = lazy(() => import("./pages/Wallet"));
+const Legal = lazy(() => import("./pages/Legal"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -33,6 +34,8 @@ const App = () => (
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/wallet" element={<Wallet />} />
+              <Route path="/terms" element={<Legal />} />
+              <Route path="/privacy" element={<Legal />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>

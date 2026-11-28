@@ -1,4 +1,6 @@
 - [x] Create Cloud tables, signup profile/role provisioning, and row-level access rules.
+- [x] Add required consent to both signup roles, server-stored acceptance/time, and Terms/Privacy placeholder pages; both roles' gates and links checked, 15 tests pass, deployed schema/trigger verified.
+- [ ] Verify consent/time read back after a real signup — reserved test email domains are rejected; UI submission was simulated, and no live test account with a usable email was supplied.
 - [x] Add two-step signup with role cards and optional client categories / worker skills and preferences; desktop/mobile interactions, schema, lint and 34 tests pass.
 - [ ] Verify signup preferences read back from a newly created profile — Cloud rejects reserved test email domains, so real signup persistence remains unchecked.
 - [x] Rebrand public pages and sharing metadata as FrustFreeOps task marketplace; retire agency navigation and booking routes; desktop/mobile and both signup CTA selections verified.

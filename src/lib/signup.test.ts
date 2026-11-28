@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { addSkill, signupBasicsSchema, signupCountry, signupPreferences } from "./signup";
+import { addSkill, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences } from "./signup";
 
 const basic = { name: "Alex", email: "alex@example.com", password: "example-password", role: "client" };
+describe("required signup consent", () => {
+  it.each(["client", "worker"])("requires explicit acceptance for %s, including skipped preferences", (role) => {
+    expect(signupBasicsSchema.safeParse({ ...basic, role }).success).toBe(true);
+    expect(signupConsentSchema.safeParse(false).success).toBe(false);
+    expect(signupConsentSchema.safeParse(undefined).success).toBe(false);
+    expect(signupConsentSchema.safeParse("true").success).toBe(false);
+    expect(signupConsentSchema.safeParse(true).success).toBe(true);
+  });
+});
 describe("signup rules", () => {
   it.each(["name", "email", "password", "role"])("requires %s before continuing", (field) => {
     expect(signupBasicsSchema.safeParse({ ...basic, [field]: "" }).success).toBe(false);
