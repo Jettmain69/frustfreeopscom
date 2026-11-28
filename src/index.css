@@ -34,6 +34,9 @@
 
     --radius: 0.75rem;
 
+    --status-pending: 45 90% 30%;
+    --status-revision: 25 85% 35%;
+    --status-declined: 330 65% 40%;
     --status-open: 204 85% 35%;
     --status-locked: 38 90% 30%;
     --status-submitted: 270 65% 42%;
@@ -69,6 +72,9 @@
     --border: 252 30% 25%;
     --input: 252 30% 25%;
     --ring: 252 85% 70%;
+    --status-pending: 45 90% 75%;
+    --status-revision: 25 95% 75%;
+    --status-declined: 330 80% 80%;
     --status-open: 204 95% 75%;
     --status-locked: 38 95% 72%;
     --status-submitted: 270 95% 82%;
@@ -100,6 +106,9 @@
 }
 
 @layer utilities {
+  .task-status-pending { --status-color: var(--status-pending); }
+  .task-status-revision { --status-color: var(--status-revision); }
+  .task-status-declined { --status-color: var(--status-declined); }
   .task-status-open { --status-color: var(--status-open); }
   .task-status-locked { --status-color: var(--status-locked); }
   .task-status-submitted { --status-color: var(--status-submitted); }
@@ -110,7 +119,7 @@
     color: hsl(var(--status-color));
     background-color: hsl(var(--status-color) / 0.12);
     border-color: hsl(var(--status-color) / 0.35);
-    white-space: nowrap;
+    white-space: normal;
   }
   .font-sans {
     font-family: var(--font-sans);

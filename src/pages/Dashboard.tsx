@@ -32,11 +32,12 @@ type TaskFormState = {
   title: string;
   description: string;
   category: TaskCategory | "";
-  price: string;
+  min_price: string;
+  max_price: string;
   deadline: string;
 };
 
-const emptyTaskForm: TaskFormState = { title: "", description: "", category: "", price: "", deadline: "" };
+const emptyTaskForm: TaskFormState = { title: "", description: "", category: "", min_price: "", max_price: "", deadline: "" };
 const emptyFilters: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "" };
 
 const formatDate = (value: string | null) => {
@@ -68,6 +69,7 @@ const Dashboard = () => {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [tasksLoading, setTasksLoading] = useState(true);
   const [tasksError, setTasksError] = useState("");
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<TaskFormState>(emptyTaskForm);
   const [formError, setFormError] = useState("");
@@ -206,14 +208,14 @@ const Dashboard = () => {
 
     setFormError("");
     setSavingTask(true);
-    const { error } = await supabase.from("tasks").insert({
-      client_id: user.id,
-      title: result.data.title,
-      description: result.data.description,
-      category: result.data.category,
-      price: result.data.price,
-      status: "open",
-      deadline: new Date(`${result.data.deadline}T12:00:00`).toISOString(),
+    const { error } = await supabase.rpc("submit_task_for_pricing", {
+      _task_id: editingTask?.id,
+      _title: result.data.title,
+      _description: result.data.description,
+      _category: result.data.category,
+      _min_price: result.data.min_price,
+      _max_price: result.data.max_price,
+      _deadline: new Date(`${result.data.deadline}T12:00:00`).toISOString(),
     });
     setSavingTask(false);
 
@@ -224,7 +226,8 @@ const Dashboard = () => {
 
     setForm(emptyTaskForm);
     setCreateOpen(false);
-    toast({ title: "Task posted", description: "Workers can now see your open task." });
+    setEditingTask(null);
+    toast({ title: "Task submitted for pricing review" });
     await loadTasks();
   };
 
@@ -384,7 +387,7 @@ const Dashboard = () => {
             </p>
           </div>
           {isClient && (
-            <Button onClick={() => { setFormError(""); setCreateOpen(true); }}>
+            <Button onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}>
               <Plus aria-hidden="true" /> Post a task
             </Button>
           )}
@@ -543,6 +546,7 @@ const Dashboard = () => {
                     <Badge variant="outline">{task.category}</Badge>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>
+                  {isClient && task.pricing_review_comment && <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-primary pl-3 text-sm"><span className="font-semibold">{task.status === "declined" ? "Decline reason" : "Pricing review comment"}:</span> {task.pricing_review_comment}</p>}
                   {isClient && task.locked_by && badges[task.locked_by] && (
                     <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       Worker: {badges[task.locked_by].name}
@@ -559,8 +563,10 @@ const Dashboard = () => {
                   </p>
                 </div>
                 <div className="border-t border-border pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 sm:text-right">
-                  <p className="text-xs uppercase text-muted-foreground">Fixed price</p>
-                  <p className="mt-1 break-words text-xl font-semibold tabular-nums">{money(task.price)}</p>
+                  <p className="text-xs uppercase text-muted-foreground">{task.min_price !== null && task.approved_price === null ? "Budget range" : "Approved price"}</p>
+                  <p className="mt-1 break-words text-xl font-semibold tabular-nums">{task.min_price !== null && task.max_price !== null && task.approved_price === null ? `${money(task.min_price)} – ${money(task.max_price)}` : money(task.approved_price ?? task.price)}</p>
+                  {isClient && task.approved_price !== null && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))} · Total {money(task.approved_price + marketplaceFee(task.approved_price))}</p>}
+                  {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" onClick={() => { setEditingTask(task); setForm({ title: task.title, description: task.description, category: task.category as TaskCategory, min_price: String(task.min_price ?? ""), max_price: String(task.max_price ?? ""), deadline: task.deadline?.slice(0,10) ?? "" }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {!isClient && !payoutVerified && <p className="mt-4 text-sm font-medium text-destructive sm:max-w-48">Complete payout verification before accepting tasks</p>}
                   {!isClient && payoutVerified && (
@@ -582,7 +588,7 @@ const Dashboard = () => {
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
               {isClient ? "Post your first task to see it here." : tasks.length && filtersActive ? "Try a different category or price range." : "New open tasks will appear here as clients post them."}
             </p>
-            {isClient && <Button className="mt-5" onClick={() => setCreateOpen(true)}><Plus aria-hidden="true" /> Post a task</Button>}
+            {isClient && <Button className="mt-5" onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}><Plus aria-hidden="true" /> Post a task</Button>}
             {!isClient && tasks.length > 0 && filtersActive && <Button className="mt-5" variant="outline" onClick={() => setFilters(emptyFilters)}>Clear filters</Button>}
           </div>
         )}
@@ -597,8 +603,8 @@ const Dashboard = () => {
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Post a task</DialogTitle>
-            <DialogDescription>Share what needs to get done and set a fixed price.</DialogDescription>
+            <DialogTitle>{editingTask ? "Edit and resubmit task" : "Post a task"}</DialogTitle>
+            <DialogDescription>Share the task details and your USD budget range.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateTask} className="space-y-4">
             {formError && <Alert variant="destructive"><AlertDescription>{formError}</AlertDescription></Alert>}
@@ -622,11 +628,10 @@ const Dashboard = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="task-price">Fixed price (USD)</Label>
-                <CurrencyInput id="task-price" min="0.01" placeholder="50.00" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} onBlur={() => { if (form.price && Number.isFinite(Number(form.price))) setForm({ ...form, price: Number(form.price).toFixed(2) }); }} required />
-                {Number(form.price) > 0 && Number.isFinite(Number(form.price)) && <p className="text-xs leading-5 text-muted-foreground">Client fee {money(marketplaceFee(Number(form.price)))} · Estimated total {money(Number(form.price) + marketplaceFee(Number(form.price)))}</p>}
-              </div>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2"><Label htmlFor="task-min-price">Minimum price (USD)</Label><CurrencyInput id="task-min-price" min="0.01" value={form.min_price} onChange={e => setForm({ ...form, min_price: e.target.value })} required /></div>
+              <div className="space-y-2"><Label htmlFor="task-max-price">Maximum price (USD)</Label><CurrencyInput id="task-max-price" min="0.01" value={form.max_price} onChange={e => setForm({ ...form, max_price: e.target.value })} required /></div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="task-deadline">Deadline</Label>
@@ -636,7 +641,7 @@ const Dashboard = () => {
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} disabled={savingTask}>Cancel</Button>
               <Button type="submit" disabled={savingTask}>
                 {savingTask && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-                {savingTask ? "Posting…" : "Post task"}
+                {savingTask ? "Submitting…" : editingTask ? "Resubmit for review" : "Submit for pricing review"}
               </Button>
             </DialogFooter>
           </form>

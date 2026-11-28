@@ -25,3 +25,6 @@
 - [ ] Verify approval → funded withdrawal → manual paid completion through live UI — only a real disputed task and zero balances exist; read-only test connection prevents rollback fixtures, so no real money records were fabricated.
 - [x] Add sandbox Whop payout onboarding, worker dashboard verification banner, and verified status after return.
 - [ ] Complete a real sandbox onboarding as a worker to confirm the Verified ✓ result end to end.
+
+- [x] Add task price ranges, secure admin pricing review, client revisions, and clear statuses; 35 focused tests pass, live posting → request changes → edit/resubmit → decline verified with a permanently retained declined test record, mobile layouts checked.
+- [ ] Verify in-range pricing approval → worker feed with a real task — no authorized task to publish was supplied; test task stayed private and declined to avoid offering nonexistent work.

@@ -63,6 +63,8 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
       <h3 className="font-semibold">Task details</h3>
       <p className="mt-2 whitespace-pre-wrap break-words text-sm">{task.description}</p>
       <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+        {task.min_price !== null && task.max_price !== null && <div><dt className="text-muted-foreground">Budget range</dt><dd>{money(task.min_price)} – {money(task.max_price)}</dd></div>}
+        {task.approved_price !== null && <div><dt className="text-muted-foreground">Approved price</dt><dd>{money(task.approved_price)}</dd></div>}
         <div><dt className="text-muted-foreground">Client</dt><dd className="break-all">{task.client_name ?? task.client_id} · {task.client_email ?? '—'}</dd></div>
         <div><dt className="text-muted-foreground">Worker</dt><dd className="break-all">{task.worker_name ?? task.locked_by ?? 'Unassigned'} · {task.worker_email ?? '—'}</dd></div>
         <div><dt className="text-muted-foreground">Created</dt><dd>{timestamp(task.created_at)}</dd></div>
@@ -72,6 +74,7 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
       </dl>
       {(task.status === 'disputed' || task.status === 'resolved' || task.dispute_reason) && <div className="mt-4 border-l-2 border-destructive pl-3"><h4 className="text-sm font-semibold">Client’s dispute reason</h4><p className="mt-1 whitespace-pre-wrap break-words text-sm">{task.dispute_reason || 'No reason provided.'}</p></div>}
       {task.revision_note && <p className="mt-3 whitespace-pre-wrap text-sm">Revision note: {task.revision_note}</p>}
+      {task.pricing_review_comment && <p className="mt-3 whitespace-pre-wrap break-words text-sm">Pricing review comment: {task.pricing_review_comment}</p>}
     </section>
     {error && <div role="alert"><p className="text-sm text-destructive">{error}</p><Button className="mt-2" variant="outline" onClick={() => setRetry(n => n + 1)}>Retry evidence</Button></div>}
     {!data && !error && <p role="status" className="flex gap-2 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Loading evidence…</p>}

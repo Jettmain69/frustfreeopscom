@@ -134,6 +134,27 @@
       "when": 1795869227033,
       "tag": "0018_admin_user_role_management",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795872153533,
+      "tag": "0019_pricing_review_statuses",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795872192380,
+      "tag": "0020_task_pricing_review_workflow",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795872422818,
+      "tag": "0021_restrict_direct_pricing_task_writes",
+      "breakpoints": true
     }
   ]
 }

@@ -20,3 +20,4 @@
 - lock_task requires a cached approved Whop status on the profile; the dashboard refreshes that cache through the edge function so the gate is enforced server-side.
 - Chat contact detection runs in send_task_message (message_contact_flags) and only flags, never blocks; admins read flags via admin_flagged_messages.
 - Admin membership is managed only through admin_set_admin/admin_set_user_role RPCs (is_admin-checked, no self-removal); keeps role changes server-enforced.
+- Task posting/resubmission and pricing decisions use owner/admin-checked RPCs; ranged tasks stay out of the worker feed until approved_price is set and mirrored to the execution price so existing earnings and lock rules remain consistent.

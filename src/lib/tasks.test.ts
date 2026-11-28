@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { TASK_CATEGORIES, filterTasks, taskFormSchema } from "./tasks";
+import { TASK_CATEGORIES, filterTasks, taskFormSchema, approvedPriceInRange } from "./tasks";
 
 const validTask = {
   title: "Clean up customer records",
   description: "Remove duplicates and standardize the contact fields.",
   category: "Data Entry",
-  price: "25.50",
+  min_price: "20.00",
+  max_price: "50.00",
   deadline: "2026-12-15",
 };
 
@@ -18,14 +19,23 @@ describe("task posting rules", () => {
     expect(taskFormSchema.safeParse({ ...validTask, category: "Marketing" }).success).toBe(false);
   });
 
-  it("requires a fixed price greater than zero and converts it to a number", () => {
-    const result = taskFormSchema.safeParse(validTask);
-    expect(result.success).toBe(true);
-    if (result.success) expect(result.data.price).toBe(25.5);
-
-    for (const price of ["", "0", "-5", "not-a-price"]) {
-      expect(taskFormSchema.safeParse({ ...validTask, price }).success).toBe(false);
+  it("requires minimum price strictly below maximum price", () => {
+    expect(taskFormSchema.safeParse(validTask).success).toBe(true);
+    expect(taskFormSchema.safeParse({ ...validTask, min_price: "50", max_price: "50" }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ ...validTask, min_price: "60", max_price: "50" }).success).toBe(false);
+  });
+  it("requires both positive USD amounts in cents", () => {
+    for (const field of ["min_price", "max_price"]) for (const value of ["", "0", "-5", "abc", "1.001"]) {
+      expect(taskFormSchema.safeParse({ ...validTask, [field]: value }).success).toBe(false);
     }
+    const result = taskFormSchema.parse(validTask);
+    expect(result.min_price).toBe(20);
+    expect(result.max_price).toBe(50);
+  });
+  it("allows approved prices only inside the inclusive range", () => {
+    expect(approvedPriceInRange(20,20,50)).toBe(true);
+    expect(approvedPriceInRange(50,20,50)).toBe(true);
+    for (const price of [19.99,50.01,25.001,NaN,Infinity]) expect(approvedPriceInRange(price,20,50)).toBe(false);
   });
 
   it("requires a deadline", () => {

@@ -447,6 +447,7 @@ export type Database = {
       }
       tasks: {
         Row: {
+          approved_price: number | null
           category: string
           client_id: string
           created_at: string
@@ -458,12 +459,18 @@ export type Database = {
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_price: number | null
+          min_price: number | null
           price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           title: string
         }
         Insert: {
+          approved_price?: number | null
           category: string
           client_id: string
           created_at?: string
@@ -475,12 +482,18 @@ export type Database = {
           lock_expires_at?: string | null
           locked_at?: string | null
           locked_by?: string | null
-          price: number
+          max_price?: number | null
+          min_price?: number | null
+          price?: number
+          pricing_review_comment?: string | null
+          pricing_reviewed_at?: string | null
+          pricing_reviewed_by?: string | null
           revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           title: string
         }
         Update: {
+          approved_price?: number | null
           category?: string
           client_id?: string
           created_at?: string
@@ -492,7 +505,12 @@ export type Database = {
           lock_expires_at?: string | null
           locked_at?: string | null
           locked_by?: string | null
+          max_price?: number | null
+          min_price?: number | null
           price?: number
+          pricing_review_comment?: string | null
+          pricing_reviewed_at?: string | null
+          pricing_reviewed_by?: string | null
           revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           title?: string
@@ -610,6 +628,43 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      admin_review_task_pricing: {
+        Args: {
+          _action: string
+          _approved_price?: number
+          _comment?: string
+          _task_id: string
+        }
+        Returns: {
+          approved_price: number | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          description: string
+          dispute_reason: string | null
+          flagged_for_admin: boolean
+          id: string
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_set_admin: {
         Args: { _make_admin: boolean; _user_id: string }
         Returns: undefined
@@ -635,6 +690,7 @@ export type Database = {
       lock_task: {
         Args: { _task_id: string }
         Returns: {
+          approved_price: number | null
           category: string
           client_id: string
           created_at: string
@@ -646,7 +702,12 @@ export type Database = {
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_price: number | null
+          min_price: number | null
           price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           title: string
@@ -683,6 +744,7 @@ export type Database = {
       review_submission: {
         Args: { _action: string; _comment?: string; _task_id: string }
         Returns: {
+          approved_price: number | null
           category: string
           client_id: string
           created_at: string
@@ -694,7 +756,12 @@ export type Database = {
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_price: number | null
+          min_price: number | null
           price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           title: string
@@ -728,6 +795,46 @@ export type Database = {
       set_payout_preference: {
         Args: { _preference: string }
         Returns: undefined
+      }
+      submit_task_for_pricing: {
+        Args: {
+          _category: string
+          _deadline: string
+          _description: string
+          _max_price: number
+          _min_price: number
+          _task_id?: string
+          _title: string
+        }
+        Returns: {
+          approved_price: number | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          description: string
+          dispute_reason: string | null
+          flagged_for_admin: boolean
+          id: string
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       submit_task_work: {
         Args: {
@@ -773,6 +880,9 @@ export type Database = {
         | "approved"
         | "disputed"
         | "resolved"
+        | "pending_price_review"
+        | "needs_client_revision"
+        | "declined"
       verification_status: "unverified" | "pending" | "verified"
     }
     CompositeTypes: {
@@ -909,6 +1019,9 @@ export const Constants = {
         "approved",
         "disputed",
         "resolved",
+        "pending_price_review",
+        "needs_client_revision",
+        "declined",
       ],
       verification_status: ["unverified", "pending", "verified"],
     },

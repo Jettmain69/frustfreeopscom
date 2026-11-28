@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import postgres from 'postgres';
+
+async function read<T>(check: (sql: postgres.Sql) => Promise<T>) {
+  const sql = postgres(process.env.SUPABASE_DB_URL ?? '', { max: 1, onnotice: () => {} });
+  try { return await check(sql); } finally { await sql.end(); }
+}
+
+describe.skipIf(!process.env.SUPABASE_DB_URL)('deployed task pricing safeguards', () => {
+  it('makes new task submissions pending and restricts editing to the owning client with a returned task', async () => read(async sql => {
+    const [fn] = await sql`select pg_get_functiondef('public.submit_task_for_pricing(text,text,text,numeric,numeric,timestamptz,uuid)'::regprocedure) as definition`;
+    expect(fn.definition).toContain("role='client'");
+    expect(fn.definition).toContain("1,'pending_price_review',_deadline");
+    expect(fn.definition).toContain("client_id=(select auth.uid()) AND status='needs_client_revision'");
+    expect(fn.definition).toContain('_min_price >= _max_price');
+  }));
+  it('requires admin review and an approved price inside the range before opening a task', async () => read(async sql => {
+    const [fn] = await sql`select pg_get_functiondef('public.admin_review_task_pricing(uuid,text,numeric,text)'::regprocedure) as definition`;
+    expect(fn.definition).toContain('public.is_admin()');
+    expect(fn.definition).toContain('FOR UPDATE');
+    expect(fn.definition).toContain("t.status<>'pending_price_review'");
+    expect(fn.definition).toContain('_approved_price<t.min_price OR _approved_price>t.max_price');
+    expect(fn.definition).toContain("WHEN 'approve' THEN 'open'");
+    expect(fn.definition).toContain("price=CASE WHEN _action='approve' THEN _approved_price ELSE price END");
+  }));
+  it('requires a reason for changes or decline and records the reviewing admin', async () => read(async sql => {
+    const [fn] = await sql`select pg_get_functiondef('public.admin_review_task_pricing(uuid,text,numeric,text)'::regprocedure) as definition`;
+    expect(fn.definition).toContain("_action IN ('revision','decline') AND note IS NULL");
+    expect(fn.definition).toContain("WHEN 'revision' THEN 'needs_client_revision'");
+    expect(fn.definition).toContain("ELSE 'declined'");
+    expect(fn.definition).toContain('pricing_reviewed_by=(select auth.uid()),pricing_reviewed_at=now()');
+  }));
+  it('blocks direct task writes and excludes unreviewed tasks from worker access', async () => read(async sql => {
+    const [privileges] = await sql`select has_table_privilege('authenticated','public.tasks','INSERT') as insert, has_table_privilege('authenticated','public.tasks','UPDATE') as update`;
+    expect(privileges.insert).toBe(false);
+    expect(privileges.update).toBe(false);
+    const [policy] = await sql`select qual from pg_policies where schemaname='public' and tablename='tasks' and cmd='SELECT'`;
+    expect(policy.qual).toContain("status = 'open'");
+    expect(policy.qual).not.toContain('pending_price_review');
+    expect(policy.qual).not.toContain('needs_client_revision');
+    expect(policy.qual).not.toContain('declined');
+  }));
+});

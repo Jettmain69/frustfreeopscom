@@ -16,6 +16,7 @@ import type { AdminTask } from '@/lib/disputes';
 import { AdminPayouts } from '@/components/wallet/AdminPayouts';
 import { FlaggedMessages } from '@/components/tasks/FlaggedMessages';
 import { AdminUsers } from '@/components/admin/AdminUsers';
+import { PricingReview } from '@/components/admin/PricingReview';
 
 type Overview = { approved_count: number; unverified_workers: { user_id: string; name: string; email: string; rating_avg: number }[] };
 
@@ -60,7 +61,7 @@ function AdminTasks({ mode, refresh, onResolved }: { mode: 'disputed' | 'resolve
           return <article key={task.id} className="min-w-0 rounded-lg border border-border bg-card p-5 sm:p-6">
             <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
               <div className="min-w-0"><h2 className="break-words text-lg font-semibold">{task.title}</h2><p className="mt-1 break-all text-xs text-muted-foreground">Task ID: {task.id}</p><p className="mt-2 text-sm text-muted-foreground">{task.category} · {timestamp(task.created_at)}</p></div>
-              <div className="flex flex-wrap items-center gap-3 sm:justify-end"><TaskStatusBadge status={task.status} /><span className="font-semibold tabular-nums">{money(task.price)}</span>{mode === 'all' && <Button size="sm" variant="outline" aria-expanded={open} onClick={() => toggle(task.id)}>{open ? <ChevronUp /> : <ChevronDown />}{open ? 'Hide details' : 'View details'}</Button>}</div>
+               <div className="flex flex-wrap items-center gap-3 sm:justify-end"><TaskStatusBadge status={task.status} /><span className="font-semibold tabular-nums">{task.approved_price === null && task.min_price !== null && task.max_price !== null ? `${money(task.min_price)} – ${money(task.max_price)}` : money(task.approved_price ?? task.price)}</span>{mode === 'all' && <Button size="sm" variant="outline" aria-expanded={open} onClick={() => toggle(task.id)}>{open ? <ChevronUp /> : <ChevronDown />}{open ? 'Hide details' : 'View details'}</Button>}</div>
             </div>
             {open && <DisputeEvidence task={task} onResolved={onResolved} />}
           </article>;
@@ -80,7 +81,7 @@ export default function Admin() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
-  const [tab, setTab] = useState('disputed');
+  const [tab, setTab] = useState('pricing');
   const load = useCallback(async () => {
     const [result, disputes] = await Promise.all([
       supabase.rpc('admin_overview'),
@@ -126,7 +127,8 @@ export default function Admin() {
     </section>
     {error && <p role="alert" className="mb-4 text-sm text-destructive">{error} <Button variant="outline" size="sm" onClick={() => void load()}>Retry</Button></p>}
     <Tabs value={tab} onValueChange={setTab}>
-      <TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger><TabsTrigger value="payouts">Payout Requests</TabsTrigger><TabsTrigger value="flagged">Flagged Messages</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger></TabsList>
+      <TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="pricing">Pricing Review</TabsTrigger><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger><TabsTrigger value="payouts">Payout Requests</TabsTrigger><TabsTrigger value="flagged">Flagged Messages</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger></TabsList>
+      <TabsContent value="pricing"><PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /></TabsContent>
       <TabsContent value="users"><AdminUsers currentEmail={user.email ?? ''} /></TabsContent>
       <TabsContent value="flagged"><FlaggedMessages /></TabsContent>
       <TabsContent value="payouts"><AdminPayouts /></TabsContent>
