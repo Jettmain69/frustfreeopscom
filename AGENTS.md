@@ -25,3 +25,5 @@
 - Negotiation messages carry a negotiation ID and participant-specific read checks; declined conversations remain read-only audit evidence without exposing them to later workers.
 - Premium placement is an explicit client choice saved through submit_task_placement; protected client membership and premium budget rules are checked server-side, not inferred from task price.
 - Pricing approval notifies all normalized category/skill-tag matches; owner-only ranked matching and atomic final worker selection replace premium feed/self-locking, while payout verification and assignment-based chat access remain enforced.
+- The client dispute window length lives only in the DB function public.dispute_window(); review_submission stamps dispute_deadline on approval so UI just reads the stored deadline.
+- Post-completion work (final-delivery forfeits disputes, worker revision proposals, extra charges) uses client/worker/admin-checked RPCs; extra charges are approval records only, never payments.

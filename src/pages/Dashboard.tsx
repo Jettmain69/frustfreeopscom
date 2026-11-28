@@ -22,6 +22,7 @@ import type { TaskCategory, TaskFilterValues } from "@/lib/tasks";
 import { toast } from "@/hooks/use-toast";
 import { RatingForm } from "@/components/tasks/RatingForm";
 import { TaskChat } from "@/components/tasks/TaskChat";
+import { TaskAftercare } from "@/components/tasks/TaskAftercare";
 import { NegotiationPanel } from "@/components/tasks/NegotiationPanel";
 import { canExpressInterest, type Negotiation } from "@/lib/negotiations";
 import { PREMIUM_SUBSCRIPTION, PREMIUM_MIN_PRICE } from "@/lib/premium";
@@ -583,6 +584,7 @@ const Dashboard = () => {
                       <Button size="sm" disabled={reviewBusy === task.id} onClick={() => void runReview(task, "approve")}><CheckCircle2 aria-hidden="true" /> Approve</Button>
                       <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>
                       <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setChatTask(task)}>{task.worker_revision_proposal ? "Worker proposes changes" : "Messages"}</Button>
                     </div>
                   </article>
                 );
@@ -689,7 +691,8 @@ const Dashboard = () => {
       <Dialog open={chatTask !== null} onOpenChange={open => { if (!open) setChatTask(null); }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
           <DialogHeader><DialogTitle>{chatTask?.title}</DialogTitle><DialogDescription>{chatTask ? formatStatus(chatTask.status) : "Task conversation"}</DialogDescription></DialogHeader>
-          {chatTask && <TaskChat taskId={chatTask.id} canSend={chatTask.locked_by !== null && ["locked", "submitted", "approved", "disputed"].includes(chatTask.status) && (user.id === chatTask.client_id || user.id === chatTask.locked_by)} />}
+          {chatTask && <TaskAftercare taskId={chatTask.id} userId={user.id} onChanged={() => void loadTasks()} />}
+          {chatTask && <TaskChat taskId={chatTask.id} canSend={chatTask.locked_by !== null && ["locked", "submitted", "approved", "disputed", "resolved"].includes(chatTask.status) && (user.id === chatTask.client_id || user.id === chatTask.locked_by)} />}
         </DialogContent>
       </Dialog>
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

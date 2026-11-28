@@ -38,3 +38,5 @@
 - [x] Add explicit client Premium placement and task tags, pricing-approved matching notifications, ranked worker selection, and direct final assignment/chat without negotiation.
 - [x] Test premium matching, notification privacy, final selection, and standard-flow regression; isolated database flow and simulated desktop/mobile posting, selection/chat and notification readback pass.
 - [ ] Verify premium pricing approval → notifications → final selection with live participants — no authorized premium test task and verified matching worker supplied; real tasks were not changed.
+- [x] Add 48h dispute window, Mark as Used/Delivered Final, worker revision-round proposals, all-admin dispute alerts with admin chat, and client-approved extra charges.
+- [ ] Verify the dispute window and extra-charge approval with live client/worker accounts — no authorized test task supplied.

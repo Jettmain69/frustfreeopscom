@@ -8,7 +8,9 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
-import { MessageThread } from './TaskChat';
+import { TaskChat } from './TaskChat';
+import { ExtraCharges } from './TaskAftercare';
+import { useAuth } from '@/contexts/auth-context';
 import { actionLabels, allocationFor, money, timestamp } from '@/lib/disputes';
 import type { AdminTask, ResolutionAction } from '@/lib/disputes';
 import { toast } from '@/hooks/use-toast';
@@ -21,6 +23,7 @@ type Evidence = {
 };
 
 export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResolved: () => void }) {
+  const { user } = useAuth();
   const [data, setData] = useState<Evidence | null>(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -72,6 +75,8 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
         <div><dt className="text-muted-foreground">Locked</dt><dd>{task.locked_at ? timestamp(task.locked_at) : '—'}</dd></div>
         <div><dt className="text-muted-foreground">Lock expiry</dt><dd>{task.lock_expires_at ? timestamp(task.lock_expires_at) : '—'}</dd></div>
       </dl>
+      {task.support_alerted_at && <p className="mt-4 inline-flex rounded-md border border-destructive/50 bg-destructive/10 px-2 py-1 text-xs font-semibold text-destructive">Support alerted: all admins tagged {timestamp(task.support_alerted_at)}</p>}
+      {task.dispute_deadline && <p className="mt-2 text-xs text-muted-foreground">Dispute window {task.delivered_final_at ? 'forfeited (marked final)' : `until ${timestamp(task.dispute_deadline)}`}</p>}
       {(task.status === 'disputed' || task.status === 'resolved' || task.dispute_reason) && <div className="mt-4 border-l-2 border-destructive pl-3"><h4 className="text-sm font-semibold">Client’s dispute reason</h4><p className="mt-1 whitespace-pre-wrap break-words text-sm">{task.dispute_reason || 'No reason provided.'}</p></div>}
       {task.revision_note && <p className="mt-3 whitespace-pre-wrap text-sm">Revision note: {task.revision_note}</p>}
       {task.pricing_review_comment && <p className="mt-3 whitespace-pre-wrap break-words text-sm">Pricing review comment: {task.pricing_review_comment}</p>}
@@ -88,7 +93,8 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
           {sub.deliverable_file_path && <Button variant="outline" size="sm" onClick={() => { if (sub.deliverable_file_path) void openFile(sub.deliverable_file_path); }}><FileText className="h-4 w-4" />Open submitted file</Button>}
         </article>)}
       </section>
-      <section><h3 className="font-semibold">Task conversation ({data.messages.length})</h3><MessageThread messages={data.messages} /></section>
+      <section><h3 className="font-semibold">Task conversation ({data.messages.length})</h3><TaskChat taskId={task.id} canSend={task.status === 'disputed'} /></section>
+      {user && (task.status === 'resolved' || task.status === 'approved') && <ExtraCharges task={task} userId={user.id} canPropose />}
       {data.resolution && <section className="border-l-2 border-primary pl-3 text-sm">
         <h3 className="font-semibold">{actionLabels[data.resolution.action as ResolutionAction]}</h3>
         <p className="mt-2">Worker: {money(data.resolution.worker_amount)} · Client: {money(data.resolution.client_amount)}</p>
