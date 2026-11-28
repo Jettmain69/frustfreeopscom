@@ -20,7 +20,7 @@ export function MessageThread({ messages }: { messages: Tables<'task_messages'>[
   </div>;
 }
 
-export function TaskChat({ taskId, canSend }: { taskId: string; canSend: boolean }) {
+export function TaskChat({ taskId, canSend, negotiationId }: { taskId: string; canSend: boolean; negotiationId?: string }) {
   const { user } = useAuth();
   const [messages, setMessages] = useState<Tables<'task_messages'>[]>([]);
   const [body, setBody] = useState('');
@@ -31,19 +31,23 @@ export function TaskChat({ taskId, canSend }: { taskId: string; canSend: boolean
   const load = useCallback(async () => {
     const all: Tables<'task_messages'>[] = [];
     for (let offset = 0; ; offset += 500) {
-      const result = await supabase.from('task_messages').select('*').eq('task_id', taskId).order('created_at', { ascending: true }).order('id', { ascending: true }).range(offset, offset + 499);
+      let query = supabase.from('task_messages').select('*').eq('task_id', taskId);
+      if (negotiationId) query = query.eq('negotiation_id', negotiationId);
+      const result = await query.order('created_at', { ascending: true }).order('id', { ascending: true }).range(offset, offset + 499);
       if (result.error) { setError('Messages could not be loaded. Try again.'); setLoading(false); return; }
       all.push(...result.data);
       if (result.data.length < 500) break;
     }
     setMessages(all); setError('');
     setLoading(false);
-  }, [taskId]);
+  }, [taskId, negotiationId]);
   useEffect(() => { void load(); const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 10000); return () => window.clearInterval(timer); }, [load]);
   const send = async (event: FormEvent) => {
-    event.preventDefault(); if (!body.trim() || !user || busy) return;
+    event.preventDefault(); if (!body.trim() || !user || busy || !canSend) return;
     setBusy(true);
-    const { data: sent, error: sendError } = await supabase.rpc('send_task_message', { _task_id: taskId, _body: body });
+    const { data: sent, error: sendError } = negotiationId
+      ? await supabase.rpc('send_negotiation_message', { _negotiation_id: negotiationId, _body: body })
+      : await supabase.rpc('send_task_message', { _task_id: taskId, _body: body });
     if (sendError) setError('Message could not be sent. This conversation may now be closed.');
     else { setWarning(Boolean(sent?.contact_flagged)); setBody(''); await load(); }
     setBusy(false);

@@ -22,6 +22,10 @@ import type { TaskCategory, TaskFilterValues } from "@/lib/tasks";
 import { toast } from "@/hooks/use-toast";
 import { RatingForm } from "@/components/tasks/RatingForm";
 import { TaskChat } from "@/components/tasks/TaskChat";
+import { NegotiationPanel } from "@/components/tasks/NegotiationPanel";
+import { canExpressInterest, type Negotiation } from "@/lib/negotiations";
+import { premiumWorkerEligible, PREMIUM_SUBSCRIPTION, PREMIUM_MIN_PRICE } from "@/lib/premium";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { whopPayoutSetup } from "@/lib/payouts";
 import logoFull from "@/assets/logo-full.svg";
 
@@ -77,6 +81,21 @@ const Dashboard = () => {
   const [signingOut, setSigningOut] = useState(false);
   const [filters, setFilters] = useState<TaskFilterValues>(emptyFilters);
   const [lockingTaskId, setLockingTaskId] = useState<string | null>(null);
+  const [interestTask, setInterestTask] = useState<Task | null>(null);
+  const [negotiations, setNegotiations] = useState<Negotiation[]>([]);
+  const [selectedNegotiationId, setSelectedNegotiationId] = useState<string | null>(null);
+  const [negotiationError, setNegotiationError] = useState('');
+  const [feedTier, setFeedTier] = useState('standard');
+  const [premiumMember, setPremiumMember] = useState(false);
+  const [minimumRating, setMinimumRating] = useState<number | null>(null);
+  const [premiumError, setPremiumError] = useState('');
+  const selectedNegotiation = negotiations.find(n => n.id === selectedNegotiationId);
+
+  const loadNegotiations = useCallback(async () => {
+    const { data, error } = await supabase.rpc('negotiation_conversations');
+    if (error) setNegotiationError('Negotiations could not be loaded. Please refresh.');
+    else { setNegotiations(data as unknown as Negotiation[]); setNegotiationError(''); }
+  }, []);
   const [myLocked, setMyLocked] = useState<Task[]>([]);
   const [submitTask, setSubmitTask] = useState<Task | null>(null);
   const [submitText, setSubmitText] = useState("");
@@ -100,6 +119,17 @@ const Dashboard = () => {
   const [payoutError, setPayoutError] = useState("");
   const [payoutStatus, setPayoutStatus] = useState<string | null>(null);
   const payoutVerified = Boolean(profile?.whop_account_id) && (payoutStatus ?? profile?.whop_verification_status) === "approved";
+  const premiumEligible = premiumWorkerEligible(premiumMember, Number(profile?.rating_avg ?? 0), minimumRating, payoutVerified);
+  useEffect(() => {
+    if (!user) return;
+    void Promise.all([
+      supabase.rpc('has_premium_membership', { _user_id: user.id }),
+      supabase.from('premium_settings').select('minimum_worker_rating').eq('id', true).single(),
+    ]).then(([membership, settings]) => {
+      if (membership.error || settings.error) { setPremiumError('Premium access could not be loaded. Please refresh.'); return; }
+      setPremiumError(''); setPremiumMember(Boolean(membership.data)); setMinimumRating(settings.data?.minimum_worker_rating ?? null);
+    });
+  }, [user]);
   useEffect(() => {
     if (role !== "worker" || !user?.email || !profile?.whop_account_id) return;
     void whopPayoutSetup(user.id, user.email, "status").then(r => setPayoutStatus(r.status)).catch(() => undefined);
@@ -136,8 +166,9 @@ const Dashboard = () => {
 
     const query = role === "client"
       ? supabase.from("tasks").select("*").eq("client_id", user.id)
-      : supabase.from("tasks").select("*").eq("status", "open");
+      : supabase.from("tasks").select("*").eq("status", "open").eq('is_premium', feedTier === 'premium');
     const { data, error } = await query.order("created_at", { ascending: false });
+    await loadNegotiations();
 
     const { data: threadData, error: threadError } = await supabase.rpc("task_conversations");
     if (threadError) setConversationError("Conversations could not be loaded. Refresh and try again.");
@@ -171,11 +202,27 @@ const Dashboard = () => {
       setTasks(data ?? []);
     }
     setTasksLoading(false);
-  }, [user, role]);
+  }, [user, role, loadNegotiations, feedTier]);
 
   useEffect(() => {
     void loadTasks();
   }, [loadTasks]);
+
+  useEffect(() => {
+    if (!user || !role) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      void loadNegotiations();
+      const query = role === 'client'
+        ? supabase.from('tasks').select('*').eq('client_id', user.id)
+        : supabase.from('tasks').select('*').eq('status', 'open').eq('is_premium', feedTier === 'premium');
+      void query.order('created_at', { ascending: false }).then(({ data, error }) => { if (!error) setTasks(data ?? []); });
+      if (role === 'worker') {
+        void supabase.from('tasks').select('*').eq('status', 'locked').eq('locked_by', user.id).order('lock_expires_at', { ascending: true }).then(({ data, error }) => { if (!error) setMyLocked(data ?? []); });
+      }
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [user, role, loadNegotiations, feedTier]);
 
   const filteredTasks = filterTasks(tasks, filters);
   const filtersActive = filters.category !== "all" || filters.minPrice !== "" || filters.maxPrice !== "";
@@ -231,23 +278,33 @@ const Dashboard = () => {
     await loadTasks();
   };
 
-  const handleLockTask = async (taskId: string) => {
+  const handleInterest = async (taskId: string) => {
     if (role !== "worker" || lockingTaskId) return;
     setLockingTaskId(taskId);
 
-    const { error } = await supabase.rpc("lock_task", { _task_id: taskId });
+    const { data, error } = await supabase.rpc("start_task_negotiation", { _task_id: taskId });
     if (error) {
       toast({
         variant: "destructive",
-        title: "Task could not be locked",
-        description: "It may already be locked by another worker. Refreshing the open tasks.",
+        title: "Negotiation could not be started",
+        description: error.message,
       });
       await loadTasks();
     } else {
-      toast({ title: "Task locked", description: "It's now in your locked tasks with a countdown." });
+      setInterestTask(null);
       await loadTasks();
+      if (data) setSelectedNegotiationId(data.id);
     }
     setLockingTaskId(null);
+  };
+
+  const handlePremiumLock = async (taskId: string) => {
+    if (lockingTaskId) return;
+    setLockingTaskId(taskId);
+    const { error } = await supabase.rpc('lock_task', { _task_id: taskId });
+    if (error) toast({ variant: 'destructive', title: 'Premium task could not be accepted', description: error.message });
+    else toast({ title: 'Premium task accepted' });
+    await loadTasks(); setLockingTaskId(null);
   };
 
   const handleSubmitWork = async (event: FormEvent<HTMLFormElement>) => {
@@ -351,11 +408,11 @@ const Dashboard = () => {
   return (
     <main className="workspace-theme min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-background/95">
-        <div className="container flex min-h-16 items-center justify-between gap-4 px-6 py-3">
+        <div className="container flex min-h-16 flex-wrap items-center justify-between gap-3 px-6 py-3">
           <Link to="/" aria-label="FrustFreeOps home" className="flex shrink-0 items-center">
             <img src={logoFull} alt="FrustFreeOps" className="h-7 brightness-0 invert" />
           </Link>
-          <div className="flex min-w-0 items-center gap-4">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <div className="hidden min-w-0 text-right sm:block">
               <p className="truncate text-sm font-medium">{profile.name}</p>
               <p className="truncate text-xs text-muted-foreground">{profile.email}</p>
@@ -397,6 +454,16 @@ const Dashboard = () => {
           ? <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Verified ✓</Badge></div>
           : <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>Verify your payout account so you can receive earnings.</span><Button size="sm" onClick={() => void startPayoutVerification()} disabled={payoutBusy}>{payoutBusy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}Complete Payout Verification</Button>{payoutError && <span role="alert" className="w-full text-sm text-destructive">{payoutError}</span>}</AlertDescription></Alert>)}
 
+        <section className="mt-6 border-y border-border py-5">
+          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Premium</h2><Badge variant="outline">{premiumMember ? 'Member access active' : 'Subscription members only'}</Badge></div>
+          <p className="mt-2 text-lg font-semibold tabular-nums">{money(PREMIUM_SUBSCRIPTION.amountUsd)} / {PREMIUM_SUBSCRIPTION.interval}</p>
+          <p className="mt-2 text-sm text-muted-foreground">Projects from {money(PREMIUM_MIN_PRICE)} · Highly rated workers</p>
+          {minimumRating === null && <p className="mt-2 text-xs text-muted-foreground">Premium enrollment and worker selection are not open yet.</p>}
+          {minimumRating !== null && <p className="mt-2 text-xs text-muted-foreground">Minimum worker rating: {minimumRating.toFixed(1)} stars</p>}
+          {premiumError && <p role="alert" className="mt-2 text-sm text-destructive">{premiumError}</p>}
+        </section>
+        {!isClient && <Tabs value={feedTier} onValueChange={setFeedTier} className="mt-6"><TabsList><TabsTrigger value="standard">Standard Tasks</TabsTrigger><TabsTrigger value="premium">Premium Projects</TabsTrigger></TabsList></Tabs>}
+
         {!isClient && (
           <div className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-5">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
@@ -431,6 +498,15 @@ const Dashboard = () => {
           <div className="mt-3 divide-y divide-border">{conversations.map(task => <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0"><p className="break-words text-sm font-medium">{task.title}</p><TaskStatusBadge className="mt-1" status={task.status} /></div>
             <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
+          </div>)}</div>
+        </section>}
+
+        {(negotiations.length > 0 || negotiationError) && <section className="mt-8 border-y border-border py-5">
+          <h2 className="text-xl font-semibold">Negotiations</h2>
+          {negotiationError && <p role="alert" className="mt-3 text-sm text-destructive">{negotiationError}</p>}
+          <div className="mt-3 divide-y divide-border">{negotiations.map(n => <div key={n.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0"><p className="break-words text-sm font-medium">{n.title}</p><p className="mt-1 text-xs text-muted-foreground">{isClient ? `${n.worker_name} · ` : ''}{n.status === 'active' ? 'Awaiting client decision' : n.status === 'accepted' ? 'Worker accepted' : 'Worker declined'}</p></div>
+            <Button size="sm" variant="outline" onClick={() => setSelectedNegotiationId(n.id)}>{n.status === 'active' ? 'Open negotiation' : 'Messages'}</Button>
           </div>)}</div>
         </section>}
 
@@ -543,6 +619,7 @@ const Dashboard = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="break-words text-lg font-semibold">{task.title}</h2>
                     <TaskStatusBadge status={task.status} />
+                    {task.is_premium && <Badge variant="outline">Premium</Badge>}
                     <Badge variant="outline">{task.category}</Badge>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>
@@ -569,12 +646,13 @@ const Dashboard = () => {
                   {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" onClick={() => { setEditingTask(task); setForm({ title: task.title, description: task.description, category: task.category as TaskCategory, min_price: String(task.min_price ?? ""), max_price: String(task.max_price ?? ""), deadline: task.deadline?.slice(0,10) ?? "" }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {!isClient && !payoutVerified && <p className="mt-4 text-sm font-medium text-destructive sm:max-w-48">Complete payout verification before accepting tasks</p>}
-                  {!isClient && payoutVerified && (
-                    <Button className="mt-4 w-full" size="sm" onClick={() => void handleLockTask(task.id)} disabled={lockingTaskId !== null}>
-                      {lockingTaskId === task.id ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}
-                      {lockingTaskId === task.id ? "Locking…" : "Lock Task"}
+                  {task.active_negotiation_id && <p className="mt-4 text-sm font-medium text-primary">Negotiation in progress</p>}
+                  {!isClient && !task.is_premium && payoutVerified && canExpressInterest(task.active_negotiation_id, negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
+                    <Button className="mt-4 w-full" size="sm" onClick={() => setInterestTask(task)} disabled={lockingTaskId !== null}>
+                      <CheckCircle2 aria-hidden="true" />I'm Interested
                     </Button>
                   )}
+                  {!isClient && task.is_premium && (premiumEligible ? <Button className="mt-4 w-full" size="sm" disabled={lockingTaskId !== null} onClick={() => void handlePremiumLock(task.id)}><LockKeyhole />Lock Task</Button> : <p className="mt-4 text-sm text-muted-foreground">{minimumRating === null ? 'Premium worker selection is not open yet' : 'Premium membership and minimum worker rating required'}</p>)}
                 </div>
               </article>
             ))}
@@ -593,6 +671,19 @@ const Dashboard = () => {
           </div>
         )}
       </section>
+
+      <Dialog open={interestTask !== null} onOpenChange={open => { if (!open && !lockingTaskId) setInterestTask(null); }}>
+        <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
+          <DialogHeader><DialogTitle>Confirm your interest</DialogTitle><DialogDescription>Are you 100% sure you can complete this task as described and deliver it within the deadline?</DialogDescription></DialogHeader>
+          <DialogFooter><Button variant="outline" disabled={lockingTaskId !== null} onClick={() => setInterestTask(null)}>No</Button><Button disabled={lockingTaskId !== null} onClick={() => { if (interestTask) void handleInterest(interestTask.id); }}>{lockingTaskId ? 'Starting…' : 'Yes'}</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={selectedNegotiationId !== null} onOpenChange={open => { if (!open) setSelectedNegotiationId(null); }}>
+        <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
+          <DialogHeader><DialogTitle>{selectedNegotiation?.title ?? 'Task negotiation'}</DialogTitle><DialogDescription>Client and worker conversation</DialogDescription></DialogHeader>
+          {selectedNegotiation && <NegotiationPanel negotiation={selectedNegotiation} userId={user.id} onChanged={loadTasks} />}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={chatTask !== null} onOpenChange={open => { if (!open) setChatTask(null); }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">

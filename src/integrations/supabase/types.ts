@@ -174,6 +174,53 @@ export type Database = {
           },
         ]
       }
+      premium_memberships: {
+        Row: {
+          active: boolean
+          expires_at: string | null
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          expires_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          expires_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "premium_memberships_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      premium_settings: {
+        Row: {
+          id: boolean
+          minimum_worker_rating: number | null
+        }
+        Insert: {
+          id?: boolean
+          minimum_worker_rating?: number | null
+        }
+        Update: {
+          id?: boolean
+          minimum_worker_rating?: number | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           agreed_at: string | null
@@ -411,6 +458,7 @@ export type Database = {
           created_at: string
           flag_reasons: string[]
           id: string
+          negotiation_id: string | null
           sender_id: string
           sender_name: string
           task_id: string
@@ -421,6 +469,7 @@ export type Database = {
           created_at?: string
           flag_reasons?: string[]
           id?: string
+          negotiation_id?: string | null
           sender_id: string
           sender_name: string
           task_id: string
@@ -431,11 +480,19 @@ export type Database = {
           created_at?: string
           flag_reasons?: string[]
           id?: string
+          negotiation_id?: string | null
           sender_id?: string
           sender_name?: string
           task_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "task_messages_negotiation_id_fkey"
+            columns: ["negotiation_id"]
+            isOneToOne: false
+            referencedRelation: "task_negotiations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "task_messages_task_id_fkey"
             columns: ["task_id"]
@@ -445,8 +502,64 @@ export type Database = {
           },
         ]
       }
+      task_negotiations: {
+        Row: {
+          client_id: string
+          decided_at: string | null
+          expires_at: string
+          id: string
+          started_at: string
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        Insert: {
+          client_id: string
+          decided_at?: string | null
+          expires_at?: string
+          id?: string
+          started_at?: string
+          status?: string
+          task_id: string
+          worker_id: string
+        }
+        Update: {
+          client_id?: string
+          decided_at?: string | null
+          expires_at?: string
+          id?: string
+          started_at?: string
+          status?: string
+          task_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_negotiations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "task_negotiations_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_negotiations_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
+          active_negotiation_id: string | null
           approved_price: number | null
           category: string
           client_id: string
@@ -456,6 +569,7 @@ export type Database = {
           dispute_reason: string | null
           flagged_for_admin: boolean
           id: string
+          is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
@@ -470,6 +584,7 @@ export type Database = {
           title: string
         }
         Insert: {
+          active_negotiation_id?: string | null
           approved_price?: number | null
           category: string
           client_id: string
@@ -479,6 +594,7 @@ export type Database = {
           dispute_reason?: string | null
           flagged_for_admin?: boolean
           id?: string
+          is_premium?: boolean
           lock_expires_at?: string | null
           locked_at?: string | null
           locked_by?: string | null
@@ -493,6 +609,7 @@ export type Database = {
           title: string
         }
         Update: {
+          active_negotiation_id?: string | null
           approved_price?: number | null
           category?: string
           client_id?: string
@@ -502,6 +619,7 @@ export type Database = {
           dispute_reason?: string | null
           flagged_for_admin?: boolean
           id?: string
+          is_premium?: boolean
           lock_expires_at?: string | null
           locked_at?: string | null
           locked_by?: string | null
@@ -516,6 +634,13 @@ export type Database = {
           title?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "tasks_active_negotiation_id_fkey"
+            columns: ["active_negotiation_id"]
+            isOneToOne: false
+            referencedRelation: "task_negotiations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "tasks_client_id_fkey"
             columns: ["client_id"]
@@ -636,6 +761,7 @@ export type Database = {
           _task_id: string
         }
         Returns: {
+          active_negotiation_id: string | null
           approved_price: number | null
           category: string
           client_id: string
@@ -645,6 +771,7 @@ export type Database = {
           dispute_reason: string | null
           flagged_for_admin: boolean
           id: string
+          is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
@@ -669,6 +796,10 @@ export type Database = {
         Args: { _make_admin: boolean; _user_id: string }
         Returns: undefined
       }
+      admin_set_premium_membership: {
+        Args: { _active: boolean; _expires_at?: string; _user_id: string }
+        Returns: undefined
+      }
       admin_set_user_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -685,11 +816,12 @@ export type Database = {
         Args: { _page: number; _search: string }
         Returns: Json
       }
+      can_read_negotiation: { Args: { _id: string }; Returns: boolean }
       can_read_task_thread: { Args: { _task_id: string }; Returns: boolean }
-      is_admin: { Args: never; Returns: boolean }
-      lock_task: {
-        Args: { _task_id: string }
+      decide_task_negotiation: {
+        Args: { _accept: boolean; _negotiation_id: string }
         Returns: {
+          active_negotiation_id: string | null
           approved_price: number | null
           category: string
           client_id: string
@@ -699,6 +831,43 @@ export type Database = {
           dispute_reason: string | null
           flagged_for_admin: boolean
           id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      has_premium_membership: { Args: { _user_id: string }; Returns: boolean }
+      is_admin: { Args: never; Returns: boolean }
+      lock_task: {
+        Args: { _task_id: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          description: string
+          dispute_reason: string | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
@@ -720,6 +889,7 @@ export type Database = {
         }
       }
       message_contact_flags: { Args: { _body: string }; Returns: string[] }
+      negotiation_conversations: { Args: never; Returns: Json }
       release_expired_locks: { Args: never; Returns: number }
       request_withdrawal: {
         Args: { _amount: number }
@@ -744,6 +914,7 @@ export type Database = {
       review_submission: {
         Args: { _action: string; _comment?: string; _task_id: string }
         Returns: {
+          active_negotiation_id: string | null
           approved_price: number | null
           category: string
           client_id: string
@@ -753,6 +924,7 @@ export type Database = {
           dispute_reason: string | null
           flagged_for_admin: boolean
           id: string
+          is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
@@ -773,6 +945,26 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      send_negotiation_message: {
+        Args: { _body: string; _negotiation_id: string }
+        Returns: {
+          body: string
+          contact_flagged: boolean
+          created_at: string
+          flag_reasons: string[]
+          id: string
+          negotiation_id: string | null
+          sender_id: string
+          sender_name: string
+          task_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       send_task_message: {
         Args: { _body: string; _task_id: string }
         Returns: {
@@ -781,6 +973,7 @@ export type Database = {
           created_at: string
           flag_reasons: string[]
           id: string
+          negotiation_id: string | null
           sender_id: string
           sender_name: string
           task_id: string
@@ -796,6 +989,25 @@ export type Database = {
         Args: { _preference: string }
         Returns: undefined
       }
+      start_task_negotiation: {
+        Args: { _task_id: string }
+        Returns: {
+          client_id: string
+          decided_at: string | null
+          expires_at: string
+          id: string
+          started_at: string
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_negotiations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       submit_task_for_pricing: {
         Args: {
           _category: string
@@ -807,6 +1019,7 @@ export type Database = {
           _title: string
         }
         Returns: {
+          active_negotiation_id: string | null
           approved_price: number | null
           category: string
           client_id: string
@@ -816,6 +1029,7 @@ export type Database = {
           dispute_reason: string | null
           flagged_for_admin: boolean
           id: string
+          is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null

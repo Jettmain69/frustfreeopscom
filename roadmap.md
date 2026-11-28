@@ -28,3 +28,10 @@
 
 - [x] Add task price ranges, secure admin pricing review, client revisions, and clear statuses; 35 focused tests pass, live posting → request changes → edit/resubmit → decline verified with a permanently retained declined test record, mobile layouts checked.
 - [ ] Verify in-range pricing approval → worker feed with a real task — no authorized task to publish was supplied; test task stayed private and declined to avoid offering nonexistent work.
+- [x] Add confirmation, exclusive five-minute standard-task negotiations, isolated chat, and client accept/decline with acceptance-only locking.
+- [x] Verify negotiation/premium database rules and simulated client/worker screens; 35 tests pass and desktop/mobile dialogs checked.
+- [ ] Verify negotiation with two live participants — no authorized test task and verified worker supplied; isolated database functions and simulated UI flows passed without changing real tasks.
+- [x] Add protected subscription-member premium access, $700+ project classification, a separate worker feed, and admin access toggles.
+- [ ] Enable premium worker acceptance — waiting on minimum star-rating answer; acceptance is safely disabled until configured.
+- [x] Set Premium subscription display to $97 every month.
+- [ ] Connect recurring premium payments — billing provider not connected; admin access toggles do not collect payment.

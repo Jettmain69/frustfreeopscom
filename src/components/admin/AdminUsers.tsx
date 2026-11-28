@@ -5,6 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import type { AppRole } from '@/contexts/auth-context';
+import { Switch } from '@/components/ui/switch';
 
 type AdminUser = { user_id: string; name: string; email: string; role: AppRole | null; is_admin: boolean };
 
@@ -15,12 +16,24 @@ export function AdminUsers({ currentEmail }: { currentEmail: string }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [members, setMembers] = useState<Record<string, boolean>>({});
+  const [membersReady, setMembersReady] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void supabase.rpc('admin_user_list', { _search: search, _page: page }).then(({ data: d, error: e }) => {
+    setMembersReady(false);
+    void supabase.rpc('admin_user_list', { _search: search, _page: page }).then(async ({ data: d, error: e }) => {
       if (!active) return;
-      if (e) setError('Users could not be loaded.'); else { setError(''); setData(d as unknown as { users: AdminUser[]; total: number }); }
+      if (e) setError('Users could not be loaded.'); else {
+        const result = d as unknown as { users: AdminUser[]; total: number };
+        setError(''); setData(result);
+        if (!result.users.length) { setMembersReady(true); return; }
+        const membership = await supabase.from('premium_memberships').select('*').in('user_id', result.users.map(u => u.user_id));
+        if (!active) return;
+        if (membership.error) { setError('Premium memberships could not be loaded.'); return; }
+        setMembers(Object.fromEntries((membership.data ?? []).map(m => [m.user_id, m.active && (!m.expires_at || new Date(m.expires_at).getTime() > Date.now())])));
+        setMembersReady(true);
+      }
     });
     return () => { active = false; };
   }, [search, page, reload]);
@@ -44,6 +57,7 @@ export function AdminUsers({ currentEmail }: { currentEmail: string }) {
         return <div key={u.user_id} className="flex flex-wrap items-center justify-between gap-4 py-4 text-sm">
           <div className="min-w-0"><p className="break-words font-medium">{u.name}{u.is_admin && <span className="ml-2 rounded bg-primary/10 px-2 py-0.5 text-xs text-primary">Admin</span>}</p><p className="break-all text-muted-foreground">{u.email}</p></div>
           <div className="flex flex-wrap items-center gap-2">
+            <label className="mr-2 flex items-center gap-2 text-xs"><Switch aria-label={`Premium membership for ${u.email}`} checked={Boolean(members[u.user_id])} disabled={busy !== null || !membersReady} onCheckedChange={active => void run(u.user_id, supabase.rpc('admin_set_premium_membership', { _user_id: u.user_id, _active: active }), active ? 'Premium access activated — no payment collected' : 'Premium access removed')} />Premium access</label>
             <Select value={u.role ?? ''} disabled={busy !== null} onValueChange={v => void run(u.user_id, supabase.rpc('admin_set_user_role', { _user_id: u.user_id, _role: v as AppRole }), 'Role updated')}>
               <SelectTrigger className="w-32" aria-label={`Role for ${u.email}`}><SelectValue placeholder="No role" /></SelectTrigger>
               <SelectContent><SelectItem value="client">Client</SelectItem><SelectItem value="worker">Worker</SelectItem></SelectContent>
