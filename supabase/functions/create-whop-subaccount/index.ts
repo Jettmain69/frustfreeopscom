@@ -1,0 +1,58 @@
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { z } from 'npm:zod@3'
+
+const WHOP = 'https://sandbox-api.whop.com/api/v1'
+const Body = z.object({ user_id: z.string().uuid(), email: z.string().email().max(255), action: z.enum(['start', 'status']).default('start'), app_origin: z.string().url().optional() })
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+const STATUSES = ['not_started', 'pending', 'manual_review', 'approved', 'rejected']
+
+async function whop(path: string, key: string, init: RequestInit = {}) {
+  const res = await fetch(`${WHOP}${path}`, { ...init, headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...init.headers } })
+  const text = await res.text()
+  if (!res.ok) { console.error(`Whop ${path} [${res.status}]: ${text}`); throw new Error(`Whop request failed (${res.status})`) }
+  return JSON.parse(text)
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  try {
+    const auth = req.headers.get('Authorization')
+    if (!auth?.startsWith('Bearer ')) return json({ error: 'Unauthorized' }, 401)
+    const url = Deno.env.get('SUPABASE_URL')!
+    const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } })
+    const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7))
+    if (authError || !claims?.claims) return json({ error: 'Unauthorized' }, 401)
+    const parsed = Body.safeParse(await req.json())
+    if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
+    const { user_id, email, action, app_origin } = parsed.data
+    if (claims.claims.sub !== user_id || String(claims.claims.email ?? '').toLowerCase() !== email.toLowerCase()) return json({ error: 'You can only set up your own payouts.' }, 403)
+    const key = Deno.env.get('WHOP_SANDBOX_ACCOUNT_API_KEY')
+    if (!key) return json({ error: 'Payout setup is not configured.' }, 500)
+    const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    const { data: role } = await admin.from('user_roles').select('role').eq('user_id', user_id).maybeSingle()
+    if (role?.role !== 'worker') return json({ error: 'Only workers can set up payouts.' }, 403)
+    const { data: profile, error } = await admin.from('profiles').select('whop_account_id').eq('user_id', user_id).single()
+    if (error) throw error
+    let accountId = profile.whop_account_id
+    if (!accountId && action === 'status') return json({ status: 'not_started', verified: false })
+    if (!accountId) {
+      const account = await whop('/accounts', key, { method: 'POST', headers: { 'Idempotency-Key': `worker-${user_id}` }, body: JSON.stringify({ email, external_id: user_id }) })
+      accountId = account.id
+      const saved = await admin.from('profiles').update({ whop_account_id: accountId }).eq('user_id', user_id).is('whop_account_id', null)
+      if (saved.error) throw saved.error
+    }
+    const account = await whop(`/accounts/${encodeURIComponent(accountId)}`, key)
+    const raw = account.verification?.individual ?? 'not_started'
+    const status = STATUSES.includes(raw) ? raw : 'pending'
+    await admin.from('profiles').update({ whop_verification_status: status, whop_verified_at: status === 'approved' ? new Date().toISOString() : null }).eq('user_id', user_id)
+    if (action === 'status' || status === 'approved') return json({ status, verified: status === 'approved' })
+    const allowed = ['https://frustfreeops.com', 'https://www.frustfreeops.com', 'https://frustfreeopscom.lovable.app']
+    const origin = app_origin && (allowed.includes(app_origin) || /^https:\/\/[a-z0-9-]+\.lovable\.app$/.test(app_origin) || /^http:\/\/localhost:\d+$/.test(app_origin)) ? app_origin : allowed[0]
+    const link = await whop('/account_links', key, { method: 'POST', body: JSON.stringify({ account_id: accountId, refresh_url: `${origin}/payout-setup`, return_url: `${origin}/payout-setup/complete`, use_case: 'account_onboarding' }) })
+    return json({ url: link.url, status, verified: false })
+  } catch (e) {
+    console.error(e)
+    return json({ error: e instanceof Error ? e.message : 'Payout setup failed' }, 502)
+  }
+})

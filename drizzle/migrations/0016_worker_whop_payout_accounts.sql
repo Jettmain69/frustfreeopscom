@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN whop_account_id text UNIQUE, ADD COLUMN whop_verification_status text NOT NULL DEFAULT 'not_started' CHECK (whop_verification_status IN ('not_started','pending','manual_review','approved','rejected')), ADD COLUMN whop_verified_at timestamptz;

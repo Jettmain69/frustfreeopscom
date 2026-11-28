@@ -23,3 +23,5 @@
 - [x] Credit net earnings atomically on approval with unique ledger entries; no retroactive credits.
 - [x] Apply tiered client/worker fees: under $20 10% min $1; from $20 8%, from $100 6%, from $500 5%; fee snapshots and 44 tests pass.
 - [ ] Verify approval → funded withdrawal → manual paid completion through live UI — only a real disputed task and zero balances exist; read-only test connection prevents rollback fixtures, so no real money records were fabricated.
+- [x] Add sandbox Whop payout onboarding, worker dashboard verification banner, and verified status after return.
+- [ ] Complete a real sandbox onboarding as a worker to confirm the Verified ✓ result end to end.

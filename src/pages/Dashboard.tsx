@@ -22,6 +22,7 @@ import type { TaskCategory, TaskFilterValues } from "@/lib/tasks";
 import { toast } from "@/hooks/use-toast";
 import { RatingForm } from "@/components/tasks/RatingForm";
 import { TaskChat } from "@/components/tasks/TaskChat";
+import { whopPayoutSetup } from "@/lib/payouts";
 import logoFull from "@/assets/logo-full.svg";
 
 type Task = Tables<"tasks">;
@@ -93,6 +94,14 @@ const Dashboard = () => {
   const [conversations, setConversations] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">[]>([]);
   const [chatTask, setChatTask] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by"> | null>(null);
   const [conversationError, setConversationError] = useState("");
+  const [payoutBusy, setPayoutBusy] = useState(false);
+  const [payoutError, setPayoutError] = useState("");
+  const startPayoutVerification = async () => {
+    if (!user?.email) return;
+    setPayoutBusy(true); setPayoutError("");
+    try { const r = await whopPayoutSetup(user.id, user.email, "start"); if (r.url) window.location.assign(r.url); else window.location.reload(); }
+    catch (e) { setPayoutError((e as Error).message); setPayoutBusy(false); }
+  };
 
   useEffect(() => {
     if (!user) return;
@@ -374,6 +383,10 @@ const Dashboard = () => {
             </Button>
           )}
         </div>
+
+        {!isClient && (profile.whop_verification_status === "approved"
+          ? <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Verified ✓</Badge></div>
+          : <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>Verify your payout account so you can receive earnings.</span><Button size="sm" onClick={() => void startPayoutVerification()} disabled={payoutBusy}>{payoutBusy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}Complete Payout Verification</Button>{payoutError && <span role="alert" className="w-full text-sm text-destructive">{payoutError}</span>}</AlertDescription></Alert>)}
 
         {!isClient && (
           <div className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-5">

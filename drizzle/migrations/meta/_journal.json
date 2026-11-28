@@ -113,6 +113,13 @@
       "when": 1795859243042,
       "tag": "0015_signup_terms_consent",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1795865749557,
+      "tag": "0016_worker_whop_payout_accounts",
+      "breakpoints": true
     }
   ]
 }

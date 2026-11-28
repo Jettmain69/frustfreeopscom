@@ -190,6 +190,9 @@ export type Database = {
           user_id: string
           verification_status: Database["public"]["Enums"]["verification_status"]
           wallet_balance: number
+          whop_account_id: string | null
+          whop_verification_status: string
+          whop_verified_at: string | null
           work_categories: string[]
         }
         Insert: {
@@ -207,6 +210,9 @@ export type Database = {
           user_id: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
           wallet_balance?: number
+          whop_account_id?: string | null
+          whop_verification_status?: string
+          whop_verified_at?: string | null
           work_categories?: string[]
         }
         Update: {
@@ -224,6 +230,9 @@ export type Database = {
           user_id?: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
           wallet_balance?: number
+          whop_account_id?: string | null
+          whop_verification_status?: string
+          whop_verified_at?: string | null
           work_categories?: string[]
         }
         Relationships: []
