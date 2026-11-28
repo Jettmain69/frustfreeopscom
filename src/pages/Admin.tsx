@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { LoaderCircle, ShieldCheck, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -39,6 +39,7 @@ function AdminTasks({ mode, refresh, onResolved }: { mode: 'disputed' | 'resolve
   }, [mode, status, from, to, page, refresh, retry]);
   const toggle = (id: string) => setExpanded(old => { const next = new Set(old); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   return <div className="space-y-5 pt-4">
+    <h2 className="text-xl font-semibold">{mode === 'disputed' ? 'Disputed tasks' : mode === 'resolved' ? 'Resolved disputes' : 'All tasks'}</h2>
     <div className="flex flex-wrap items-end gap-4">
       {mode === 'all' && <div className="min-w-40 space-y-2"><Label htmlFor="audit-status">Status</Label><Select value={status} onValueChange={v => { setStatus(v); setPage(0); }}><SelectTrigger id="audit-status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{TASK_STATUSES.map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}</SelectContent></Select></div>}
       <div className="space-y-2"><Label htmlFor={`audit-from-${mode}`}>Created from (UTC)</Label><Input id={`audit-from-${mode}`} type="date" value={from} onChange={e => { setFrom(e.target.value); setPage(0); }} /></div>
@@ -49,14 +50,14 @@ function AdminTasks({ mode, refresh, onResolved }: { mode: 'disputed' | 'resolve
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {loading ? <p role="status" className="py-8 text-muted-foreground">Loading tasks…</p> : !error && <>
       <p className="text-sm text-muted-foreground">{result?.total ?? 0} tasks</p>
-      <div className="divide-y divide-border border-y border-border">
+      <div className="grid gap-4">
         {!result?.tasks.length && <p className="py-8 text-sm text-muted-foreground">No tasks match these filters.</p>}
         {result?.tasks.map(task => {
           const open = mode !== 'all' || expanded.has(task.id);
-          return <article key={task.id} className="min-w-0 py-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+          return <article key={task.id} className="min-w-0 rounded-lg border border-border bg-card p-5 sm:p-6">
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
               <div className="min-w-0"><h2 className="break-words text-lg font-semibold">{task.title}</h2><p className="mt-1 break-all text-xs text-muted-foreground">Task ID: {task.id}</p><p className="mt-2 text-sm text-muted-foreground">{task.category} · {timestamp(task.created_at)}</p></div>
-              <div className="flex flex-wrap items-center gap-3"><Badge variant={task.status === 'disputed' ? 'destructive' : 'secondary'}>{task.status}</Badge><span className="font-semibold tabular-nums">{money(task.price)}</span>{mode === 'all' && <Button size="sm" variant="outline" aria-expanded={open} onClick={() => toggle(task.id)}>{open ? <ChevronUp /> : <ChevronDown />}{open ? 'Hide details' : 'View details'}</Button>}</div>
+              <div className="flex flex-wrap items-center gap-3 sm:justify-end"><TaskStatusBadge status={task.status} /><span className="font-semibold tabular-nums">{money(task.price)}</span>{mode === 'all' && <Button size="sm" variant="outline" aria-expanded={open} onClick={() => toggle(task.id)}>{open ? <ChevronUp /> : <ChevronDown />}{open ? 'Hide details' : 'View details'}</Button>}</div>
             </div>
             {open && <DisputeEvidence task={task} onResolved={onResolved} />}
           </article>;
@@ -72,13 +73,18 @@ export default function Admin() {
   const [access, setAccess] = useState<{ userId: string; allowed: boolean } | null>(null);
   const [accessError, setAccessError] = useState('');
   const [data, setData] = useState<Overview | null>(null);
+  const [disputedCount, setDisputedCount] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [tab, setTab] = useState('disputed');
   const load = useCallback(async () => {
-    const result = await supabase.rpc('admin_overview');
-    if (result.error) setError('Admin overview could not be loaded.');
+    const [result, disputes] = await Promise.all([
+      supabase.rpc('admin_overview'),
+      supabase.rpc('admin_task_list', { _status: 'disputed', _page: 0 }),
+    ]);
+    setDisputedCount(disputes.error ? null : (disputes.data as unknown as { total: number }).total);
+    if (result.error || disputes.error) setError('Admin overview could not be loaded.');
     else { setData(result.data as unknown as Overview); setError(''); }
   }, []);
   useEffect(() => {
@@ -107,7 +113,14 @@ export default function Admin() {
   };
   return <main className="workspace-theme min-h-screen bg-background text-foreground"><section className="container px-4 py-10 sm:px-6">
     <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-3xl">Admin</h1><p className="mt-2 break-all text-sm text-muted-foreground">{user.email}</p></div><Button asChild variant="outline" size="sm"><Link to="/dashboard">Back to dashboard</Link></Button></div>
-    <div className="my-8 border-y border-border py-5"><p className="text-xs uppercase text-muted-foreground">Approved tasks</p><p className="mt-1 text-4xl font-semibold tabular-nums">{data?.approved_count ?? '—'}</p></div>
+    <section aria-labelledby="overview-heading" className="my-8 border-y border-border py-6">
+      <h2 id="overview-heading" className="mb-5 text-xl font-semibold">Marketplace overview</h2>
+      <dl className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="pb-5 sm:pb-0 sm:pr-6"><dt className="text-sm font-medium text-muted-foreground">Approved tasks</dt><dd className="mt-2 text-4xl font-semibold tabular-nums">{data?.approved_count ?? '—'}</dd></div>
+        <div className="py-5 sm:px-6 sm:py-0"><dt className="text-sm font-medium text-muted-foreground">Disputed tasks</dt><dd className="mt-2 text-4xl font-semibold tabular-nums">{disputedCount ?? '—'}</dd></div>
+        <div className="pt-5 sm:pl-6 sm:pt-0"><dt className="text-sm font-medium text-muted-foreground">Unverified workers</dt><dd className="mt-2 text-4xl font-semibold tabular-nums">{data?.unverified_workers.length ?? '—'}</dd></div>
+      </dl>
+    </section>
     {error && <p role="alert" className="mb-4 text-sm text-destructive">{error} <Button variant="outline" size="sm" onClick={() => void load()}>Retry</Button></p>}
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger></TabsList>

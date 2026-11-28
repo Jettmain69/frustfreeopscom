@@ -12,6 +12,12 @@ const badgeVariants = cva(
         secondary: "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive: "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
         outline: "text-foreground",
+        open: "task-status-open",
+        locked: "task-status-locked",
+        submitted: "task-status-submitted",
+        approved: "task-status-approved",
+        disputed: "task-status-disputed",
+        resolved: "task-status-resolved",
       },
     },
     defaultVariants: {

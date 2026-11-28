@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { FileText, LoaderCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
+import { CurrencyInput } from '@/components/ui/currency-input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
@@ -109,7 +109,7 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
       <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto bg-card text-card-foreground">
         <DialogHeader><DialogTitle>{action ? actionLabels[action] : 'Resolve dispute'}</DialogTitle><DialogDescription>{task.title} · Fixed price {money(task.price)}. This records a final decision only; no money will be transferred.</DialogDescription></DialogHeader>
         <form className="space-y-4" onSubmit={resolve}>
-          {action === 'split' && <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="allocation-worker">Worker amount</Label><Input id="allocation-worker" type="number" min="0" step="0.01" required value={worker} onChange={e => setWorker(e.target.value)} /></div><div className="space-y-2"><Label htmlFor="allocation-client">Client amount</Label><Input id="allocation-client" type="number" min="0" step="0.01" required value={client} onChange={e => setClient(e.target.value)} /></div></div>}
+          {action === 'split' && <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="allocation-worker">Worker amount (USD)</Label><CurrencyInput id="allocation-worker" min="0" required value={worker} onChange={e => setWorker(e.target.value)} /></div><div className="space-y-2"><Label htmlFor="allocation-client">Client amount (USD)</Label><CurrencyInput id="allocation-client" min="0" required value={client} onChange={e => setClient(e.target.value)} /></div></div>}
           {allocation && <p className="text-sm">Worker: {money(allocation.worker)} · Client: {money(allocation.client)}</p>}
           <div className="space-y-2"><Label htmlFor="resolution-note">Decision note (optional)</Label><Textarea id="resolution-note" maxLength={2000} value={note} onChange={e => setNote(e.target.value)} /></div>
           {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}

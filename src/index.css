@@ -34,6 +34,13 @@
 
     --radius: 0.75rem;
 
+    --status-open: 204 85% 35%;
+    --status-locked: 38 90% 30%;
+    --status-submitted: 270 65% 42%;
+    --status-approved: 145 75% 28%;
+    --status-disputed: 0 75% 40%;
+    --status-resolved: 178 80% 26%;
+
     --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
 
     --sidebar-background: 0 0% 100%;
@@ -62,6 +69,12 @@
     --border: 252 30% 25%;
     --input: 252 30% 25%;
     --ring: 252 85% 70%;
+    --status-open: 204 95% 75%;
+    --status-locked: 38 95% 72%;
+    --status-submitted: 270 95% 82%;
+    --status-approved: 145 70% 72%;
+    --status-disputed: 0 90% 78%;
+    --status-resolved: 178 75% 70%;
   }
 }
 
@@ -87,6 +100,18 @@
 }
 
 @layer utilities {
+  .task-status-open { --status-color: var(--status-open); }
+  .task-status-locked { --status-color: var(--status-locked); }
+  .task-status-submitted { --status-color: var(--status-submitted); }
+  .task-status-approved { --status-color: var(--status-approved); }
+  .task-status-disputed { --status-color: var(--status-disputed); }
+  .task-status-resolved { --status-color: var(--status-resolved); }
+  [class*="task-status-"] {
+    color: hsl(var(--status-color));
+    background-color: hsl(var(--status-color) / 0.12);
+    border-color: hsl(var(--status-color) / 0.35);
+    white-space: nowrap;
+  }
   .font-sans {
     font-family: var(--font-sans);
   }

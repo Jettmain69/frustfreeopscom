@@ -1,4 +1,5 @@
 - Keep authentication, profile, and role loading in one React context shared by route guards and screens; this avoids inconsistent session checks.
+- Use the shared currency formatter, CurrencyInput, and TaskStatusBadge for marketplace amounts and task states; this keeps presentation consistent without changing stored values.
 - Store Client/Worker assignments in the protected `user_roles` table rather than profile records; role-driven data access must rely on server-enforced row policies.- Task state changes (lock, release expired locks, submit) go through SECURITY DEFINER RPCs, not direct UPDATEs; tasks have no UPDATE policy so rules stay server-enforced.
 - Expired locks are released when the worker feed loads and before each lock (no cron); avoids recurring database cost.
 - Client review (approve/revision/dispute) goes through the review_submission RPC; submission files live in the private submission-files bucket under <task_id>/ so storage policies can check task ownership.

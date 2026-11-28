@@ -4,7 +4,7 @@ export type AdminTask = Tables<'tasks'> & { client_name: string | null; client_e
 export type ResolutionAction = 'release' | 'refund' | 'split';
 export const TASK_STATUSES = ['open', 'locked', 'submitted', 'approved', 'disputed', 'resolved'] as const;
 export const actionLabels: Record<ResolutionAction, string> = { release: 'Release payment to worker', refund: 'Refund client', split: 'Split payment' };
-export const money = (value: number) => `$${Number(value).toFixed(2)}`;
+export { money } from './currency';
 export const timestamp = (value: string) => new Date(value).toLocaleString();
 
 export function allocationFor(price: number, action: ResolutionAction, worker: string, client: string) {

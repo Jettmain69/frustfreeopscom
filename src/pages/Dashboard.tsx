@@ -6,6 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { CurrencyInput } from "@/components/ui/currency-input";
+import { TaskStatusBadge } from "@/components/tasks/TaskStatusBadge";
+import { money } from "@/lib/currency";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -40,11 +43,6 @@ const formatDate = (value: string | null) => {
 };
 
 const formatStatus = (value: Task["status"]) => value.charAt(0).toUpperCase() + value.slice(1);
-
-const formatPrice = (value: number) => value.toLocaleString(undefined, {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 const Countdown = ({ expiresAt, onExpire }: { expiresAt: string; onExpire: () => void }) => {
   const [now, setNow] = useState(() => Date.now());
@@ -392,11 +390,11 @@ const Dashboard = () => {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="filter-min-price">Minimum price</Label>
-                <Input id="filter-min-price" type="number" min="0" step="0.01" placeholder="No minimum" value={filters.minPrice} onChange={(event) => setFilters({ ...filters, minPrice: event.target.value })} />
+                <CurrencyInput id="filter-min-price" min="0" placeholder="No minimum" value={filters.minPrice} onChange={(event) => setFilters({ ...filters, minPrice: event.target.value })} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="filter-max-price">Maximum price</Label>
-                <Input id="filter-max-price" type="number" min="0" step="0.01" placeholder="No maximum" value={filters.maxPrice} onChange={(event) => setFilters({ ...filters, maxPrice: event.target.value })} />
+                <CurrencyInput id="filter-max-price" min="0" placeholder="No maximum" value={filters.maxPrice} onChange={(event) => setFilters({ ...filters, maxPrice: event.target.value })} />
               </div>
               <Button variant="outline" onClick={() => setFilters(emptyFilters)} disabled={!filtersActive}>Clear filters</Button>
             </div>
@@ -407,7 +405,7 @@ const Dashboard = () => {
           <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Task conversations</h2><Button variant="outline" size="sm" onClick={() => void loadTasks()}>Refresh</Button></div>
           {conversationError && <p role="alert" className="mt-3 text-sm text-destructive">{conversationError}</p>}
           <div className="mt-3 divide-y divide-border">{conversations.map(task => <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="min-w-0"><p className="break-words text-sm font-medium">{task.title}</p><Badge className="mt-1" variant="secondary">{formatStatus(task.status)}</Badge></div>
+            <div className="min-w-0"><p className="break-words text-sm font-medium">{task.title}</p><TaskStatusBadge className="mt-1" status={task.status} /></div>
             <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
           </div>)}</div>
         </section>}
@@ -415,10 +413,11 @@ const Dashboard = () => {
         {!isClient && myApproved.some((t) => !ratedTaskIds.has(t.id)) && (
           <div className="mt-8">
             <h2 className="text-xl font-semibold">Approved — rate your client</h2>
-            <div className="mt-4 divide-y divide-border rounded-lg border border-border bg-card">
+            <div className="mt-4 grid gap-4">
               {myApproved.filter((t) => !ratedTaskIds.has(t.id)).map((task) => (
-                <article key={task.id} className="p-5">
-                  <h3 className="font-semibold">{task.title}</h3>
+                <article key={task.id} className="min-w-0 rounded-lg border border-border bg-card p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="break-words font-semibold">{task.title}</h3><TaskStatusBadge status={task.status} /></div>
+                  <p className="mt-2 text-sm font-semibold tabular-nums">{money(task.price)}</p>
                   <RatingForm taskId={task.id} raterId={user.id} rateeId={task.client_id} rateeLabel="the client" onDone={() => void loadTasks()} />
                 </article>
               ))}
@@ -430,20 +429,20 @@ const Dashboard = () => {
           <div className="mt-8">
             <h2 className="text-xl font-semibold">My locked tasks</h2>
             <p className="mt-1 text-sm text-muted-foreground">Submit before the timer runs out, or the task goes back to the open feed.</p>
-            <div className="mt-4 divide-y divide-border rounded-lg border border-primary/40 bg-card">
+            <div className="mt-4 grid gap-4">
               {myLocked.map((task) => (
-                <article key={task.id} className="grid gap-3 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <article key={task.id} className="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-6">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="break-words font-semibold">{task.title}</h3>
                       <Badge variant="outline">{task.category}</Badge>
                     </div>
-                    <p className="mt-1 text-sm text-muted-foreground">Fixed price {formatPrice(task.price)}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-3"><TaskStatusBadge status={task.status} /><p className="text-sm font-semibold tabular-nums">{money(task.price)}</p></div>
                     {task.revision_note && (
                       <p className="mt-2 rounded-md border border-border bg-muted/40 p-3 text-sm"><span className="font-medium">Revision requested:</span> {task.revision_note}</p>
                     )}
                   </div>
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-4 sm:justify-end">
                     {task.lock_expires_at && <Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} />}
                     <Button size="sm" onClick={() => { setSubmitError(""); setSubmitTask(task); }}>
                       <Send aria-hidden="true" /> Submit Work
@@ -458,14 +457,16 @@ const Dashboard = () => {
         {isClient && tasks.some((t) => t.status === "submitted") && (
           <div className="mt-8">
             <h2 className="text-xl font-semibold">Awaiting your review</h2>
-            <div className="mt-4 divide-y divide-border rounded-lg border border-primary/40 bg-card">
+            <div className="mt-4 grid gap-4">
               {tasks.filter((t) => t.status === "submitted").map((task) => {
                 const sub = submissionsByTask[task.id];
                 return (
-                  <article key={task.id} className="space-y-3 p-5">
+                  <article key={task.id} className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="break-words font-semibold">{task.title}</h3>
                       <Badge variant="outline">{task.category}</Badge>
+                      <TaskStatusBadge status={task.status} />
+                      <span className="font-semibold tabular-nums sm:ml-auto">{money(task.price)}</span>
                     </div>
                     {sub ? (
                       <div className="space-y-2 text-sm">
@@ -511,13 +512,13 @@ const Dashboard = () => {
             <LoaderCircle className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> Loading tasks
           </div>
         ) : visibleTasks.length ? (
-          <div className="mt-4 divide-y divide-border border-y border-border">
+          <div className="mt-4 grid gap-4">
             {visibleTasks.map((task) => (
-              <article key={task.id} className="grid gap-4 py-6 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-center">
+              <article key={task.id} className="grid min-w-0 gap-5 rounded-lg border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-start sm:p-6">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="break-words text-lg font-semibold">{task.title}</h2>
-                    {isClient && <Badge variant={task.status === "open" ? "default" : "secondary"}>{formatStatus(task.status)}</Badge>}
+                    <TaskStatusBadge status={task.status} />
                     <Badge variant="outline">{task.category}</Badge>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>
@@ -536,9 +537,9 @@ const Dashboard = () => {
                     {task.deadline ? `Deadline ${formatDate(task.deadline)}` : isClient ? `Posted ${formatDate(task.created_at)}` : "No deadline"}
                   </p>
                 </div>
-                <div className="sm:text-right">
+                <div className="border-t border-border pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 sm:text-right">
                   <p className="text-xs uppercase text-muted-foreground">Fixed price</p>
-                  <p className="mt-1 text-xl font-semibold tabular-nums">{formatPrice(task.price)}</p>
+                  <p className="mt-1 break-words text-xl font-semibold tabular-nums">{money(task.price)}</p>
                   {!isClient && (
                     <Button className="mt-4 w-full" size="sm" onClick={() => void handleLockTask(task.id)} disabled={lockingTaskId !== null}>
                       {lockingTaskId === task.id ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}
@@ -599,8 +600,8 @@ const Dashboard = () => {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="task-price">Fixed price</Label>
-                <Input id="task-price" type="number" min="0.01" step="0.01" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} required />
+                <Label htmlFor="task-price">Fixed price (USD)</Label>
+                <CurrencyInput id="task-price" min="0.01" placeholder="50.00" value={form.price} onChange={(event) => setForm({ ...form, price: event.target.value })} onBlur={() => { if (form.price && Number.isFinite(Number(form.price))) setForm({ ...form, price: Number(form.price).toFixed(2) }); }} required />
               </div>
             </div>
             <div className="space-y-2">

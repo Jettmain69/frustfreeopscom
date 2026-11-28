@@ -1,4 +1,5 @@
 - [x] Create Cloud tables, signup profile/role provisioning, and row-level access rules.
+- [x] Standardize USD prices/input prefixes, task spacing/status badges, and admin sections; 24 tests pass and live admin desktop/mobile checked (current account is Worker, so client form was not exercised).
 - [x] Add email/password signup and login with Client/Worker selection and email-confirmation messaging.
 - [x] Add role-specific dashboards, task creation/browsing, and sign-out.
 - [x] Validate database policies, app rendering, responsive navigation, and preview diagnostics.
