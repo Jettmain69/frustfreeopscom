@@ -610,9 +610,24 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      admin_set_admin: {
+        Args: { _make_admin: boolean; _user_id: string }
+        Returns: undefined
+      }
+      admin_set_user_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: undefined
+      }
       admin_task_detail: { Args: { _task_id: string }; Returns: Json }
       admin_task_list: {
         Args: { _from?: string; _page?: number; _status?: string; _to?: string }
+        Returns: Json
+      }
+      admin_user_list: {
+        Args: { _page: number; _search: string }
         Returns: Json
       }
       can_read_task_thread: { Args: { _task_id: string }; Returns: boolean }

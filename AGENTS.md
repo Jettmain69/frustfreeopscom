@@ -19,3 +19,4 @@
 - Whop payout onboarding runs only in the create-whop-subaccount edge function with the private sandbox key; profile Whop fields are written by the service role after checking the signed-in worker, and Verified comes from Whop's retrieved verification status, not the return URL.
 - lock_task requires a cached approved Whop status on the profile; the dashboard refreshes that cache through the edge function so the gate is enforced server-side.
 - Chat contact detection runs in send_task_message (message_contact_flags) and only flags, never blocks; admins read flags via admin_flagged_messages.
+- Admin membership is managed only through admin_set_admin/admin_set_user_role RPCs (is_admin-checked, no self-removal); keeps role changes server-enforced.

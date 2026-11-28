@@ -127,6 +127,13 @@
       "when": 1795866207406,
       "tag": "0017_payout_gate_and_flagged_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1795869227033,
+      "tag": "0018_admin_user_role_management",
+      "breakpoints": true
     }
   ]
 }
