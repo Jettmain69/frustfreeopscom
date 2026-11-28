@@ -96,6 +96,12 @@ const Dashboard = () => {
   const [conversationError, setConversationError] = useState("");
   const [payoutBusy, setPayoutBusy] = useState(false);
   const [payoutError, setPayoutError] = useState("");
+  const [payoutStatus, setPayoutStatus] = useState<string | null>(null);
+  const payoutVerified = Boolean(profile?.whop_account_id) && (payoutStatus ?? profile?.whop_verification_status) === "approved";
+  useEffect(() => {
+    if (role !== "worker" || !user?.email || !profile?.whop_account_id) return;
+    void whopPayoutSetup(user.id, user.email, "status").then(r => setPayoutStatus(r.status)).catch(() => undefined);
+  }, [role, user, profile?.whop_account_id]);
   const startPayoutVerification = async () => {
     if (!user?.email) return;
     setPayoutBusy(true); setPayoutError("");
@@ -384,7 +390,7 @@ const Dashboard = () => {
           )}
         </div>
 
-        {!isClient && (profile.whop_verification_status === "approved"
+        {!isClient && (payoutVerified
           ? <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Verified ✓</Badge></div>
           : <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>Verify your payout account so you can receive earnings.</span><Button size="sm" onClick={() => void startPayoutVerification()} disabled={payoutBusy}>{payoutBusy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}Complete Payout Verification</Button>{payoutError && <span role="alert" className="w-full text-sm text-destructive">{payoutError}</span>}</AlertDescription></Alert>)}
 
@@ -556,7 +562,8 @@ const Dashboard = () => {
                   <p className="text-xs uppercase text-muted-foreground">Fixed price</p>
                   <p className="mt-1 break-words text-xl font-semibold tabular-nums">{money(task.price)}</p>
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
-                  {!isClient && (
+                  {!isClient && !payoutVerified && <p className="mt-4 text-sm font-medium text-destructive sm:max-w-48">Complete payout verification before accepting tasks</p>}
+                  {!isClient && payoutVerified && (
                     <Button className="mt-4 w-full" size="sm" onClick={() => void handleLockTask(task.id)} disabled={lockingTaskId !== null}>
                       {lockingTaskId === task.id ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}
                       {lockingTaskId === task.id ? "Locking…" : "Lock Task"}

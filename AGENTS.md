@@ -17,3 +17,5 @@
 - Signup consent is validated in the form and account-creation trigger, with acceptance time generated server-side; existing profiles are never retroactively marked as consenting.
 - Legal routes use one shared long-text page with the public Header/Footer and route-specific SEO; placeholder text can be replaced without changing navigation.
 - Whop payout onboarding runs only in the create-whop-subaccount edge function with the private sandbox key; profile Whop fields are written by the service role after checking the signed-in worker, and Verified comes from Whop's retrieved verification status, not the return URL.
+- lock_task requires a cached approved Whop status on the profile; the dashboard refreshes that cache through the edge function so the gate is enforced server-side.
+- Chat contact detection runs in send_task_message (message_contact_flags) and only flags, never blocks; admins read flags via admin_flagged_messages.

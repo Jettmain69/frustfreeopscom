@@ -14,6 +14,7 @@ import { DisputeEvidence } from '@/components/tasks/DisputeEvidence';
 import { TASK_STATUSES, money, timestamp } from '@/lib/disputes';
 import type { AdminTask } from '@/lib/disputes';
 import { AdminPayouts } from '@/components/wallet/AdminPayouts';
+import { FlaggedMessages } from '@/components/tasks/FlaggedMessages';
 
 type Overview = { approved_count: number; unverified_workers: { user_id: string; name: string; email: string; rating_avg: number }[] };
 
@@ -124,7 +125,8 @@ export default function Admin() {
     </section>
     {error && <p role="alert" className="mb-4 text-sm text-destructive">{error} <Button variant="outline" size="sm" onClick={() => void load()}>Retry</Button></p>}
     <Tabs value={tab} onValueChange={setTab}>
-      <TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger><TabsTrigger value="payouts">Payout Requests</TabsTrigger></TabsList>
+      <TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger><TabsTrigger value="payouts">Payout Requests</TabsTrigger><TabsTrigger value="flagged">Flagged Messages</TabsTrigger></TabsList>
+      <TabsContent value="flagged"><FlaggedMessages /></TabsContent>
       <TabsContent value="payouts"><AdminPayouts /></TabsContent>
       <TabsContent value="disputed"><AdminTasks mode="disputed" refresh={refresh} onResolved={resolved} /></TabsContent>
       <TabsContent value="resolved"><AdminTasks mode="resolved" refresh={refresh} onResolved={resolved} /></TabsContent>

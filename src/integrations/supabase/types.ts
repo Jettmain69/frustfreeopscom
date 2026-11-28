@@ -407,7 +407,9 @@ export type Database = {
       task_messages: {
         Row: {
           body: string
+          contact_flagged: boolean
           created_at: string
+          flag_reasons: string[]
           id: string
           sender_id: string
           sender_name: string
@@ -415,7 +417,9 @@ export type Database = {
         }
         Insert: {
           body: string
+          contact_flagged?: boolean
           created_at?: string
+          flag_reasons?: string[]
           id?: string
           sender_id: string
           sender_name: string
@@ -423,7 +427,9 @@ export type Database = {
         }
         Update: {
           body?: string
+          contact_flagged?: boolean
           created_at?: string
+          flag_reasons?: string[]
           id?: string
           sender_id?: string
           sender_name?: string
@@ -552,6 +558,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_flagged_messages: { Args: { _page?: number }; Returns: Json }
       admin_mark_payout_paid: {
         Args: { _request_id: string }
         Returns: {
@@ -636,6 +643,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      message_contact_flags: { Args: { _body: string }; Returns: string[] }
       release_expired_locks: { Args: never; Returns: number }
       request_withdrawal: {
         Args: { _amount: number }
@@ -687,7 +695,9 @@ export type Database = {
         Args: { _body: string; _task_id: string }
         Returns: {
           body: string
+          contact_flagged: boolean
           created_at: string
+          flag_reasons: string[]
           id: string
           sender_id: string
           sender_name: string

@@ -27,6 +27,7 @@ export function TaskChat({ taskId, canSend }: { taskId: string; canSend: boolean
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [warning, setWarning] = useState(false);
   const load = useCallback(async () => {
     const all: Tables<'task_messages'>[] = [];
     for (let offset = 0; ; offset += 500) {
@@ -42,15 +43,16 @@ export function TaskChat({ taskId, canSend }: { taskId: string; canSend: boolean
   const send = async (event: FormEvent) => {
     event.preventDefault(); if (!body.trim() || !user || busy) return;
     setBusy(true);
-    const { error: sendError } = await supabase.rpc('send_task_message', { _task_id: taskId, _body: body });
+    const { data: sent, error: sendError } = await supabase.rpc('send_task_message', { _task_id: taskId, _body: body });
     if (sendError) setError('Message could not be sent. This conversation may now be closed.');
-    else { setBody(''); await load(); }
+    else { setWarning(Boolean(sent?.contact_flagged)); setBody(''); await load(); }
     setBusy(false);
   };
   return <section className="min-w-0 space-y-3">
     <div className="flex items-center justify-between"><h3 className="font-semibold">Conversation</h3><Button size="icon" variant="ghost" aria-label="Refresh messages" title="Refresh messages" onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button></div>
     {loading ? <p role="status" className="text-sm text-muted-foreground">Loading messages…</p> : <MessageThread messages={messages} />}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {warning && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">For your protection, keep all communication and payment on FrustFreeOps. Sharing contact info outside the platform violates our Terms.</p>}
     {canSend && <form onSubmit={send} className="space-y-2">
       <Label htmlFor={`message-${taskId}`}>Message</Label>
       <Textarea id={`message-${taskId}`} value={body} onChange={e => setBody(e.target.value)} maxLength={5000} required rows={3} />
