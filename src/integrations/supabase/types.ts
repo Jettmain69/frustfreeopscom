@@ -241,6 +241,7 @@ export type Database = {
           whop_verification_status: string
           whop_verified_at: string | null
           work_categories: string[]
+          worker_stage: string
         }
         Insert: {
           agreed_at?: string | null
@@ -261,6 +262,7 @@ export type Database = {
           whop_verification_status?: string
           whop_verified_at?: string | null
           work_categories?: string[]
+          worker_stage?: string
         }
         Update: {
           agreed_at?: string | null
@@ -281,6 +283,120 @@ export type Database = {
           whop_verification_status?: string
           whop_verified_at?: string | null
           work_categories?: string[]
+          worker_stage?: string
+        }
+        Relationships: []
+      }
+      qualification_reviews: {
+        Row: {
+          admin_email: string
+          admin_id: string
+          comment: string | null
+          created_at: string
+          decision: string
+          id: string
+          worker_id: string
+        }
+        Insert: {
+          admin_email: string
+          admin_id: string
+          comment?: string | null
+          created_at?: string
+          decision: string
+          id?: string
+          worker_id: string
+        }
+        Update: {
+          admin_email?: string
+          admin_id?: string
+          comment?: string | null
+          created_at?: string
+          decision?: string
+          id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qualification_reviews_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      qualification_submissions: {
+        Row: {
+          id: string
+          qualification_task_id: string
+          response_text: string
+          response_url: string | null
+          submitted_at: string
+          worker_id: string
+        }
+        Insert: {
+          id?: string
+          qualification_task_id: string
+          response_text: string
+          response_url?: string | null
+          submitted_at?: string
+          worker_id: string
+        }
+        Update: {
+          id?: string
+          qualification_task_id?: string
+          response_text?: string
+          response_url?: string | null
+          submitted_at?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "qualification_submissions_qualification_task_id_fkey"
+            columns: ["qualification_task_id"]
+            isOneToOne: false
+            referencedRelation: "qualification_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "qualification_submissions_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      qualification_tasks: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          instructions: string
+          kind: string
+          position: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          instructions: string
+          kind?: string
+          position?: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          instructions?: string
+          kind?: string
+          position?: number
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -886,6 +1002,7 @@ export type Database = {
       admin_mark_verified: { Args: { _user_id: string }; Returns: undefined }
       admin_overview: { Args: never; Returns: Json }
       admin_payout_requests: { Args: { _page?: number }; Returns: Json }
+      admin_qualification_queue: { Args: never; Returns: Json }
       admin_resolve_dispute: {
         Args: {
           _action: string
@@ -910,6 +1027,24 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "dispute_resolutions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      admin_review_qualification: {
+        Args: { _comment: string; _qualified: boolean; _worker_id: string }
+        Returns: {
+          admin_email: string
+          admin_id: string
+          comment: string | null
+          created_at: string
+          decision: string
+          id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "qualification_reviews"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -957,6 +1092,31 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      admin_save_qualification_task: {
+        Args: {
+          _active: boolean
+          _id: string
+          _instructions: string
+          _position: number
+          _title: string
+        }
+        Returns: {
+          active: boolean
+          created_at: string
+          id: string
+          instructions: string
+          kind: string
+          position: number
+          title: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "qualification_tasks"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1432,6 +1592,27 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "task_negotiations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      submit_qualification_task: {
+        Args: {
+          _qualification_task_id: string
+          _response_text: string
+          _response_url: string
+        }
+        Returns: {
+          id: string
+          qualification_task_id: string
+          response_text: string
+          response_url: string | null
+          submitted_at: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "qualification_submissions"
           isOneToOne: true
           isSetofReturn: false
         }

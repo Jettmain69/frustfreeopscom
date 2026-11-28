@@ -1,3 +1,5 @@
+import { WorkerQualification } from "@/components/qualification/WorkerQualification";
+import { isQualifiedWorker } from "@/lib/qualification";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
@@ -122,6 +124,7 @@ const Dashboard = () => {
   const [payoutBusy, setPayoutBusy] = useState(false);
   const [payoutError, setPayoutError] = useState("");
   const [payoutStatus, setPayoutStatus] = useState<string | null>(null);
+  const workerQualified = isQualifiedWorker(profile?.worker_stage);
   const payoutVerified = Boolean(profile?.whop_account_id) && (payoutStatus ?? profile?.whop_verification_status) === "approved";
   useEffect(() => {
     if (!user) return;
@@ -453,6 +456,7 @@ const Dashboard = () => {
         {!isClient && (payoutVerified
           ? <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Verified ✓</Badge></div>
           : <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>Complete payout verification to stay eligible for your next payout</span><Button size="sm" onClick={() => void startPayoutVerification()} disabled={payoutBusy}>{payoutBusy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}Complete Payout Verification</Button>{payoutError && <span role="alert" className="w-full text-sm text-destructive">{payoutError}</span>}</AlertDescription></Alert>)}
+          {role === "worker" && user && !workerQualified && <WorkerQualification workerId={user.id} />}
 
         <section className="mt-6 border-y border-border py-5">
           <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Premium</h2><Badge variant="outline">{premiumMember ? 'Member access active' : 'Subscription members only'}</Badge></div>
@@ -651,7 +655,8 @@ const Dashboard = () => {
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {!isClient && !payoutVerified && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48">You can negotiate now; verify payouts before the client can accept you.</p>}
                   {task.active_negotiation_id && <p className="mt-4 text-sm font-medium text-primary">Negotiation in progress</p>}
-                  {!isClient && !task.premium && canExpressInterest(task.active_negotiation_id, negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
+                  {!isClient && !workerQualified && !task.premium && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48">Complete qualification to express interest.</p>}
+                  {!isClient && workerQualified && !task.premium && canExpressInterest(task.active_negotiation_id, negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
                     <Button className="mt-4 w-full" size="sm" onClick={() => setInterestTask(task)} disabled={lockingTaskId !== null}>
                       <CheckCircle2 aria-hidden="true" />I'm Interested
                     </Button>
