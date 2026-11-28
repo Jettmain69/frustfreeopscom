@@ -9,6 +9,7 @@
 - [x] Submit Work with notes, file or link; client Approve / Request Revision / Dispute review.
 - [x] Ratings after approval, worker rating/Verified badges, admin page (talawarsukesh@gmail.com).
 - [ ] Verify a confirmed Client can post a task and a Worker can filter and lock it — test-account creation failed, so the real two-account round-trip remains unchecked.
-- [ ] Add permanent task/message/status audit records and server-checked dispute resolutions.
-- [ ] Add participant task chat and admin evidence, resolved history, all-task filters.
-- [ ] Test resolution amounts, access controls, permanent history, and the signed-in dispute flow.
+- [x] Add permanent task/message/status audit records and server-checked dispute resolutions.
+- [x] Add participant task chat and admin evidence, resolved history, all-task filters.
+- [x] Test resolution amounts, database safeguards, signed-in evidence/filters/decision forms, and worker conversation access (24 checks pass).
+- [ ] Verify an actual message send and final recorded resolution end-to-end — the only live task is a real dispute; no test messages or final decisions were saved to it.

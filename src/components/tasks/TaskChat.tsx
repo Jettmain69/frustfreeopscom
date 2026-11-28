@@ -28,9 +28,14 @@ export function TaskChat({ taskId, canSend }: { taskId: string; canSend: boolean
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
-    const result = await supabase.from('task_messages').select('*').eq('task_id', taskId).order('created_at', { ascending: true }).order('id', { ascending: true });
-    if (result.error) setError('Messages could not be loaded. Try again.');
-    else { setMessages(result.data); setError(''); }
+    const all: Tables<'task_messages'>[] = [];
+    for (let offset = 0; ; offset += 500) {
+      const result = await supabase.from('task_messages').select('*').eq('task_id', taskId).order('created_at', { ascending: true }).order('id', { ascending: true }).range(offset, offset + 499);
+      if (result.error) { setError('Messages could not be loaded. Try again.'); setLoading(false); return; }
+      all.push(...result.data);
+      if (result.data.length < 500) break;
+    }
+    setMessages(all); setError('');
     setLoading(false);
   }, [taskId]);
   useEffect(() => { void load(); const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 10000); return () => window.clearInterval(timer); }, [load]);

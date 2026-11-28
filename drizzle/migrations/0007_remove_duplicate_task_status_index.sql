@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS public.tasks_status_created_idx;
