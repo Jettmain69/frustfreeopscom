@@ -1,4 +1,6 @@
 - [x] Create Cloud tables, signup profile/role provisioning, and row-level access rules.
+- [x] Add two-step signup with role cards and optional client categories / worker skills and preferences; desktop/mobile interactions, schema, lint and 34 tests pass.
+- [ ] Verify signup preferences read back from a newly created profile — Cloud rejects reserved test email domains, so real signup persistence remains unchecked.
 - [x] Rebrand public pages and sharing metadata as FrustFreeOps task marketplace; retire agency navigation and booking routes; desktop/mobile and both signup CTA selections verified.
 - [x] Standardize USD prices/input prefixes, task spacing/status badges, and admin sections; 24 tests pass and live admin desktop/mobile checked (current account is Worker, so client form was not exercised).
 - [x] Add email/password signup and login with Client/Worker selection and email-confirmation messaging.

@@ -81,28 +81,37 @@ export type Database = {
           created_at: string
           email: string
           name: string
+          other_tasks: string | null
           phone: string | null
           rating_avg: number
+          skills: string[]
           user_id: string
           verification_status: Database["public"]["Enums"]["verification_status"]
+          work_categories: string[]
         }
         Insert: {
           created_at?: string
           email: string
           name: string
+          other_tasks?: string | null
           phone?: string | null
           rating_avg?: number
+          skills?: string[]
           user_id: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
+          work_categories?: string[]
         }
         Update: {
           created_at?: string
           email?: string
           name?: string
+          other_tasks?: string | null
           phone?: string | null
           rating_avg?: number
+          skills?: string[]
           user_id?: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
+          work_categories?: string[]
         }
         Relationships: []
       }

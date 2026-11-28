@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { addSkill, signupBasicsSchema, signupPreferences } from "./signup";
+
+const basic = { name: "Alex", email: "alex@example.com", password: "example-password", role: "client" };
+describe("signup rules", () => {
+  it.each(["name", "email", "password", "role"])("requires %s before continuing", (field) => {
+    expect(signupBasicsSchema.safeParse({ ...basic, [field]: "" }).success).toBe(false);
+  });
+  it.each(["client", "worker"] as const)("allows %s signup without preferences", (role) => {
+    expect(signupBasicsSchema.safeParse({ ...basic, role }).success).toBe(true);
+    expect(signupPreferences(role, [], [], "")).toEqual({ work_categories: [], skills: [], other_tasks: null });
+  });
+  it("preserves multiple client categories without worker fields", () => {
+    expect(signupPreferences("client", ["Data Entry", "Translation"], ["Excel"], "Calls")).toEqual({ work_categories: ["Data Entry", "Translation"], skills: [], other_tasks: null });
+  });
+  it("preserves worker categories, multiple skills and other tasks", () => {
+    expect(signupPreferences("worker", ["Design"], ["Figma", "Excel"], "  Scheduling  ")).toEqual({ work_categories: ["Design"], skills: ["Figma", "Excel"], other_tasks: "Scheduling" });
+  });
+  it("skips all optional answers", () => {
+    expect(signupPreferences("worker", ["Design"], ["Excel"], "Scheduling", true)).toEqual({ work_categories: [], skills: [], other_tasks: null });
+  });
+  it("adds multiple typed skills, ignoring empty and duplicate skills", () => {
+    const skills = addSkill(addSkill([], " Excel "), "Writing");
+    expect(skills).toEqual(["Excel", "Writing"]);
+    expect(addSkill(skills, "excel")).toEqual(skills);
+    expect(addSkill(skills, " ")).toEqual(skills);
+  });
+});

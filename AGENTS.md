@@ -1,4 +1,5 @@
 - Keep authentication, profile, and role loading in one React context shared by route guards and screens; this avoids inconsistent session checks.
+- Signup preferences are optional profile columns populated by the account-creation trigger; this persists them even when email confirmation delays the session and never grants profile-update privileges.
 - Public marketplace pages share Header/Footer; legacy agency URLs redirect to marketplace entry points so old links cannot expose retired content.
 - Mark static route-overridable metadata with data-rh="true" and keep canonicals in SEO; Helmet can replace fallback tags without duplicate descriptions or social metadata.
 - Use the shared currency formatter, CurrencyInput, and TaskStatusBadge for marketplace amounts and task states; this keeps presentation consistent without changing stored values.

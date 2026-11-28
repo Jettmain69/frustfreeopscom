@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams, useNavigate } from "react-router-dom";
-import { BriefcaseBusiness, LoaderCircle, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, Check, LoaderCircle, UserRound } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import logoFull from "@/assets/logo-full.svg";
+import { SignupPreferences } from "@/components/tasks/SignupPreferences";
+import { addSkill, signupBasicsSchema, signupPreferences } from "@/lib/signup";
 
 type AuthMode = "sign-in" | "sign-up";
 type SignupRole = "client" | "worker";
@@ -23,7 +26,12 @@ const Auth = () => {
   const [mode, setMode] = useState<AuthMode>(searchParams.get("mode") === "signup" || initialRole ? "sign-up" : "sign-in");
   const [signupRole, setSignupRole] = useState<SignupRole | null>(initialRole);
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [step, setStep] = useState<1 | 2>(1);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [skills, setSkills] = useState<string[]>([]);
+  const [skillDraft, setSkillDraft] = useState("");
+  const [otherTasks, setOtherTasks] = useState("");
+  const reducedMotion = useReducedMotion();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -42,22 +50,17 @@ const Auth = () => {
 
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode);
+    setStep(1);
     setErrorMessage("");
     setSuccessMessage("");
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const createAccount = async (skip = false) => {
+    if (!signupRole || busy) return;
     setErrorMessage("");
     setSuccessMessage("");
-
-    if (mode === "sign-up" && !signupRole) {
-      setErrorMessage("Choose whether you are joining as a Client or Worker.");
-      return;
-    }
-
     setBusy(true);
-    if (mode === "sign-up") {
+    try {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
@@ -65,13 +68,12 @@ const Auth = () => {
           emailRedirectTo: window.location.origin,
           data: {
             name: name.trim(),
-            phone: phone.trim() || null,
             role: signupRole,
+            ...signupPreferences(signupRole, categories, addSkill(skills, skillDraft), otherTasks, skip),
           },
         },
       });
 
-      setBusy(false);
       if (error) {
         setErrorMessage(error.message);
         return;
@@ -81,16 +83,37 @@ const Auth = () => {
         return;
       }
       setSuccessMessage("Check your email to confirm your account, then return here to sign in.");
+    } catch {
+      setErrorMessage("We couldn't create your account. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) return;
+    setErrorMessage("");
+    setSuccessMessage("");
+    if (mode === "sign-up") {
+      const result = signupBasicsSchema.safeParse({ name, email, password, role: signupRole });
+      if (!result.success) { setErrorMessage(result.error.issues[0]?.message ?? "Check your details."); return; }
+      if (step === 1) { setStep(2); return; }
+      await createAccount();
       return;
     }
 
+    setBusy(true);
+    try {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
     if (error) {
       setErrorMessage(error.message === "Invalid login credentials" ? "That email and password do not match." : error.message);
       return;
     }
     navigate("/dashboard", { replace: true });
+    } catch {
+      setErrorMessage("We couldn't sign you in. Please try again.");
+    } finally { setBusy(false); }
   };
 
   return (
@@ -106,27 +129,15 @@ const Auth = () => {
         </div>
       </header>
 
-      <div className="container grid min-h-[calc(100vh-4rem)] items-center gap-10 px-6 py-10 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-16">
-        <section className="order-2 max-w-2xl lg:order-1">
-          <p className="mb-4 text-sm font-medium uppercase text-primary">FrustFreeOps workspace</p>
-          <h1 className="max-w-xl text-4xl leading-tight sm:text-5xl">Work moves better when the right people are connected.</h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-muted-foreground">
-            Clients can post work and follow their tasks. Workers can browse open opportunities from one secure account.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3 text-sm text-muted-foreground">
-            <span className="border-r border-border pr-3">Client accounts</span>
-            <span className="border-r border-border pr-3">Worker accounts</span>
-            <span>Private task records</span>
-          </div>
-        </section>
-
-        <Card className="order-1 w-full rounded-md border-border bg-card shadow-card lg:order-2">
+      <div className="container flex justify-center px-4 py-8 sm:px-6 sm:py-12">
+        <Card className="w-full max-w-xl rounded-md border-border bg-card shadow-card">
           <CardHeader className="space-y-4 pb-4">
             <div className="grid grid-cols-2 gap-1 rounded-md border border-border bg-background p-1" role="tablist" aria-label="Account access">
               <Button
                 type="button"
                 role="tab"
                 aria-selected={mode === "sign-in"}
+                disabled={busy}
                 variant={mode === "sign-in" ? "default" : "ghost"}
                 onClick={() => changeMode("sign-in")}
               >
@@ -136,16 +147,21 @@ const Auth = () => {
                 type="button"
                 role="tab"
                 aria-selected={mode === "sign-up"}
+                disabled={busy}
                 variant={mode === "sign-up" ? "default" : "ghost"}
                 onClick={() => changeMode("sign-up")}
               >
                 Create account
               </Button>
             </div>
+            {mode === "sign-up" && !successMessage && <div className="space-y-3" aria-label={`Step ${step} of 2`}>
+              <div className="flex items-center justify-between text-sm"><span className="font-medium">Step {step} of 2</span><span className="text-muted-foreground">{step === 1 ? "Basic info" : "Your preferences"}</span></div>
+              <div className="grid grid-cols-2 gap-2" role="progressbar" aria-valuemin={0} aria-valuemax={2} aria-valuenow={step} aria-label="Signup progress"><div className="h-1.5 rounded-full bg-primary" /><div className={`h-1.5 rounded-full transition-colors ${step === 2 ? "bg-primary" : "bg-muted"}`} /></div>
+            </div>}
             <div>
-              <CardTitle className="text-2xl">{mode === "sign-up" ? "Create your account" : "Welcome back"}</CardTitle>
+              <CardTitle className="text-2xl">{successMessage ? "You're almost there" : mode === "sign-up" ? step === 1 ? "Create your account" : signupRole === "client" ? "What’s on your to-do list?" : "Make work your own" : "Welcome back"}</CardTitle>
               <CardDescription className="mt-2">
-                {mode === "sign-up" ? "Choose how you will use the workspace." : "Sign in to continue to your workspace."}
+                {successMessage ? "Confirm your email to get started." : mode === "sign-up" ? step === 1 ? "Quick tasks. Flexible work. Start with the basics." : "Your preferences are optional. You can skip this step." : "Sign in to continue to your workspace."}
               </CardDescription>
             </div>
           </CardHeader>
@@ -161,8 +177,10 @@ const Auth = () => {
               </Alert>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {mode === "sign-up" && (
+            {!successMessage && <form onSubmit={handleSubmit}>
+              <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={`${mode}-${step}`} initial={{ opacity: 0, y: reducedMotion ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reducedMotion ? 0 : -8 }} transition={{ duration: reducedMotion ? 0 : 0.2 }} className="space-y-5">
+              {mode === "sign-up" && step === 1 && (
                 <>
                   <fieldset className="space-y-2">
                     <legend className="text-sm font-medium">I’m joining as a</legend>
@@ -172,18 +190,20 @@ const Auth = () => {
                         variant={signupRole === "client" ? "default" : "outline"}
                         aria-pressed={signupRole === "client"}
                         onClick={() => { setSignupRole("client"); setErrorMessage(""); }}
-                        className="h-11"
+                         disabled={busy}
+                         className="relative h-auto min-h-28 flex-col items-start justify-center gap-2 whitespace-normal rounded-md p-4 text-left"
                       >
-                        <UserRound aria-hidden="true" /> Client
+                         <UserRound aria-hidden="true" className="h-6 w-6" /><span className="font-semibold">Client</span><span className="text-xs font-normal">Post tasks. Get things done.</span>{signupRole === "client" && <Check className="absolute right-3 top-3 h-4 w-4" />}
                       </Button>
                       <Button
                         type="button"
                         variant={signupRole === "worker" ? "default" : "outline"}
                         aria-pressed={signupRole === "worker"}
                         onClick={() => { setSignupRole("worker"); setErrorMessage(""); }}
-                        className="h-11"
+                         disabled={busy}
+                         className="relative h-auto min-h-28 flex-col items-start justify-center gap-2 whitespace-normal rounded-md p-4 text-left"
                       >
-                        <BriefcaseBusiness aria-hidden="true" /> Worker
+                         <BriefcaseBusiness aria-hidden="true" className="h-6 w-6" /><span className="font-semibold">Worker</span><span className="text-xs font-normal">Find tasks. Lock. Earn.</span>{signupRole === "worker" && <Check className="absolute right-3 top-3 h-4 w-4" />}
                       </Button>
                     </div>
                   </fieldset>
@@ -191,12 +211,9 @@ const Auth = () => {
                     <Label htmlFor="full-name">Full name</Label>
                     <Input id="full-name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">Phone <span className="text-muted-foreground">(optional)</span></Label>
-                    <Input id="phone" type="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} />
-                  </div>
                 </>
               )}
+              {(mode === "sign-in" || step === 1) && <>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input id="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
@@ -212,11 +229,19 @@ const Auth = () => {
                   required
                 />
               </div>
-              <Button type="submit" className="w-full" disabled={busy}>
+              </>}
+              {mode === "sign-up" && step === 2 && signupRole && <SignupPreferences role={signupRole} categories={categories} onCategories={setCategories} skills={skills} onSkills={setSkills} draft={skillDraft} onDraft={setSkillDraft} onAddSkill={() => { setSkills(addSkill(skills, skillDraft)); setSkillDraft(""); }} otherTasks={otherTasks} onOtherTasks={setOtherTasks} disabled={busy} />}
+              {mode === "sign-up" && step === 2 && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => { setStep(1); setErrorMessage(""); }}><ArrowLeft />Back</Button>}
+              <Button type="submit" className="h-11 w-full" disabled={busy}>
                 {busy && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-                {busy ? "Please wait…" : mode === "sign-up" ? "Create account" : "Sign in"}
+                {busy ? "Please wait…" : mode === "sign-up" ? step === 1 ? "Continue" : "Create account" : "Sign in"}
+                {mode === "sign-up" && step === 1 && <ArrowRight />}
               </Button>
-            </form>
+              {mode === "sign-up" && step === 2 && <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => void createAccount(true)}>Skip and create account</Button>}
+              </motion.div>
+              </AnimatePresence>
+            </form>}
+            {successMessage && <Button variant="outline" className="w-full" onClick={() => changeMode("sign-in")}>Back to sign in</Button>}
           </CardContent>
         </Card>
       </div>
