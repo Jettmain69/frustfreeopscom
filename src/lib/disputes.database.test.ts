@@ -16,7 +16,7 @@ it.skipIf(!process.env.SUPABASE_DB_URL)('keeps audit evidence protected and reso
     const [chat] = await sql`select pg_get_functiondef(p.oid) as definition from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='send_task_message'`;
     expect(chat.definition).toContain('t.client_id');
     expect(chat.definition).toContain('t.locked_by');
-    expect(chat.definition).toContain("('locked','submitted','approved','disputed')");
+    expect(chat.definition).toContain("('locked','submitted','approved','disputed','resolved')");
     const guards = await sql`select c.relname,t.tgname from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and not t.tgisinternal and t.tgname like 'preserve_%'`;
     for (const table of ['tasks','task_messages','submissions','ratings','task_events','task_assignments','dispute_resolutions']) {
       expect(guards.filter(g => g.relname === table)).toHaveLength(2);
@@ -27,6 +27,6 @@ it.skipIf(!process.env.SUPABASE_DB_URL)('keeps audit evidence protected and reso
     const [detail] = await sql`select pg_get_functiondef(p.oid) as definition from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='admin_task_detail'`;
     expect(detail.definition).toContain('ORDER BY m.created_at,m.id');
     const [states] = await sql`select array_agg(enumlabel order by enumsortorder) as statuses from pg_enum join pg_type on pg_type.oid=enumtypid where typname='task_status'`;
-    expect(states.statuses).toEqual(['open','locked','submitted','approved','disputed','resolved']);
+    expect(states.statuses).toEqual(['open','locked','submitted','approved','disputed','resolved','pending_price_review','needs_client_revision','declined']);
   } finally { await sql.end(); }
 }, 30000);

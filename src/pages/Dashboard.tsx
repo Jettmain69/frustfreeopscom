@@ -131,7 +131,7 @@ const Dashboard = () => {
     });
   }, [user]);
   useEffect(() => {
-    if (role !== "worker" || !user?.email || !profile?.whop_account_id) return;
+    if ((role !== "worker" && role !== "client") || !user?.email || !profile?.whop_account_id) return;
     void whopPayoutSetup(user.id, user.email, "status").then(r => setPayoutStatus(r.status)).catch(() => undefined);
   }, [role, user, profile?.whop_account_id]);
   const startPayoutVerification = async () => {
@@ -443,15 +443,16 @@ const Dashboard = () => {
             </p>
           </div>
           {isClient && (
-            <Button onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}>
+            <Button disabled={!payoutVerified} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}>
               <Plus aria-hidden="true" /> Post a task
             </Button>
           )}
         </div>
 
+        {isClient && !payoutVerified && <Alert className="mt-6 border-primary"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span><strong>Verify your identity to post tasks.</strong> Every client completes a one-time verification before posting their first task.</span><Button size="sm" onClick={() => void startPayoutVerification()} disabled={payoutBusy}>{payoutBusy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}Complete Verification</Button>{payoutError && <span role="alert" className="w-full text-sm text-destructive">{payoutError}</span>}</AlertDescription></Alert>}
         {!isClient && (payoutVerified
           ? <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Verified ✓</Badge></div>
-          : <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>Verify your payout account so you can receive earnings.</span><Button size="sm" onClick={() => void startPayoutVerification()} disabled={payoutBusy}>{payoutBusy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}Complete Payout Verification</Button>{payoutError && <span role="alert" className="w-full text-sm text-destructive">{payoutError}</span>}</AlertDescription></Alert>)}
+          : <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>Complete payout verification to stay eligible for your next payout</span><Button size="sm" onClick={() => void startPayoutVerification()} disabled={payoutBusy}>{payoutBusy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}Complete Payout Verification</Button>{payoutError && <span role="alert" className="w-full text-sm text-destructive">{payoutError}</span>}</AlertDescription></Alert>)}
 
         <section className="mt-6 border-y border-border py-5">
           <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Premium</h2><Badge variant="outline">{premiumMember ? 'Member access active' : 'Subscription members only'}</Badge></div>
@@ -648,9 +649,9 @@ const Dashboard = () => {
                   {isClient && task.locked_by && <Button className="mt-4" size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>}
                   {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
-                  {!isClient && !payoutVerified && <p className="mt-4 text-sm font-medium text-destructive sm:max-w-48">Complete payout verification before accepting tasks</p>}
+                  {!isClient && !payoutVerified && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48">You can negotiate now; verify payouts before the client can accept you.</p>}
                   {task.active_negotiation_id && <p className="mt-4 text-sm font-medium text-primary">Negotiation in progress</p>}
-                  {!isClient && !task.premium && payoutVerified && canExpressInterest(task.active_negotiation_id, negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
+                  {!isClient && !task.premium && canExpressInterest(task.active_negotiation_id, negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
                     <Button className="mt-4 w-full" size="sm" onClick={() => setInterestTask(task)} disabled={lockingTaskId !== null}>
                       <CheckCircle2 aria-hidden="true" />I'm Interested
                     </Button>
@@ -669,7 +670,7 @@ const Dashboard = () => {
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
               {isClient ? "Post your first task to see it here." : tasks.length && filtersActive ? "Try a different category or price range." : "New open tasks will appear here as clients post them."}
             </p>
-            {isClient && <Button className="mt-5" onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}><Plus aria-hidden="true" /> Post a task</Button>}
+            {isClient && <Button className="mt-5" disabled={!payoutVerified} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}><Plus aria-hidden="true" /> Post a task</Button>}
             {!isClient && tasks.length > 0 && filtersActive && <Button className="mt-5" variant="outline" onClick={() => setFilters(emptyFilters)}>Clear filters</Button>}
           </div>
         )}

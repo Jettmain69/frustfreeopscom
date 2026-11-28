@@ -42,3 +42,5 @@
 - [ ] Verify the dispute window and extra-charge approval with live client/worker accounts — no authorized test task supplied.
 - [x] In-app worker deadline reminders at 50%, 24h and 2h before deadline, skipped once submitted.
 - [ ] Email copies of deadline reminders — waits on the user setting up an email sending domain.
+- [x] Client verification before posting; non-blocking worker payout banner, daily in-app reminder, withdrawals gated on verification.
+- [ ] Verify client sandbox verification end to end with a real client account.

@@ -756,6 +756,41 @@ export type Database = {
         }
         Relationships: []
       }
+      verification_reminders: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          read_at: string | null
+          reminder_date: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          reminder_date?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          reminder_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_reminders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       wallet_commission_settings: {
         Row: {
           commission_type: string | null
@@ -1144,6 +1179,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      mark_verification_reminder_read: {
+        Args: { _id: string }
+        Returns: undefined
+      }
       mark_worker_notification_read: {
         Args: { _notification_id: string }
         Returns: undefined
@@ -1523,6 +1562,7 @@ export type Database = {
         }
       }
       sync_deadline_reminders: { Args: never; Returns: number }
+      sync_verification_reminder: { Args: never; Returns: undefined }
       task_conversations: { Args: never; Returns: Json }
       task_marketplace_fee: { Args: { _price: number }; Returns: number }
       worker_badges: {

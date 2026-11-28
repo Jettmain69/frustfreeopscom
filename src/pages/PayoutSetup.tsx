@@ -19,12 +19,12 @@ export default function PayoutSetup() {
     catch (e) { setError((e as Error).message); setBusy(false); }
   };
   useEffect(() => {
-    if (!complete || !user?.email || role !== "worker") return;
+    if (!complete || !user?.email || (role !== "worker" && role !== "client")) return;
     void whopPayoutSetup(user.id, user.email, "status").then(r => setStatus(r.status)).catch(e => setError((e as Error).message));
   }, [complete, user, role]);
   if (loading) return <main className="workspace-theme flex min-h-screen items-center justify-center"><LoaderCircle className="h-6 w-6 animate-spin" aria-label="Loading" /></main>;
   if (!user) return <Navigate to="/auth" replace />;
-  if (role !== "worker") return <Navigate to="/dashboard" replace />;
+  if (role !== "worker" && role !== "client") return <Navigate to="/dashboard" replace />;
   const verified = status === "approved";
   return <main className="workspace-theme min-h-screen bg-background text-foreground"><section className="container max-w-xl px-6 py-16">
     <ShieldCheck className="h-9 w-9 text-primary" aria-hidden="true" />

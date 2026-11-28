@@ -31,13 +31,13 @@ Deno.serve(async (req) => {
     if (!key) return json({ error: 'Payout setup is not configured.' }, 500)
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
     const { data: role } = await admin.from('user_roles').select('role').eq('user_id', user_id).maybeSingle()
-    if (role?.role !== 'worker') return json({ error: 'Only workers can set up payouts.' }, 403)
+    if (role?.role !== 'worker' && role?.role !== 'client') return json({ error: 'Only clients and workers can verify.' }, 403)
     const { data: profile, error } = await admin.from('profiles').select('whop_account_id').eq('user_id', user_id).single()
     if (error) throw error
     let accountId = profile.whop_account_id
     if (!accountId && action === 'status') return json({ status: 'not_started', verified: false })
     if (!accountId) {
-      const account = await whop('/accounts', key, { method: 'POST', headers: { 'Idempotency-Key': `worker-${user_id}` }, body: JSON.stringify({ email, external_id: user_id }) })
+      const account = await whop('/accounts', key, { method: 'POST', headers: { 'Idempotency-Key': `${role.role}-${user_id}` }, body: JSON.stringify({ email, external_id: user_id }) })
       accountId = account.id
       const saved = await admin.from('profiles').update({ whop_account_id: accountId }).eq('user_id', user_id).is('whop_account_id', null)
       if (saved.error) throw saved.error

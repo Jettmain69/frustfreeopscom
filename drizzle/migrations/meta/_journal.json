@@ -197,6 +197,13 @@
       "when": 1795885517625,
       "tag": "0027_worker_deadline_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795885650566,
+      "tag": "0028_client_kyc_and_worker_payout_reminders",
+      "breakpoints": true
     }
   ]
 }
