@@ -59,7 +59,7 @@ export function PricingReview({ onReviewed }: { onReviewed: () => void }) {
     setSaving(false);
     if (reviewError) { setSaveError(reviewError.message); return; }
     setDecision(null); setRefresh(n => n + 1); onReviewed();
-    toast({ title: action === 'approve' ? 'Price approved — task is open' : action === 'revision' ? 'Changes requested' : 'Task declined' });
+    toast({ title: action === 'approve' ? 'Price approved — awaiting client payment' : action === 'revision' ? 'Changes requested' : 'Task declined' });
   };
 
   return <section className="space-y-5 pt-5">

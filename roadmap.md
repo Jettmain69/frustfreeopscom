@@ -64,3 +64,6 @@
 - [x] Add role-specific Pro upsell on account/dashboard/wallet visits with server-persisted 12-hour cooldown and twice-daily cap; 27 targeted tests pass, live Client dismissal persists across reload/visits, desktop/mobile popup checked.
 - [x] Add super-admin plan toggle for manually confirmed payments; protected activation tests pass, live confirmation/cancel checked without changing a real plan.
 - [x] Connect Pro popup checkout to the supplied Whop $97/month payment link; exact destination verified in the live popup.
+- [x] Payment Due flow: approval → payment_due + fee, client Pay Now (Whop), webhook or admin Mark Paid opens task; admin take-down; automatic Pro on payment.
+- [ ] Live Whop payments — waits on Whop API key, company ID and webhook secret from the user.
+- [ ] Next prompts: navigation restructure, worker profiles/history + client onboarding, admin revenue + unified styling.

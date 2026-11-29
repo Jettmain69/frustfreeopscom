@@ -17,6 +17,7 @@ import { AdminPayouts } from '@/components/wallet/AdminPayouts';
 import { FlaggedMessages } from '@/components/tasks/FlaggedMessages';
 import { AdminUsers } from '@/components/admin/AdminUsers';
 import { PricingReview } from '@/components/admin/PricingReview';
+import { TaskPayments } from '@/components/admin/TaskPayments';
 import { QualificationReview } from '@/components/admin/QualificationReview';
 import { IdentityVerificationQueue } from '@/components/admin/IdentityVerificationQueue';
 
@@ -117,8 +118,9 @@ export default function Admin() {
     </section>
     {error && <p role="alert" className="mb-4 text-sm text-destructive">{error} <Button variant="outline" size="sm" onClick={() => void load()}>Retry</Button></p>}
     <Tabs value={tab} onValueChange={setTab}>
-      <TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="identity">Identity Verification Queue</TabsTrigger><TabsTrigger value="pricing">Pricing Review</TabsTrigger><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger><TabsTrigger value="qualification">Qualification Review</TabsTrigger><TabsTrigger value="payouts">Payout Requests</TabsTrigger><TabsTrigger value="flagged">Flagged Messages</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger></TabsList>
+      <TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="identity">Identity Verification Queue</TabsTrigger><TabsTrigger value="pricing">Pricing Review</TabsTrigger><TabsTrigger value="payments">Payments & Take-downs</TabsTrigger><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger><TabsTrigger value="qualification">Qualification Review</TabsTrigger><TabsTrigger value="payouts">Payout Requests</TabsTrigger><TabsTrigger value="flagged">Flagged Messages</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger></TabsList>
       <TabsContent value="pricing"><PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /></TabsContent>
+      <TabsContent value="payments"><TaskPayments /></TabsContent>
       <TabsContent value="qualification"><QualificationReview /></TabsContent>
       <TabsContent value="identity"><IdentityVerificationQueue /></TabsContent>
       <TabsContent value="users"><AdminUsers currentUserId={user.id} /></TabsContent>

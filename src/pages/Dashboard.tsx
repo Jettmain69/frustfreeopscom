@@ -32,6 +32,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { TaskTagsInput } from "@/components/tasks/TaskTagsInput";
 import { BrowseRatedWorkers } from '@/components/tasks/BrowseRatedWorkers';
 import { WorkerNotifications } from "@/components/tasks/WorkerNotifications";
+import { PaymentDue } from "@/components/tasks/PaymentDue";
 import { whopPayoutSetup } from "@/lib/payouts";
 import logoFull from "@/assets/logo-full.svg";
 
@@ -566,6 +567,8 @@ const Dashboard = () => {
           </div>
         )}
 
+        {isClient && <PaymentDue tasks={tasks} />}
+
         {isClient && tasks.some((t) => t.status === "submitted") && (
           <div className="mt-8">
             <h2 className="text-xl font-semibold">Awaiting your review</h2>
@@ -637,6 +640,7 @@ const Dashboard = () => {
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>
                   {task.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{task.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</div>}
+                  {isClient && task.status === "taken_down" && task.taken_down_reason && <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-destructive pl-3 text-sm"><span className="font-semibold">Removed by admin:</span> {task.taken_down_reason}</p>}
                   {isClient && task.pricing_review_comment && <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-primary pl-3 text-sm"><span className="font-semibold">{task.status === "declined" ? "Decline reason" : "Pricing review comment"}:</span> {task.pricing_review_comment}</p>}
                   {isClient && task.locked_by && badges[task.locked_by] && (
                     <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">

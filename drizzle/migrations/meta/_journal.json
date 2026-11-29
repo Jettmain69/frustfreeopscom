@@ -253,6 +253,20 @@
       "when": 1795946716136,
       "tag": "0035_pro_upsell_frequency",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795947769148,
+      "tag": "0036_task_taken_down_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1795947813160,
+      "tag": "0037_task_payment_due_and_whop_confirmations",
+      "breakpoints": true
     }
   ]
 }

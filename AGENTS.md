@@ -32,3 +32,4 @@
 - Payout reminders use one canonical date per monthly period, synchronized and deduplicated on notification load without cron.
 - Qualification records and admin-managed worker_stage remain independent of identity eligibility; shared auth profile refresh keeps task gates current after reviews.
 - Pro upsell uses atomic profile-locked claim/dismiss RPCs; server timestamps enforce per-account cooldowns across devices without granting profile updates.
+- Task payment/Pro: approval sets payment_due+platform_fee; only the signed whop-webhook (service role) or admin_mark_task_paid opens tasks or sets Pro; take-down is an admin RPC to taken_down, never deletion.
