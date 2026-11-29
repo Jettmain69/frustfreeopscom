@@ -1,0 +1,25 @@
+import type { ReactNode } from "react";
+import { Navigate } from "react-router-dom";
+import { LoaderCircle } from "lucide-react";
+import { useAuth } from "@/contexts/auth-context";
+import { AppHeader } from "./AppHeader";
+
+export function AppLayout({ title, eyebrow, description, children, adminOnly }: { title: string; eyebrow?: string; description?: string; children: ReactNode; adminOnly?: boolean }) {
+  const { user, loading, teamRole } = useAuth();
+  if (loading) return <main className="workspace-theme flex min-h-screen items-center justify-center bg-background"><LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading" /></main>;
+  if (!user) return <Navigate to="/auth" replace />;
+  if (adminOnly && !teamRole) return <Navigate to="/home" replace />;
+  return (
+    <main className="workspace-theme min-h-screen bg-background text-foreground">
+      <AppHeader />
+      <section className="container px-6 pb-16 pt-10">
+        <div className="border-b border-border pb-6">
+          {eyebrow && <p className="mb-3 text-xs font-semibold uppercase text-primary">{eyebrow}</p>}
+          <h1 className="text-3xl sm:text-4xl">{title}</h1>
+          {description && <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>}
+        </div>
+        <div className="mt-6">{children}</div>
+      </section>
+    </main>
+  );
+}

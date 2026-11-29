@@ -16,6 +16,13 @@ const Wallet = lazy(() => import("./pages/Wallet"));
 const AccountSettings = lazy(() => import("./pages/AccountSettings"));
 const PayoutSetup = lazy(() => import("./pages/PayoutSetup"));
 const Legal = lazy(() => import("./pages/Legal"));
+const Home = lazy(() => import("./pages/Home"));
+const Workers = lazy(() => import("./pages/Workers"));
+const WorkerProfile = lazy(() => import("./pages/WorkerProfile"));
+const MyProfile = lazy(() => import("./pages/WorkerProfile").then(m => ({ default: m.MyProfile })));
+const FastTasks = lazy(() => import("./pages/FastTasks"));
+const Suggestions = lazy(() => import("./pages/Suggestions"));
+const AdminSuggestions = lazy(() => import("./pages/Suggestions").then(m => ({ default: m.AdminSuggestions })));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -34,6 +41,13 @@ const App = () => (
               <Route path="/about" element={<About />} />
               <Route path="/book-call" element={<Navigate to="/auth?mode=signup" replace />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/home" element={<Home />} />
+              <Route path="/workers" element={<Workers />} />
+              <Route path="/workers/:id" element={<WorkerProfile />} />
+              <Route path="/profile" element={<MyProfile />} />
+              <Route path="/fast" element={<FastTasks />} />
+              <Route path="/suggestions" element={<Suggestions />} />
+              <Route path="/admin/suggestions" element={<AdminSuggestions />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/wallet" element={<Wallet />} />

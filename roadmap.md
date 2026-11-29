@@ -67,3 +67,4 @@
 - [x] Payment Due flow: approval → payment_due + fee, client Pay Now (Whop), webhook or admin Mark Paid opens task; admin take-down; automatic Pro on payment.
 - [ ] Live Whop payments — waits on Whop API key, company ID and webhook secret from the user.
 - [ ] Next prompts: navigation restructure, worker profiles/history + client onboarding, admin revenue + unified styling.
+- [x] Prompt 2: navigation, workers directory, fast feed, suggestion box, account menu, last seen

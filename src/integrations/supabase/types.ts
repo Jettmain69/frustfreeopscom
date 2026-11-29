@@ -273,6 +273,7 @@ export type Database = {
           created_at: string
           email: string
           identity_verification_status: string
+          last_seen_at: string | null
           name: string
           other_tasks: string | null
           payout_preference: string
@@ -300,6 +301,7 @@ export type Database = {
           created_at?: string
           email: string
           identity_verification_status?: string
+          last_seen_at?: string | null
           name: string
           other_tasks?: string | null
           payout_preference?: string
@@ -327,6 +329,7 @@ export type Database = {
           created_at?: string
           email?: string
           identity_verification_status?: string
+          last_seen_at?: string | null
           name?: string
           other_tasks?: string | null
           payout_preference?: string
@@ -553,6 +556,35 @@ export type Database = {
           {
             foreignKeyName: "submissions_worker_id_fkey"
             columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      suggestions: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "suggestions_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
@@ -1619,6 +1651,7 @@ export type Database = {
       }
       dismiss_pro_upsell: { Args: never; Returns: undefined }
       dispute_window: { Args: never; Returns: string }
+      fast_task_window: { Args: never; Returns: string }
       has_premium_membership: { Args: { _user_id: string }; Returns: boolean }
       initialize_worker_task_access: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
@@ -1732,6 +1765,7 @@ export type Database = {
       message_contact_flags: { Args: { _body: string }; Returns: string[] }
       negotiation_conversations: { Args: never; Returns: Json }
       normalized_task_tags: { Args: { _tags: string[] }; Returns: string[] }
+      open_task_board: { Args: { _fast?: boolean }; Returns: Json }
       payout_reminder_period: { Args: { _date: string }; Returns: string }
       plan_config: { Args: never; Returns: Json }
       plan_month: { Args: never; Returns: string }
@@ -2235,6 +2269,7 @@ export type Database = {
       sync_verification_reminder: { Args: never; Returns: undefined }
       task_conversations: { Args: never; Returns: Json }
       task_marketplace_fee: { Args: { _price: number }; Returns: number }
+      touch_last_seen: { Args: never; Returns: undefined }
       worker_badges: {
         Args: { _worker_ids: string[] }
         Returns: {
@@ -2244,6 +2279,8 @@ export type Database = {
           verified: boolean
         }[]
       }
+      worker_directory: { Args: { _sort?: string }; Returns: Json }
+      worker_public_profile: { Args: { _worker_id: string }; Returns: Json }
       worker_task_feed: { Args: never; Returns: Json }
     }
     Enums: {

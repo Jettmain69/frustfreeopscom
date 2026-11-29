@@ -34,7 +34,7 @@ import { BrowseRatedWorkers } from '@/components/tasks/BrowseRatedWorkers';
 import { WorkerNotifications } from "@/components/tasks/WorkerNotifications";
 import { PaymentDue } from "@/components/tasks/PaymentDue";
 import { whopPayoutSetup } from "@/lib/payouts";
-import logoFull from "@/assets/logo-full.svg";
+import { AppHeader } from "@/components/app/AppHeader";
 
 type Task = Tables<"tasks">;
 type Submission = Tables<"submissions">;
@@ -419,33 +419,7 @@ const Dashboard = () => {
 
   return (
     <main className="workspace-theme min-h-screen bg-background text-foreground">
-      <header className="border-b border-border bg-background/95">
-        <div className="container flex min-h-16 flex-wrap items-center justify-between gap-3 px-6 py-3">
-          <Link to="/" aria-label="FrustFreeOps home" className="flex shrink-0 items-center">
-            <img src={logoFull} alt="FrustFreeOps" className="h-7 brightness-0 invert" />
-          </Link>
-          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
-            <div className="hidden min-w-0 text-right sm:block">
-              <p className="truncate text-sm font-medium">{profile.name}</p>
-              <p className="truncate text-xs text-muted-foreground">{profile.email}</p>
-              {role === "worker" && (
-                <div className="mt-1 flex justify-end gap-1">
-                  <Badge variant="outline"><Star className="mr-1 h-3 w-3 fill-primary text-primary" aria-hidden="true" />{Number(profile.rating_avg).toFixed(1)}</Badge>
-                  {verifiedIdentity && <Badge><ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />Identity verified</Badge>}
-                </div>
-              )}
-            </div>
-            {role === "worker" && <Button asChild variant="outline" size="sm"><Link to="/wallet">Wallet</Link></Button>}
-            <Button asChild variant="outline" size="sm"><Link to="/settings">Settings</Link></Button>
-            {isAdmin && <Button asChild variant="outline" size="sm"><Link to="/admin">Admin</Link></Button>}
-            <Button variant="outline" size="sm" onClick={handleSignOut} disabled={signingOut}>
-              {signingOut ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <LogOut aria-hidden="true" />}
-              <span className="hidden sm:inline">Sign out</span>
-              <span className="sr-only sm:hidden">Sign out</span>
-            </Button>
-          </div>
-        </div>
-      </header>
+      <AppHeader />
 
       <section className="container px-6 pb-16 pt-10 sm:pt-14">
         <div className="flex flex-col justify-between gap-6 border-b border-border pb-7 sm:flex-row sm:items-end">

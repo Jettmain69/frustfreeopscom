@@ -57,6 +57,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!user) return;
+    const touch = () => { if (document.visibilityState === "visible") void supabase.rpc("touch_last_seen"); };
+    touch();
+    const timer = window.setInterval(touch, 120_000);
+    document.addEventListener("visibilitychange", touch);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", touch); };
+  }, [user]);
+
   const refreshProfile = useCallback(async () => {
     if (!user) return;
     const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
