@@ -1,0 +1,1 @@
+- Signup requires an ISO country (signupBasicsSchema); /reset-password is public and accepts only recovery sessions.

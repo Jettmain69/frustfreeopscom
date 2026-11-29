@@ -34,6 +34,5 @@
 - Pro upsell uses atomic profile-locked claim/dismiss RPCs; server timestamps enforce per-account cooldowns across devices without granting profile updates.
 - Task payment/Pro: approval sets payment_due+platform_fee; only the signed whop-webhook (service role) or admin_mark_task_paid opens tasks or sets Pro; take-down is an admin RPC to taken_down, never deletion.
 - Signed-in screens share AppHeader; board/directory/profile RPCs expose listing fields only and reapply Free-plan limits.
-- Fast window lives only in fast_task_window(); last_seen_at via throttled touch_last_seen() heartbeat.
+- Fast window lives only in fast_task_window(); last_seen_at via throttled touch_last_seen().
 - Client onboarding (verify→profile→post) enforced by require_client_kyc + Dashboard gate.
-- Signup requires an ISO country in signupBasicsSchema; password recovery uses the public /reset-password page, which only accepts recovery sessions.
