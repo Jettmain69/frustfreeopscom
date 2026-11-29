@@ -7,7 +7,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import type { AppRole } from '@/contexts/auth-context';
-import { Switch } from '@/components/ui/switch';
 import { TEAM_ROLES, teamRoleLabel, usersCsv, deliverUsersCsv } from '@/lib/admin-users';
 import type { TeamRole, UserDirectory } from '@/lib/admin-users';
 
@@ -21,25 +20,17 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
-  const [members, setMembers] = useState<Record<string, boolean>>({});
-  const [membersReady, setMembersReady] = useState(false);
   const [csv, setCsv] = useState<Blob | null>(null);
   const [exportError, setExportError] = useState('');
 
   useEffect(() => {
     let active = true;
-    setMembersReady(false); setData(null); setError('');
-    void supabase.rpc('admin_users', { _search: search, _role: role, _verification: verification, _sort: sort, _page: page }).then(async ({ data: d, error: e }) => {
+    setData(null); setError('');
+    void supabase.rpc('admin_users', { _search: search, _role: role, _verification: verification, _sort: sort, _page: page }).then(({ data: d, error: e }) => {
       if (!active) return;
       if (e) { setError('Users could not be loaded.'); return; }
       const result = d as unknown as UserDirectory;
       setData(result);
-      if (!result.users.length) { setMembersReady(true); return; }
-      const membership = await supabase.from('premium_memberships').select('*').in('user_id', result.users.map(u => u.user_id));
-      if (!active) return;
-      if (membership.error) { setError('Premium memberships could not be loaded.'); return; }
-      setMembers(Object.fromEntries((membership.data ?? []).map(m => [m.user_id, m.active && (!m.expires_at || new Date(m.expires_at).getTime() > Date.now())])));
-      setMembersReady(true);
     });
     return () => { active = false; };
   }, [search, role, verification, sort, page, reload]);
@@ -81,7 +72,7 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
     {(error || exportError) && <p role="alert" className="text-sm text-destructive">{error || exportError}</p>}
     <div className="overflow-x-auto border-y border-border">
       <table className="w-full text-left text-sm">
-        <thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{['Account', 'Role', 'Verification', 'Worker stage', 'Rating', 'Signup date (UTC)', 'Team role', 'Premium'].map(h => <th key={h} className="whitespace-nowrap px-3 py-3 font-medium">{h}</th>)}</tr></thead>
+        <thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{['Account', 'Role', 'Verification', 'Worker stage', 'Rating', 'Signup date (UTC)', 'Team role', 'Plan'].map(h => <th key={h} className="whitespace-nowrap px-3 py-3 font-medium">{h}</th>)}</tr></thead>
         <tbody className="divide-y divide-border">
           {!data ? <tr><td colSpan={8} className="px-3 py-8 text-muted-foreground">{error ? 'Unable to load users.' : 'Loading users…'}</td></tr> : !data.users.length && <tr><td colSpan={8} className="px-3 py-8 text-muted-foreground">No users match these filters.</td></tr>}
           {data?.users.map(u => <tr key={u.user_id}>
@@ -92,7 +83,7 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
             <td className="px-3 py-4"><span className="inline-flex items-center gap-1 tabular-nums"><Star className="h-3 w-3 text-primary" />{Number(u.rating_avg).toFixed(1)}</span></td>
             <td className="whitespace-nowrap px-3 py-4 text-muted-foreground">{new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(u.created_at))}</td>
             <td className="px-3 py-4">{data.can_manage_team ? <Select value={u.team_role ?? 'none'} disabled={busy !== null || (u.user_id === currentUserId && u.team_role === 'super_admin')} onValueChange={v => void run(u.user_id, supabase.rpc('admin_set_team_role', { _user_id: u.user_id, _team_role: v === 'none' ? undefined : v as TeamRole }), 'Team role updated')}><SelectTrigger className="w-36" aria-label={`Team role for ${u.email}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No team access</SelectItem>{TEAM_ROLES.map(r => <SelectItem key={r} value={r}>{teamRoleLabel(r)}</SelectItem>)}</SelectContent></Select> : <span className="whitespace-nowrap text-muted-foreground">{u.team_role ? teamRoleLabel(u.team_role) : 'No team access'}</span>}</td>
-            <td className="px-3 py-4"><Switch aria-label={`Premium membership for ${u.email}`} checked={Boolean(members[u.user_id])} disabled={busy !== null || !membersReady || !u.role} onCheckedChange={active => void run(u.user_id, supabase.rpc('admin_set_premium_membership', { _user_id: u.user_id, _active: active }), active ? 'Premium access activated — no payment collected' : 'Premium access removed')} /></td>
+            <td className="px-3 py-4"><span>{u.plan === 'pro' ? 'Pro' : 'Free'}</span></td>
           </tr>)}
         </tbody>
       </table>

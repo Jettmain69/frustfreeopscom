@@ -18,10 +18,8 @@ export const taskFormSchema = z.object({
   min_price: z.string().trim().min(1, "Enter a minimum price.").refine(value => /^\d+(\.\d{1,2})?$/.test(value) && Number(value) > 0, "Enter a positive USD amount with no more than two decimals.").transform(Number),
   max_price: z.string().trim().min(1, "Enter a maximum price.").refine(value => /^\d+(\.\d{1,2})?$/.test(value) && Number(value) > 0, "Enter a positive USD amount with no more than two decimals.").transform(Number),
   deadline: z.string().min(1, "Choose a deadline."),
-  premium: z.boolean().default(false),
   tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
-}).refine(value => value.min_price < value.max_price, { message: "Minimum price must be less than maximum price.", path: ["max_price"] })
-  .refine(value => !value.premium || value.min_price >= 700, { message: "Premium placement starts at $700.00.", path: ["min_price"] });
+}).refine(value => value.min_price < value.max_price, { message: "Minimum price must be less than maximum price.", path: ["max_price"] });
 
 export const approvedPriceInRange = (price: number, min: number, max: number) => Number.isFinite(price) && price >= min && price <= max && Math.abs(price * 100 - Math.round(price * 100)) < 1e-8;
 

@@ -59,7 +59,7 @@ export function PricingReview({ onReviewed }: { onReviewed: () => void }) {
     setSaving(false);
     if (reviewError) { setSaveError(reviewError.message); return; }
     setDecision(null); setRefresh(n => n + 1); onReviewed();
-    toast({ title: action === 'approve' ? task.premium ? 'Price approved — matching workers notified' : 'Price approved — task is open' : action === 'revision' ? 'Changes requested' : 'Task declined' });
+    toast({ title: action === 'approve' ? 'Price approved — task is open' : action === 'revision' ? 'Changes requested' : 'Task declined' });
   };
 
   return <section className="space-y-5 pt-5">
@@ -70,7 +70,7 @@ export function PricingReview({ onReviewed }: { onReviewed: () => void }) {
       <div className="grid gap-4">{tasks.map(task => <article key={task.id} className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3"><h3 className="break-words text-lg font-semibold">{task.title}</h3><TaskStatusBadge status={task.status} /></div>
         <p className="whitespace-pre-wrap break-words text-sm leading-6">{task.description}</p>
-        {task.premium && <div className="flex flex-wrap gap-2"><Badge>Premium placement</Badge>{task.tags.map(tag => <Badge variant="outline" key={tag}>{tag}</Badge>)}</div>}
+        {task.tags.length > 0 && <div className="flex flex-wrap gap-2">{task.tags.map(tag => <Badge variant="outline" key={tag}>{tag}</Badge>)}</div>}
         <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <div><dt className="text-muted-foreground">Minimum price</dt><dd className="mt-1 font-semibold tabular-nums">{money(task.min_price ?? 0)}</dd></div>
           <div><dt className="text-muted-foreground">Maximum price</dt><dd className="mt-1 font-semibold tabular-nums">{money(task.max_price ?? 0)}</dd></div>

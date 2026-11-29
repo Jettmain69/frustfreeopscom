@@ -41,10 +41,9 @@ describe("task posting rules", () => {
   it("requires a deadline", () => {
     expect(taskFormSchema.safeParse({ ...validTask, deadline: "" }).success).toBe(false);
   });
-  it("keeps premium placement explicit and requires its $700 minimum", () => {
-    expect(taskFormSchema.parse({ ...validTask, min_price: '700', max_price: '900' }).premium).toBe(false);
-    expect(taskFormSchema.safeParse({ ...validTask, premium: true }).success).toBe(false);
-    expect(taskFormSchema.parse({ ...validTask, min_price: '700', max_price: '900', premium: true, tags: ['Excel'] }).tags).toEqual(['Excel']);
+  it("accepts ordinary task budgets without a premium minimum and retains optional tags", () => {
+    expect(taskFormSchema.safeParse({ ...validTask, min_price: '1', max_price: '2' }).success).toBe(true);
+    expect(taskFormSchema.parse({ ...validTask, tags: ['Excel'] }).tags).toEqual(['Excel']);
   });
 });
 

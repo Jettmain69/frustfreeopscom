@@ -277,6 +277,7 @@ export type Database = {
           other_tasks: string | null
           payout_preference: string
           phone: string | null
+          plan: string
           rating_avg: number
           skills: string[]
           user_id: string
@@ -299,6 +300,7 @@ export type Database = {
           other_tasks?: string | null
           payout_preference?: string
           phone?: string | null
+          plan?: string
           rating_avg?: number
           skills?: string[]
           user_id: string
@@ -321,6 +323,7 @@ export type Database = {
           other_tasks?: string | null
           payout_preference?: string
           phone?: string | null
+          plan?: string
           rating_avg?: number
           skills?: string[]
           user_id?: string
@@ -993,6 +996,35 @@ export type Database = {
         }
         Relationships: []
       }
+      worker_monthly_task_access: {
+        Row: {
+          created_at: string
+          month_start: string
+          task_ids: string[]
+          worker_id: string
+        }
+        Insert: {
+          created_at?: string
+          month_start: string
+          task_ids?: string[]
+          worker_id: string
+        }
+        Update: {
+          created_at?: string
+          month_start?: string
+          task_ids?: string[]
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "worker_monthly_task_access_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       worker_notifications: {
         Row: {
           body: string
@@ -1217,6 +1249,10 @@ export type Database = {
         Args: { _make_admin: boolean; _user_id: string }
         Returns: undefined
       }
+      admin_set_plan: {
+        Args: { _plan: string; _user_id: string }
+        Returns: undefined
+      }
       admin_set_premium_membership: {
         Args: { _active: boolean; _expires_at?: string; _user_id: string }
         Returns: undefined
@@ -1255,12 +1291,16 @@ export type Database = {
         }
         Returns: Json
       }
+      browse_rated_workers: { Args: { _page?: number }; Returns: Json }
       can_read_negotiation: { Args: { _id: string }; Returns: boolean }
       can_read_task_thread: { Args: { _task_id: string }; Returns: boolean }
+      client_plan_usage: { Args: never; Returns: Json }
+      current_plan: { Args: never; Returns: string }
       current_team_role: {
         Args: never
         Returns: Database["public"]["Enums"]["team_role"]
       }
+      current_worker_task_ids: { Args: never; Returns: string[] }
       decide_extra_charge: {
         Args: { _approve: boolean; _charge_id: string }
         Returns: {
@@ -1368,6 +1408,7 @@ export type Database = {
       }
       dispute_window: { Args: never; Returns: string }
       has_premium_membership: { Args: { _user_id: string }; Returns: boolean }
+      initialize_worker_task_access: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
       lock_task: {
@@ -1466,6 +1507,8 @@ export type Database = {
       negotiation_conversations: { Args: never; Returns: Json }
       normalized_task_tags: { Args: { _tags: string[] }; Returns: string[] }
       payout_reminder_period: { Args: { _date: string }; Returns: string }
+      plan_config: { Args: never; Returns: Json }
+      plan_month: { Args: never; Returns: string }
       premium_task_workers: {
         Args: { _task_id: string }
         Returns: {
@@ -1608,6 +1651,48 @@ export type Database = {
         }
       }
       select_premium_worker: {
+        Args: { _task_id: string; _worker_id: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_reason: string | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          title: string
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      select_rated_worker: {
         Args: { _task_id: string; _worker_id: string }
         Returns: {
           active_negotiation_id: string | null
@@ -1891,6 +1976,7 @@ export type Database = {
           verified: boolean
         }[]
       }
+      worker_task_feed: { Args: never; Returns: Json }
     }
     Enums: {
       app_role: "client" | "worker"
@@ -1904,6 +1990,7 @@ export type Database = {
         | "pending_price_review"
         | "needs_client_revision"
         | "declined"
+        | "payment_due"
       team_role: "super_admin" | "support" | "verifier" | "moderator"
       verification_status: "unverified" | "pending" | "verified"
     }
@@ -2044,6 +2131,7 @@ export const Constants = {
         "pending_price_review",
         "needs_client_revision",
         "declined",
+        "payment_due",
       ],
       team_role: ["super_admin", "support", "verifier", "moderator"],
       verification_status: ["unverified", "pending", "verified"],

@@ -13,6 +13,7 @@ const badgeVariants = cva(
         destructive: "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
         outline: "text-foreground",
         pending_price_review: "task-status-pending",
+        payment_due: "task-status-pending",
         needs_client_revision: "task-status-revision",
         declined: "task-status-declined",
         open: "task-status-open",

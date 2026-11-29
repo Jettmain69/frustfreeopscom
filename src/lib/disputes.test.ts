@@ -8,5 +8,5 @@ describe('dispute allocation rules', () => {
   it('rejects negative allocations', () => expect(allocationFor(50, 'split', '-10', '60')).toBeNull());
   it('rejects fractions of a cent', () => expect(allocationFor(50, 'split', '30.001', '19.999')).toBeNull());
   it('handles decimal cents exactly', () => expect(allocationFor(0.3, 'split', '0.1', '0.2')).toEqual({ worker: 0.1, client: 0.2 }));
-  it('keeps every requested task outcome in the audit filter', () => expect(TASK_STATUSES).toEqual(['pending_price_review','needs_client_revision','declined','open','locked','submitted','approved','disputed','resolved']));
+  it('keeps every requested task outcome in the audit filter', () => expect(TASK_STATUSES).toEqual(['pending_price_review','payment_due','needs_client_revision','declined','open','locked','submitted','approved','disputed','resolved']));
 });

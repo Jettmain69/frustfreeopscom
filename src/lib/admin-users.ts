@@ -8,6 +8,7 @@ export type AdminUser = {
   user_id: string; name: string; email: string; role: AppRole | null;
   team_role: TeamRole | null; verification_status: string; worker_stage: string | null;
   rating_avg: number; created_at: string;
+  plan?: 'free' | 'pro';
 };
 export type UserDirectory = { users: AdminUser[]; total: number; can_manage_team: boolean };
 

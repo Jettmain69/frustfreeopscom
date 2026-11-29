@@ -50,3 +50,13 @@
 
 - [x] Add private account identity submissions and admin review queue; identity approval immediately enables task posting/interest/premium selection independent of qualification and payout verification, with withdrawal-only Whop checks and three monthly reminder periods; 122 tests pass and simulated desktop/mobile upload/reject/resubmit/approve workflow passes.
 - [ ] Verify live identity upload and staff approval through the UI — disposable account creation failed; no real identity documents or account approvals were fabricated.
+
+- [x] Add protected Free/Pro plans, fixed monthly high-value feed allocations, client active-task limits and Pro rated-worker direct selection; remove per-task Premium; 141 tests and simulated desktop/mobile posting/selection/chat checks pass.
+
+- [ ] Connect paid Pro subscription upgrades — built-in payments reject India-based service marketplaces; requires an eligible external provider.
+
+- [x] Set Pro display to $97 USD/month and confirm seller business country India.
+
+- [x] Check paid Pro subscription provider eligibility for confirmed seller country India; built-in providers are not available for this seller/product combination.
+
+- [ ] Verify live Free/Pro posting and direct worker selection — disposable account creation failed; no real tasks or account plans were altered.

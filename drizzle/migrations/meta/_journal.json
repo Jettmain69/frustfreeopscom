@@ -225,6 +225,27 @@
       "when": 1795945304896,
       "tag": "0031_identity_verification_and_payout_separation",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1795946039449,
+      "tag": "0032_free_pro_plans_and_monthly_task_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795946221972,
+      "tag": "0033_pro_direct_selection_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795946458219,
+      "tag": "0034_payment_due_task_status",
+      "breakpoints": true
     }
   ]
 }
