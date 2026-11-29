@@ -47,3 +47,6 @@
 - [x] Expand Users with all accounts, role/verification filters and sorting, and complete filtered CSV export; live signed-in filtered CSV downloaded and desktop/mobile checked.
 - [x] Replace email-based admin checks with protected team roles and super-admin-only assignments; bootstrap checked, 111 tests pass, live admin access/export verified.
 - [ ] Verify changing a team role through the live UI — no disposable account supplied; existing real staff permissions were not changed, isolated assignment/security tests pass.
+
+- [x] Add private account identity submissions and admin review queue; identity approval immediately enables task posting/interest/premium selection independent of qualification and payout verification, with withdrawal-only Whop checks and three monthly reminder periods; 122 tests pass and simulated desktop/mobile upload/reject/resubmit/approve workflow passes.
+- [ ] Verify live identity upload and staff approval through the UI — disposable account creation failed; no real identity documents or account approvals were fabricated.

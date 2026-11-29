@@ -12,6 +12,7 @@ type AuthContextValue = {
   role: AppRole | null;
   teamRole: TeamRole | null;
   loading: boolean;
+  refreshProfile: () => Promise<void>;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

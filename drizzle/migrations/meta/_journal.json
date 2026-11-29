@@ -218,6 +218,13 @@
       "when": 1795891970773,
       "tag": "0030_admin_team_roles_and_user_directory",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1795945304896,
+      "tag": "0031_identity_verification_and_payout_separation",
+      "breakpoints": true
     }
   ]
 }

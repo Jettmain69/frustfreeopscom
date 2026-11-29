@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -57,7 +57,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  const value = useMemo(() => ({ user, profile, role, teamRole, loading }), [user, profile, role, teamRole, loading]);
+  const refreshProfile = useCallback(async () => {
+    if (!user) return;
+    const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
+    if (!error) setProfile(data);
+  }, [user]);
+  const value = useMemo(() => ({ user, profile, role, teamRole, loading, refreshProfile }), [user, profile, role, teamRole, loading, refreshProfile]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

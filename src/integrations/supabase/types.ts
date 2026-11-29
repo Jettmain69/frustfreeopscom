@@ -130,6 +130,50 @@ export type Database = {
           },
         ]
       }
+      identity_verification_submissions: {
+        Row: {
+          file_path: string
+          id: string
+          note: string
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string
+          user_id: string
+        }
+        Insert: {
+          file_path: string
+          id?: string
+          note?: string
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string
+          user_id: string
+        }
+        Update: {
+          file_path?: string
+          id?: string
+          note?: string
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "identity_verification_submissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       payout_requests: {
         Row: {
           amount: number
@@ -228,6 +272,7 @@ export type Database = {
           country: string | null
           created_at: string
           email: string
+          identity_verification_status: string
           name: string
           other_tasks: string | null
           payout_preference: string
@@ -249,6 +294,7 @@ export type Database = {
           country?: string | null
           created_at?: string
           email: string
+          identity_verification_status?: string
           name: string
           other_tasks?: string | null
           payout_preference?: string
@@ -270,6 +316,7 @@ export type Database = {
           country?: string | null
           created_at?: string
           email?: string
+          identity_verification_status?: string
           name?: string
           other_tasks?: string | null
           payout_preference?: string
@@ -1000,6 +1047,10 @@ export type Database = {
     }
     Functions: {
       admin_flagged_messages: { Args: { _page?: number }; Returns: Json }
+      admin_identity_verification_queue: {
+        Args: { _page?: number }
+        Returns: Json
+      }
       admin_mark_payout_paid: {
         Args: { _request_id: string }
         Returns: {
@@ -1048,6 +1099,26 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "dispute_resolutions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      admin_review_identity_verification: {
+        Args: { _reason?: string; _submission_id: string; _verified: boolean }
+        Returns: {
+          file_path: string
+          id: string
+          note: string
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "identity_verification_submissions"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1394,6 +1465,7 @@ export type Database = {
       message_contact_flags: { Args: { _body: string }; Returns: string[] }
       negotiation_conversations: { Args: never; Returns: Json }
       normalized_task_tags: { Args: { _tags: string[] }; Returns: string[] }
+      payout_reminder_period: { Args: { _date: string }; Returns: string }
       premium_task_workers: {
         Args: { _task_id: string }
         Returns: {
@@ -1636,6 +1708,26 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "task_negotiations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      submit_identity_verification: {
+        Args: { _file_path: string; _note?: string }
+        Returns: {
+          file_path: string
+          id: string
+          note: string
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "identity_verification_submissions"
           isOneToOne: true
           isSetofReturn: false
         }

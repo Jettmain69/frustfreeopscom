@@ -42,8 +42,8 @@ export function WorkerQualification({ workerId }: { workerId: string }) {
   const done = tasks.filter(t => subs[t.id]).length;
   return (
     <section className="mt-6 rounded-lg border border-border bg-card p-5" aria-labelledby="qualification-heading">
-      <h2 id="qualification-heading" className="text-lg font-semibold">Get qualified to accept tasks</h2>
-      <p className="mt-1 text-sm text-muted-foreground">You can browse tasks now. Complete these short sample tasks so our team can review your work — once you're qualified you can click "I'm Interested" and appear in premium matches. {done} of {tasks.length} submitted.</p>
+      <h2 id="qualification-heading" className="text-lg font-semibold">Optional skill qualification</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Sample tasks for skill review · {done} of {tasks.length} submitted.</p>
       {review?.decision === 'needs_improvement' && <Alert className="mt-4"><AlertDescription><span className="font-medium">Needs improvement:</span> {review.comment} — update your answers and resubmit.</AlertDescription></Alert>}
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       <div className="mt-4 space-y-4">

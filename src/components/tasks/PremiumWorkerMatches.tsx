@@ -36,7 +36,7 @@ export function PremiumWorkerMatches({ taskId, onSelected }: { taskId: string; o
     {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
     {loading ? <p role="status" className="py-4 text-sm text-muted-foreground">Finding matching workers…</p> : !error && !workers.length ? <p className="py-4 text-sm text-muted-foreground">No matching workers yet.</p> : <div className="mt-3 divide-y divide-border">{workers.map(w => <div key={w.user_id} className="flex flex-wrap items-center justify-between gap-3 py-3">
       <div className="min-w-0 space-y-2"><p className="break-words text-sm font-medium">{w.name}</p><div className="flex flex-wrap gap-2"><Badge variant="outline"><Star className="mr-1 h-3 w-3 text-primary" />{Number(w.rating_avg).toFixed(1)}</Badge>{w.verified && <Badge><ShieldCheck className="mr-1 h-3 w-3" />Verified</Badge>}{w.matched_tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</div>{!w.payout_verified && <p className="text-xs text-muted-foreground">Payout verification pending</p>}</div>
-      <Button size="sm" disabled={busy !== null || !w.payout_verified} onClick={() => void select(w.user_id)}>{busy === w.user_id ? <LoaderCircle className="animate-spin" /> : <Check />}Select<span className="sr-only"> {w.name}</span></Button>
+      <Button size="sm" disabled={busy !== null} onClick={() => void select(w.user_id)}>{busy === w.user_id ? <LoaderCircle className="animate-spin" /> : <Check />}Select<span className="sr-only"> {w.name}</span></Button>
     </div>)}</div>}
   </section>;
 }
