@@ -27,6 +27,6 @@ it.skipIf(!process.env.SUPABASE_DB_URL)('keeps audit evidence protected and reso
     const [detail] = await sql`select pg_get_functiondef(p.oid) as definition from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='admin_task_detail'`;
     expect(detail.definition).toContain('ORDER BY m.created_at,m.id');
     const [states] = await sql`select array_agg(enumlabel order by enumsortorder) as statuses from pg_enum join pg_type on pg_type.oid=enumtypid where typname='task_status'`;
-    expect(states.statuses).toEqual(['open','locked','submitted','approved','disputed','resolved','pending_price_review','needs_client_revision','declined']);
+    expect(states.statuses).toEqual(['open','locked','submitted','approved','disputed','resolved','pending_price_review','needs_client_revision','declined','payment_due']);
   } finally { await sql.end(); }
 }, 30000);
