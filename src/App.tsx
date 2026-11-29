@@ -11,6 +11,7 @@ import { ProUpsellPopup } from "@/components/ProUpsellPopup";
 
 const About = lazy(() => import("./pages/About"));
 const Auth = lazy(() => import("./pages/Auth"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Admin = lazy(() => import("./pages/Admin"));
 const Wallet = lazy(() => import("./pages/Wallet"));
@@ -42,6 +43,7 @@ const App = () => (
               <Route path="/about" element={<About />} />
               <Route path="/book-call" element={<Navigate to="/auth?mode=signup" replace />} />
               <Route path="/auth" element={<Auth />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route element={<WorkerOnboardingGate />}>
               <Route path="/home" element={<Home />} />
               <Route path="/workers" element={<Workers />} />

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { z } from "zod";
 import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, BriefcaseBusiness, Check, LoaderCircle, UserRound } from "lucide-react";
@@ -40,6 +41,7 @@ const Auth = () => {
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [resetSent, setResetSent] = useState(false);
 
   if (loading) {
     return (
@@ -53,6 +55,7 @@ const Auth = () => {
 
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode);
+    setResetSent(false);
     setStep(1);
     setAgreedToTerms(false);
     setErrorMessage("");
@@ -101,13 +104,27 @@ const Auth = () => {
     }
   };
 
+  const sendReset = async () => {
+    const parsed = z.string().trim().email().safeParse(email);
+    setSuccessMessage("");
+    if (!parsed.success) { setErrorMessage("Enter your email above, then select Forgot password."); return; }
+    setErrorMessage("");
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${window.location.origin}/reset-password` });
+      if (error) { setErrorMessage(error.message); return; }
+      setResetSent(true);
+    } catch { setErrorMessage("We couldn't send the reset email. Please try again."); }
+    finally { setBusy(false); }
+  };
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
     setErrorMessage("");
     setSuccessMessage("");
     if (mode === "sign-up") {
-      const result = signupBasicsSchema.safeParse({ name, email, password, role: signupRole });
+      const result = signupBasicsSchema.safeParse({ name, email, password, role: signupRole, country });
       if (!result.success) { setErrorMessage(result.error.issues[0]?.message ?? "Check your details."); return; }
       if (step === 1) { setStep(2); return; }
       await createAccount();
@@ -177,6 +194,7 @@ const Auth = () => {
             </div>
           </CardHeader>
           <CardContent>
+            {resetSent && mode === "sign-in" && <Alert className="mb-4 border-primary/40"><AlertDescription>If an account exists for that email, a password reset link is on its way.</AlertDescription></Alert>}
             {errorMessage && (
               <Alert variant="destructive" className="mb-4">
                 <AlertDescription>{errorMessage}</AlertDescription>
@@ -223,9 +241,9 @@ const Auth = () => {
                     <Input id="full-name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="country">Country <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                    <select id="country" autoComplete="country" value={country} disabled={busy} onChange={(event) => setCountry(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      <option value="">Prefer not to say</option>
+                    <Label htmlFor="country">Country</Label>
+                    <select id="country" autoComplete="country" value={country} required disabled={busy} onChange={(event) => setCountry(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      <option value="" disabled>Select your country</option>
                       {COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
                     </select>
                   </div>
@@ -246,6 +264,7 @@ const Auth = () => {
                   onChange={(event) => setPassword(event.target.value)}
                   required
                 />
+                {mode === "sign-in" && <div className="flex justify-end"><button type="button" disabled={busy} onClick={() => void sendReset()} className="text-sm font-medium text-primary underline-offset-4 hover:underline">Forgot password?</button></div>}
               </div>
               </>}
               {mode === "sign-up" && step === 2 && signupRole && <SignupPreferences role={signupRole} categories={categories} onCategories={setCategories} skills={skills} onSkills={setSkills} draft={skillDraft} onDraft={setSkillDraft} onAddSkill={() => { setSkills(addSkill(skills, skillDraft)); setSkillDraft(""); }} otherTasks={otherTasks} onOtherTasks={setOtherTasks} disabled={busy} />}

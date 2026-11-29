@@ -36,3 +36,4 @@
 - Signed-in screens share AppHeader; board/directory/profile RPCs expose listing fields only and reapply Free-plan limits.
 - Fast window lives only in fast_task_window(); last_seen_at via throttled touch_last_seen() heartbeat.
 - Client onboarding (verify→profile→post) enforced by require_client_kyc + Dashboard gate.
+- Signup requires an ISO country in signupBasicsSchema; password recovery uses the public /reset-password page, which only accepts recovery sessions.

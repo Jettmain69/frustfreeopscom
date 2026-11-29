@@ -9,6 +9,7 @@ export const signupBasicsSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
   password: z.string().min(1, "Enter a password."),
   role: z.enum(["client", "worker"], { errorMap: () => ({ message: "Choose Client or Worker." }) }),
+  country: z.string().regex(/^[A-Z]{2}$/, "Select your country."),
 });
 
 export const addSkill = (skills: string[], value: string) => {

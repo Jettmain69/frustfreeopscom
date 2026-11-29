@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addSkill, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences } from "./signup";
 
-const basic = { name: "Alex", email: "alex@example.com", password: "example-password", role: "client" };
+const basic = { name: "Alex", email: "alex@example.com", password: "example-password", role: "client", country: "IN" };
 describe("required signup consent", () => {
   it.each(["client", "worker"])("requires explicit acceptance for %s, including skipped preferences", (role) => {
     expect(signupBasicsSchema.safeParse({ ...basic, role }).success).toBe(true);
@@ -12,7 +12,7 @@ describe("required signup consent", () => {
   });
 });
 describe("signup rules", () => {
-  it.each(["name", "email", "password", "role"])("requires %s before continuing", (field) => {
+  it.each(["name", "email", "password", "role", "country"])("requires %s before continuing", (field) => {
     expect(signupBasicsSchema.safeParse({ ...basic, [field]: "" }).success).toBe(false);
   });
   it.each(["client", "worker"] as const)("allows %s signup without preferences", (role) => {
