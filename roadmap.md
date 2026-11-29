@@ -70,6 +70,6 @@
 - [x] Prompt 2: navigation, workers directory, fast feed, suggestion box, account menu, last seen
 - [x] Prompt 3: worker history/reviews, client onboarding gate
 - [x] Prompt 4: admin revenue, unified internal styling
-- [ ] Streamline worker Whop onboarding, client profile-only posting, retire manual review, and verify eligibility safeguards.
-- [ ] Switch worker payout onboarding to live Whop and prevent reuse of sandbox approval/account IDs.
-- [ ] Complete live Whop verification end-to-end — current checkout key returns 403 for account access; a live Account API key with subaccount/onboarding permissions is required.
+- [x] Streamline worker Whop onboarding, client profile-only posting, retire manual review; 22 new rule tests pass and signed-in client screens checked.
+- [x] Switch worker payout onboarding to live Whop; sandbox account references preserved and never accepted as live approval; dedicated live key passes account-access check.
+- [ ] Complete a real worker’s live Whop identity check — requires a worker to supply their ID/bank details to Whop; test-account creation failed. Pending/approved UI transitions checked with simulated states.

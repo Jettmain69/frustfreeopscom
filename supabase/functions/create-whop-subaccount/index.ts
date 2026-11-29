@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
     const { user_id, email, action, app_origin } = parsed.data
     if (claims.claims.sub !== user_id || String(claims.claims.email ?? '').toLowerCase() !== email.toLowerCase()) return json({ error: 'You can only set up your own payouts.' }, 403)
-    const key = Deno.env.get('WHOP_API_KEY')
+    const key = Deno.env.get('WHOP_LIVE_ACCOUNT_API_KEY')
     if (!key) return json({ error: 'Payout setup is not configured.' }, 500)
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
     const { data: role } = await admin.from('user_roles').select('role').eq('user_id', user_id).maybeSingle()
