@@ -1,7 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { Check, LoaderCircle, ShieldCheck } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
 import { clientOnboardingStep } from "@/lib/reputation";
@@ -11,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
-const STEPS = ["Sign Up", "Log In", "Identity Verification", "Profile Setup", "Post a Task"];
+const STEPS = ["Sign Up", "Log In", "Profile Setup", "Post a Task"];
 
 export function ClientOnboarding() {
   const { profile, refreshProfile } = useAuth();
@@ -21,7 +20,7 @@ export function ClientOnboarding() {
   const [error, setError] = useState("");
   if (!profile) return null;
   const step = clientOnboardingStep(profile);
-  const current = step === "verify" ? 2 : 3;
+  const current = step === "done" ? 3 : 2;
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -42,13 +41,6 @@ export function ClientOnboarding() {
             {i < current ? <Check className="h-3 w-3" aria-hidden="true" /> : <span>{i + 1}.</span>}{s}
           </li>))}
       </ol>
-      {step === "verify" ? (
-        <div className="rounded-lg border border-border bg-card p-6">
-          <h2 className="text-2xl font-semibold">Verify your identity</h2>
-          <p className="mt-2 text-sm text-muted-foreground">{profile.identity_verification_status === "pending_review" ? "Your documents are being reviewed. You'll continue to profile setup once you're verified." : "Before you can set up your profile and post tasks, upload your identity document for review."}</p>
-          <Button asChild className="mt-5"><Link to="/settings"><ShieldCheck aria-hidden="true" />{profile.identity_verification_status === "pending_review" ? "View verification status" : "Start identity verification"}</Link></Button>
-        </div>
-      ) : (
         <form onSubmit={save} className="space-y-4 rounded-lg border border-border bg-card p-6">
           <h2 className="text-2xl font-semibold">Set up your profile</h2>
           <div className="space-y-2"><Label htmlFor="business-name">Business name</Label><Input id="business-name" value={name} onChange={e => setName(e.target.value)} maxLength={120} /></div>
@@ -56,7 +48,6 @@ export function ClientOnboarding() {
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={busy}>{busy && <LoaderCircle className="animate-spin" aria-hidden="true" />}Save and continue</Button>
         </form>
-      )}
     </div>
   );
 }

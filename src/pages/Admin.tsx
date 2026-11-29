@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RevenueOverview } from '@/components/admin/RevenueOverview';
 import { AppHeader } from '@/components/app/AppHeader';
 import { Link, Navigate } from 'react-router-dom';
-import { LoaderCircle, ShieldCheck, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
+import { LoaderCircle, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
 import { Input } from '@/components/ui/input';
@@ -21,7 +21,6 @@ import { AdminUsers } from '@/components/admin/AdminUsers';
 import { PricingReview } from '@/components/admin/PricingReview';
 import { TaskPayments } from '@/components/admin/TaskPayments';
 import { QualificationReview } from '@/components/admin/QualificationReview';
-import { IdentityVerificationQueue } from '@/components/admin/IdentityVerificationQueue';
 
 type Overview = { approved_count: number; unverified_workers: { user_id: string; name: string; email: string; rating_avg: number }[] };
 
@@ -82,7 +81,6 @@ export default function Admin() {
   const [data, setData] = useState<Overview | null>(null);
   const [disputedCount, setDisputedCount] = useState<number | null>(null);
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState<string | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [tab, setTab] = useState('pricing');
   const load = useCallback(async () => {
@@ -101,13 +99,6 @@ export default function Admin() {
   if (!user) return <Navigate to="/auth" replace />;
   if (!teamRole) return <Navigate to="/dashboard" replace />;
   const resolved = () => { setRefresh(n => n + 1); setTab('resolved'); void load(); };
-  const markVerified = async (id: string) => {
-    setBusy(id);
-    const result = await supabase.rpc('admin_mark_verified', { _user_id: id });
-    setBusy(null);
-    if (result.error) { toast({ variant: 'destructive', title: 'Could not verify worker' }); return; }
-    toast({ title: 'Worker verified' }); await load();
-  };
   return <main className="workspace-theme min-h-screen bg-background text-foreground"><AppHeader /><section className="container px-4 py-10 sm:px-6">
     <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-3xl">Admin</h1><p className="mt-2 break-all text-sm text-muted-foreground">{user.email}</p></div></div>
     <section aria-labelledby="overview-heading" className="my-8 border-y border-border py-6">
@@ -120,11 +111,10 @@ export default function Admin() {
     </section>
     {error && <p role="alert" className="mb-4 text-sm text-destructive">{error} <Button variant="outline" size="sm" onClick={() => void load()}>Retry</Button></p>}
     <Tabs value={tab} onValueChange={setTab}>
-      <div className="mb-3 flex justify-end"><Link to="/admin/suggestions" className="text-sm font-medium text-primary hover:underline">View Suggestion Box →</Link></div><TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="revenue">Revenue</TabsTrigger><TabsTrigger value="identity">Identity Verification Queue</TabsTrigger><TabsTrigger value="pricing">Pricing Review</TabsTrigger><TabsTrigger value="payments">Payments & Take-downs</TabsTrigger><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger><TabsTrigger value="qualification">Qualification Review</TabsTrigger><TabsTrigger value="payouts">Payout Requests</TabsTrigger><TabsTrigger value="flagged">Flagged Messages</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger></TabsList>
+      <div className="mb-3 flex justify-end"><Link to="/admin/suggestions" className="text-sm font-medium text-primary hover:underline">View Suggestion Box →</Link></div><TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="revenue">Revenue</TabsTrigger><TabsTrigger value="pricing">Pricing Review</TabsTrigger><TabsTrigger value="payments">Payments & Take-downs</TabsTrigger><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger><TabsTrigger value="qualification">Qualification Review</TabsTrigger><TabsTrigger value="payouts">Payout Requests</TabsTrigger><TabsTrigger value="flagged">Flagged Messages</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger></TabsList>
       <TabsContent value="revenue" className="mt-6"><RevenueOverview /></TabsContent><TabsContent value="pricing"><PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /></TabsContent>
       <TabsContent value="payments"><TaskPayments /></TabsContent>
       <TabsContent value="qualification"><QualificationReview /></TabsContent>
-      <TabsContent value="identity"><IdentityVerificationQueue /></TabsContent>
       <TabsContent value="users"><AdminUsers currentUserId={user.id} /></TabsContent>
       <TabsContent value="flagged"><FlaggedMessages /></TabsContent>
       <TabsContent value="payouts"><AdminPayouts /></TabsContent>
@@ -133,7 +123,7 @@ export default function Admin() {
       <TabsContent value="all"><AdminTasks mode="all" refresh={refresh} onResolved={resolved} /></TabsContent>
       <TabsContent value="workers" className="pt-5"><h2 className="text-xl font-semibold">Unverified workers ({data?.unverified_workers.length ?? '—'})</h2><div className="mt-4 divide-y divide-border border-y border-border">
         {!data ? <p className="py-5 text-sm text-muted-foreground">Loading workers…</p> : !data.unverified_workers.length && <p className="py-5 text-sm text-muted-foreground">Everyone is verified.</p>}
-        {data?.unverified_workers.map(w => <div key={w.user_id} className="flex flex-wrap items-center justify-between gap-4 py-5 text-sm"><div className="min-w-0"><p className="break-words font-medium">{w.name}</p><p className="break-all text-muted-foreground">{w.email} · ★ {Number(w.rating_avg).toFixed(1)}</p></div><Button size="sm" onClick={() => void markVerified(w.user_id)} disabled={busy !== null}><ShieldCheck />Mark Verified</Button></div>)}
+        {data?.unverified_workers.map(w => <div key={w.user_id} className="flex flex-wrap items-center justify-between gap-4 py-5 text-sm"><div className="min-w-0"><p className="break-words font-medium">{w.name}</p><p className="break-all text-muted-foreground">{w.email} · ★ {Number(w.rating_avg).toFixed(1)}</p></div><span className="text-muted-foreground">Whop verification required</span></div>)}
       </div></TabsContent>
     </Tabs>
   </section></main>;

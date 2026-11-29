@@ -1,5 +1,3 @@
-import { WorkerQualification } from "@/components/qualification/WorkerQualification";
-import { identityVerified } from "@/lib/identity";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate } from "react-router-dom";
@@ -33,7 +31,7 @@ import { TaskTagsInput } from "@/components/tasks/TaskTagsInput";
 import { BrowseRatedWorkers } from '@/components/tasks/BrowseRatedWorkers';
 import { WorkerNotifications } from "@/components/tasks/WorkerNotifications";
 import { PaymentDue } from "@/components/tasks/PaymentDue";
-import { whopPayoutSetup } from "@/lib/payouts";
+import { workerPayoutVerified } from "@/lib/payouts";
 import { AppHeader } from "@/components/app/AppHeader";
 import { ClientOnboarding } from "@/components/app/ClientOnboarding";
 import { WorkerReputation } from "@/components/app/WorkerReputation";
@@ -126,28 +124,7 @@ const Dashboard = () => {
   const [conversations, setConversations] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">[]>([]);
   const [chatTask, setChatTask] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by"> | null>(null);
   const [conversationError, setConversationError] = useState("");
-  const [payoutBusy, setPayoutBusy] = useState(false);
-  const [payoutError, setPayoutError] = useState("");
-  const [payoutStatus, setPayoutStatus] = useState<string | null>(null);
-  const workerQualified = identityVerified(profile?.identity_verification_status);
-  const verifiedIdentity = identityVerified(profile?.identity_verification_status);
-  const payoutVerified = Boolean(profile?.whop_account_id) && (payoutStatus ?? profile?.whop_verification_status) === "approved";
-  useEffect(() => {
-    if ((role !== "worker" && role !== "client") || !user?.email || !profile?.whop_account_id) return;
-    void whopPayoutSetup(user.id, user.email, "status").then(r => setPayoutStatus(r.status)).catch(() => undefined);
-  }, [role, user, profile?.whop_account_id]);
-  useEffect(() => {
-    const focus = () => void refreshProfile();
-    window.addEventListener('focus', focus);
-    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void refreshProfile(); }, 30000);
-    return () => { window.removeEventListener('focus', focus); window.clearInterval(timer); };
-  }, [refreshProfile]);
-  const startPayoutVerification = async () => {
-    if (!user?.email) return;
-    setPayoutBusy(true); setPayoutError("");
-    try { const r = await whopPayoutSetup(user.id, user.email, "start"); if (r.url) window.location.assign(r.url); else window.location.reload(); }
-    catch (e) { setPayoutError((e as Error).message); setPayoutBusy(false); }
-  };
+  const workerQualified = workerPayoutVerified(profile);
 
   const loadTasks = useCallback(async () => {
     if (!user || !role) return;
@@ -425,7 +402,7 @@ const Dashboard = () => {
     );
   }
   const isPro = profile.plan === 'pro';
-  const postingAllowed = verifiedIdentity && canPostOnPlan(clientUsage);
+  const postingAllowed = clientOnboardingStep(profile) === "done" && canPostOnPlan(clientUsage);
   const visibleTasks = isClient ? tasks : filteredTasks;
 
   return (
@@ -448,11 +425,7 @@ const Dashboard = () => {
           )}
         </div>
 
-        {!verifiedIdentity && <Alert className="mt-6 border-primary"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{profile.identity_verification_status === 'pending_review' ? 'Your identity verification is pending review.' : isClient ? 'Verify your identity to post tasks.' : 'Verify your identity to express interest and accept tasks.'}</span><Button asChild size="sm"><Link to="/settings"><ShieldCheck />Verification</Link></Button></AlertDescription></Alert>}
-        {!isClient && (payoutVerified
-          ? <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Payout verified ✓</Badge></div>
-          : <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>Complete payout verification to stay eligible for your next payout</span><Button size="sm" onClick={() => void startPayoutVerification()} disabled={payoutBusy}>{payoutBusy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}Complete Payout Verification</Button>{payoutError && <span role="alert" className="w-full text-sm text-destructive">{payoutError}</span>}</AlertDescription></Alert>)}
-          {role === "worker" && user && !verifiedIdentity && profile.worker_stage !== 'qualified' && <WorkerQualification workerId={user.id} />}
+        {!isClient && <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge></div>}
         {role === "worker" && user && <div className="mt-8 border-t border-border pt-8"><WorkerReputation workerId={user.id} own /></div>}
 
         <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>{isClient && clientUsage && <p className="mt-2 text-sm text-muted-foreground">{isPro ? 'Unlimited task posts' : `${clientUsage.active_count} / ${clientUsage.config.client_monthly_limit} active tasks posted this month (UTC)`}</p>}{!isClient && planConfig && <p className="mt-2 text-sm text-muted-foreground">{isPro ? 'Unlimited high-value task access' : `${planConfig.worker_monthly_limit} high-value tasks per month (UTC) · Above ${money(planConfig.high_value_threshold)}`}</p>}</div>{!isPro && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
@@ -652,7 +625,7 @@ const Dashboard = () => {
                   {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {task.active_negotiation_id && <p className="mt-4 text-sm font-medium text-primary">Negotiation in progress</p>}
-                  {!isClient && !workerQualified && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48">Complete identity verification to express interest.</p>}
+                  {!isClient && !workerQualified && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48">Complete automated payout verification to start taking tasks.</p>}
                   {!isClient && workerQualified && canExpressInterest(task.active_negotiation_id, negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
                     <Button className="mt-4 w-full" size="sm" onClick={() => setInterestTask(task)} disabled={lockingTaskId !== null}>
                       <CheckCircle2 aria-hidden="true" />I'm Interested

@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
+import { WorkerOnboardingGate } from "@/components/app/WorkerOnboardingGate";
 import { ProUpsellPopup } from "@/components/ProUpsellPopup";
 
 const About = lazy(() => import("./pages/About"));
@@ -41,16 +42,18 @@ const App = () => (
               <Route path="/about" element={<About />} />
               <Route path="/book-call" element={<Navigate to="/auth?mode=signup" replace />} />
               <Route path="/auth" element={<Auth />} />
+              <Route element={<WorkerOnboardingGate />}>
               <Route path="/home" element={<Home />} />
               <Route path="/workers" element={<Workers />} />
               <Route path="/workers/:id" element={<WorkerProfile />} />
               <Route path="/profile" element={<MyProfile />} />
               <Route path="/fast" element={<FastTasks />} />
               <Route path="/suggestions" element={<Suggestions />} />
-              <Route path="/admin/suggestions" element={<AdminSuggestions />} />
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/admin" element={<Admin />} />
               <Route path="/wallet" element={<Wallet />} />
+              </Route>
+              <Route path="/admin/suggestions" element={<AdminSuggestions />} />
+              <Route path="/admin" element={<Admin />} />
               <Route path="/settings" element={<AccountSettings />} />
               <Route path="/payout-setup" element={<PayoutSetup />} />
               <Route path="/payout-setup/complete" element={<PayoutSetup />} />

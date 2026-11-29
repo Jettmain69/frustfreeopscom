@@ -290,7 +290,9 @@ export type Database = {
           user_id: string
           verification_status: Database["public"]["Enums"]["verification_status"]
           wallet_balance: number
+          whop_account_environment: string
           whop_account_id: string | null
+          whop_sandbox_account_id: string | null
           whop_verification_status: string
           whop_verified_at: string | null
           work_categories: string[]
@@ -320,7 +322,9 @@ export type Database = {
           user_id: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
           wallet_balance?: number
+          whop_account_environment?: string
           whop_account_id?: string | null
+          whop_sandbox_account_id?: string | null
           whop_verification_status?: string
           whop_verified_at?: string | null
           work_categories?: string[]
@@ -350,7 +354,9 @@ export type Database = {
           user_id?: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
           wallet_balance?: number
+          whop_account_environment?: string
           whop_account_id?: string | null
+          whop_sandbox_account_id?: string | null
           whop_verification_status?: string
           whop_verified_at?: string | null
           work_categories?: string[]
@@ -2291,6 +2297,7 @@ export type Database = {
         }[]
       }
       worker_directory: { Args: { _sort?: string }; Returns: Json }
+      worker_payout_verified: { Args: { _user_id: string }; Returns: boolean }
       worker_public_profile: { Args: { _worker_id: string }; Returns: Json }
       worker_task_feed: { Args: never; Returns: Json }
     }

@@ -295,6 +295,27 @@
       "when": 1795950571011,
       "tag": "0041_admin_revenue_overview",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795955303195,
+      "tag": "0042_whop_worker_onboarding_client_profile_gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795955517319,
+      "tag": "0043_live_whop_payout_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795955587158,
+      "tag": "0044_enforce_live_whop_withdrawals",
+      "breakpoints": true
     }
   ]
 }

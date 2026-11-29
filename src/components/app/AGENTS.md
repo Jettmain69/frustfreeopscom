@@ -1,0 +1,2 @@
+- Use WorkerOnboardingGate with the shared auth context for worker-only onboarding redirects; direct navigation must not bypass payout approval.
+- Client onboarding requires profile completion only; worker eligibility is authoritative Whop payout approval, never a return-URL flag.

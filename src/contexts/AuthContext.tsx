@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { whopPayoutSetup } from "@/lib/payouts";
 import { AuthContext } from "./auth-context";
 import type { AppRole, Profile, TeamRole } from "./auth-context";
 
@@ -71,6 +72,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
     if (!error) setProfile(data);
   }, [user]);
+  useEffect(() => {
+    if (role !== "worker" || !user?.email || !profile?.whop_account_id) return;
+    let active = true;
+    let inFlight = false;
+    const sync = async () => {
+      if (inFlight || document.visibilityState !== "visible") return;
+      inFlight = true;
+      try {
+        await whopPayoutSetup(user.id, user.email ?? "", "status");
+        if (active) await refreshProfile();
+      } catch { /* Keep the last server-confirmed status; onboarding exposes retry errors. */ }
+      finally { inFlight = false; }
+    };
+    void sync();
+    const timer = window.setInterval(() => void sync(), 60_000);
+    window.addEventListener("focus", sync);
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", sync); };
+  }, [role, user, profile?.whop_account_id, refreshProfile]);
   const value = useMemo(() => ({ user, profile, role, teamRole, loading, refreshProfile }), [user, profile, role, teamRole, loading, refreshProfile]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

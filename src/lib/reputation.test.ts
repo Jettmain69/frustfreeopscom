@@ -9,7 +9,7 @@ describe("attemptedAverage", () => {
 });
 
 describe("clientOnboardingStep", () => {
-  it("requires verification before profile setup", () => expect(clientOnboardingStep({ identity_verification_status: "pending_review", business_name: "Acme", typical_needs: "x" })).toBe("verify"));
-  it("requires profile setup after verification", () => expect(clientOnboardingStep({ identity_verification_status: "verified", business_name: null, typical_needs: null })).toBe("profile"));
-  it("unlocks posting when both are done", () => expect(clientOnboardingStep({ identity_verification_status: "verified", business_name: "Acme", typical_needs: "Data entry" })).toBe("done"));
+  it("allows an unverified client with a complete profile", () => expect(clientOnboardingStep({ identity_verification_status: "unverified", business_name: "Acme", typical_needs: "Data entry" })).toBe("done"));
+  it("requires profile setup regardless of verification", () => expect(clientOnboardingStep({ identity_verification_status: "verified", business_name: null, typical_needs: null })).toBe("profile"));
+  it("unlocks posting when the profile is complete", () => expect(clientOnboardingStep({ identity_verification_status: "verified", business_name: "Acme", typical_needs: "Data entry" })).toBe("done"));
 });

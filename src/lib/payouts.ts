@@ -9,3 +9,7 @@ export async function whopPayoutSetup(userId: string, email: string, action: "st
   }
   return data as { url?: string; status: string; verified: boolean };
 }
+
+export function workerPayoutVerified(profile: { whop_account_id: string | null; whop_verification_status: string; identity_verification_status: string; whop_account_environment: string } | null) {
+  return profile?.whop_account_environment === "live" && Boolean(profile?.whop_account_id) && profile?.whop_verification_status === "approved" && profile?.identity_verification_status === "verified";
+}
