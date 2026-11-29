@@ -36,6 +36,11 @@ import { AppHeader } from "@/components/app/AppHeader";
 import { ClientOnboarding } from "@/components/app/ClientOnboarding";
 import { WorkerReputation } from "@/components/app/WorkerReputation";
 import { clientOnboardingStep } from "@/lib/reputation";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ProjectAgreements } from "@/components/tasks/ProjectAgreements";
+import { ClientSlotsEditor, ScheduledCallsPanel, WorkerScheduledBoard } from "@/components/tasks/ScheduledWorkflow";
+import { TaskClientActions } from "@/components/tasks/TaskClientActions";
+import { pricingTier, protectionFee, SCHEDULED_TIER_THRESHOLD } from "@/lib/task-lifecycle";
 
 type Task = Tables<"tasks">;
 type Submission = Tables<"submissions">;
@@ -48,9 +53,10 @@ type TaskFormState = {
   max_price: string;
   deadline: string;
   tags: string[];
+  project_protection: boolean;
 };
 
-const emptyTaskForm: TaskFormState = { title: "", description: "", category: "", min_price: "", max_price: "", deadline: "", tags: [] };
+const emptyTaskForm: TaskFormState = { title: "", description: "", category: "", min_price: "", max_price: "", deadline: "", tags: [], project_protection: false };
 const emptyFilters: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "" };
 
 const formatDate = (value: string | null) => {
@@ -256,6 +262,7 @@ const Dashboard = () => {
       _max_price: result.data.max_price,
       _deadline: new Date(`${result.data.deadline}T12:00:00`).toISOString(),
       _tags: form.tags,
+      _project_protection: result.data.project_protection,
     });
     setSavingTask(false);
 
@@ -267,7 +274,7 @@ const Dashboard = () => {
     setForm(emptyTaskForm);
     setCreateOpen(false);
     setEditingTask(null);
-    toast({ title: "Task submitted for pricing review" });
+    toast(pricingTier(result.data.max_price) === "standard" ? { title: "Task submitted for pricing review" } : { title: "Task posted", description: "Add 2–4 call times so a worker can book a call to agree the budget." });
     await loadTasks();
   };
 
@@ -432,9 +439,12 @@ const Dashboard = () => {
         {isClient && !isPro && clientUsage && !canPostOnPlan(clientUsage) && <Alert className="mt-5"><AlertDescription>Monthly active-task limit reached. Complete an active task or upgrade to Pro.</AlertDescription></Alert>}
         <Tabs value={isClient && isPro ? workspaceTab : 'tasks'} onValueChange={setWorkspaceTab}>
           {isClient && isPro && <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">My Tasks</TabsTrigger><TabsTrigger value="workers">Browse Rated Workers</TabsTrigger></TabsList>}
-          {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Worker selected', description: 'The work timer has started.' }); await loadTasks(); setWorkspaceTab('tasks'); setChatTask(selected); }} /></TabsContent>}
+          {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value="tasks">
-        {!isClient && <WorkerNotifications onOpenTask={openSelectedTaskChat} />}
+        <WorkerNotifications onOpenTask={openSelectedTaskChat} />
+        <ProjectAgreements userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
+        <ScheduledCallsPanel userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
+        {!isClient && <WorkerScheduledBoard canBook={workerQualified} onBooked={() => void loadTasks()} />}
 
         {!isClient && (
           <div className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-5">
@@ -611,16 +621,19 @@ const Dashboard = () => {
                   {isClient && task.status === "approved" && task.locked_by && !ratedTaskIds.has(task.id) && (
                     <RatingForm taskId={task.id} raterId={user.id} rateeId={task.locked_by} rateeLabel="the worker" onDone={() => void loadTasks()} />
                   )}
+                  {isClient && task.status === "scheduling_open" && <ClientSlotsEditor taskId={task.id} />}
+                  {isClient && task.project_protection && <Badge variant="outline" className="mt-3"><ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />Project Protection</Badge>}
                   <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                     <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                     {task.deadline ? `Deadline ${formatDate(task.deadline)}` : isClient ? `Posted ${formatDate(task.created_at)}` : "No deadline"}
                   </p>
                 </div>
                 <div className="border-t border-border pt-4 sm:border-l sm:border-t-0 sm:pl-5 sm:pt-0 sm:text-right">
-                  <p className="text-xs uppercase text-muted-foreground">{task.min_price !== null && task.approved_price === null ? "Budget range" : "Approved price"}</p>
-                  <p className="mt-1 break-words text-xl font-semibold tabular-nums">{task.min_price !== null && task.max_price !== null && task.approved_price === null ? `${money(task.min_price)} – ${money(task.max_price)}` : money(task.approved_price ?? task.price)}</p>
-                  {isClient && task.approved_price !== null && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))} · Total {money(task.approved_price + marketplaceFee(task.approved_price))}</p>}
-                  {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ title: task.title, description: task.description, category: task.category as TaskCategory, min_price: String(task.min_price ?? ""), max_price: String(task.max_price ?? ""), deadline: task.deadline?.slice(0,10) ?? "", tags: task.tags }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
+                  <p className="text-xs uppercase text-muted-foreground">{task.approved_price !== null ? "Approved price" : task.min_price !== null ? "Budget range" : "Budget"}</p>
+                  <p className="mt-1 break-words text-xl font-semibold tabular-nums">{task.min_price !== null && task.max_price !== null && task.approved_price === null ? `${money(task.min_price)} – ${money(task.max_price)}` : task.approved_price === null && task.status === "scheduling_open" ? "Set after call" : money(task.approved_price ?? task.price)}</p>
+                  {isClient && task.approved_price !== null && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))}{task.project_protection ? ` · Protection ${money(protectionFee(task.approved_price, true))}` : ""} · Total {money(task.approved_price + marketplaceFee(task.approved_price) + protectionFee(task.approved_price, task.project_protection))}</p>}
+                  {isClient && <TaskClientActions task={task} onChanged={() => void loadTasks()} />}
+                  {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ title: task.title, description: task.description, category: task.category as TaskCategory, min_price: String(task.min_price ?? ""), max_price: String(task.max_price ?? ""), deadline: task.deadline?.slice(0,10) ?? "", tags: task.tags, project_protection: task.project_protection }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
                   {isClient && task.locked_by && <Button className="mt-4" size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>}
                   {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
@@ -677,7 +690,7 @@ const Dashboard = () => {
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{editingTask ? "Edit and resubmit task" : "Post a task"}</DialogTitle>
-            <DialogDescription>Share the task details and your USD budget range.</DialogDescription>
+            <DialogDescription>Share the task details and your USD budget range. Budgets under {money(SCHEDULED_TIER_THRESHOLD)} get a quick price review; larger or open budgets start with a scheduled call.</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateTask} className="space-y-4">
             {formError && <Alert variant="destructive"><AlertDescription>{formError}</AlertDescription></Alert>}
@@ -704,8 +717,13 @@ const Dashboard = () => {
             </div>
             <TaskTagsInput value={form.tags} onChange={tags => setForm({ ...form, tags })} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2"><Label htmlFor="task-min-price">Minimum price (USD)</Label><CurrencyInput id="task-min-price" min="0.01" value={form.min_price} onChange={e => setForm({ ...form, min_price: e.target.value })} required /></div>
-              <div className="space-y-2"><Label htmlFor="task-max-price">Maximum price (USD)</Label><CurrencyInput id="task-max-price" min="0.01" value={form.max_price} onChange={e => setForm({ ...form, max_price: e.target.value })} required /></div>
+              <div className="space-y-2"><Label htmlFor="task-min-price">Minimum price (USD)</Label><CurrencyInput id="task-min-price" min="0.01" value={form.min_price} onChange={e => setForm({ ...form, min_price: e.target.value })} /></div>
+              <div className="space-y-2"><Label htmlFor="task-max-price">Maximum price (USD)</Label><CurrencyInput id="task-max-price" min="0.01" value={form.max_price} onChange={e => setForm({ ...form, max_price: e.target.value })} /></div>
+            </div>
+            <p className="text-xs text-muted-foreground" aria-live="polite">{(() => { const max = form.max_price.trim() === "" ? null : Number(form.max_price); return pricingTier(Number.isFinite(max) ? max : null) === "standard" ? "Standard task: an admin reviews the price, then you pay and it goes live." : "Scheduled task: you offer call times, agree the final budget with a worker after the call, then pay."; })()}</p>
+            <div className="flex items-start gap-3 rounded-md border border-border p-3">
+              <Checkbox id="task-protection" checked={form.project_protection} onCheckedChange={v => setForm({ ...form, project_protection: v === true })} />
+              <div className="space-y-1"><Label htmlFor="task-protection">Add Project Protection (+3%)</Label><p className="text-xs text-muted-foreground">Adds 3% of the final price at checkout. If you cancel before a worker is assigned, you get the full task price back instead of paying a 5% service fee.</p></div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="task-deadline">Deadline</Label>
@@ -715,7 +733,7 @@ const Dashboard = () => {
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} disabled={savingTask}>Cancel</Button>
               <Button type="submit" disabled={savingTask}>
                 {savingTask && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-                {savingTask ? "Submitting…" : editingTask ? "Resubmit for review" : "Submit for pricing review"}
+                {savingTask ? "Submitting…" : editingTask ? "Resubmit for review" : "Post task"}
               </Button>
             </DialogFooter>
           </form>

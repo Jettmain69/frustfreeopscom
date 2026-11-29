@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { canClientCancel, canClientEdit, cancellationRefund, pricingTier, protectionFee, zonedTimeToIso } from "./task-lifecycle";
+import { taskFormSchema } from "./tasks";
+
+describe("pricing tier", () => {
+  it("is standard under $400 and scheduled at $400, above, or with no budget", () => {
+    expect(pricingTier(399.99)).toBe("standard");
+    expect(pricingTier(400)).toBe("scheduled");
+    expect(pricingTier(1200)).toBe("scheduled");
+    expect(pricingTier(null)).toBe("scheduled");
+  });
+  it("allows posting without any budget", () => {
+    expect(taskFormSchema.safeParse({ title: "t", description: "d", category: "Research", min_price: "", max_price: "", deadline: "2030-01-01" }).success).toBe(true);
+    expect(taskFormSchema.safeParse({ title: "t", description: "d", category: "Research", min_price: "50", max_price: "", deadline: "2030-01-01" }).success).toBe(false);
+  });
+});
+
+describe("project protection and cancellation", () => {
+  it("charges 3% for protection", () => {
+    expect(protectionFee(500, true)).toBe(15);
+    expect(protectionFee(500, false)).toBe(0);
+  });
+  it("refunds the full price when protected and keeps 5% otherwise", () => {
+    expect(cancellationRefund(200, true)).toEqual({ fee: 0, refund: 200 });
+    expect(cancellationRefund(200, false)).toEqual({ fee: 10, refund: 190 });
+  });
+  it("allows cancel only while funded and unassigned", () => {
+    const base = { status: "open" as const, paid_at: "2026-01-01", locked_by: null, active_negotiation_id: null };
+    expect(canClientCancel(base)).toBe(true);
+    expect(canClientCancel({ ...base, status: "locked" })).toBe(false);
+    expect(canClientCancel({ ...base, locked_by: "w" })).toBe(false);
+  });
+});
+
+describe("editing", () => {
+  it("is allowed only before the task is live", () => {
+    for (const s of ["pending_price_review", "needs_client_revision", "payment_due", "scheduling_open"] as const) expect(canClientEdit(s)).toBe(true);
+    for (const s of ["open", "locked", "submitted", "approved"] as const) expect(canClientEdit(s)).toBe(false);
+  });
+});
+
+describe("timezones", () => {
+  it("converts a local wall time in a zone to UTC", () => {
+    expect(zonedTimeToIso("2030-01-15T10:00", "Asia/Kolkata")).toBe("2030-01-15T04:30:00.000Z");
+    expect(zonedTimeToIso("2030-07-01T09:00", "America/New_York")).toBe("2030-07-01T13:00:00.000Z");
+  });
+});

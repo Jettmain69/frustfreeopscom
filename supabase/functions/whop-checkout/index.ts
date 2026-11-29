@@ -28,11 +28,11 @@ Deno.serve(async (req) => {
     let payload: Record<string, unknown>
     if (parsed.data.kind === 'task') {
       const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-      const { data: task, error } = await admin.from('tasks').select('id, client_id, status, approved_price, platform_fee, title').eq('id', parsed.data.task_id).maybeSingle()
+      const { data: task, error } = await admin.from('tasks').select('id, client_id, status, approved_price, platform_fee, protection_fee, title').eq('id', parsed.data.task_id).maybeSingle()
       if (error) throw error
       if (!task || task.client_id !== userId) return json({ error: 'Task not found' }, 404)
       if (task.status !== 'payment_due') return json({ error: 'This task is not awaiting payment.' }, 409)
-      const total = Math.round((Number(task.approved_price) + Number(task.platform_fee ?? 0)) * 100) / 100
+      const total = Math.round((Number(task.approved_price) + Number(task.platform_fee ?? 0) + Number(task.protection_fee ?? 0)) * 100) / 100
       payload = { plan: { company_id: companyId, currency: 'usd', initial_price: total, plan_type: 'one_time', title: `Task: ${String(task.title).slice(0, 60)}` }, metadata: { kind: 'task', task_id: task.id, user_id: userId }, redirect_url: `${origin}/dashboard?paid=${task.id}` }
     } else {
       payload = { plan_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }

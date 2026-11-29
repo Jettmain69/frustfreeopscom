@@ -316,6 +316,20 @@
       "when": 1795955587158,
       "tag": "0044_enforce_live_whop_withdrawals",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795980718732,
+      "tag": "0045_task_status_scheduling_agreement",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1795980997661,
+      "tag": "0046_scheduled_tier_agreements_cancellation",
+      "breakpoints": true
     }
   ]
 }

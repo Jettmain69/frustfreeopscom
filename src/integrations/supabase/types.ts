@@ -529,6 +529,64 @@ export type Database = {
           },
         ]
       }
+      scheduled_calls: {
+        Row: {
+          client_id: string
+          created_at: string
+          id: string
+          scheduled_at: string
+          slot_id: string | null
+          status: string
+          task_id: string
+          timezone: string
+          worker_id: string
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          id?: string
+          scheduled_at: string
+          slot_id?: string | null
+          status?: string
+          task_id: string
+          timezone: string
+          worker_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          id?: string
+          scheduled_at?: string
+          slot_id?: string | null
+          status?: string
+          task_id?: string
+          timezone?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_calls_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "scheduled_calls_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scheduled_calls_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       submissions: {
         Row: {
           deliverable_file_path: string | null
@@ -603,6 +661,88 @@ export type Database = {
           },
         ]
       }
+      task_agreements: {
+        Row: {
+          client_agreed_at: string | null
+          client_id: string
+          client_name: string
+          created_at: string
+          deadline: string | null
+          decided_at: string | null
+          declined_by: string | null
+          description: string
+          id: string
+          price: number
+          source: string
+          status: string
+          task_id: string
+          title: string
+          worker_agreed_at: string | null
+          worker_id: string
+          worker_name: string
+        }
+        Insert: {
+          client_agreed_at?: string | null
+          client_id: string
+          client_name: string
+          created_at?: string
+          deadline?: string | null
+          decided_at?: string | null
+          declined_by?: string | null
+          description: string
+          id?: string
+          price: number
+          source: string
+          status?: string
+          task_id: string
+          title: string
+          worker_agreed_at?: string | null
+          worker_id: string
+          worker_name: string
+        }
+        Update: {
+          client_agreed_at?: string | null
+          client_id?: string
+          client_name?: string
+          created_at?: string
+          deadline?: string | null
+          decided_at?: string | null
+          declined_by?: string | null
+          description?: string
+          id?: string
+          price?: number
+          source?: string
+          status?: string
+          task_id?: string
+          title?: string
+          worker_agreed_at?: string | null
+          worker_id?: string
+          worker_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_agreements_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "task_agreements_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_agreements_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       task_assignments: {
         Row: {
           id: string
@@ -625,6 +765,60 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "task_assignments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_budget_proposals: {
+        Row: {
+          amount: number
+          call_id: string
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          id: string
+          proposed_by: string
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        Insert: {
+          amount: number
+          call_id: string
+          client_id: string
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          proposed_by: string
+          status?: string
+          task_id: string
+          worker_id: string
+        }
+        Update: {
+          amount?: number
+          call_id?: string
+          client_id?: string
+          created_at?: string
+          decided_at?: string | null
+          id?: string
+          proposed_by?: string
+          status?: string
+          task_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_budget_proposals_call_id_fkey"
+            columns: ["call_id"]
+            isOneToOne: false
+            referencedRelation: "scheduled_calls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_budget_proposals_task_id_fkey"
             columns: ["task_id"]
             isOneToOne: false
             referencedRelation: "tasks"
@@ -826,10 +1020,44 @@ export type Database = {
           },
         ]
       }
+      task_time_slots: {
+        Row: {
+          created_at: string
+          id: string
+          starts_at: string
+          task_id: string
+          timezone: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          starts_at: string
+          task_id: string
+          timezone: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          starts_at?: string
+          task_id?: string
+          timezone?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_time_slots_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -856,6 +1084,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -870,6 +1102,8 @@ export type Database = {
         Insert: {
           active_negotiation_id?: string | null
           approved_price?: number | null
+          cancellation_fee?: number | null
+          cancelled_at?: string | null
           category: string
           client_id: string
           created_at?: string
@@ -896,6 +1130,10 @@ export type Database = {
           pricing_review_comment?: string | null
           pricing_reviewed_at?: string | null
           pricing_reviewed_by?: string | null
+          pricing_tier?: string | null
+          project_protection?: boolean
+          protection_fee?: number | null
+          refund_amount?: number | null
           revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           support_alerted_at?: string | null
@@ -910,6 +1148,8 @@ export type Database = {
         Update: {
           active_negotiation_id?: string | null
           approved_price?: number | null
+          cancellation_fee?: number | null
+          cancelled_at?: string | null
           category?: string
           client_id?: string
           created_at?: string
@@ -936,6 +1176,10 @@ export type Database = {
           pricing_review_comment?: string | null
           pricing_reviewed_at?: string | null
           pricing_reviewed_by?: string | null
+          pricing_tier?: string | null
+          project_protection?: boolean
+          protection_fee?: number | null
+          refund_amount?: number | null
           revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           support_alerted_at?: string | null
@@ -1185,6 +1429,8 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -1211,6 +1457,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1310,6 +1560,8 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -1336,6 +1588,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1410,6 +1666,8 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -1436,6 +1694,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1474,25 +1736,37 @@ export type Database = {
         }
         Returns: Json
       }
+      book_task_call: {
+        Args: { _slot_id: string }
+        Returns: {
+          client_id: string
+          created_at: string
+          id: string
+          scheduled_at: string
+          slot_id: string | null
+          status: string
+          task_id: string
+          timezone: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "scheduled_calls"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       browse_rated_workers: { Args: { _page?: number }; Returns: Json }
       can_read_negotiation: { Args: { _id: string }; Returns: boolean }
       can_read_task_thread: { Args: { _task_id: string }; Returns: boolean }
       claim_pro_upsell: { Args: never; Returns: boolean }
-      client_plan_usage: { Args: never; Returns: Json }
-      confirm_pro_payment_internal: {
-        Args: { _active: boolean; _user_id: string }
-        Returns: undefined
-      }
-      confirm_task_payment_internal: {
-        Args: {
-          _actor: string
-          _amount: number
-          _reference: string
-          _task_id: string
-        }
+      client_cancel_task: {
+        Args: { _task_id: string }
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -1519,6 +1793,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1533,6 +1811,214 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      client_edit_task: {
+        Args: {
+          _deadline: string
+          _description: string
+          _task_id: string
+          _title: string
+        }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_reason: string | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      client_plan_usage: { Args: never; Returns: Json }
+      confirm_pro_payment_internal: {
+        Args: { _active: boolean; _user_id: string }
+        Returns: undefined
+      }
+      confirm_task_budget: {
+        Args: { _proposal_id: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_reason: string | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      confirm_task_payment_internal: {
+        Args: {
+          _actor: string
+          _amount: number
+          _reference: string
+          _task_id: string
+        }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_reason: string | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_task_agreement_internal: {
+        Args: { _source: string; _task_id: string; _worker_id: string }
+        Returns: {
+          client_agreed_at: string | null
+          client_id: string
+          client_name: string
+          created_at: string
+          deadline: string | null
+          decided_at: string | null
+          declined_by: string | null
+          description: string
+          id: string
+          price: number
+          source: string
+          status: string
+          task_id: string
+          title: string
+          worker_agreed_at: string | null
+          worker_id: string
+          worker_name: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_agreements"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1569,6 +2055,8 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -1595,6 +2083,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1618,6 +2110,8 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -1644,6 +2138,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1674,6 +2172,8 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -1700,6 +2200,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1723,6 +2227,8 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -1749,6 +2255,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1776,6 +2286,7 @@ export type Database = {
         Returns: undefined
       }
       message_contact_flags: { Args: { _body: string }; Returns: string[] }
+      my_scheduled_calls: { Args: never; Returns: Json }
       negotiation_conversations: { Args: never; Returns: Json }
       normalized_task_tags: { Args: { _tags: string[] }; Returns: string[] }
       open_task_board: { Args: { _fast?: boolean }; Returns: Json }
@@ -1823,6 +2334,8 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -1849,6 +2362,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1863,6 +2380,27 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      propose_task_budget: {
+        Args: { _amount: number; _call_id: string }
+        Returns: {
+          amount: number
+          call_id: string
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          id: string
+          proposed_by: string
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_budget_proposals"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -1888,11 +2426,41 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      respond_task_agreement: {
+        Args: { _agree: boolean; _agreement_id: string }
+        Returns: {
+          client_agreed_at: string | null
+          client_id: string
+          client_name: string
+          created_at: string
+          deadline: string | null
+          decided_at: string | null
+          declined_by: string | null
+          description: string
+          id: string
+          price: number
+          source: string
+          status: string
+          task_id: string
+          title: string
+          worker_agreed_at: string | null
+          worker_id: string
+          worker_name: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_agreements"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       review_submission: {
         Args: { _action: string; _comment?: string; _task_id: string }
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -1919,6 +2487,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1941,11 +2513,14 @@ export type Database = {
         Args: { _business_name: string; _typical_needs: string }
         Returns: undefined
       }
+      scheduling_task_board: { Args: never; Returns: Json }
       select_premium_worker: {
         Args: { _task_id: string; _worker_id: string }
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -1972,6 +2547,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1995,6 +2574,8 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -2021,6 +2602,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2082,6 +2667,10 @@ export type Database = {
       set_payout_preference: {
         Args: { _preference: string }
         Returns: undefined
+      }
+      set_task_time_slots: {
+        Args: { _slots: Json; _task_id: string }
+        Returns: number
       }
       start_task_negotiation: {
         Args: { _task_id: string }
@@ -2156,6 +2745,8 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -2182,6 +2773,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2208,6 +2803,7 @@ export type Database = {
           _max_price: number
           _min_price: number
           _premium?: boolean
+          _project_protection?: boolean
           _tags?: string[]
           _task_id?: string
           _title: string
@@ -2215,6 +2811,8 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
           category: string
           client_id: string
           created_at: string
@@ -2241,6 +2839,10 @@ export type Database = {
           pricing_review_comment: string | null
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2284,8 +2886,13 @@ export type Database = {
       }
       sync_deadline_reminders: { Args: never; Returns: number }
       sync_verification_reminder: { Args: never; Returns: undefined }
+      task_amount_due: { Args: { _task_id: string }; Returns: number }
       task_conversations: { Args: never; Returns: Json }
       task_marketplace_fee: { Args: { _price: number }; Returns: number }
+      task_protection_fee: {
+        Args: { _price: number; _protected: boolean }
+        Returns: number
+      }
       touch_last_seen: { Args: never; Returns: undefined }
       worker_badges: {
         Args: { _worker_ids: string[] }
@@ -2315,6 +2922,9 @@ export type Database = {
         | "declined"
         | "payment_due"
         | "taken_down"
+        | "scheduling_open"
+        | "agreement_pending"
+        | "cancelled"
       team_role: "super_admin" | "support" | "verifier" | "moderator"
       verification_status: "unverified" | "pending" | "verified"
     }
@@ -2457,6 +3067,9 @@ export const Constants = {
         "declined",
         "payment_due",
         "taken_down",
+        "scheduling_open",
+        "agreement_pending",
+        "cancelled",
       ],
       team_role: ["super_admin", "support", "verifier", "moderator"],
       verification_status: ["unverified", "pending", "verified"],

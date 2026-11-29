@@ -11,15 +11,21 @@ export const TASK_CATEGORIES = [
 
 export type TaskCategory = (typeof TASK_CATEGORIES)[number];
 
+const optionalBudget = z.string().trim()
+  .refine(value => value === "" || (/^\d+(\.\d{1,2})?$/.test(value) && Number(value) > 0), "Enter a positive USD amount with no more than two decimals.")
+  .transform(value => (value === "" ? null : Number(value)));
+
 export const taskFormSchema = z.object({
   title: z.string().trim().min(1, "Enter a task title.").max(140, "Keep the title under 140 characters."),
   description: z.string().trim().min(1, "Enter a task description.").max(5000, "Keep the description under 5,000 characters."),
   category: z.enum(TASK_CATEGORIES, { required_error: "Choose a category." }),
-  min_price: z.string().trim().min(1, "Enter a minimum price.").refine(value => /^\d+(\.\d{1,2})?$/.test(value) && Number(value) > 0, "Enter a positive USD amount with no more than two decimals.").transform(Number),
-  max_price: z.string().trim().min(1, "Enter a maximum price.").refine(value => /^\d+(\.\d{1,2})?$/.test(value) && Number(value) > 0, "Enter a positive USD amount with no more than two decimals.").transform(Number),
+  min_price: optionalBudget,
+  max_price: optionalBudget,
   deadline: z.string().min(1, "Choose a deadline."),
   tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
-}).refine(value => value.min_price < value.max_price, { message: "Minimum price must be less than maximum price.", path: ["max_price"] });
+  project_protection: z.boolean().default(false),
+}).refine(value => (value.min_price === null) === (value.max_price === null), { message: "Enter both a minimum and maximum price, or leave both empty for a scheduled call.", path: ["max_price"] })
+  .refine(value => value.min_price === null || value.max_price === null || value.min_price < value.max_price, { message: "Minimum price must be less than maximum price.", path: ["max_price"] });
 
 export const approvedPriceInRange = (price: number, min: number, max: number) => Number.isFinite(price) && price >= min && price <= max && Math.abs(price * 100 - Math.round(price * 100)) < 1e-8;
 

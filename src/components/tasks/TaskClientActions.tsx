@@ -1,0 +1,71 @@
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { Ban, Pencil } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
+import { toast } from "@/hooks/use-toast";
+import { money } from "@/lib/currency";
+import { LIVE_EDIT_MESSAGE, canClientCancel, canClientEdit, cancellationRefund, isLive } from "@/lib/task-lifecycle";
+
+type Task = Tables<"tasks">;
+
+/** Client edit (before live) and cancel (funded, unassigned) controls for one task. */
+export function TaskClientActions({ task, onChanged }: { task: Task; onChanged: () => void }) {
+  const [editOpen, setEditOpen] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [title, setTitle] = useState(task.title);
+  const [description, setDescription] = useState(task.description);
+  const [deadline, setDeadline] = useState(task.deadline?.slice(0, 10) ?? "");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const price = task.approved_price ?? task.price;
+  const { fee, refund } = cancellationRefund(price, task.project_protection);
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!deadline) { setError("Choose a deadline."); return; }
+    setBusy(true); setError("");
+    const { error: err } = await supabase.rpc("client_edit_task", { _task_id: task.id, _title: title, _description: description, _deadline: new Date(`${deadline}T12:00:00`).toISOString() });
+    setBusy(false);
+    if (err) { setError(err.message); return; }
+    toast({ title: "Task updated" }); setEditOpen(false); onChanged();
+  };
+  const cancel = async () => {
+    setBusy(true);
+    const { error: err } = await supabase.rpc("client_cancel_task", { _task_id: task.id });
+    setBusy(false);
+    if (err) { toast({ variant: "destructive", title: "Task could not be cancelled", description: err.message }); return; }
+    toast({ title: "Task cancelled", description: `Refund of ${money(refund)} recorded.` }); setCancelOpen(false); onChanged();
+  };
+
+  return <>
+    {canClientEdit(task.status) && task.status !== "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" onClick={() => { setTitle(task.title); setDescription(task.description); setDeadline(task.deadline?.slice(0, 10) ?? ""); setError(""); setEditOpen(true); }}><Pencil />Edit details</Button>}
+    {isLive(task.status) && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48 sm:ml-auto">{LIVE_EDIT_MESSAGE}</p>}
+    {canClientCancel(task) && <Button className="mt-3" size="sm" variant="ghost" onClick={() => setCancelOpen(true)}><Ban />Cancel Task</Button>}
+    {task.status === "cancelled" && task.refund_amount !== null && <p className="mt-3 text-xs text-muted-foreground">Refund {money(task.refund_amount)}{Number(task.cancellation_fee) > 0 ? ` (after ${money(task.cancellation_fee ?? 0)} service fee)` : ""}</p>}
+
+    <Dialog open={editOpen} onOpenChange={setEditOpen}>
+      <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-xl">
+        <DialogHeader><DialogTitle>Edit task details</DialogTitle><DialogDescription>You can change these until the task goes live.</DialogDescription></DialogHeader>
+        <form onSubmit={save} className="space-y-4">
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <div className="space-y-2"><Label htmlFor={`edit-title-${task.id}`}>Task title</Label><Input id={`edit-title-${task.id}`} value={title} maxLength={140} required onChange={e => setTitle(e.target.value)} /></div>
+          <div className="space-y-2"><Label htmlFor={`edit-desc-${task.id}`}>Description</Label><Textarea id={`edit-desc-${task.id}`} rows={5} value={description} maxLength={5000} required onChange={e => setDescription(e.target.value)} /></div>
+          <div className="space-y-2"><Label htmlFor={`edit-deadline-${task.id}`}>Deadline</Label><Input id={`edit-deadline-${task.id}`} type="date" value={deadline} required onChange={e => setDeadline(e.target.value)} /></div>
+          <DialogFooter><Button type="button" variant="outline" onClick={() => setEditOpen(false)}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save changes"}</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+    <Dialog open={cancelOpen} onOpenChange={o => { if (!busy) setCancelOpen(o); }}>
+      <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
+        <DialogHeader><DialogTitle>Cancel this task?</DialogTitle><DialogDescription>{task.project_protection ? `Project Protection is on: the full task price of ${money(refund)} is refunded. The protection fee is non-refundable.` : `A 5% service fee (${money(fee)}) is deducted. You will be refunded ${money(refund)}.`}</DialogDescription></DialogHeader>
+        <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setCancelOpen(false)}>Keep task</Button><Button variant="destructive" disabled={busy} onClick={() => void cancel()}>{busy ? "Cancelling…" : "Cancel Task"}</Button></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  </>;
+}
