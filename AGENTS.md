@@ -31,3 +31,4 @@
 - Identity evidence uses private storage and owner/staff-readable submissions; atomic submit/review RPCs alone update profile identity status, preventing self-verification.
 - Payout reminders use one canonical date per monthly period, synchronized and deduplicated on notification load without cron.
 - Qualification records and admin-managed worker_stage remain independent of identity eligibility; shared auth profile refresh keeps task gates current after reviews.
+- Pro upsell uses atomic profile-locked claim/dismiss RPCs; server timestamps enforce per-account cooldowns across devices without granting profile updates.

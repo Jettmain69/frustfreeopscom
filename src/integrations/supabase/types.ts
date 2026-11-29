@@ -278,6 +278,10 @@ export type Database = {
           payout_preference: string
           phone: string | null
           plan: string
+          pro_upsell_daily_count: number
+          pro_upsell_day: string | null
+          pro_upsell_last_dismissed_at: string | null
+          pro_upsell_last_shown_at: string | null
           rating_avg: number
           skills: string[]
           user_id: string
@@ -301,6 +305,10 @@ export type Database = {
           payout_preference?: string
           phone?: string | null
           plan?: string
+          pro_upsell_daily_count?: number
+          pro_upsell_day?: string | null
+          pro_upsell_last_dismissed_at?: string | null
+          pro_upsell_last_shown_at?: string | null
           rating_avg?: number
           skills?: string[]
           user_id: string
@@ -324,6 +332,10 @@ export type Database = {
           payout_preference?: string
           phone?: string | null
           plan?: string
+          pro_upsell_daily_count?: number
+          pro_upsell_day?: string | null
+          pro_upsell_last_dismissed_at?: string | null
+          pro_upsell_last_shown_at?: string | null
           rating_avg?: number
           skills?: string[]
           user_id?: string
@@ -1294,6 +1306,7 @@ export type Database = {
       browse_rated_workers: { Args: { _page?: number }; Returns: Json }
       can_read_negotiation: { Args: { _id: string }; Returns: boolean }
       can_read_task_thread: { Args: { _task_id: string }; Returns: boolean }
+      claim_pro_upsell: { Args: never; Returns: boolean }
       client_plan_usage: { Args: never; Returns: Json }
       current_plan: { Args: never; Returns: string }
       current_team_role: {
@@ -1406,6 +1419,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      dismiss_pro_upsell: { Args: never; Returns: undefined }
       dispute_window: { Args: never; Returns: string }
       has_premium_membership: { Args: { _user_id: string }; Returns: boolean }
       initialize_worker_task_access: { Args: never; Returns: undefined }

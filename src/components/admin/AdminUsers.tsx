@@ -9,6 +9,7 @@ import { toast } from '@/hooks/use-toast';
 import type { AppRole } from '@/contexts/auth-context';
 import { TEAM_ROLES, teamRoleLabel, usersCsv, deliverUsersCsv } from '@/lib/admin-users';
 import type { TeamRole, UserDirectory } from '@/lib/admin-users';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export function AdminUsers({ currentUserId }: { currentUserId: string }) {
   const [search, setSearch] = useState('');
@@ -22,6 +23,7 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
   const [reload, setReload] = useState(0);
   const [csv, setCsv] = useState<Blob | null>(null);
   const [exportError, setExportError] = useState('');
+  const [planChange, setPlanChange] = useState<{ id: string; email: string; plan: 'free' | 'pro' } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -83,11 +85,12 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
             <td className="px-3 py-4"><span className="inline-flex items-center gap-1 tabular-nums"><Star className="h-3 w-3 text-primary" />{Number(u.rating_avg).toFixed(1)}</span></td>
             <td className="whitespace-nowrap px-3 py-4 text-muted-foreground">{new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(u.created_at))}</td>
             <td className="px-3 py-4">{data.can_manage_team ? <Select value={u.team_role ?? 'none'} disabled={busy !== null || (u.user_id === currentUserId && u.team_role === 'super_admin')} onValueChange={v => void run(u.user_id, supabase.rpc('admin_set_team_role', { _user_id: u.user_id, _team_role: v === 'none' ? undefined : v as TeamRole }), 'Team role updated')}><SelectTrigger className="w-36" aria-label={`Team role for ${u.email}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No team access</SelectItem>{TEAM_ROLES.map(r => <SelectItem key={r} value={r}>{teamRoleLabel(r)}</SelectItem>)}</SelectContent></Select> : <span className="whitespace-nowrap text-muted-foreground">{u.team_role ? teamRoleLabel(u.team_role) : 'No team access'}</span>}</td>
-            <td className="px-3 py-4"><span>{u.plan === 'pro' ? 'Pro' : 'Free'}</span></td>
+            <td className="px-3 py-4">{data.can_manage_team ? <Select value={u.plan ?? 'free'} disabled={busy !== null} onValueChange={v => setPlanChange({ id: u.user_id, email: u.email, plan: v as 'free' | 'pro' })}><SelectTrigger className="w-24" aria-label={`Plan for ${u.email}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="free">Free</SelectItem><SelectItem value="pro">Pro</SelectItem></SelectContent></Select> : <span>{u.plan === 'pro' ? 'Pro' : 'Free'}</span>}</td>
           </tr>)}
         </tbody>
       </table>
     </div>
     {(data?.total ?? 0) > 25 && <div className="flex items-center justify-between gap-3"><Button variant="outline" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Previous</Button><span className="text-sm text-muted-foreground">Page {page + 1} of {Math.ceil((data?.total ?? 0) / 25)}</span><Button variant="outline" disabled={(page + 1) * 25 >= (data?.total ?? 0)} onClick={() => setPage(p => p + 1)}>Next</Button></div>}
+    <Dialog open={planChange !== null} onOpenChange={open => { if (!open && !busy) setPlanChange(null); }}><DialogContent className="workspace-theme border-border bg-card text-card-foreground"><DialogHeader><DialogTitle>{planChange?.plan === 'pro' ? 'Confirm paid Pro access' : 'Change to Free'}</DialogTitle><DialogDescription className="break-words">{planChange?.plan === 'pro' ? `Only activate Pro after confirming the $97/month Whop payment for ${planChange.email}.` : `Remove Pro access for ${planChange?.email}?`}</DialogDescription></DialogHeader><div className="flex flex-wrap gap-3"><Button disabled={busy !== null} onClick={async () => { if (!planChange) return; await run(planChange.id, supabase.rpc('admin_set_plan', { _user_id: planChange.id, _plan: planChange.plan }), 'Plan updated'); setPlanChange(null); }}>{planChange?.plan === 'pro' ? 'Payment confirmed · Activate Pro' : 'Change to Free'}</Button><Button variant="outline" disabled={busy !== null} onClick={() => setPlanChange(null)}>Cancel</Button></div></DialogContent></Dialog>
   </section>;
 }

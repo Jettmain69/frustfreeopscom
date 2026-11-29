@@ -13,9 +13,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { identityFileError } from '@/lib/identity';
 import { PRO_SUBSCRIPTION } from '@/lib/plans';
 import { money } from '@/lib/currency';
+import { ProUpgradeButton } from '@/components/ProUpgradeButton';
+import { proBenefits, PRO_CHECKOUT_URL } from '@/lib/pro-upsell';
 
 export default function AccountSettings() {
-  const { user, profile, loading, refreshProfile } = useAuth();
+  const { user, profile, role, loading, refreshProfile } = useAuth();
   const [latest, setLatest] = useState<Tables<'identity_verification_submissions'> | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState('');
@@ -64,7 +66,7 @@ export default function AccountSettings() {
   return <main className="workspace-theme min-h-screen bg-background text-foreground"><div className="container max-w-3xl px-4 py-10 sm:px-6">
     <Button asChild variant="ghost" size="sm"><Link to="/dashboard"><ArrowLeft />Dashboard</Link></Button>
     <h1 className="mt-6 text-3xl">Account settings</h1>
-    <section id="plan" className="mt-8 border-y border-border py-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Plan</h2><Badge variant={profile?.plan === 'pro' ? 'default' : 'outline'}>{profile?.plan === 'pro' ? 'Pro' : 'Free'}</Badge></div><p className="mt-4 text-lg font-semibold">Pro · {money(PRO_SUBSCRIPTION.amountUsd)} / {PRO_SUBSCRIPTION.interval}</p>{profile?.plan === 'pro' ? <p className="mt-2 text-sm text-muted-foreground">Pro access active</p> : <div className="mt-4 space-y-3 text-sm text-muted-foreground"><p>Unlimited high-value tasks for workers · Unlimited task posts and rated-worker selection for clients</p><Button disabled>Upgrade to Pro</Button><p>Subscription checkout is not available yet.</p></div>}</section>
+    <section id="plan" className="mt-8 border-y border-border py-6"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Plan</h2><Badge variant={profile?.plan === 'pro' ? 'default' : 'outline'}>{profile?.plan === 'pro' ? 'Pro' : 'Free'}</Badge></div><p className="mt-4 text-lg font-semibold">Pro · {money(PRO_SUBSCRIPTION.amountUsd)} / {PRO_SUBSCRIPTION.interval}</p>{profile?.plan === 'pro' ? <p className="mt-2 text-sm text-muted-foreground">Pro access active</p> : <div className="mt-4 space-y-3 text-sm text-muted-foreground">{role && <ul className="list-inside list-disc space-y-2">{proBenefits(role).map(benefit => <li key={benefit}>{benefit}</li>)}</ul>}<ProUpgradeButton />{!PRO_CHECKOUT_URL && <p>Subscription checkout is not available yet.</p>}</div>}</section>
     <section className="mt-8 border-y border-border py-6" aria-labelledby="verification-heading">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="verification-heading" className="text-xl font-semibold">Verification</h2><Badge variant={status === 'verified' ? 'default' : 'outline'}><ShieldCheck className="mr-1 h-4 w-4" />{status === 'pending_review' ? 'Pending review' : status === 'verified' ? 'Identity verified' : 'Unverified'}</Badge></div>
       {status === 'verified' ? <p className="mt-4 text-sm text-muted-foreground">Your identity is verified.</p> : status === 'pending_review' ? <p className="mt-4 text-sm text-muted-foreground">Your document is awaiting review. We’ll review your account within 24 hours.</p> : <>

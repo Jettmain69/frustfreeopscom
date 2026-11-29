@@ -53,10 +53,14 @@
 
 - [x] Add protected Free/Pro plans, fixed monthly high-value feed allocations, client active-task limits and Pro rated-worker direct selection; remove per-task Premium; 141 tests and simulated desktop/mobile posting/selection/chat checks pass.
 
-- [ ] Connect paid Pro subscription upgrades — built-in payments reject India-based service marketplaces; requires an eligible external provider.
+- [x] Connect paid Pro subscription checkout — supplied Whop link is connected; super-admins activate Pro only after confirming payment, with no automatic webhook yet.
 
 - [x] Set Pro display to $97 USD/month and confirm seller business country India.
 
 - [x] Check paid Pro subscription provider eligibility for confirmed seller country India; built-in providers are not available for this seller/product combination.
 
 - [ ] Verify live Free/Pro posting and direct worker selection — disposable account creation failed; no real tasks or account plans were altered.
+
+- [x] Add role-specific Pro upsell on account/dashboard/wallet visits with server-persisted 12-hour cooldown and twice-daily cap; 27 targeted tests pass, live Client dismissal persists across reload/visits, desktop/mobile popup checked.
+- [x] Add super-admin plan toggle for manually confirmed payments; protected activation tests pass, live confirmation/cancel checked without changing a real plan.
+- [x] Connect Pro popup checkout to the supplied Whop $97/month payment link; exact destination verified in the live popup.
