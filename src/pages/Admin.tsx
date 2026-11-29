@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { RevenueOverview } from '@/components/admin/RevenueOverview';
+import { AppHeader } from '@/components/app/AppHeader';
 import { Link, Navigate } from 'react-router-dom';
 import { LoaderCircle, ShieldCheck, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -106,8 +108,8 @@ export default function Admin() {
     if (result.error) { toast({ variant: 'destructive', title: 'Could not verify worker' }); return; }
     toast({ title: 'Worker verified' }); await load();
   };
-  return <main className="workspace-theme min-h-screen bg-background text-foreground"><section className="container px-4 py-10 sm:px-6">
-    <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-3xl">Admin</h1><p className="mt-2 break-all text-sm text-muted-foreground">{user.email}</p></div><Button asChild variant="outline" size="sm"><Link to="/dashboard">Back to dashboard</Link></Button></div>
+  return <main className="workspace-theme min-h-screen bg-background text-foreground"><AppHeader /><section className="container px-4 py-10 sm:px-6">
+    <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-3xl">Admin</h1><p className="mt-2 break-all text-sm text-muted-foreground">{user.email}</p></div></div>
     <section aria-labelledby="overview-heading" className="my-8 border-y border-border py-6">
       <h2 id="overview-heading" className="mb-5 text-xl font-semibold">Marketplace overview</h2>
       <dl className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
@@ -118,8 +120,8 @@ export default function Admin() {
     </section>
     {error && <p role="alert" className="mb-4 text-sm text-destructive">{error} <Button variant="outline" size="sm" onClick={() => void load()}>Retry</Button></p>}
     <Tabs value={tab} onValueChange={setTab}>
-      <div className="mb-3 flex justify-end"><Link to="/admin/suggestions" className="text-sm font-medium text-primary hover:underline">View Suggestion Box →</Link></div><TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="identity">Identity Verification Queue</TabsTrigger><TabsTrigger value="pricing">Pricing Review</TabsTrigger><TabsTrigger value="payments">Payments & Take-downs</TabsTrigger><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger><TabsTrigger value="qualification">Qualification Review</TabsTrigger><TabsTrigger value="payouts">Payout Requests</TabsTrigger><TabsTrigger value="flagged">Flagged Messages</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger></TabsList>
-      <TabsContent value="pricing"><PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /></TabsContent>
+      <div className="mb-3 flex justify-end"><Link to="/admin/suggestions" className="text-sm font-medium text-primary hover:underline">View Suggestion Box →</Link></div><TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="revenue">Revenue</TabsTrigger><TabsTrigger value="identity">Identity Verification Queue</TabsTrigger><TabsTrigger value="pricing">Pricing Review</TabsTrigger><TabsTrigger value="payments">Payments & Take-downs</TabsTrigger><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger><TabsTrigger value="qualification">Qualification Review</TabsTrigger><TabsTrigger value="payouts">Payout Requests</TabsTrigger><TabsTrigger value="flagged">Flagged Messages</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger></TabsList>
+      <TabsContent value="revenue" className="mt-6"><RevenueOverview /></TabsContent><TabsContent value="pricing"><PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /></TabsContent>
       <TabsContent value="payments"><TaskPayments /></TabsContent>
       <TabsContent value="qualification"><QualificationReview /></TabsContent>
       <TabsContent value="identity"><IdentityVerificationQueue /></TabsContent>

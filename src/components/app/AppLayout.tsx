@@ -14,7 +14,7 @@ export function AppLayout({ title, eyebrow, description, children, adminOnly }: 
       <AppHeader />
       <section className="container px-6 pb-16 pt-10">
         <div className="border-b border-border pb-6">
-          {eyebrow && <p className="mb-3 text-xs font-semibold uppercase text-primary">{eyebrow}</p>}
+          {eyebrow && <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-border bg-card/60 px-3 py-1.5 text-xs font-medium text-muted-foreground backdrop-blur"><span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />{eyebrow}</p>}
           <h1 className="text-3xl sm:text-4xl">{title}</h1>
           {description && <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">{description}</p>}
         </div>

@@ -288,6 +288,13 @@
       "when": 1795950356273,
       "tag": "0040_require_client_profile_setup",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795950571011,
+      "tag": "0041_admin_revenue_overview",
+      "breakpoints": true
     }
   ]
 }

@@ -57,9 +57,14 @@
   }
 
   .workspace-theme {
+    background-image: radial-gradient(ellipse at top, hsl(252 85% 60% / 0.14), transparent 55%),
+      linear-gradient(hsl(252 40% 18% / 0.18) 1px, transparent 1px),
+      linear-gradient(90deg, hsl(252 40% 18% / 0.18) 1px, transparent 1px);
+    background-size: 100% 100%, 48px 48px, 48px 48px;
+    background-attachment: fixed;
     --background: 252 45% 8%;
     --foreground: 240 20% 98%;
-    --card: 252 35% 12%;
+    --card: 252 35% 11%;
     --card-foreground: 240 20% 98%;
     --popover: 252 35% 12%;
     --popover-foreground: 240 20% 98%;

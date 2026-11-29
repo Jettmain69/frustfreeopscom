@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AppHeader } from '@/components/app/AppHeader';
 import { Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, LoaderCircle, RefreshCw, Wallet as WalletIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -60,7 +61,7 @@ export default function Wallet() {
  if (authLoading) return <main className="workspace-theme flex min-h-screen items-center justify-center bg-background text-foreground"><LoaderCircle className="h-6 w-6 animate-spin" aria-label="Loading wallet" /></main>;
  if (!user) return <Navigate to="/auth" replace />;
  if (role !== 'worker') return <Navigate to="/dashboard" replace />;
- return <main className="workspace-theme min-h-screen bg-background text-foreground"><div className="container max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
+ return <main className="workspace-theme min-h-screen bg-background text-foreground"><AppHeader /><div className="container max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
   <div className="flex flex-wrap items-center justify-between gap-4"><Button asChild variant="outline" size="sm"><Link to="/dashboard"><ArrowLeft />Back to dashboard</Link></Button><Button variant="outline" size="icon" aria-label="Refresh wallet" title="Refresh wallet" disabled={busy || loading} onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button></div>
   <h1 className="mt-8 flex items-center gap-3 text-3xl"><WalletIcon className="h-7 w-7 text-primary" />Worker Wallet</h1>
   {error && <p role="alert" className="mt-5 text-sm text-destructive">{error}</p>}

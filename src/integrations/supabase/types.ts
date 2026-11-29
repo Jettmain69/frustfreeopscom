@@ -1255,6 +1255,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      admin_revenue_overview: { Args: never; Returns: Json }
       admin_review_identity_verification: {
         Args: { _reason?: string; _submission_id: string; _verified: boolean }
         Returns: {

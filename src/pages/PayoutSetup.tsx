@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AppHeader } from '@/components/app/AppHeader';
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { CheckCircle2, LoaderCircle, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -26,7 +27,7 @@ export default function PayoutSetup() {
   if (!user) return <Navigate to="/auth" replace />;
   if (role !== "worker" && role !== "client") return <Navigate to="/dashboard" replace />;
   const verified = status === "approved";
-  return <main className="workspace-theme min-h-screen bg-background text-foreground"><section className="container max-w-xl px-6 py-16">
+  return <main className="workspace-theme min-h-screen bg-background text-foreground"><AppHeader /><section className="container max-w-xl px-6 py-16">
     <ShieldCheck className="h-9 w-9 text-primary" aria-hidden="true" />
     <h1 className="mt-5 text-3xl">Payout verification</h1>
     {verified ? <div className="mt-6 space-y-4"><Badge className="gap-1 text-sm"><CheckCircle2 className="h-4 w-4" />Verified ✓</Badge><p className="text-muted-foreground">Your payout account is verified.</p></div>
