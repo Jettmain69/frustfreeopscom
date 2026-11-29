@@ -35,6 +35,9 @@ import { WorkerNotifications } from "@/components/tasks/WorkerNotifications";
 import { PaymentDue } from "@/components/tasks/PaymentDue";
 import { whopPayoutSetup } from "@/lib/payouts";
 import { AppHeader } from "@/components/app/AppHeader";
+import { ClientOnboarding } from "@/components/app/ClientOnboarding";
+import { WorkerReputation } from "@/components/app/WorkerReputation";
+import { clientOnboardingStep } from "@/lib/reputation";
 
 type Task = Tables<"tasks">;
 type Submission = Tables<"submissions">;
@@ -413,6 +416,14 @@ const Dashboard = () => {
   }
 
   const isClient = role === "client";
+  if (isClient && clientOnboardingStep(profile) !== "done") {
+    return (
+      <main className="workspace-theme min-h-screen bg-background text-foreground">
+        <AppHeader />
+        <section className="container px-6 pb-16 pt-10"><ClientOnboarding /></section>
+      </main>
+    );
+  }
   const isPro = profile.plan === 'pro';
   const postingAllowed = verifiedIdentity && canPostOnPlan(clientUsage);
   const visibleTasks = isClient ? tasks : filteredTasks;
@@ -442,6 +453,7 @@ const Dashboard = () => {
           ? <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Payout verified ✓</Badge></div>
           : <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>Complete payout verification to stay eligible for your next payout</span><Button size="sm" onClick={() => void startPayoutVerification()} disabled={payoutBusy}>{payoutBusy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}Complete Payout Verification</Button>{payoutError && <span role="alert" className="w-full text-sm text-destructive">{payoutError}</span>}</AlertDescription></Alert>)}
           {role === "worker" && user && !verifiedIdentity && profile.worker_stage !== 'qualified' && <WorkerQualification workerId={user.id} />}
+        {role === "worker" && user && <div className="mt-8 border-t border-border pt-8"><WorkerReputation workerId={user.id} own /></div>}
 
         <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>{isClient && clientUsage && <p className="mt-2 text-sm text-muted-foreground">{isPro ? 'Unlimited task posts' : `${clientUsage.active_count} / ${clientUsage.config.client_monthly_limit} active tasks posted this month (UTC)`}</p>}{!isClient && planConfig && <p className="mt-2 text-sm text-muted-foreground">{isPro ? 'Unlimited high-value task access' : `${planConfig.worker_monthly_limit} high-value tasks per month (UTC) · Above ${money(planConfig.high_value_threshold)}`}</p>}</div>{!isPro && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
         {isClient && !isPro && clientUsage && !canPostOnPlan(clientUsage) && <Alert className="mt-5"><AlertDescription>Monthly active-task limit reached. Complete an active task or upgrade to Pro.</AlertDescription></Alert>}

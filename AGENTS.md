@@ -35,3 +35,4 @@
 - Task payment/Pro: approval sets payment_due+platform_fee; only the signed whop-webhook (service role) or admin_mark_task_paid opens tasks or sets Pro; take-down is an admin RPC to taken_down, never deletion.
 - Signed-in screens share AppHeader; board/directory/profile RPCs expose listing fields only and reapply Free-plan limits.
 - Fast window lives only in fast_task_window(); last_seen_at via throttled touch_last_seen() heartbeat.
+- Client onboarding order (verify → profile setup → post) is enforced by require_client_kyc on task insert plus the Dashboard gate; worker average counts ratings on all attempted tasks.

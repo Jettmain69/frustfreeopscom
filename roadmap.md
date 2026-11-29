@@ -68,3 +68,4 @@
 - [ ] Live Whop payments — waits on Whop API key, company ID and webhook secret from the user.
 - [ ] Next prompts: navigation restructure, worker profiles/history + client onboarding, admin revenue + unified styling.
 - [x] Prompt 2: navigation, workers directory, fast feed, suggestion box, account menu, last seen
+- [x] Prompt 3: worker history/reviews, client onboarding gate

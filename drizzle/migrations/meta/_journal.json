@@ -274,6 +274,20 @@
       "when": 1795950008096,
       "tag": "0038_navigation_directory_fast_suggestions",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795950273279,
+      "tag": "0039_client_profile_setup",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795950356273,
+      "tag": "0040_require_client_profile_setup",
+      "breakpoints": true
     }
   ]
 }

@@ -269,6 +269,7 @@ export type Database = {
         Row: {
           agreed_at: string | null
           agreed_to_terms: boolean
+          business_name: string | null
           country: string | null
           created_at: string
           email: string
@@ -285,6 +286,7 @@ export type Database = {
           pro_upsell_last_shown_at: string | null
           rating_avg: number
           skills: string[]
+          typical_needs: string | null
           user_id: string
           verification_status: Database["public"]["Enums"]["verification_status"]
           wallet_balance: number
@@ -297,6 +299,7 @@ export type Database = {
         Insert: {
           agreed_at?: string | null
           agreed_to_terms?: boolean
+          business_name?: string | null
           country?: string | null
           created_at?: string
           email: string
@@ -313,6 +316,7 @@ export type Database = {
           pro_upsell_last_shown_at?: string | null
           rating_avg?: number
           skills?: string[]
+          typical_needs?: string | null
           user_id: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
           wallet_balance?: number
@@ -325,6 +329,7 @@ export type Database = {
         Update: {
           agreed_at?: string | null
           agreed_to_terms?: boolean
+          business_name?: string | null
           country?: string | null
           created_at?: string
           email?: string
@@ -341,6 +346,7 @@ export type Database = {
           pro_upsell_last_shown_at?: string | null
           rating_avg?: number
           skills?: string[]
+          typical_needs?: string | null
           user_id?: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
           wallet_balance?: number
@@ -1923,6 +1929,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      save_client_profile: {
+        Args: { _business_name: string; _typical_needs: string }
+        Returns: undefined
       }
       select_premium_worker: {
         Args: { _task_id: string; _worker_id: string }

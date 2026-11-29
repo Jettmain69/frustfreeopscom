@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { TaskStatusBadge } from "@/components/tasks/TaskStatusBadge";
 import { money } from "@/lib/currency";
 import { PresenceDot } from "./Workers";
+import { WorkerReputation } from "@/components/app/WorkerReputation";
 import type { Tables } from "@/integrations/supabase/types";
 
 type History = { id: string; title: string; category: string; price: number; status: string; started_at: string; score: number | null; comment: string | null };
@@ -32,18 +33,7 @@ const WorkerProfile = () => {
             <span className="text-sm"><strong>{completed}</strong> tasks completed</span>
             {data.verified && <Badge className="gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Identity verified</Badge>}
           </div>
-          <h2 className="mt-8 text-xl font-semibold">Task history</h2>
-          {!data.history.length ? <p className="mt-3 text-sm text-muted-foreground">No tasks yet.</p> : (
-            <ul className="mt-4 overflow-hidden rounded-lg border border-border">{data.history.map(h => (
-              <li key={h.id} className="border-b border-border p-4 last:border-0">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">{h.title}</span>
-                  <div className="flex items-center gap-2"><span className="text-sm text-muted-foreground">{money(h.price)}</span>
-                    {h.status === "released" ? <Badge variant="outline">Released</Badge> : <TaskStatusBadge status={h.status as Tables<"tasks">["status"]} />}</div>
-                </div>
-                <p className="mt-1 text-sm">{h.score ? <span className="inline-flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-primary text-primary" aria-hidden="true" />{h.score}/5</span> : <span className="text-muted-foreground">Not rated</span>}</p>
-                {h.comment && <p className="mt-1 text-sm italic text-muted-foreground">“{h.comment}”</p>}
-              </li>))}</ul>)}
+          <div className="mt-8"><WorkerReputation workerId={data.user_id} /></div>
         </>}
     </AppLayout>
   );
