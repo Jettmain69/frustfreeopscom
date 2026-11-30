@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import { Briefcase, ChevronsUpDown, Home, LayoutDashboard, LightbulbIcon, LogOut, Menu, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
@@ -67,6 +68,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
     <div className="flex h-full flex-col gap-6 p-4">
       <Link to="/" aria-label="FrustFreeOps home" className="px-2 pt-2"><img src={logoFull} alt="FrustFreeOps" className="h-7" /></Link>
       <div className="flex-1 overflow-y-auto"><NavList onNavigate={onNavigate} /></div>
+      <ThemeToggle />
       <AccountMenu />
     </div>
   );
