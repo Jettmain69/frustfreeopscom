@@ -58,7 +58,7 @@ export function TaskPayments() {
           {t.taken_down_reason && <p className="break-words text-sm text-muted-foreground">Reason: {t.taken_down_reason}</p>}
         </div>
         {t.status !== 'taken_down' && <div className="flex flex-wrap gap-2">
-          {t.status === 'payment_due' && <Button size="sm" onClick={() => { setAction({ task: t, kind: 'paid' }); setNote(''); setSaveError(''); }}><CheckCircle2 />Mark Paid</Button>}
+          {(t.status === 'payment_due' || t.status === 'price_finalized') && <Button size="sm" onClick={() => { setAction({ task: t, kind: 'paid' }); setNote(''); setSaveError(''); }}><CheckCircle2 />Mark Paid</Button>}
           <Button size="sm" variant="destructive" onClick={() => { setAction({ task: t, kind: 'takedown' }); setNote(''); setSaveError(''); }}><Ban />Take Down</Button>
         </div>}
       </article>)}</div>}

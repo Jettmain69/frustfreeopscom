@@ -46,7 +46,7 @@ export function TaskClientActions({ task, onChanged }: { task: Task; onChanged: 
   return <>
     {canClientEdit(task.status) && task.status !== "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" onClick={() => { setTitle(task.title); setDescription(task.description); setDeadline(task.deadline?.slice(0, 10) ?? ""); setError(""); setEditOpen(true); }}><Pencil />Edit details</Button>}
     {isLive(task.status) && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48 sm:ml-auto">{LIVE_EDIT_MESSAGE}</p>}
-    {canClientCancel(task) && <Button className="mt-3" size="sm" variant="ghost" onClick={() => setCancelOpen(true)}><Ban />Cancel Task</Button>}
+    {canClientCancel(task) && <Button className="mt-3" size="sm" variant="ghost" onClick={() => setCancelOpen(true)}><Ban />{task.status === "locked" ? "Cancel for Refund" : "Cancel Task"}</Button>}
     {task.status === "cancelled" && task.refund_amount !== null && <p className="mt-3 text-xs text-muted-foreground">Refund {money(task.refund_amount)}{Number(task.cancellation_fee) > 0 ? ` (after ${money(task.cancellation_fee ?? 0)} service fee)` : ""}</p>}
 
     <Dialog open={editOpen} onOpenChange={setEditOpen}>

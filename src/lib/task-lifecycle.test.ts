@@ -45,3 +45,9 @@ describe("timezones", () => {
     expect(zonedTimeToIso("2030-07-01T09:00", "America/New_York")).toBe("2030-07-01T13:00:00.000Z");
   });
 });
+
+describe("cancel availability after lock", () => {
+  const base = { paid_at: "2026-01-01", locked_by: "w", active_negotiation_id: null };
+  it("allows Cancel for Refund on a locked task with protection", () => expect(canClientCancel({ ...base, status: "locked", project_protection: true } as never)).toBe(true));
+  it("hides cancel on a locked task without protection", () => expect(canClientCancel({ ...base, status: "locked", project_protection: false } as never)).toBe(false));
+});

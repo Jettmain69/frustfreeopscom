@@ -132,10 +132,19 @@ export function ScheduledCallsPanel({ userId, refreshKey, onChanged }: { userId:
     const { error } = await supabase.rpc("confirm_task_budget", { _proposal_id: proposalId });
     setBusy(null);
     if (error) { toast({ variant: "destructive", title: "Could not confirm", description: error.message }); return; }
-    toast({ title: "Budget confirmed", description: "The client can now pay to start the project." });
+    toast({ title: "Price finalized", description: "The client can now choose protection and pay to start the project." });
     await load(); onChanged();
   };
-  const active = calls.filter(c => c.task_status === "scheduling_open");
+  const notAFit = async (callId: string) => {
+    if (!window.confirm("Close this call and keep the task open for other workers? No fee is charged.")) return;
+    setBusy(callId);
+    const { error } = await supabase.rpc("reject_call_worker", { _call_id: callId });
+    setBusy(null);
+    if (error) { toast({ variant: "destructive", title: "Could not close the call", description: error.message }); return; }
+    toast({ title: "Call closed", description: "Your task stays open so other workers can book a call." });
+    await load(); onChanged();
+  };
+  const active = calls.filter(c => c.task_status === "scheduling_open" && c.status === "booked");
   if (!active.length) return null;
   const zone = localTimeZone();
   return <section className="mt-8" aria-labelledby="scheduled-calls-heading">
@@ -154,6 +163,7 @@ export function ScheduledCallsPanel({ userId, refreshKey, onChanged }: { userId:
             {p.proposed_by !== userId ? <Button size="sm" disabled={busy !== null} onClick={() => void confirm(p.id)}><Check />Confirm {money(p.amount)}</Button> : <span className="text-sm text-muted-foreground">Waiting for confirmation</span>}</div>}
           <div className="mt-3 flex flex-wrap items-end gap-2"><div className="space-y-1"><Label htmlFor={`budget-${c.id}`}>{p ? "Propose a different amount" : "Propose final amount (USD)"}</Label><CurrencyInput id={`budget-${c.id}`} min="0.01" value={amounts[c.id] ?? ""} onChange={e => setAmounts({ ...amounts, [c.id]: e.target.value })} /></div>
             <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void propose(c.id)}>Propose</Button></div>
+          {isClient && <Button className="mt-3" size="sm" variant="ghost" disabled={busy !== null} onClick={() => void notAFit(c.id)}>Not a potential worker for this project</Button>}
         </div>}
       </article>;
     })}</div>

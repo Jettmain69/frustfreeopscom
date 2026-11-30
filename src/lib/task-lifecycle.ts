@@ -27,7 +27,8 @@ export const isLive = (status: TaskStatus) => LIVE_STATUSES.includes(status);
 export const LIVE_EDIT_MESSAGE = "This task is already live. Use the task chat to discuss any changes with your worker.";
 
 export const canClientCancel = (task: Pick<Tables<"tasks">, "status" | "paid_at" | "locked_by" | "active_negotiation_id">) =>
-  task.status === "open" && task.paid_at !== null && !task.locked_by && !task.active_negotiation_id;
+  (task.status === "open" && task.paid_at !== null && !task.locked_by && !task.active_negotiation_id)
+  || (task.status === "locked" && task.paid_at !== null && Boolean((task as { project_protection?: boolean }).project_protection));
 
 export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 

@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     const { data: task, error } = await admin.from('tasks').select('id, client_id, status, title, approved_price, platform_fee, protection_fee').eq('id', parsed.data.task_id).maybeSingle()
     if (error) throw error
     if (!task || task.client_id !== userId) return json({ error: 'Task not found' }, 404)
-    if (task.status !== 'payment_due' || task.approved_price == null) return json({ error: 'This task is not awaiting payment.' }, 409)
+    if (!['payment_due', 'price_finalized'].includes(task.status) || task.approved_price == null) return json({ error: 'This task is not awaiting payment.' }, 409)
     const { count } = await admin.from('task_budget_proposals').select('id', { count: 'exact', head: true }).eq('task_id', task.id).eq('status', 'confirmed')
     if (!count) return json({ error: 'The budget has not been confirmed by both parties.' }, 409)
     const total = Math.round((Number(task.approved_price) + Number(task.platform_fee ?? 0) + Number(task.protection_fee ?? 0)) * 100) / 100

@@ -1224,6 +1224,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -1271,6 +1272,7 @@ export type Database = {
           description: string
           dispute_deadline?: string | null
           dispute_reason?: string | null
+          finalized_price?: number | null
           flagged_for_admin?: boolean
           id?: string
           is_premium?: boolean
@@ -1318,6 +1320,7 @@ export type Database = {
           description?: string
           dispute_deadline?: string | null
           dispute_reason?: string | null
+          finalized_price?: number | null
           flagged_for_admin?: boolean
           id?: string
           is_premium?: boolean
@@ -1621,6 +1624,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -1759,6 +1763,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -1870,6 +1875,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -1946,6 +1952,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2014,6 +2021,63 @@ export type Database = {
       can_read_negotiation: { Args: { _id: string }; Returns: boolean }
       can_read_task_thread: { Args: { _task_id: string }; Returns: boolean }
       claim_pro_upsell: { Args: never; Returns: boolean }
+      client_cancel_finalized_task: {
+        Args: { _task_id: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_reason: string | null
+          finalized_price: number | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       client_cancel_task: {
         Args: { _task_id: string }
         Returns: {
@@ -2029,6 +2093,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2090,6 +2155,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2155,6 +2221,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2216,6 +2283,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2327,6 +2395,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2383,6 +2452,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2447,6 +2517,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2503,6 +2574,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2611,6 +2683,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2678,6 +2751,26 @@ export type Database = {
         Args: { _created_at: string; _status: string }
         Returns: boolean
       }
+      reject_call_worker: {
+        Args: { _call_id: string }
+        Returns: {
+          client_id: string
+          created_at: string
+          id: string
+          scheduled_at: string
+          slot_id: string | null
+          status: string
+          task_id: string
+          timezone: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "scheduled_calls"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       release_expired_locks: { Args: never; Returns: number }
       request_withdrawal: {
         Args: { _amount: number }
@@ -2742,6 +2835,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2807,6 +2901,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2863,6 +2958,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -2947,6 +3043,63 @@ export type Database = {
       set_payout_preference: {
         Args: { _preference: string }
         Returns: undefined
+      }
+      set_task_protection: {
+        Args: { _protect: boolean; _task_id: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_reason: string | null
+          finalized_price: number | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       set_task_time_slots: {
         Args: { _slots: Json; _task_id: string }
@@ -3035,6 +3188,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -3102,6 +3256,7 @@ export type Database = {
           description: string
           dispute_deadline: string | null
           dispute_reason: string | null
+          finalized_price: number | null
           flagged_for_admin: boolean
           id: string
           is_premium: boolean
@@ -3207,6 +3362,8 @@ export type Database = {
         | "scheduling_open"
         | "agreement_pending"
         | "cancelled"
+        | "price_finalized"
+        | "cancelled_fee_charged"
       team_role: "super_admin" | "support" | "verifier" | "moderator"
       verification_status: "unverified" | "pending" | "verified"
     }
@@ -3352,6 +3509,8 @@ export const Constants = {
         "scheduling_open",
         "agreement_pending",
         "cancelled",
+        "price_finalized",
+        "cancelled_fee_charged",
       ],
       team_role: ["super_admin", "support", "verifier", "moderator"],
       verification_status: ["unverified", "pending", "verified"],

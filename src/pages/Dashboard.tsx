@@ -555,7 +555,7 @@ const Dashboard = () => {
           </div>
         )}
 
-        {isClient && <PaymentDue tasks={tasks} />}
+        {isClient && <PaymentDue tasks={tasks} onChanged={() => void loadTasks()} />}
         {approvalTask && <CompletionApproval taskId={approvalTask.id} title={approvalTask.title} onClose={() => setApprovalTask(null)} onDone={() => { setApprovalTask(null); void loadTasks(); }} />}
 
         {isClient && tasks.some((t) => t.status === "submitted") && (
