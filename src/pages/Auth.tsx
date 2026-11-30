@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { z } from "zod";
 import type { FormEvent } from "react";
-import { Link, Navigate, useSearchParams, useNavigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, BriefcaseBusiness, Check, LoaderCircle, UserRound } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,6 @@ type AuthMode = "sign-in" | "sign-up";
 type SignupRole = "client" | "worker";
 
 const Auth = () => {
-  const navigate = useNavigate();
   const { user, role, teamRole, loading } = useAuth();
   const [searchParams] = useSearchParams();
   const roleParam = searchParams.get("role");
@@ -92,10 +91,8 @@ const Auth = () => {
         setErrorMessage(error.message);
         return;
       }
-      if (data.session) {
-        navigate("/dashboard", { replace: true });
-        return;
-      }
+      // With a session, the shared auth context redirects once the account loads.
+      if (data.session) return;
       setSuccessMessage("Check your email to confirm your account, then return here to sign in.");
     } catch {
       setErrorMessage("We couldn't create your account. Please try again.");
