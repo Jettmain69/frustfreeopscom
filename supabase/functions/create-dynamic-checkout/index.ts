@@ -30,12 +30,13 @@ Deno.serve(async (req) => {
     const { count } = await admin.from('task_budget_proposals').select('id', { count: 'exact', head: true }).eq('task_id', task.id).eq('status', 'confirmed')
     if (!count) return json({ error: 'The budget has not been confirmed by both parties.' }, 409)
     const total = Math.round((Number(task.approved_price) + Number(task.platform_fee ?? 0) + Number(task.protection_fee ?? 0)) * 100) / 100
+    const apiVersion = '2026-11-25'
     const payload = {
-      plan: { company_id: companyId, currency: 'usd', initial_price: total, plan_type: 'one_time', title: `Task: ${String(task.title).slice(0, 60)}` },
+      account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(task.title).slice(0, 60)}`, force_create_new_plan: true },
       metadata: { kind: 'task', task_id: task.id, user_id: userId },
       redirect_url: `${allowedOrigin(parsed.data.app_origin)}/dashboard?paid=${task.id}`,
     }
-    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}) }, body: JSON.stringify(payload) })
     const text = await res.text()
     if (!res.ok) { console.error(`Whop checkout [${res.status}]: ${text}`); return json({ error: 'Could not start checkout.' }, 502) }
     const data = JSON.parse(text)

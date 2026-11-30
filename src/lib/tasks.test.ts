@@ -5,8 +5,7 @@ const validTask = {
   title: "Clean up customer records",
   description: "Remove duplicates and standardize the contact fields.",
   category: "Data Entry",
-  min_price: "20.00",
-  max_price: "50.00",
+  fixed_price: "50.00",
   deadline: "2026-12-15",
 };
 
@@ -19,18 +18,17 @@ describe("task posting rules", () => {
     expect(taskFormSchema.safeParse({ ...validTask, category: "Marketing" }).success).toBe(false);
   });
 
-  it("requires minimum price strictly below maximum price", () => {
-    expect(taskFormSchema.safeParse(validTask).success).toBe(true);
-    expect(taskFormSchema.safeParse({ ...validTask, min_price: "50", max_price: "50" }).success).toBe(false);
-    expect(taskFormSchema.safeParse({ ...validTask, min_price: "60", max_price: "50" }).success).toBe(false);
+  it("stores a fixed price under $400 as the task's exact price", () => {
+    const result = taskFormSchema.parse({ ...validTask, fixed_price: "399" });
+    expect(result.min_price).toBe(399);
+    expect(result.max_price).toBe(399);
   });
-  it("requires both positive USD amounts in cents", () => {
-    for (const field of ["min_price", "max_price"]) for (const value of ["", "0", "-5", "abc", "1.001"]) {
-      expect(taskFormSchema.safeParse({ ...validTask, [field]: value }).success).toBe(false);
-    }
-    const result = taskFormSchema.parse(validTask);
-    expect(result.min_price).toBe(20);
-    expect(result.max_price).toBe(50);
+  it("sends $400 or more, or no price, to a scheduled call", () => {
+    expect(taskFormSchema.parse({ ...validTask, fixed_price: "400" }).max_price).toBeNull();
+    expect(taskFormSchema.parse({ ...validTask, fixed_price: "" }).max_price).toBeNull();
+  });
+  it("rejects non-positive or sub-cent prices", () => {
+    for (const value of ["0", "-5", "abc", "1.001"]) expect(taskFormSchema.safeParse({ ...validTask, fixed_price: value }).success).toBe(false);
   });
   it("allows approved prices only inside the inclusive range", () => {
     expect(approvedPriceInRange(20,20,50)).toBe(true);
@@ -42,7 +40,7 @@ describe("task posting rules", () => {
     expect(taskFormSchema.safeParse({ ...validTask, deadline: "" }).success).toBe(false);
   });
   it("accepts ordinary task budgets without a premium minimum and retains optional tags", () => {
-    expect(taskFormSchema.safeParse({ ...validTask, min_price: '1', max_price: '2' }).success).toBe(true);
+    expect(taskFormSchema.safeParse({ ...validTask, fixed_price: '1' }).success).toBe(true);
     expect(taskFormSchema.parse({ ...validTask, tags: ['Excel'] }).tags).toEqual(['Excel']);
   });
 });

@@ -10,8 +10,7 @@ describe("pricing tier", () => {
     expect(pricingTier(null)).toBe("scheduled");
   });
   it("allows posting without any budget", () => {
-    expect(taskFormSchema.safeParse({ title: "t", description: "d", category: "Research", min_price: "", max_price: "", deadline: "2030-01-01" }).success).toBe(true);
-    expect(taskFormSchema.safeParse({ title: "t", description: "d", category: "Research", min_price: "50", max_price: "", deadline: "2030-01-01" }).success).toBe(false);
+    expect(taskFormSchema.safeParse({ title: "t", description: "d", category: "Research", fixed_price: "", deadline: "2030-01-01" }).success).toBe(true);
   });
 });
 

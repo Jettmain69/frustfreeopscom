@@ -38,3 +38,5 @@
 - Client onboarding (verify→profile→post) enforced by require_client_kyc + Dashboard gate.
 - Tiers: generated pricing_tier (<$400 standard); scheduled = slots→call→budget confirm→create-dynamic-checkout. All assignments pass agreement_pending (both agree to lock). Cancel/refunds are records only.
 - Drive links enforced by is_drive_link() in submit_task_work/add_dispute_evidence; reports insert under self-RLS, admin-read; worker bio/portfolio via save_professional_profile; rated-worker min rating is server-side (paginated).
+- Standard tasks (<$400) store the client's single fixed price as min_price=max_price; admin_review_task_pricing approves that exact price and ignores any admin value, so admins can never set prices.
+- Whop task checkouts send an inline `variant` with `account_id` and pin `Api-Version-Date`; the legacy inline `plan` payload is rejected ("variant_id is required").

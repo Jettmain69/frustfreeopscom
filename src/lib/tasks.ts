@@ -15,17 +15,20 @@ const optionalBudget = z.string().trim()
   .refine(value => value === "" || (/^\d+(\.\d{1,2})?$/.test(value) && Number(value) > 0), "Enter a positive USD amount with no more than two decimals.")
   .transform(value => (value === "" ? null : Number(value)));
 
+// Clients set one fixed price under $400 (admin approves or rejects it). Empty or $400+ means a scheduled call sets the budget.
+export const FIXED_PRICE_LIMIT = 400;
 export const taskFormSchema = z.object({
   title: z.string().trim().min(1, "Enter a task title.").max(140, "Keep the title under 140 characters."),
   description: z.string().trim().min(1, "Enter a task description.").max(5000, "Keep the description under 5,000 characters."),
   category: z.enum(TASK_CATEGORIES, { required_error: "Choose a category." }),
-  min_price: optionalBudget,
-  max_price: optionalBudget,
+  fixed_price: optionalBudget,
   deadline: z.string().min(1, "Choose a deadline."),
   tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
   project_protection: z.boolean().default(false),
-}).refine(value => (value.min_price === null) === (value.max_price === null), { message: "Enter both a minimum and maximum price, or leave both empty for a scheduled call.", path: ["max_price"] })
-  .refine(value => value.min_price === null || value.max_price === null || value.min_price < value.max_price, { message: "Minimum price must be less than maximum price.", path: ["max_price"] });
+}).transform(({ fixed_price, ...rest }) => {
+  const fixed = fixed_price !== null && fixed_price < FIXED_PRICE_LIMIT ? fixed_price : null;
+  return { ...rest, fixed_price, min_price: fixed, max_price: fixed };
+});
 
 export const approvedPriceInRange = (price: number, min: number, max: number) => Number.isFinite(price) && price >= min && price <= max && Math.abs(price * 100 - Math.round(price * 100)) < 1e-8;
 

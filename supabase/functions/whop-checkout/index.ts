@@ -28,6 +28,7 @@ Deno.serve(async (req) => {
     if (!key || !companyId) return json({ error: 'Payments are not configured yet.' }, 503)
     const origin = allowedOrigin(parsed.data.app_origin)
     let payload: Record<string, unknown>
+    let apiVersion: string | undefined
     if (parsed.data.kind === 'task') {
       const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
       const { data: task, error } = await admin.from('tasks').select('id, client_id, status, approved_price, platform_fee, protection_fee, title').eq('id', parsed.data.task_id).maybeSingle()
@@ -35,14 +36,15 @@ Deno.serve(async (req) => {
       if (!task || task.client_id !== userId) return json({ error: 'Task not found' }, 404)
       if (task.status !== 'payment_due') return json({ error: 'This task is not awaiting payment.' }, 409)
       const total = Math.round((Number(task.approved_price) + Number(task.platform_fee ?? 0) + Number(task.protection_fee ?? 0)) * 100) / 100
-      payload = { plan: { company_id: companyId, currency: 'usd', initial_price: total, plan_type: 'one_time', title: `Task: ${String(task.title).slice(0, 60)}` }, metadata: { kind: 'task', task_id: task.id, user_id: userId }, redirect_url: `${origin}/dashboard?paid=${task.id}` }
+      apiVersion = '2026-11-25'
+      payload = { account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(task.title).slice(0, 60)}`, force_create_new_plan: true }, metadata: { kind: 'task', task_id: task.id, user_id: userId }, redirect_url: `${origin}/dashboard?paid=${task.id}` }
     } else if (parsed.data.kind === 'payment_method') {
       // Setup-mode checkout saves the client's card without charging it.
       payload = { company_id: companyId, mode: 'setup', currency: 'usd', metadata: { kind: 'payment_method', user_id: userId }, redirect_url: `${origin}/dashboard?payment_method=1` }
     } else {
       payload = { plan_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
     }
-    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}) }, body: JSON.stringify(payload) })
     const text = await res.text()
     if (!res.ok) { console.error(`Whop checkout [${res.status}]: ${text}`); return json({ error: 'Could not start checkout.' }, 502) }
     const data = JSON.parse(text)
