@@ -33,7 +33,7 @@ export const canClientCancel = (task: Pick<Tables<"tasks">, "status" | "paid_at"
 export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
 export const formatInZone = (iso: string, timeZone?: string) =>
-  new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short", timeZone, timeZoneName: "short" }).format(new Date(iso));
+  new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone, timeZoneName: "short" }).format(new Date(iso));
 
 /** Converts a wall-clock "YYYY-MM-DDTHH:mm" in an IANA timezone to a UTC ISO string. */
 export function zonedTimeToIso(local: string, timeZone: string) {

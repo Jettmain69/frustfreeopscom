@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canClientCancel, canClientEdit, cancellationRefund, pricingTier, protectionFee, zonedTimeToIso } from "./task-lifecycle";
+import { canClientCancel, canClientEdit, cancellationRefund, formatInZone, pricingTier, protectionFee, zonedTimeToIso } from "./task-lifecycle";
 import { taskFormSchema } from "./tasks";
 
 describe("pricing tier", () => {
@@ -49,4 +49,10 @@ describe("cancel availability after lock", () => {
   const base = { paid_at: "2026-01-01", locked_by: "w", active_negotiation_id: null };
   it("allows Cancel for Refund on a locked task with protection", () => expect(canClientCancel({ ...base, status: "locked", project_protection: true } as never)).toBe(true));
   it("hides cancel on a locked task without protection", () => expect(canClientCancel({ ...base, status: "locked", project_protection: false } as never)).toBe(false));
+});
+
+describe("formatInZone", () => {
+  it("formats a saved slot with its timezone without throwing", () => {
+    expect(formatInZone("2026-12-01T03:31:00Z", "Asia/Calcutta")).toMatch(/2026/);
+  });
 });
