@@ -5,7 +5,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
 import { TaskStatusBadge } from "@/components/tasks/TaskStatusBadge";
 import { money } from "@/lib/currency";
-import { attemptedAverage } from "@/lib/reputation";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type WorkerHistory = { id: string; title: string; category: string; price: number; status: string; started_at: string; score: number | null; comment: string | null };
@@ -13,9 +12,10 @@ export type WorkerHistory = { id: string; title: string; category: string; price
 export const useWorkerProfile = (workerId?: string) => useQuery({
   queryKey: ["worker-profile", workerId], enabled: !!workerId,
   queryFn: async () => {
-    const { data, error } = await supabase.rpc("worker_public_profile", { _worker_id: workerId! });
+    if (!workerId) throw new Error('Worker is required');
+    const { data, error } = await supabase.rpc("worker_public_profile", { _worker_id: workerId });
     if (error) throw error;
-    return data as unknown as { user_id: string; name: string; rating_avg: number; last_seen_at: string | null; verified: boolean; joined_at: string; history: WorkerHistory[] };
+    return data as unknown as { user_id: string; name: string; rating_avg: number; rehire_percent: number | null; last_seen_at: string | null; verified: boolean; joined_at: string; history: WorkerHistory[] };
   },
 });
 
@@ -23,13 +23,13 @@ export function WorkerReputation({ workerId, own }: { workerId: string; own?: bo
   const { data, isLoading, error } = useWorkerProfile(workerId);
   if (isLoading) return <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading task history" />;
   if (error || !data) return <p role="alert" className="text-sm text-destructive">Task history could not be loaded.</p>;
-  const avg = attemptedAverage(data.history);
+  const avg = data.history.some(h => h.score !== null) ? Number(data.rating_avg) : null;
   const reviews = data.history.filter(h => h.comment?.trim());
   const completed = data.history.filter(h => h.status === "approved" || h.status === "resolved").length;
   return (
     <section aria-labelledby="reputation-heading" className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border border-border bg-card p-5"><p className="text-xs uppercase text-muted-foreground">Average rating (all attempted tasks)</p><p className="mt-2 inline-flex items-center gap-2 text-2xl font-semibold"><Star className="h-5 w-5 fill-primary text-primary" aria-hidden="true" />{avg === null ? "No ratings" : avg.toFixed(1)}</p></div>
+        <div className="rounded-lg border border-border bg-card p-5"><p className="text-xs uppercase text-muted-foreground">Overall rating</p><p className="mt-2 inline-flex items-center gap-2 text-2xl font-semibold"><Star className="h-5 w-5 fill-primary text-primary" aria-hidden="true" />{avg === null ? "No ratings" : avg.toFixed(1)}</p>{data.rehire_percent != null && <p className="mt-2 text-sm font-medium text-primary">{data.rehire_percent}% would rehire</p>}</div>
         <div className="rounded-lg border border-border bg-card p-5"><p className="text-xs uppercase text-muted-foreground">Tasks attempted</p><p className="mt-2 text-2xl font-semibold">{data.history.length}</p></div>
         <div className="rounded-lg border border-border bg-card p-5"><p className="text-xs uppercase text-muted-foreground">Tasks completed</p><p className="mt-2 text-2xl font-semibold">{completed}</p></div>
       </div>

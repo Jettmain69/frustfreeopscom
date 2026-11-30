@@ -1,0 +1,2 @@
+- Rating reviews and activity lists use admin-checked RPCs; ordinary users cannot publish ratings or write audit records.
+- Administrative changes are logged by database triggers, not screen callbacks, so every write path preserves the audit trail.

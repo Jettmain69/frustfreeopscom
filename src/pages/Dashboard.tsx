@@ -21,6 +21,7 @@ import { TASK_CATEGORIES, filterTasks, formatCountdown, taskFormSchema } from "@
 import type { TaskCategory, TaskFilterValues } from "@/lib/tasks";
 import { toast } from "@/hooks/use-toast";
 import { RatingForm } from "@/components/tasks/RatingForm";
+import { CompletionApproval } from '@/components/tasks/CompletionApproval';
 import { TaskChat } from "@/components/tasks/TaskChat";
 import { TaskAftercare } from "@/components/tasks/TaskAftercare";
 import { NegotiationPanel } from "@/components/tasks/NegotiationPanel";
@@ -127,6 +128,7 @@ const Dashboard = () => {
   const [disputeEvidence, setDisputeEvidence] = useState("");
   const [reviewError, setReviewError] = useState("");
   const [reviewBusy, setReviewBusy] = useState<string | null>(null);
+  const [approvalTask, setApprovalTask] = useState<Task | null>(null);
   const [myApproved, setMyApproved] = useState<Task[]>([]);
   const [ratedTaskIds, setRatedTaskIds] = useState<Set<string>>(new Set());
   const [badges, setBadges] = useState<Record<string, { name: string; rating_avg: number; verified: boolean }>>({});
@@ -544,6 +546,7 @@ const Dashboard = () => {
         )}
 
         {isClient && <PaymentDue tasks={tasks} />}
+        {approvalTask && <CompletionApproval taskId={approvalTask.id} title={approvalTask.title} onClose={() => setApprovalTask(null)} onDone={() => { setApprovalTask(null); void loadTasks(); }} />}
 
         {isClient && tasks.some((t) => t.status === "submitted") && (
           <div className="mt-8">
@@ -574,7 +577,7 @@ const Dashboard = () => {
                       </div>
                     ) : <p className="text-sm text-muted-foreground">Submission details unavailable.</p>}
                     <div className="flex flex-wrap gap-2">
-                      <Button size="sm" disabled={reviewBusy === task.id} onClick={() => void runReview(task, "approve")}><CheckCircle2 aria-hidden="true" /> Approve</Button>
+                      <Button size="sm" disabled={reviewBusy === task.id} onClick={() => setApprovalTask(task)}><CheckCircle2 aria-hidden="true" /> Approve</Button>
                       <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>
                       <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
                       <Button size="sm" variant="ghost" onClick={() => setChatTask(task)}>{task.worker_revision_proposal ? "Worker proposes changes" : "Messages"}</Button>

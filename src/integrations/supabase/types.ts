@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_activity_log: {
+        Row: {
+          action_type: string
+          admin_id: string
+          created_at: string
+          details: Json
+          id: string
+          target_id: string | null
+          target_type: string
+        }
+        Insert: {
+          action_type: string
+          admin_id: string
+          created_at?: string
+          details?: Json
+          id?: string
+          target_id?: string | null
+          target_type: string
+        }
+        Update: {
+          action_type?: string
+          admin_id?: string
+          created_at?: string
+          details?: Json
+          id?: string
+          target_id?: string | null
+          target_type?: string
+        }
+        Relationships: []
+      }
       admin_emails: {
         Row: {
           email: string
@@ -524,30 +554,60 @@ export type Database = {
       ratings: {
         Row: {
           comment: string | null
+          communication: number | null
           created_at: string
+          factor_average: number | null
           id: string
+          professionalism_reliability: number | null
+          quality_of_work: number | null
           ratee_id: string
           rater_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
           score: number
+          status: string
           task_id: string
+          technical_competence: number | null
+          timely_delivery: number | null
+          would_rehire: boolean | null
         }
         Insert: {
           comment?: string | null
+          communication?: number | null
           created_at?: string
+          factor_average?: number | null
           id?: string
+          professionalism_reliability?: number | null
+          quality_of_work?: number | null
           ratee_id: string
           rater_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           score: number
+          status?: string
           task_id: string
+          technical_competence?: number | null
+          timely_delivery?: number | null
+          would_rehire?: boolean | null
         }
         Update: {
           comment?: string | null
+          communication?: number | null
           created_at?: string
+          factor_average?: number | null
           id?: string
+          professionalism_reliability?: number | null
+          quality_of_work?: number | null
           ratee_id?: string
           rater_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           score?: number
+          status?: string
           task_id?: string
+          technical_competence?: number | null
+          timely_delivery?: number | null
+          would_rehire?: boolean | null
         }
         Relationships: [
           {
@@ -1193,6 +1253,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         Insert: {
           active_negotiation_id?: string | null
@@ -1239,6 +1300,7 @@ export type Database = {
           title: string
           worker_revision_proposal?: string | null
           worker_revision_proposed_at?: string | null
+          would_rehire?: boolean | null
         }
         Update: {
           active_negotiation_id?: string | null
@@ -1285,6 +1347,7 @@ export type Database = {
           title?: string
           worker_revision_proposal?: string | null
           worker_revision_proposed_at?: string | null
+          would_rehire?: boolean | null
         }
         Relationships: [
           {
@@ -1511,6 +1574,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      admin_activity_list: {
+        Args: { _action_type?: string; _admin_id?: string; _page?: number }
+        Returns: Json
+      }
       admin_flagged_messages: { Args: { _page?: number }; Returns: Json }
       admin_identity_verification_queue: {
         Args: { _page?: number }
@@ -1583,6 +1650,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -1595,6 +1663,7 @@ export type Database = {
       admin_overview: { Args: never; Returns: Json }
       admin_payout_requests: { Args: { _page?: number }; Returns: Json }
       admin_qualification_queue: { Args: never; Returns: Json }
+      admin_rating_queue: { Args: { _page?: number }; Returns: Json }
       admin_report_list: { Args: never; Returns: Json }
       admin_resolve_dispute: {
         Args: {
@@ -1663,6 +1732,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      admin_review_rating: {
+        Args: { _action: string; _rating_id: string }
+        Returns: undefined
+      }
       admin_review_task_pricing: {
         Args: {
           _action: string
@@ -1715,6 +1788,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -1821,6 +1895,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -1848,6 +1923,62 @@ export type Database = {
           _verification?: string
         }
         Returns: Json
+      }
+      approve_task_completion: {
+        Args: { _task_id: string; _would_rehire: boolean }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_reason: string | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       book_task_call: {
         Args: { _slot_id: string }
@@ -1923,6 +2054,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -1983,6 +2115,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -2043,6 +2176,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -2103,6 +2237,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -2213,6 +2348,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -2268,6 +2404,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -2331,6 +2468,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -2386,6 +2524,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -2493,6 +2632,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -2521,6 +2661,11 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      public_worker_rating: { Args: { _worker_id: string }; Returns: number }
+      rating_is_visible: {
+        Args: { _created_at: string; _status: string }
+        Returns: boolean
       }
       release_expired_locks: { Args: never; Returns: number }
       request_withdrawal: {
@@ -2618,6 +2763,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -2682,6 +2828,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -2737,6 +2884,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -2908,6 +3056,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"
@@ -2974,6 +3123,7 @@ export type Database = {
           title: string
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
         }
         SetofOptions: {
           from: "*"

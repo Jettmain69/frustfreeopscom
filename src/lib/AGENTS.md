@@ -1,0 +1,1 @@
+- Public reputation uses server-calculated five-factor averages and time-aware publication checks, not cached profile averages, so the 48-hour delay needs no recurring job.

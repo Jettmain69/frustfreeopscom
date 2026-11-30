@@ -18,7 +18,7 @@ const WorkerProfile = () => {
   const { id } = useParams();
   const { data, isLoading, error } = useQuery({
     queryKey: ["worker-profile", id], enabled: !!id,
-    queryFn: async () => { const { data, error } = await supabase.rpc("worker_public_profile", { _worker_id: id! }); if (error) throw error; return data as unknown as WorkerProfileData; },
+    queryFn: async () => { if (!id) throw new Error('Worker is required'); const { data, error } = await supabase.rpc("worker_public_profile", { _worker_id: id }); if (error) throw error; return data as unknown as WorkerProfileData; },
   });
   const completed = data?.history.filter(h => h.status === "approved" || h.status === "resolved").length ?? 0;
   return (

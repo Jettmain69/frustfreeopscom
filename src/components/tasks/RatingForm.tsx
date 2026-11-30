@@ -4,19 +4,20 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { emptyFactorScores, factorAverage, RATING_FACTORS, validFactorScores } from '@/lib/ratings';
 
 type Props = { taskId: string; raterId: string; rateeId: string; rateeLabel: string; onDone: () => void };
 
 export const RatingForm = ({ taskId, raterId, rateeId, rateeLabel, onDone }: Props) => {
-  const [score, setScore] = useState(0);
+  const [scores, setScores] = useState({ ...emptyFactorScores });
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
-    if (score < 1 || score > 5) return;
+    if (!validFactorScores(scores)) return;
     setSaving(true);
     const { error } = await supabase.from("ratings").insert({
-      task_id: taskId, rater_id: raterId, ratee_id: rateeId, score,
+      task_id: taskId, rater_id: raterId, ratee_id: rateeId, score: Math.round(factorAverage(scores)), ...scores,
       comment: comment.trim().slice(0, 1000) || null,
     });
     setSaving(false);
@@ -24,22 +25,22 @@ export const RatingForm = ({ taskId, raterId, rateeId, rateeLabel, onDone }: Pro
       toast({ variant: "destructive", title: "Rating could not be saved" });
       return;
     }
-    toast({ title: "Thanks for your rating" });
+    toast({ title: "Rating submitted for review" });
     onDone();
   };
 
   return (
     <div className="mt-3 space-y-3 rounded-md border border-border bg-muted/30 p-4">
       <p className="text-sm font-medium">Rate {rateeLabel}</p>
-      <div className="flex gap-1" role="radiogroup" aria-label="Star rating">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={score === n} aria-label={`${n} star${n > 1 ? "s" : ""}`} onClick={() => setScore(n)}>
-            <Star className={`h-6 w-6 ${n <= score ? "fill-primary text-primary" : "text-muted-foreground"}`} />
-          </button>
-        ))}
-      </div>
+      <div className="space-y-3">{RATING_FACTORS.map(factor => <div key={factor.key} className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm">{factor.label}</p><div className="flex shrink-0 gap-1" role="radiogroup" aria-label={factor.label}>
+          {[1, 2, 3, 4, 5].map(n => <Button key={n} type="button" size="icon" variant="ghost" className="h-8 w-8" role="radio" aria-checked={scores[factor.key] === n} aria-label={`${factor.label}: ${n} stars`} onClick={() => setScores(old => ({ ...old, [factor.key]: n }))}>
+            <Star className={`h-5 w-5 ${n <= scores[factor.key] ? 'fill-primary text-primary' : 'text-muted-foreground'}`} />
+          </Button>)}
+        </div>
+      </div>)}</div>
       <Textarea rows={2} maxLength={1000} placeholder="Optional comment" value={comment} onChange={(e) => setComment(e.target.value)} />
-      <Button size="sm" onClick={() => void save()} disabled={score === 0 || saving}>{saving ? "Saving…" : "Submit rating"}</Button>
+      <Button size="sm" onClick={() => void save()} disabled={!validFactorScores(scores) || saving}>{saving ? "Saving…" : "Submit rating"}</Button>
     </div>
   );
 };

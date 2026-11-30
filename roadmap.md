@@ -1,4 +1,8 @@
 - [x] Create Cloud tables, signup profile/role provisioning, and row-level access rules.
+- [x] Add five-factor ratings, 48-hour moderation, completion rehire prompt and public rehire percentage.
+- [x] Add automatic protected admin activity logging and filterable admin review/log screens.
+- [x] Verify rating and logging rules and signed-in screens; 15 tests pass, live admin queue/log and directory load without errors.
+- [ ] Verify real completion → rating → admin approval through the UI — no submitted tasks or ratings exist; isolated database flow passed without altering real tasks.
 - [x] Add required consent to both signup roles, server-stored acceptance/time, and Terms/Privacy placeholder pages; both roles' gates and links checked, 15 tests pass, deployed schema/trigger verified.
 - [ ] Verify consent/time read back after a real signup — reserved test email domains are rejected; UI submission was simulated, and no live test account with a usable email was supplied.
 - [x] Add two-step signup with role cards and optional client categories / worker skills and preferences; desktop/mobile interactions, schema, lint and 34 tests pass.
