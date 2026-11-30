@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { toast } from "@/hooks/use-toast";
 import { money } from "@/lib/currency";
+import { requestWhopRefund } from "@/lib/refunds";
 import { LIVE_EDIT_MESSAGE, canClientCancel, canClientEdit, cancellationRefund, isLive } from "@/lib/task-lifecycle";
 
 type Task = Tables<"tasks">;
@@ -37,17 +38,20 @@ export function TaskClientActions({ task, onChanged }: { task: Task; onChanged: 
   };
   const cancel = async () => {
     setBusy(true);
-    const { error: err } = await supabase.rpc("client_cancel_task", { _task_id: task.id });
-    setBusy(false);
-    if (err) { toast({ variant: "destructive", title: "Task could not be cancelled", description: err.message }); return; }
-    toast({ title: "Task cancelled", description: `Refund of ${money(refund)} recorded.` }); setCancelOpen(false); onChanged();
+    try {
+      const result = await requestWhopRefund(task.id);
+      toast({ title: "Task cancelled", description: result.status === "completed" ? `Whop confirmed a refund of ${money(result.amount)}. Your bank may take time to credit it.` : "Your refund is processing through Whop." });
+      setCancelOpen(false);
+    } catch (err) {
+      toast({ variant: "destructive", title: "Refund needs attention", description: err instanceof Error ? err.message : "Please retry." });
+    } finally { setBusy(false); onChanged(); }
   };
 
   return <>
     {canClientEdit(task.status) && task.status !== "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" onClick={() => { setTitle(task.title); setDescription(task.description); setDeadline(task.deadline?.slice(0, 10) ?? ""); setError(""); setEditOpen(true); }}><Pencil />Edit details</Button>}
     {isLive(task.status) && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48 sm:ml-auto">{LIVE_EDIT_MESSAGE}</p>}
     {canClientCancel(task) && <Button className="mt-3" size="sm" variant="ghost" onClick={() => setCancelOpen(true)}><Ban />{task.status === "locked" ? "Cancel for Refund" : "Cancel Task"}</Button>}
-    {task.status === "cancelled" && task.refund_amount !== null && <p className="mt-3 text-xs text-muted-foreground">Refund {money(task.refund_amount)}{Number(task.cancellation_fee) > 0 ? ` (after ${money(task.cancellation_fee ?? 0)} service fee)` : ""}</p>}
+    {task.status === "cancelled" && task.refund_amount !== null && <div className="mt-3 space-y-2"><p className="text-xs text-muted-foreground">Refund {money(task.refund_amount)} · {task.refund_status === "completed" ? "Confirmed by Whop" : task.refund_status === "failed" ? "Failed — retry required" : task.refund_status === "processing" ? "Processing through Whop" : "Awaiting processing"}{Number(task.cancellation_fee) > 0 ? ` (after ${money(task.cancellation_fee ?? 0)} service fee)` : ""}</p>{task.refund_status !== "completed" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void cancel()}>Retry refund</Button>}</div>}
 
     <Dialog open={editOpen} onOpenChange={setEditOpen}>
       <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-xl">

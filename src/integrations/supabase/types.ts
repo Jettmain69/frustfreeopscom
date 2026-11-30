@@ -283,6 +283,29 @@ export type Database = {
           },
         ]
       }
+      platform_owner: {
+        Row: {
+          singleton: boolean
+          user_id: string
+        }
+        Insert: {
+          singleton?: boolean
+          user_id: string
+        }
+        Update: {
+          singleton?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_owner_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       premium_memberships: {
         Row: {
           active: boolean
@@ -1178,6 +1201,66 @@ export type Database = {
           },
         ]
       }
+      task_refunds: {
+        Row: {
+          amount: number
+          baseline_amount: number | null
+          client_id: string
+          completed_at: string | null
+          created_at: string
+          currency: string
+          error: string | null
+          id: string
+          payment_id: string
+          provider_reference: string | null
+          status: string
+          task_id: string
+        }
+        Insert: {
+          amount: number
+          baseline_amount?: number | null
+          client_id: string
+          completed_at?: string | null
+          created_at?: string
+          currency?: string
+          error?: string | null
+          id?: string
+          payment_id: string
+          provider_reference?: string | null
+          status?: string
+          task_id: string
+        }
+        Update: {
+          amount?: number
+          baseline_amount?: number | null
+          client_id?: string
+          completed_at?: string | null
+          created_at?: string
+          currency?: string
+          error?: string | null
+          id?: string
+          payment_id?: string
+          provider_reference?: string | null
+          status?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_refunds_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "task_refunds_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_time_slots: {
         Row: {
           created_at: string
@@ -1247,6 +1330,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1295,6 +1379,7 @@ export type Database = {
           project_protection?: boolean
           protection_fee?: number | null
           refund_amount?: number | null
+          refund_status?: string | null
           revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           support_alerted_at?: string | null
@@ -1343,6 +1428,7 @@ export type Database = {
           project_protection?: boolean
           protection_fee?: number | null
           refund_amount?: number | null
+          refund_status?: string | null
           revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           support_alerted_at?: string | null
@@ -1647,6 +1733,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1786,6 +1873,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1898,6 +1986,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -1975,6 +2064,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2059,6 +2149,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2116,6 +2207,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2178,6 +2270,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2244,6 +2337,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2306,6 +2400,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2418,6 +2513,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2475,6 +2571,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2497,6 +2594,35 @@ export type Database = {
       dismiss_pro_upsell: { Args: never; Returns: undefined }
       dispute_window: { Args: never; Returns: string }
       fast_task_window: { Args: never; Returns: string }
+      finish_task_refund_internal: {
+        Args: {
+          _currency: string
+          _error?: string
+          _id: string
+          _payment_id: string
+          _refunded_amount: number
+        }
+        Returns: {
+          amount: number
+          baseline_amount: number | null
+          client_id: string
+          completed_at: string | null
+          created_at: string
+          currency: string
+          error: string | null
+          id: string
+          payment_id: string
+          provider_reference: string | null
+          status: string
+          task_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_refunds"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       has_premium_membership: { Args: { _user_id: string }; Returns: boolean }
       initialize_worker_task_access: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
@@ -2540,6 +2666,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2597,6 +2724,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2706,6 +2834,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2772,6 +2901,29 @@ export type Database = {
         }
       }
       release_expired_locks: { Args: never; Returns: number }
+      request_task_refund: {
+        Args: { _task_id: string }
+        Returns: {
+          amount: number
+          baseline_amount: number | null
+          client_id: string
+          completed_at: string | null
+          created_at: string
+          currency: string
+          error: string | null
+          id: string
+          payment_id: string
+          provider_reference: string | null
+          status: string
+          task_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_refunds"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       request_withdrawal: {
         Args: { _amount: number }
         Returns: {
@@ -2858,6 +3010,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2924,6 +3077,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2981,6 +3135,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3082,6 +3237,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3120,6 +3276,29 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "task_negotiations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      start_task_refund_internal: {
+        Args: { _baseline: number; _id: string }
+        Returns: {
+          amount: number
+          baseline_amount: number | null
+          client_id: string
+          completed_at: string | null
+          created_at: string
+          currency: string
+          error: string | null
+          id: string
+          payment_id: string
+          provider_reference: string | null
+          status: string
+          task_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_refunds"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -3211,6 +3390,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3279,6 +3459,7 @@ export type Database = {
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
+          refund_status: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null

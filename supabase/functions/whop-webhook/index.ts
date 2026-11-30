@@ -1,6 +1,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
+import { moneyAmount, refundMatches, type RefundRecord, type RefundRequest } from '../_shared/whop-refunds.ts'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const Event = z.object({ type: z.string(), data: z.record(z.unknown()).default({}) })
@@ -27,17 +28,32 @@ Deno.serve(async (req) => {
   if (!secret) return json({ error: 'Not configured' }, 503)
   const body = await req.text()
   if (!(await verify(req, body, secret))) return json({ error: 'Invalid signature' }, 401)
-  const parsed = Event.safeParse(JSON.parse(body))
+  const parsed = Event.safeParse(await Promise.resolve().then(() => JSON.parse(body)).catch(() => null))
   if (!parsed.success) return json({ error: 'Invalid event' }, 400)
   const { type, data } = parsed.data
+  const backendUrl = Deno.env.get('SUPABASE_URL'), serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!backendUrl || !serviceKey) return json({ error: 'Not configured' }, 503)
+  const admin = createClient(backendUrl, serviceKey)
+  if (['refund.created', 'refund.updated'].includes(type)) {
+    const refund = data as unknown as RefundRecord
+    const requestId = refund.metadata?.refund_request_id
+    if (typeof requestId !== 'string') return json({ ignored: true })
+    const { data: request, error } = await admin.from('task_refunds').select('id,payment_id,amount,status').eq('id', requestId).maybeSingle()
+    if (error) return json({ error: 'Could not read refund' }, 500)
+    if (!request || !refundMatches(refund, request as RefundRequest)) return json({ error: 'Refund mismatch' }, 400)
+    const failure = ['failed', 'canceled', 'requires_action'].includes(refund.status) ? 'Whop refund failed or needs attention.' : null
+    const { error: confirmError } = await admin.rpc('finish_task_refund_internal', { _id: request.id, _payment_id: request.payment_id, _currency: 'usd', _refunded_amount: refund.status === 'succeeded' ? Number(request.amount) : 0, _error: failure })
+    return confirmError ? json({ error: 'Could not confirm refund' }, 500) : json({ ok: true })
+  }
   const meta = Meta.safeParse(data.metadata ?? (data.checkout_configuration as Record<string, unknown> | undefined)?.metadata ?? (data.membership as Record<string, unknown> | undefined)?.metadata)
   if (!meta.success) return json({ ignored: true })
-  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   try {
     if (meta.data.kind === 'task' && type === 'payment.succeeded' && meta.data.task_id) {
       const raw = data.total ?? data.final_amount ?? data.amount
-      const amount = raw == null || Number.isNaN(Number(raw)) ? null : Number(raw)
-      const { error } = await admin.rpc('confirm_task_payment_internal', { _task_id: meta.data.task_id, _amount: amount, _reference: `whop:${String(data.id ?? crypto.randomUUID())}`, _actor: null })
+      const amount = moneyAmount(raw)
+      const currency = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).currency : data.currency
+      if (amount === null || currency !== 'usd' || typeof data.id !== 'string' || !/^pay_[A-Za-z0-9]+$/.test(data.id)) return json({ error: 'Invalid payment confirmation' }, 400)
+      const { error } = await admin.rpc('confirm_task_payment_internal', { _task_id: meta.data.task_id, _amount: amount, _reference: `whop:${data.id}`, _actor: null })
       if (error) { console.error('task payment', error); return json({ error: 'Could not confirm' }, 500) }
     } else if (meta.data.kind === 'payment_method' && meta.data.user_id && ['setup_intent.succeeded', 'payment_method.created'].includes(type)) {
       const { error } = await admin.rpc('confirm_payment_method_internal', { _user_id: meta.data.user_id, _on_file: true })

@@ -372,6 +372,20 @@
       "when": 1796035142525,
       "tag": "0052_post_call_finalization_and_cancellation",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796036322378,
+      "tag": "0053_automated_refunds_and_owner_role_protection",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796036468307,
+      "tag": "0054_protect_owner_account_and_require_funded_confirmations",
+      "breakpoints": true
     }
   ]
 }

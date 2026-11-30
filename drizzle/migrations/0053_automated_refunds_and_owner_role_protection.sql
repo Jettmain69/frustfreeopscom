@@ -1,0 +1,45 @@
+CREATE TABLE public.platform_owner (singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton), user_id uuid NOT NULL REFERENCES public.profiles(user_id));
+GRANT SELECT ON public.platform_owner TO authenticated; GRANT ALL ON public.platform_owner TO service_role;
+ALTER TABLE public.platform_owner ENABLE ROW LEVEL SECURITY;
+CREATE POLICY owner_staff_read ON public.platform_owner FOR SELECT TO authenticated USING(public.is_admin());
+INSERT INTO public.platform_owner(singleton,user_id) VALUES(true,'1372afe9-f8a2-4e32-9dec-e8fb38910a16');
+CREATE FUNCTION public.protect_owner_roles() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE old_id uuid; new_id uuid; owner_id uuid; BEGIN
+SELECT user_id INTO owner_id FROM public.platform_owner WHERE singleton;
+IF TG_OP<>'INSERT' THEN old_id:=OLD.user_id; END IF; IF TG_OP<>'DELETE' THEN new_id:=NEW.user_id; END IF;
+IF (old_id=owner_id OR new_id=owner_id) AND (select auth.uid()) IS DISTINCT FROM owner_id THEN RAISE EXCEPTION 'Only the primary owner can change their roles'; END IF;
+IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW; END $$;
+CREATE TRIGGER protect_primary_owner BEFORE INSERT OR UPDATE OR DELETE ON public.user_roles FOR EACH ROW EXECUTE FUNCTION public.protect_owner_roles();
+CREATE TRIGGER protect_primary_owner BEFORE INSERT OR UPDATE OR DELETE ON public.user_team_roles FOR EACH ROW EXECUTE FUNCTION public.protect_owner_roles();
+CREATE FUNCTION public.protect_owner_registry() RETURNS trigger LANGUAGE plpgsql SET search_path='' AS $$ BEGIN RAISE EXCEPTION 'Primary ownership cannot be reassigned through the application'; END $$;
+CREATE TRIGGER preserve_owner BEFORE UPDATE OR DELETE OR TRUNCATE ON public.platform_owner FOR EACH STATEMENT EXECUTE FUNCTION public.protect_owner_registry();
+REVOKE ALL ON FUNCTION public.protect_owner_roles(),public.protect_owner_registry() FROM PUBLIC,anon,authenticated;
+ALTER TABLE public.tasks ADD COLUMN refund_status text CHECK(refund_status IN ('pending','processing','completed','failed'));
+CREATE TABLE public.task_refunds (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), task_id uuid NOT NULL UNIQUE REFERENCES public.tasks(id), client_id uuid NOT NULL REFERENCES public.profiles(user_id), payment_id text NOT NULL, amount numeric NOT NULL CHECK(amount>0 AND amount=round(amount,2)), currency text NOT NULL DEFAULT 'usd' CHECK(currency='usd'), status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','processing','completed','failed')), baseline_amount numeric, provider_reference text, error text, created_at timestamptz NOT NULL DEFAULT now(), completed_at timestamptz);
+GRANT SELECT ON public.task_refunds TO authenticated; GRANT ALL ON public.task_refunds TO service_role;
+ALTER TABLE public.task_refunds ENABLE ROW LEVEL SECURITY;
+CREATE POLICY refund_owner_staff_read ON public.task_refunds FOR SELECT TO authenticated USING(client_id=(select auth.uid()) OR public.is_admin());
+CREATE OR REPLACE FUNCTION public.client_cancel_task(_task_id uuid) RETURNS public.tasks LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE t public.tasks; base numeric; fee numeric; payment text; BEGIN
+ SELECT * INTO t FROM public.tasks WHERE id=_task_id FOR UPDATE;
+ IF NOT FOUND OR t.client_id IS DISTINCT FROM (select auth.uid()) THEN RAISE EXCEPTION 'Task not found'; END IF;
+ IF t.status='cancelled' AND EXISTS(SELECT 1 FROM public.task_refunds WHERE task_id=t.id) THEN RETURN t; END IF;
+ IF t.paid_at IS NULL THEN RAISE EXCEPTION 'Task must be funded'; END IF;
+ IF NOT ((t.status='open' AND t.locked_by IS NULL AND t.active_negotiation_id IS NULL) OR (t.status='locked' AND t.project_protection)) THEN RAISE EXCEPTION 'This task is not eligible for cancellation'; END IF;
+ payment:=substring(t.payment_reference FROM '^whop:(pay_[A-Za-z0-9]+)$');
+ IF payment IS NULL THEN RAISE EXCEPTION 'A confirmed Whop payment reference is required for an automatic refund'; END IF;
+ base:=coalesce(t.finalized_price,t.approved_price,t.price); fee:=CASE WHEN t.project_protection THEN 0 ELSE round(base*0.05,2) END;
+ INSERT INTO public.task_refunds(task_id,client_id,payment_id,amount) VALUES(t.id,t.client_id,payment,base-fee);
+ UPDATE public.tasks SET status='cancelled',cancelled_at=now(),cancellation_fee=fee,refund_amount=base-fee,refund_status='pending',lock_expires_at=NULL WHERE id=t.id RETURNING * INTO t;
+ IF t.locked_by IS NOT NULL THEN INSERT INTO public.worker_notifications(worker_id,task_id,kind,title,body) VALUES(t.locked_by,t.id,'task_cancelled',t.title,'The client cancelled this protected task. Stop work; the refund is being processed.') ON CONFLICT(worker_id,task_id,kind) DO NOTHING; END IF;
+ RETURN t; END $$;
+CREATE FUNCTION public.request_task_refund(_task_id uuid) RETURNS public.task_refunds LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE r public.task_refunds; BEGIN PERFORM public.client_cancel_task(_task_id); SELECT * INTO r FROM public.task_refunds WHERE task_id=_task_id AND client_id=(select auth.uid()); IF NOT FOUND THEN RAISE EXCEPTION 'Refund request not found'; END IF; RETURN r; END $$;
+REVOKE ALL ON FUNCTION public.request_task_refund(uuid) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.request_task_refund(uuid) TO authenticated;
+CREATE FUNCTION public.start_task_refund_internal(_id uuid,_baseline numeric) RETURNS public.task_refunds LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE r public.task_refunds; BEGIN SELECT * INTO r FROM public.task_refunds WHERE id=_id FOR UPDATE; IF NOT FOUND THEN RAISE EXCEPTION 'Refund not found'; END IF; IF r.status='completed' THEN RETURN r; END IF; IF _baseline IS NULL OR _baseline<0 THEN RAISE EXCEPTION 'Invalid refund baseline'; END IF; UPDATE public.task_refunds SET baseline_amount=coalesce(baseline_amount,_baseline),status='processing',error=NULL WHERE id=_id RETURNING * INTO r; UPDATE public.tasks SET refund_status='processing' WHERE id=r.task_id; RETURN r; END $$;
+CREATE FUNCTION public.finish_task_refund_internal(_id uuid,_payment_id text,_refunded_amount numeric,_currency text,_error text DEFAULT NULL) RETURNS public.task_refunds LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE r public.task_refunds; done boolean; BEGIN SELECT * INTO r FROM public.task_refunds WHERE id=_id FOR UPDATE; IF NOT FOUND OR r.payment_id IS DISTINCT FROM _payment_id THEN RAISE EXCEPTION 'Refund payment mismatch'; END IF; IF r.status='completed' THEN RETURN r; END IF;
+ IF _currency IS DISTINCT FROM r.currency THEN RAISE EXCEPTION 'Refund currency mismatch'; END IF;
+ done:=_error IS NULL AND r.baseline_amount IS NOT NULL AND _refunded_amount>=r.baseline_amount+r.amount;
+ UPDATE public.task_refunds SET status=CASE WHEN done THEN 'completed' WHEN _error IS NOT NULL THEN 'failed' ELSE 'processing' END,error=left(_error,500),provider_reference=CASE WHEN done THEN _payment_id ELSE provider_reference END,completed_at=CASE WHEN done THEN now() ELSE NULL END WHERE id=_id RETURNING * INTO r;
+ UPDATE public.tasks SET refund_status=r.status WHERE id=r.task_id; RETURN r; END $$;
+REVOKE ALL ON FUNCTION public.start_task_refund_internal(uuid,numeric),public.finish_task_refund_internal(uuid,text,numeric,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.start_task_refund_internal(uuid,numeric),public.finish_task_refund_internal(uuid,text,numeric,text,text) TO service_role;
+DO $$ DECLARE def text; BEGIN SELECT pg_get_functiondef(oid) INTO def FROM pg_proc WHERE pronamespace='public'::regnamespace AND proname='respond_task_agreement'; def:=replace(def,'IF a.client_agreed_at IS NOT NULL AND a.worker_agreed_at IS NOT NULL THEN','IF a.client_agreed_at IS NOT NULL AND a.worker_agreed_at IS NOT NULL THEN
+  IF t.paid_at IS NULL OR t.payment_reference IS NULL THEN RAISE EXCEPTION ''Payment must be confirmed before work starts''; END IF;'); EXECUTE def; END $$;

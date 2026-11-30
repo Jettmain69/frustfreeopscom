@@ -1,0 +1,2 @@
+- Whop cancellation refunds use persisted request metadata and a stable idempotency key; match payment, currency and amount, and mark completed only after the provider reports success.
+- Never log Whop payment bodies or refund API responses; they may contain buyer details.

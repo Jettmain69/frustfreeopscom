@@ -77,3 +77,6 @@
 - [x] Streamline worker Whop onboarding, client profile-only posting, retire manual review; 22 new rule tests pass and signed-in client screens checked.
 - [x] Switch worker payout onboarding to live Whop; sandbox account references preserved and never accepted as live approval; dedicated live key passes account-access check.
 - [ ] Complete a real worker’s live Whop identity check — requires a worker to supply their ID/bank details to Whop; test-account creation failed. Pending/approved UI transitions checked with simulated states.
+- [ ] Automate Whop cancellation refunds with provider-confirmed status and duplicate protection.
+- [ ] Grant Dhruva complimentary staff access without falsifying payout verification.
+- [ ] Protect primary owner's roles from changes by other staff.

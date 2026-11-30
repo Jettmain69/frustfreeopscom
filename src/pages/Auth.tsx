@@ -21,7 +21,7 @@ type SignupRole = "client" | "worker";
 
 const Auth = () => {
   const navigate = useNavigate();
-  const { user, role, loading } = useAuth();
+  const { user, role, teamRole, loading } = useAuth();
   const [searchParams] = useSearchParams();
   const roleParam = searchParams.get("role");
   const initialRole: SignupRole | null = roleParam === "client" || roleParam === "worker" ? roleParam : null;
@@ -51,7 +51,7 @@ const Auth = () => {
     );
   }
 
-  if (user && role) return <Navigate to="/dashboard" replace />;
+  if (user && role) return <Navigate to={teamRole ? "/admin" : "/dashboard"} replace />;
 
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode);
