@@ -147,6 +147,17 @@ const Dashboard = () => {
   const [conversationError, setConversationError] = useState("");
   const workerQualified = workerPayoutVerified(profile);
 
+  const loadSubmissions = useCallback(async (list: Task[]) => {
+    const submittedIds = list.filter((t) => t.status === "submitted").map((t) => t.id);
+    if (!submittedIds.length) { setSubmissionsByTask({}); return; }
+    const { data: subs, error } = await supabase.from("submissions").select("*")
+      .in("task_id", submittedIds).order("submitted_at", { ascending: false });
+    if (error) return;
+    const latest: Record<string, Submission> = {};
+    (subs ?? []).forEach((sub) => { if (!latest[sub.task_id]) latest[sub.task_id] = sub; });
+    setSubmissionsByTask(latest);
+  }, []);
+
   const loadTasks = useCallback(async () => {
     if (!user || !role) return;
     setTasksLoading(true);
@@ -196,14 +207,7 @@ const Dashboard = () => {
         (b ?? []).forEach((x) => { map[x.user_id] = { name: x.name, rating_avg: Number(x.rating_avg), verified: x.verified }; });
         setBadges(map);
       }
-      const submittedIds = (data ?? []).filter((t) => t.status === "submitted").map((t) => t.id);
-      if (submittedIds.length) {
-        const { data: subs } = await supabase.from("submissions").select("*")
-          .in("task_id", submittedIds).order("submitted_at", { ascending: false });
-        const latest: Record<string, Submission> = {};
-        (subs ?? []).forEach((sub) => { if (!latest[sub.task_id]) latest[sub.task_id] = sub; });
-        setSubmissionsByTask(latest);
-      } else setSubmissionsByTask({});
+      await loadSubmissions(data ?? []);
     }
 
     if (error) {
@@ -213,7 +217,7 @@ const Dashboard = () => {
       setTasks(data ?? []);
     }
     setTasksLoading(false);
-  }, [user, role, loadNegotiations]);
+  }, [user, role, loadNegotiations, loadSubmissions]);
 
   useEffect(() => {
     void loadTasks();
@@ -225,7 +229,7 @@ const Dashboard = () => {
       if (document.visibilityState !== 'visible') return;
       void loadNegotiations();
       if (role === 'client') {
-        void supabase.from('tasks').select('*').eq('client_id', user.id).order('created_at', { ascending: false }).then(({ data, error }) => { if (!error) setTasks(data ?? []); });
+        void supabase.from('tasks').select('*').eq('client_id', user.id).order('created_at', { ascending: false }).then(async ({ data, error }) => { if (error) return; await loadSubmissions(data ?? []); setTasks(data ?? []); });
         void supabase.rpc('client_plan_usage').then(({ data, error }) => { if (!error) setClientUsage(data as unknown as ClientUsage); });
       } else {
         void supabase.rpc('worker_task_feed').then(({ data, error }) => { if (!error) { const feed = data as unknown as WorkerFeed; setTasks(feed.tasks); setHiddenHighValueCount(feed.hidden_high_value_count); setPlanConfig(feed.config); } });
@@ -235,7 +239,7 @@ const Dashboard = () => {
       }
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [user, role, loadNegotiations]);
+  }, [user, role, loadNegotiations, loadSubmissions]);
 
   const filteredTasks = filterTasks(tasks, filters);
   const filtersActive = filters.category !== "all" || filters.minPrice !== "" || filters.maxPrice !== "";
@@ -301,14 +305,20 @@ const Dashboard = () => {
     if (error) {
       toast({
         variant: "destructive",
-        title: "Negotiation could not be started",
+        title: "Could not take this task",
         description: error.message,
       });
       await loadTasks();
     } else {
       setInterestTask(null);
       await loadTasks();
-      if (data) setSelectedNegotiationId(data.id);
+      if (data?.status === 'accepted') {
+        toast({ title: "Task assigned to you", description: "Your work timer has started. Chat with the client to get going." });
+        await openSelectedTaskChat(taskId);
+      } else if (data) {
+        toast({ title: "Interest sent", description: "The client will accept or decline you. There's no time limit." });
+        setSelectedNegotiationId(data.id);
+      }
     }
     setLockingTaskId(null);
   };
@@ -502,11 +512,11 @@ const Dashboard = () => {
         </section>}
 
         {(negotiations.length > 0 || negotiationError) && <section className="mt-8 border-y border-border py-5">
-          <h2 className="text-xl font-semibold">Negotiations</h2>
+          <h2 className="text-xl font-semibold">Worker interest</h2>
           {negotiationError && <p role="alert" className="mt-3 text-sm text-destructive">{negotiationError}</p>}
           <div className="mt-3 divide-y divide-border">{negotiations.map(n => <div key={n.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="min-w-0"><p className="break-words text-sm font-medium">{n.title}</p><p className="mt-1 text-xs text-muted-foreground">{isClient ? `${n.worker_name} · ` : ''}{n.status === 'active' ? 'Awaiting client decision' : n.status === 'accepted' ? 'Worker accepted' : 'Worker declined'}</p></div>
-            <Button size="sm" variant="outline" onClick={() => setSelectedNegotiationId(n.id)}>{n.status === 'active' ? 'Open negotiation' : 'Messages'}</Button>
+            <div className="min-w-0"><p className="break-words text-sm font-medium">{n.title}</p><p className="mt-1 text-xs text-muted-foreground">{isClient ? `${n.worker_name} · ` : ''}{n.status === 'active' ? (isClient ? 'Interested · Accept or decline' : 'Awaiting client decision') : n.status === 'accepted' ? 'Worker assigned' : 'Worker declined'}</p></div>
+            <Button size="sm" variant="outline" onClick={() => n.status === 'accepted' ? void openSelectedTaskChat(n.task_id) : setSelectedNegotiationId(n.id)}>{n.status === 'active' ? (isClient ? 'Review worker' : 'View request') : 'Messages'}</Button>
           </div>)}</div>
         </section>}
 
@@ -544,6 +554,7 @@ const Dashboard = () => {
                   </div>
                   <div className="flex flex-wrap items-center gap-4 sm:justify-end">
                     {task.lock_expires_at && <Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} />}
+                    <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
                     <Button size="sm" onClick={() => { setSubmitError(""); setSubmitTask(task); }}>
                       <Send aria-hidden="true" /> Submit Work
                     </Button>
@@ -659,7 +670,7 @@ const Dashboard = () => {
                   {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" taskId={task.id} /></div>}
                   {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
-                  {task.active_negotiation_id && <p className="mt-4 text-sm font-medium text-primary">Negotiation in progress</p>}
+                  {task.active_negotiation_id && <p className="mt-4 text-sm font-medium text-primary">Awaiting client decision</p>}
                   {!isClient && !workerQualified && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48">Complete automated payout verification to start taking tasks.</p>}
                   {!isClient && workerQualified && canExpressInterest(task.active_negotiation_id, negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
                     <Button className="mt-4 w-full" size="sm" onClick={() => setInterestTask(task)} disabled={lockingTaskId !== null}>

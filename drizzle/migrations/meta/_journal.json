@@ -400,6 +400,13 @@
       "when": 1796043800502,
       "tag": "0056_fixed_client_pricing",
       "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1796049835619,
+      "tag": "0057_instant_interest_lock_and_submission_notice",
+      "breakpoints": true
     }
   ]
 }

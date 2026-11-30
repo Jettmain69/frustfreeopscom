@@ -2686,6 +2686,64 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      lock_task_to_worker_internal: {
+        Args: { _task_id: string; _worker_id: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_reason: string | null
+          finalized_price: number | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          refund_status: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       mark_task_delivered_final: {
         Args: { _task_id: string }
         Returns: {

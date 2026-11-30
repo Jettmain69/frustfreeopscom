@@ -39,3 +39,5 @@
 - Tiers: generated pricing_tier (<$400 standard); scheduled = slots→call→budget confirm→create-dynamic-checkout. All assignments pass agreement_pending (both agree to lock). Cancel/refunds are records only.
 - Drive links enforced by is_drive_link() in submit_task_work/add_dispute_evidence; reports insert under self-RLS, admin-read; worker bio/portfolio via save_professional_profile; rated-worker min rating is server-side (paginated).
 - Standard tasks store the client's fixed price as min=max; admins only approve/reject it.
+- Worker interest never expires: Free-client tasks lock instantly via lock_task_to_worker_internal (paid tasks only); Pro clients accept/decline with no timer. The old project-agreement step is skipped for standard interest.
+- submit_task_work notifies the client (worker_notifications kind work_submitted); dashboard polling reloads submissions with task status.
