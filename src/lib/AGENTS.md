@@ -1,1 +1,2 @@
-- Public reputation uses server-calculated five-factor averages and time-aware publication checks, not cached profile averages, so the 48-hour delay needs no recurring job.
+- Public reputation uses server-calculated five-factor averages and time-aware publication checks, not cached profile averages, so the 48-hour delay needs no recurring job.- Worker interest never expires: Free-client tasks lock instantly (lock_task_to_worker_internal, paid only); Pro clients accept/decline untimed.
+- submit_task_work notifies the client; dashboard polling reloads submissions with task status.
