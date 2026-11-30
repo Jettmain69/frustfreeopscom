@@ -9,6 +9,7 @@ import { toast } from '@/hooks/use-toast';
 import type { AppRole } from '@/contexts/auth-context';
 import { TEAM_ROLES, teamRoleLabel, usersCsv, deliverUsersCsv } from '@/lib/admin-users';
 import type { TeamRole, UserDirectory } from '@/lib/admin-users';
+import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 export function AdminUsers({ currentUserId }: { currentUserId: string }) {
@@ -74,7 +75,7 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
     {(error || exportError) && <p role="alert" className="text-sm text-destructive">{error || exportError}</p>}
     <div className="overflow-x-auto border-y border-border">
       <table className="w-full text-left text-sm">
-        <thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{['Account', 'Role', 'Verification', 'Worker stage', 'Rating', 'Signup date (UTC)', 'Team role', 'Plan'].map(h => <th key={h} className="whitespace-nowrap px-3 py-3 font-medium">{h}</th>)}</tr></thead>
+        <thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{['Account', 'Role', 'Verification', 'Worker stage', 'Rating', 'Signup date (UTC)', 'Team role', 'Plan', 'Payment method'].map(h => <th key={h} className="whitespace-nowrap px-3 py-3 font-medium">{h}</th>)}</tr></thead>
         <tbody className="divide-y divide-border">
           {!data ? <tr><td colSpan={8} className="px-3 py-8 text-muted-foreground">{error ? 'Unable to load users.' : 'Loading users…'}</td></tr> : !data.users.length && <tr><td colSpan={8} className="px-3 py-8 text-muted-foreground">No users match these filters.</td></tr>}
           {data?.users.map(u => <tr key={u.user_id}>
@@ -86,6 +87,7 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
             <td className="whitespace-nowrap px-3 py-4 text-muted-foreground">{new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(u.created_at))}</td>
             <td className="px-3 py-4">{data.can_manage_team ? <Select value={u.team_role ?? 'none'} disabled={busy !== null || (u.user_id === currentUserId && u.team_role === 'super_admin')} onValueChange={v => void run(u.user_id, supabase.rpc('admin_set_team_role', { _user_id: u.user_id, _team_role: v === 'none' ? undefined : v as TeamRole }), 'Team role updated')}><SelectTrigger className="w-36" aria-label={`Team role for ${u.email}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No team access</SelectItem>{TEAM_ROLES.map(r => <SelectItem key={r} value={r}>{teamRoleLabel(r)}</SelectItem>)}</SelectContent></Select> : <span className="whitespace-nowrap text-muted-foreground">{u.team_role ? teamRoleLabel(u.team_role) : 'No team access'}</span>}</td>
             <td className="px-3 py-4">{data.can_manage_team ? <Select value={u.plan ?? 'free'} disabled={busy !== null} onValueChange={v => setPlanChange({ id: u.user_id, email: u.email, plan: v as 'free' | 'pro' })}><SelectTrigger className="w-24" aria-label={`Plan for ${u.email}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="free">Free</SelectItem><SelectItem value="pro">Pro</SelectItem></SelectContent></Select> : <span>{u.plan === 'pro' ? 'Pro' : 'Free'}</span>}</td>
+            <td className="px-3 py-4">{u.role === 'client' ? <label className="inline-flex items-center gap-2 whitespace-nowrap text-xs"><Switch checked={Boolean(u.payment_method_on_file)} disabled={busy !== null} aria-label={`Payment method on file for ${u.email}`} onCheckedChange={v => void run(u.user_id, supabase.rpc('admin_set_payment_method', { _user_id: u.user_id, _on_file: v }), 'Payment method status updated')} />{u.payment_method_on_file ? 'On file' : 'None'}</label> : <span className="text-muted-foreground">—</span>}</td>
           </tr>)}
         </tbody>
       </table>

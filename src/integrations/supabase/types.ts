@@ -343,6 +343,7 @@ export type Database = {
           last_seen_at: string | null
           name: string
           other_tasks: string | null
+          payment_method_on_file: boolean
           payout_preference: string
           phone: string | null
           plan: string
@@ -378,6 +379,7 @@ export type Database = {
           last_seen_at?: string | null
           name: string
           other_tasks?: string | null
+          payment_method_on_file?: boolean
           payout_preference?: string
           phone?: string | null
           plan?: string
@@ -413,6 +415,7 @@ export type Database = {
           last_seen_at?: string | null
           name?: string
           other_tasks?: string | null
+          payment_method_on_file?: boolean
           payout_preference?: string
           phone?: string | null
           plan?: string
@@ -1826,6 +1829,10 @@ export type Database = {
         Args: { _make_admin: boolean; _user_id: string }
         Returns: undefined
       }
+      admin_set_payment_method: {
+        Args: { _on_file: boolean; _user_id: string }
+        Returns: undefined
+      }
       admin_set_plan: {
         Args: { _plan: string; _user_id: string }
         Returns: undefined
@@ -2125,6 +2132,10 @@ export type Database = {
         }
       }
       client_plan_usage: { Args: never; Returns: Json }
+      confirm_payment_method_internal: {
+        Args: { _on_file: boolean; _user_id: string }
+        Returns: undefined
+      }
       confirm_pro_payment_internal: {
         Args: { _active: boolean; _user_id: string }
         Returns: undefined

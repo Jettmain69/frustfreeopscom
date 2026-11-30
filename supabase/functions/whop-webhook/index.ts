@@ -4,7 +4,7 @@ import { z } from 'npm:zod@3'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const Event = z.object({ type: z.string(), data: z.record(z.unknown()).default({}) })
-const Meta = z.object({ kind: z.enum(['task', 'pro']), task_id: z.string().uuid().optional(), user_id: z.string().uuid().optional() })
+const Meta = z.object({ kind: z.enum(['task', 'pro', 'payment_method']), task_id: z.string().uuid().optional(), user_id: z.string().uuid().optional() })
 
 function b64(bytes: ArrayBuffer) { return btoa(String.fromCharCode(...new Uint8Array(bytes))) }
 function safeEqual(a: string, b: string) { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0 }
@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
   const parsed = Event.safeParse(JSON.parse(body))
   if (!parsed.success) return json({ error: 'Invalid event' }, 400)
   const { type, data } = parsed.data
-  const meta = Meta.safeParse(data.metadata ?? (data.membership as Record<string, unknown> | undefined)?.metadata)
+  const meta = Meta.safeParse(data.metadata ?? (data.checkout_configuration as Record<string, unknown> | undefined)?.metadata ?? (data.membership as Record<string, unknown> | undefined)?.metadata)
   if (!meta.success) return json({ ignored: true })
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
   try {
@@ -39,6 +39,9 @@ Deno.serve(async (req) => {
       const amount = raw == null || Number.isNaN(Number(raw)) ? null : Number(raw)
       const { error } = await admin.rpc('confirm_task_payment_internal', { _task_id: meta.data.task_id, _amount: amount, _reference: `whop:${String(data.id ?? crypto.randomUUID())}`, _actor: null })
       if (error) { console.error('task payment', error); return json({ error: 'Could not confirm' }, 500) }
+    } else if (meta.data.kind === 'payment_method' && meta.data.user_id && ['setup_intent.succeeded', 'payment_method.created'].includes(type)) {
+      const { error } = await admin.rpc('confirm_payment_method_internal', { _user_id: meta.data.user_id, _on_file: true })
+      if (error) { console.error('payment method', error); return json({ error: 'Could not update payment method' }, 500) }
     } else if (meta.data.kind === 'pro' && meta.data.user_id) {
       const active = ['payment.succeeded', 'membership.activated', 'membership.went_valid'].includes(type)
       const inactive = ['membership.deactivated', 'membership.went_invalid'].includes(type)

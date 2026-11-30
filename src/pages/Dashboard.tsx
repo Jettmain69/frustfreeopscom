@@ -44,6 +44,7 @@ import { DisputeEvidenceLinks } from "@/components/tasks/DisputeEvidenceLinks";
 import { DRIVE_SHARING_REMINDER, isDriveLink } from "@/lib/drive";
 import { ClientSlotsEditor, ScheduledCallsPanel, WorkerScheduledBoard } from "@/components/tasks/ScheduledWorkflow";
 import { TaskClientActions } from "@/components/tasks/TaskClientActions";
+import { AuthorizePaymentMethodButton } from "@/components/app/AuthorizePaymentMethod";
 import { pricingTier, protectionFee, SCHEDULED_TIER_THRESHOLD } from "@/lib/task-lifecycle";
 
 type Task = Tables<"tasks">;
@@ -60,6 +61,7 @@ type TaskFormState = {
   project_protection: boolean;
 };
 
+const TASK_DRAFT_KEY = "ffo-task-draft";
 const emptyTaskForm: TaskFormState = { title: "", description: "", category: "", min_price: "", max_price: "", deadline: "", tags: [], project_protection: false };
 const emptyFilters: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "" };
 
@@ -95,6 +97,14 @@ const Dashboard = () => {
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState<TaskFormState>(emptyTaskForm);
+  // Returning from Whop payment setup: reopen the task form with the saved draft.
+  useEffect(() => {
+    const draft = sessionStorage.getItem(TASK_DRAFT_KEY);
+    if (!draft || !new URLSearchParams(window.location.search).has("payment_method")) return;
+    sessionStorage.removeItem(TASK_DRAFT_KEY);
+    try { setForm({ ...emptyTaskForm, ...JSON.parse(draft) }); setCreateOpen(true); } catch { /* ignore bad draft */ }
+    void refreshProfile?.();
+  }, [refreshProfile]);
   const [formError, setFormError] = useState("");
   const [savingTask, setSavingTask] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -742,12 +752,13 @@ const Dashboard = () => {
               <Label htmlFor="task-deadline">Deadline</Label>
               <Input id="task-deadline" type="date" value={form.deadline} onChange={(event) => setForm({ ...form, deadline: event.target.value })} required />
             </div>
+            {!editingTask && !profile.payment_method_on_file && <p className="text-sm text-muted-foreground">Add a payment method to post this task. Your card is saved securely through Whop and is not charged now; your details here are kept.</p>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} disabled={savingTask}>Cancel</Button>
-              <Button type="submit" disabled={savingTask}>
+              {!editingTask && !profile.payment_method_on_file ? <AuthorizePaymentMethodButton onBeforeRedirect={() => sessionStorage.setItem(TASK_DRAFT_KEY, JSON.stringify(form))} /> : <Button type="submit" disabled={savingTask}>
                 {savingTask && <LoaderCircle className="animate-spin" aria-hidden="true" />}
                 {savingTask ? "Submitting…" : editingTask ? "Resubmit for review" : "Post task"}
-              </Button>
+              </Button>}
             </DialogFooter>
           </form>
         </DialogContent>

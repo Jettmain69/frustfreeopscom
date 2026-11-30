@@ -9,6 +9,7 @@ export type AdminUser = {
   team_role: TeamRole | null; verification_status: string; worker_stage: string | null;
   rating_avg: number; created_at: string;
   plan?: 'free' | 'pro';
+  payment_method_on_file?: boolean;
 };
 export type UserDirectory = { users: AdminUser[]; total: number; can_manage_team: boolean };
 

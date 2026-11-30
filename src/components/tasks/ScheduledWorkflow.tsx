@@ -8,6 +8,8 @@ import { CurrencyInput } from "@/components/ui/currency-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/auth-context";
+import { AuthorizePaymentMethodButton } from "@/components/app/AuthorizePaymentMethod";
 import { money } from "@/lib/currency";
 import { formatInZone, localTimeZone, zonedTimeToIso } from "@/lib/task-lifecycle";
 
@@ -18,6 +20,7 @@ type Slot = { id: string; starts_at: string; timezone: string };
 
 /** Client: offer 2–4 call times for a scheduled task. */
 export function ClientSlotsEditor({ taskId }: { taskId: string }) {
+  const { profile } = useAuth();
   const [saved, setSaved] = useState<Slot[]>([]);
   const [booked, setBooked] = useState<boolean>(false);
   const [editing, setEditing] = useState(false);
@@ -49,6 +52,7 @@ export function ClientSlotsEditor({ taskId }: { taskId: string }) {
   };
 
   if (booked) return <p className="mt-3 text-sm text-muted-foreground">A worker booked a call. See “Scheduled calls” above.</p>;
+  if (!profile?.payment_method_on_file) return <div className="mt-4 space-y-3 rounded-md border border-border p-4"><p className="text-sm">Add a payment method to schedule calls for high-value tasks.</p><AuthorizePaymentMethodButton size="sm" /></div>;
   return <div className="mt-4 rounded-md border border-border p-4">
     <div className="flex flex-wrap items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />Call times for workers</p>
       {!editing && <Button size="sm" variant="outline" onClick={() => { setEditing(true); setError(""); }}>{saved.length ? "Change times" : "Add call times"}</Button>}</div>

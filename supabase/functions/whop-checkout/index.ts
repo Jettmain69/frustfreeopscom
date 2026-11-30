@@ -6,6 +6,7 @@ const PRO_PLAN_ID = 'plan_0XUYcxQ53LdKT'
 const Body = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('task'), task_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('pro'), app_origin: z.string().url().optional() }),
+  z.object({ kind: z.literal('payment_method'), app_origin: z.string().url().optional() }),
 ])
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const allowedOrigin = (o?: string) => o && (/^https:\/\/(www\.)?frustfreeops\.com$/.test(o) || /^https:\/\/[a-z0-9-]+\.lovable\.app$/.test(o) || /^http:\/\/localhost:\d+$/.test(o)) ? o : 'https://frustfreeops.com'
@@ -34,6 +35,9 @@ Deno.serve(async (req) => {
       if (task.status !== 'payment_due') return json({ error: 'This task is not awaiting payment.' }, 409)
       const total = Math.round((Number(task.approved_price) + Number(task.platform_fee ?? 0) + Number(task.protection_fee ?? 0)) * 100) / 100
       payload = { plan: { company_id: companyId, currency: 'usd', initial_price: total, plan_type: 'one_time', title: `Task: ${String(task.title).slice(0, 60)}` }, metadata: { kind: 'task', task_id: task.id, user_id: userId }, redirect_url: `${origin}/dashboard?paid=${task.id}` }
+    } else if (parsed.data.kind === 'payment_method') {
+      // Setup-mode checkout saves the client's card without charging it.
+      payload = { company_id: companyId, mode: 'setup', currency: 'usd', metadata: { kind: 'payment_method', user_id: userId }, redirect_url: `${origin}/dashboard?payment_method=1` }
     } else {
       payload = { plan_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
     }
