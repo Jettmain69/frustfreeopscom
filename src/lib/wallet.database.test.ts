@@ -38,15 +38,13 @@ describe.skipIf(!process.env.SUPABASE_DB_URL)('deployed wallet rules', () => {
   expect(rows.every(r => r.can_read && !r.can_insert && !r.can_update && !r.can_delete)).toBe(true);
   const profilePolicies = await sql`select cmd from pg_policies where schemaname='public' and tablename='profiles'`;
   expect(profilePolicies.map(r => r.cmd)).toEqual(['SELECT']);
-  const [fn] = await sql`select pg_get_functiondef('public.admin_mark_payout_paid(uuid)'::regprocedure) as definition`;
-  expect(fn.definition).toContain('public.is_admin()');
-  expect(fn.definition).toContain("status IN ('pending','processing')");
-  expect(fn.definition).toContain('completed_by=(select auth.uid())');
+  const [gone] = await sql`select to_regprocedure('public.admin_mark_payout_paid(uuid)') as fn`;
+  expect(gone.fn).toBeNull();
  }));
- it('includes pending and processing requests in oldest-first payout liability', async () => read(async sql => {
+ it('includes pending and processing requests in newest-first payout ledger', async () => read(async sql => {
   const [fn] = await sql`select pg_get_functiondef('public.admin_payout_requests(integer)'::regprocedure) as definition`;
   expect(fn.definition).toContain('sum(amount)');
   expect(fn.definition).toContain("status IN ('pending','processing')");
-  expect(fn.definition).toContain('ORDER BY q.requested_at,q.id');
+  expect(fn.definition).toContain('ORDER BY q.requested_at DESC,q.id');
  }));
 });

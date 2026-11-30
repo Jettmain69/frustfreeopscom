@@ -5,7 +5,8 @@ export const PAYOUT_PREFERENCES = [
   { value: 'weekly', label: 'Weekly' },
   { value: 'monthly', label: 'Monthly' },
 ] as const;
-export const withdrawalSchema = (balance: number) => z.string().trim().regex(/^\d+(\.\d{1,2})?$/, 'Enter a USD amount with up to two decimals.').transform(Number).refine(n => n > 0, 'Enter an amount greater than zero.').refine(n => n <= balance, 'Amount exceeds your available balance.');
+export const MIN_WITHDRAWAL = 10;
+export const withdrawalSchema = (balance: number) => z.string().trim().regex(/^\d+(\.\d{1,2})?$/, 'Enter a USD amount with up to two decimals.').transform(Number).refine(n => n >= MIN_WITHDRAWAL, 'The minimum withdrawal is $10.00.').refine(n => n <= balance, 'Amount exceeds your available balance.');
 export const payoutLabel = (value: string) => PAYOUT_PREFERENCES.find(p => p.value === value)?.label ?? value;
 
 // Preview only; the approval trigger uses the authoritative database fee function.

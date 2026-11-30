@@ -245,10 +245,15 @@ export type Database = {
           completed_at: string | null
           completed_by: string | null
           completed_by_email: string | null
+          failed_at: string | null
+          failure_reason: string | null
           id: string
           payout_preference: string
           requested_at: string
           status: string
+          updated_at: string
+          whop_payout_id: string | null
+          whop_transfer_id: string | null
           worker_id: string
         }
         Insert: {
@@ -256,10 +261,15 @@ export type Database = {
           completed_at?: string | null
           completed_by?: string | null
           completed_by_email?: string | null
+          failed_at?: string | null
+          failure_reason?: string | null
           id?: string
           payout_preference: string
           requested_at?: string
           status?: string
+          updated_at?: string
+          whop_payout_id?: string | null
+          whop_transfer_id?: string | null
           worker_id: string
         }
         Update: {
@@ -267,10 +277,15 @@ export type Database = {
           completed_at?: string | null
           completed_by?: string | null
           completed_by_email?: string | null
+          failed_at?: string | null
+          failure_reason?: string | null
           id?: string
           payout_preference?: string
           requested_at?: string
           status?: string
+          updated_at?: string
+          whop_payout_id?: string | null
+          whop_transfer_id?: string | null
           worker_id?: string
         }
         Relationships: [
@@ -1675,26 +1690,6 @@ export type Database = {
         Args: { _page?: number }
         Returns: Json
       }
-      admin_mark_payout_paid: {
-        Args: { _request_id: string }
-        Returns: {
-          amount: number
-          completed_at: string | null
-          completed_by: string | null
-          completed_by_email: string | null
-          id: string
-          payout_preference: string
-          requested_at: string
-          status: string
-          worker_id: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "payout_requests"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
       admin_mark_task_paid: {
         Args: { _note?: string; _task_id: string }
         Returns: {
@@ -2815,6 +2810,61 @@ export type Database = {
       negotiation_conversations: { Args: never; Returns: Json }
       normalized_task_tags: { Args: { _tags: string[] }; Returns: string[] }
       open_task_board: { Args: { _fast?: boolean }; Returns: Json }
+      payout_finish_internal: {
+        Args: { _completed: boolean; _id: string; _reason: string }
+        Returns: {
+          amount: number
+          completed_at: string | null
+          completed_by: string | null
+          completed_by_email: string | null
+          failed_at: string | null
+          failure_reason: string | null
+          id: string
+          payout_preference: string
+          requested_at: string
+          status: string
+          updated_at: string
+          whop_payout_id: string | null
+          whop_transfer_id: string | null
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payout_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      payout_mark_processing_internal: {
+        Args: {
+          _id: string
+          _note: string
+          _payout_id: string
+          _transfer_id: string
+        }
+        Returns: {
+          amount: number
+          completed_at: string | null
+          completed_by: string | null
+          completed_by_email: string | null
+          failed_at: string | null
+          failure_reason: string | null
+          id: string
+          payout_preference: string
+          requested_at: string
+          status: string
+          updated_at: string
+          whop_payout_id: string | null
+          whop_transfer_id: string | null
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payout_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       payout_reminder_period: { Args: { _date: string }; Returns: string }
       plan_config: { Args: never; Returns: Json }
       plan_month: { Args: never; Returns: string }
@@ -2989,10 +3039,15 @@ export type Database = {
           completed_at: string | null
           completed_by: string | null
           completed_by_email: string | null
+          failed_at: string | null
+          failure_reason: string | null
           id: string
           payout_preference: string
           requested_at: string
           status: string
+          updated_at: string
+          whop_payout_id: string | null
+          whop_transfer_id: string | null
           worker_id: string
         }
         SetofOptions: {

@@ -1,1 +1,2 @@
 - Whop task checkouts send an inline `variant` + `account_id` and pin `Api-Version-Date`; legacy inline `plan` is rejected.
+- Withdrawals run in withdraw-funds: payout method check (else payouts_portal link) → request_withdrawal reserve → Whop transfer → quote → payout; webhook payout.*/transfer.failed settle via service-role RPCs, and failed payouts are pulled back from the worker's Whop balance before refunding the wallet so no one is paid twice.

@@ -1,6 +1,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
+import { whop, whopKey, payoutOutcome } from '../_shared/whop-payouts.ts'
 import { moneyAmount, refundMatches, type RefundRecord, type RefundRequest } from '../_shared/whop-refunds.ts'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -44,6 +45,42 @@ Deno.serve(async (req) => {
     const failure = ['failed', 'canceled', 'requires_action'].includes(refund.status) ? 'Whop refund failed or needs attention.' : null
     const { error: confirmError } = await admin.rpc('finish_task_refund_internal', { _id: request.id, _payment_id: request.payment_id, _currency: 'usd', _refunded_amount: refund.status === 'succeeded' ? Number(request.amount) : 0, _error: failure })
     return confirmError ? json({ error: 'Could not confirm refund' }, 500) : json({ ok: true })
+  }
+  if (['payout.created', 'payout.updated', 'payout.reversed', 'transfer.failed'].includes(type)) {
+    const md = (data.metadata ?? {}) as Record<string, unknown>
+    const byMeta = typeof md.payout_request_id === 'string' && /^[0-9a-f-]{36}$/i.test(md.payout_request_id) ? md.payout_request_id : null
+    const q = admin.from('payout_requests').select('id,status,amount,worker_id,whop_payout_id,whop_transfer_id')
+    const { data: request, error } = byMeta ? await q.eq('id', byMeta).maybeSingle() : typeof data.id === 'string' && type !== 'transfer.failed' ? await q.eq('whop_payout_id', data.id).maybeSingle() : { data: null, error: null }
+    if (error) return json({ error: 'Could not read withdrawal' }, 500)
+    if (!request || ['completed', 'failed'].includes(request.status)) return json({ ignored: true })
+    if (type === 'transfer.failed') {
+      const { error: e } = await admin.rpc('payout_finish_internal', { _id: request.id, _completed: false, _reason: 'Whop transfer failed; balance returned to wallet.' })
+      return e ? json({ error: 'Could not update withdrawal' }, 500) : json({ ok: true })
+    }
+    const payoutId = typeof data.id === 'string' ? data.id : null
+    if (request.whop_payout_id && payoutId && request.whop_payout_id !== payoutId) return json({ error: 'Payout mismatch' }, 400)
+    const outcome = type === 'payout.reversed' ? 'failed' : payoutOutcome(data.status)
+    if (outcome === 'completed') {
+      const { error: e } = await admin.rpc('payout_finish_internal', { _id: request.id, _completed: true, _reason: null })
+      return e ? json({ error: 'Could not update withdrawal' }, 500) : json({ ok: true })
+    }
+    if (outcome === 'processing') {
+      if (!request.whop_payout_id && payoutId) await admin.rpc('payout_mark_processing_internal', { _id: request.id, _transfer_id: null, _payout_id: payoutId, _note: null })
+      return json({ ok: true })
+    }
+    // Failed bank payout: funds return to the worker's Whop balance. Pull them back to the platform, then refund the wallet,
+    // so the worker is never paid twice.
+    const key = whopKey(), companyId = Deno.env.get('WHOP_COMPANY_ID')
+    const { data: prof } = await admin.from('profiles').select('whop_account_id').eq('user_id', request.worker_id).maybeSingle()
+    try {
+      if (!key || !companyId || !prof?.whop_account_id) throw new Error('not configured')
+      await whop('/transfers', key, { method: 'POST', body: JSON.stringify({ amount: Number(request.amount), currency: 'usd', origin_id: prof.whop_account_id, destination_id: companyId, idempotence_key: `wdr-${request.id}`, notes: 'Failed withdrawal returned', metadata: { payout_return_id: request.id } }) })
+      const { error: e } = await admin.rpc('payout_finish_internal', { _id: request.id, _completed: false, _reason: 'Bank payout failed; balance returned to wallet.' })
+      return e ? json({ error: 'Could not update withdrawal' }, 500) : json({ ok: true })
+    } catch {
+      await admin.rpc('payout_mark_processing_internal', { _id: request.id, _transfer_id: null, _payout_id: payoutId, _note: 'Bank payout failed. The money is in your Whop payout balance; update your bank details on Whop and withdraw from there.' })
+      return json({ ok: true })
+    }
   }
   const meta = Meta.safeParse(data.metadata ?? (data.checkout_configuration as Record<string, unknown> | undefined)?.metadata ?? (data.membership as Record<string, unknown> | undefined)?.metadata)
   if (!meta.success) return json({ ignored: true })
