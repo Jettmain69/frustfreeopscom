@@ -20,7 +20,7 @@ describe.skipIf(!process.env.SUPABASE_DB_URL)('deployed task pricing safeguards'
     expect(fn.definition).toContain('FOR UPDATE');
     expect(fn.definition).toContain("t.status<>'pending_price_review'");
     expect(fn.definition).toContain('_approved_price<t.min_price OR _approved_price>t.max_price');
-    expect(fn.definition).toContain("WHEN 'approve' THEN 'open'");
+    expect(fn.definition).toContain("WHEN 'approve' THEN 'payment_due'");
     expect(fn.definition).toContain("price=CASE WHEN _action='approve' THEN _approved_price ELSE price END");
   }));
   it('requires a reason for changes or decline and records the reviewing admin', async () => read(async sql => {

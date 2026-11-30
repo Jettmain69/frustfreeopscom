@@ -36,3 +36,6 @@
 - Signed-in screens share AppHeader; board/directory/profile RPCs expose listing fields only and reapply Free-plan limits.
 - Fast window lives only in fast_task_window(); last_seen_at via throttled touch_last_seen().
 - Client onboarding (verify→profile→post) enforced by require_client_kyc + Dashboard gate.
+- Pricing tier is a generated column (max budget < $400 = standard, else scheduled); scheduled tasks skip admin review: slots → booked call → both-party budget confirm → create-dynamic-checkout.
+- Every assignment (negotiation accept, rated selection, scheduled payment) goes through agreement_pending + task_agreements; only both "I Agree" responses lock the task.
+- Cancellation/refunds and Project Protection (3%) are recorded on tasks by client RPCs; refunds are records, never transfers.

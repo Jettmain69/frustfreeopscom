@@ -2,7 +2,7 @@ import type { Tables } from '@/integrations/supabase/types';
 
 export type AdminTask = Tables<'tasks'> & { client_name: string | null; client_email: string | null; worker_name: string | null; worker_email: string | null };
 export type ResolutionAction = 'release' | 'refund' | 'split';
-export const TASK_STATUSES = ['pending_price_review', 'payment_due', 'needs_client_revision', 'declined', 'taken_down', 'open', 'locked', 'submitted', 'approved', 'disputed', 'resolved'] as const;
+export const TASK_STATUSES = ['pending_price_review', 'payment_due', 'needs_client_revision', 'declined', 'taken_down', 'scheduling_open', 'open', 'agreement_pending', 'locked', 'submitted', 'approved', 'disputed', 'resolved', 'cancelled'] as const;
 export const actionLabels: Record<ResolutionAction, string> = { release: 'Release payment to worker', refund: 'Refund client', split: 'Split payment' };
 export { money } from './currency';
 export const timestamp = (value: string) => new Date(value).toLocaleString();
