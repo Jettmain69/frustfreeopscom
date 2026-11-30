@@ -1,0 +1,1 @@
+- Whop task checkouts send an inline `variant` + `account_id` and pin `Api-Version-Date`; legacy inline `plan` is rejected.
