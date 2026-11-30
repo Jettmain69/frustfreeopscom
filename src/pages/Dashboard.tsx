@@ -163,51 +163,48 @@ const Dashboard = () => {
     setTasksLoading(true);
     setTasksError("");
 
-    if (role === "worker") {
-      await supabase.rpc("release_expired_locks");
-      const { data: lockedData } = await supabase
-        .from("tasks").select("*")
-        .eq("status", "locked").eq("locked_by", user.id)
-        .order("lock_expires_at", { ascending: true });
-      setMyLocked(lockedData ?? []);
-      const { data: approvedData } = await supabase
-        .from("tasks").select("*").eq("status", "approved").eq("locked_by", user.id)
-        .order("created_at", { ascending: false });
-      setMyApproved(approvedData ?? []);
-    }
+    if (role === "worker") await supabase.rpc("release_expired_locks");
+
+    // Fetch everything for the screen at once instead of one request after another.
+    const [mainResult, usage, lockedRes, approvedRes, , threadRes, ratingsRes] = await Promise.all([
+      role === 'client'
+        ? supabase.from('tasks').select('*').eq('client_id', user.id).order('created_at', { ascending: false })
+        : supabase.rpc('worker_task_feed'),
+      role === 'client' ? supabase.rpc('client_plan_usage') : Promise.resolve(null),
+      role === 'worker' ? supabase.from("tasks").select("*").eq("status", "locked").eq("locked_by", user.id).order("lock_expires_at", { ascending: true }) : Promise.resolve(null),
+      role === 'worker' ? supabase.from("tasks").select("*").eq("status", "approved").eq("locked_by", user.id).order("created_at", { ascending: false }) : Promise.resolve(null),
+      loadNegotiations(),
+      supabase.rpc("task_conversations"),
+      supabase.from("ratings").select("task_id").eq("rater_id", user.id),
+    ]);
 
     let data: Task[] | null = null;
-    let error: { message: string } | null = null;
+    let error: { message: string } | null = mainResult.error;
     if (role === 'client') {
-      const [result, usage] = await Promise.all([
-        supabase.from('tasks').select('*').eq('client_id', user.id).order('created_at', { ascending: false }),
-        supabase.rpc('client_plan_usage'),
-      ]);
-      data = result.data; error = result.error ?? usage.error;
-      if (!usage.error) { const current = usage.data as unknown as ClientUsage; setClientUsage(current); setPlanConfig(current.config); }
+      data = mainResult.data as Task[] | null; error = error ?? usage?.error ?? null;
+      if (usage && !usage.error) { const current = usage.data as unknown as ClientUsage; setClientUsage(current); setPlanConfig(current.config); }
     } else {
-      const result = await supabase.rpc('worker_task_feed');
-      error = result.error;
-      if (!error) { const feed = result.data as unknown as WorkerFeed; data = feed.tasks; setHiddenHighValueCount(feed.hidden_high_value_count); setPlanConfig(feed.config); }
+      setMyLocked((lockedRes?.data as Task[] | null) ?? []);
+      setMyApproved((approvedRes?.data as Task[] | null) ?? []);
+      if (!error) { const feed = mainResult.data as unknown as WorkerFeed; data = feed.tasks; setHiddenHighValueCount(feed.hidden_high_value_count); setPlanConfig(feed.config); }
     }
-    await loadNegotiations();
 
-    const { data: threadData, error: threadError } = await supabase.rpc("task_conversations");
-    if (threadError) setConversationError("Conversations could not be loaded. Refresh and try again.");
-    else { setConversationError(""); setConversations(threadData as unknown as Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">[]); }
-
-    const { data: myRatings } = await supabase.from("ratings").select("task_id").eq("rater_id", user.id);
-    setRatedTaskIds(new Set((myRatings ?? []).map((x) => x.task_id)));
+    if (threadRes.error) setConversationError("Conversations could not be loaded. Refresh and try again.");
+    else { setConversationError(""); setConversations(threadRes.data as unknown as Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">[]); }
+    setRatedTaskIds(new Set((ratingsRes.data ?? []).map((x) => x.task_id)));
 
     if (!error && role === "client") {
       const workerIds = [...new Set((data ?? []).map((t) => t.locked_by).filter(Boolean))] as string[];
-      if (workerIds.length) {
-        const { data: b } = await supabase.rpc("worker_badges", { _worker_ids: workerIds });
+      const [badgeRes] = await Promise.all([
+        workerIds.length ? supabase.rpc("worker_badges", { _worker_ids: workerIds }) : Promise.resolve(null),
+        loadSubmissions(data ?? []),
+      ]);
+      if (badgeRes) {
+        const b = badgeRes.data;
         const map: Record<string, { name: string; rating_avg: number; verified: boolean }> = {};
         (b ?? []).forEach((x) => { map[x.user_id] = { name: x.name, rating_avg: Number(x.rating_avg), verified: x.verified }; });
         setBadges(map);
       }
-      await loadSubmissions(data ?? []);
     }
 
     if (error) {

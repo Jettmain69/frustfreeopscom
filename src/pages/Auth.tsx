@@ -138,7 +138,7 @@ const Auth = () => {
       setErrorMessage(error.message === "Invalid login credentials" ? "That email and password do not match." : error.message);
       return;
     }
-    navigate("/dashboard", { replace: true });
+    // The shared auth context redirects once the account is loaded; navigating now would bounce back here.
     } catch {
       setErrorMessage("We couldn't sign you in. Please try again.");
     } finally { setBusy(false); }

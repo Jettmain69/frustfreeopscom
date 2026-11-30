@@ -16,13 +16,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     let active = true;
     let requestId = 0;
+    let loadedUserId: string | null | undefined;
 
     const loadAccount = async (nextUser: User | null) => {
       const currentRequestId = ++requestId;
       if (!active) return;
 
+      // Token refreshes re-emit the same user: keep screens mounted instead of flashing a loader.
+      if (nextUser && loadedUserId === nextUser.id) return;
       setUser(nextUser);
       if (!nextUser) {
+        loadedUserId = null;
         setProfile(null);
         setRole(null);
         setTeamRole(null);
@@ -31,25 +35,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       }
 
       setLoading(true);
-      const [profileResult, roleResult, teamResult] = await Promise.all([
+      const fetchAccount = () => Promise.all([
         supabase.from("profiles").select("*").eq("user_id", nextUser.id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", nextUser.id).maybeSingle(),
         supabase.rpc("current_team_role"),
       ]);
+      let [profileResult, roleResult, teamResult] = await fetchAccount();
+      if (profileResult.error || roleResult.error) [profileResult, roleResult, teamResult] = await fetchAccount();
 
       if (!active || currentRequestId !== requestId) return;
+      if (!profileResult.error && !roleResult.error) loadedUserId = nextUser.id;
       setProfile(profileResult.data);
       setRole(roleResult.data?.role ?? null);
       setTeamRole(teamResult.error ? null : teamResult.data);
       setLoading(false);
     };
 
+    // onAuthStateChange fires INITIAL_SESSION from local storage, so no extra network round-trip is needed.
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       window.setTimeout(() => void loadAccount(session?.user ?? null), 0);
-    });
-
-    void supabase.auth.getUser().then(({ data, error }) => {
-      void loadAccount(error ? null : data.user);
     });
 
     return () => {
