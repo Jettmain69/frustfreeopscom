@@ -9,10 +9,10 @@ import { TaskStatusBadge } from "@/components/tasks/TaskStatusBadge";
 import { money } from "@/lib/currency";
 import { PresenceDot } from "./Workers";
 import { WorkerReputation } from "@/components/app/WorkerReputation";
-import type { Tables } from "@/integrations/supabase/types";
+import { ReportUserButton } from "@/components/app/ReportUserButton";
 
 type History = { id: string; title: string; category: string; price: number; status: string; started_at: string; score: number | null; comment: string | null };
-type WorkerProfileData = { user_id: string; name: string; rating_avg: number; last_seen_at: string | null; verified: boolean; joined_at: string; history: History[] };
+type WorkerProfileData = { user_id: string; name: string; rating_avg: number; last_seen_at: string | null; verified: boolean; joined_at: string; history: History[]; bio: string | null; portfolio_url: string | null; years_experience: number | null; work_categories: string[]; skills: string[] };
 
 const WorkerProfile = () => {
   const { id } = useParams();
@@ -32,7 +32,15 @@ const WorkerProfile = () => {
             <span className="inline-flex items-center gap-1 text-sm"><Star className="h-4 w-4 fill-primary text-primary" aria-hidden="true" />{Number(data.rating_avg).toFixed(1)} average rating</span>
             <span className="text-sm"><strong>{completed}</strong> tasks completed</span>
             {data.verified && <Badge className="gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Identity verified</Badge>}
+            {data.years_experience != null && <span className="text-sm"><strong>{data.years_experience}</strong> {data.years_experience === 1 ? "year" : "years"} of experience</span>}
+            <span className="ml-auto"><ReportUserButton userId={data.user_id} userName={data.name} /></span>
           </div>
+          <section className="mt-5 rounded-lg border border-border bg-card p-5" aria-labelledby="about-worker">
+            <h2 id="about-worker" className="text-lg font-semibold">About</h2>
+            <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{data.bio || "This worker hasn't added a bio yet."}</p>
+            {data.portfolio_url && /^https?:\/\//i.test(data.portfolio_url) && <a href={data.portfolio_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block break-all text-sm font-medium text-primary underline">View portfolio</a>}
+            {[...new Set([...(data.work_categories ?? []), ...(data.skills ?? [])])].length > 0 && <div className="mt-4 flex flex-wrap gap-2">{[...new Set([...(data.work_categories ?? []), ...(data.skills ?? [])])].map(t => <Badge key={t} variant="outline">{t}</Badge>)}</div>}
+          </section>
           <div className="mt-8"><WorkerReputation workerId={data.user_id} /></div>
         </>}
     </AppLayout>

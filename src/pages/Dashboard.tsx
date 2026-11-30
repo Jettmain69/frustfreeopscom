@@ -38,6 +38,9 @@ import { WorkerReputation } from "@/components/app/WorkerReputation";
 import { clientOnboardingStep } from "@/lib/reputation";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ProjectAgreements } from "@/components/tasks/ProjectAgreements";
+import { ReportUserButton } from "@/components/app/ReportUserButton";
+import { DisputeEvidenceLinks } from "@/components/tasks/DisputeEvidenceLinks";
+import { DRIVE_SHARING_REMINDER, isDriveLink } from "@/lib/drive";
 import { ClientSlotsEditor, ScheduledCallsPanel, WorkerScheduledBoard } from "@/components/tasks/ScheduledWorkflow";
 import { TaskClientActions } from "@/components/tasks/TaskClientActions";
 import { pricingTier, protectionFee, SCHEDULED_TIER_THRESHOLD } from "@/lib/task-lifecycle";
@@ -121,6 +124,7 @@ const Dashboard = () => {
   const [submissionsByTask, setSubmissionsByTask] = useState<Record<string, Submission>>({});
   const [reviewing, setReviewing] = useState<{ task: Task; action: "revision" | "dispute" } | null>(null);
   const [reviewComment, setReviewComment] = useState("");
+  const [disputeEvidence, setDisputeEvidence] = useState("");
   const [reviewError, setReviewError] = useState("");
   const [reviewBusy, setReviewBusy] = useState<string | null>(null);
   const [myApproved, setMyApproved] = useState<Task[]>([]);
@@ -308,12 +312,8 @@ const Dashboard = () => {
     event.preventDefault();
     if (!submitTask) return;
     const url = submitUrl.trim();
-    if (!submitText.trim() && !url && !submitFile) {
-      setSubmitError("Add notes, a file or a link to your work.");
-      return;
-    }
-    if (url && !/^https?:\/\/\S+$/i.test(url)) {
-      setSubmitError("Enter a link starting with http:// or https://.");
+    if (!isDriveLink(url)) {
+      setSubmitError("Add a Google Drive link to your work (https://drive.google.com/…).");
       return;
     }
     if (submitFile && submitFile.size > 20 * 1024 * 1024) {
@@ -375,7 +375,14 @@ const Dashboard = () => {
       setReviewError("Explain what needs to change.");
       return;
     }
+    const evidence = disputeEvidence.trim();
+    if (reviewing.action === "dispute" && evidence && !isDriveLink(evidence)) { setReviewError("Evidence must be a Google Drive link."); return; }
     const error = await runReview(reviewing.task, reviewing.action, reviewComment.trim().slice(0, 2000));
+    if (!error && reviewing.action === "dispute" && evidence) {
+      const { error: evidenceError } = await supabase.rpc("add_dispute_evidence", { _task_id: reviewing.task.id, _url: evidence });
+      if (evidenceError) toast({ title: "Dispute opened, but evidence wasn't saved", description: "Add it again from the task card.", variant: "destructive" });
+      setDisputeEvidence("");
+    }
     if (error) { setReviewError("This could not be saved. Refresh and try again."); return; }
     setReviewing(null);
     setReviewComment("");
@@ -635,6 +642,9 @@ const Dashboard = () => {
                   {isClient && <TaskClientActions task={task} onChanged={() => void loadTasks()} />}
                   {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ title: task.title, description: task.description, category: task.category as TaskCategory, min_price: String(task.min_price ?? ""), max_price: String(task.max_price ?? ""), deadline: task.deadline?.slice(0,10) ?? "", tags: task.tags, project_protection: task.project_protection }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
                   {isClient && task.locked_by && <Button className="mt-4" size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>}
+                  {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
+                  {isClient && task.locked_by && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" taskId={task.id} /></div>}
+                  {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" taskId={task.id} /></div>}
                   {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {task.active_negotiation_id && <p className="mt-4 text-sm font-medium text-primary">Negotiation in progress</p>}
@@ -748,12 +758,13 @@ const Dashboard = () => {
           <form onSubmit={handleSubmitWork} className="space-y-4">
             {submitError && <Alert variant="destructive"><AlertDescription>{submitError}</AlertDescription></Alert>}
             <div className="space-y-2">
-              <Label htmlFor="submit-text">Notes</Label>
+              <Label htmlFor="submit-text">Notes (optional)</Label>
               <Textarea id="submit-text" rows={4} maxLength={5000} value={submitText} onChange={(e) => setSubmitText(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="submit-url">Link to deliverable (optional)</Label>
-              <Input id="submit-url" type="url" placeholder="https://" value={submitUrl} onChange={(e) => setSubmitUrl(e.target.value)} />
+              <Label htmlFor="submit-url">Google Drive link</Label>
+              <Input id="submit-url" type="url" required placeholder="https://drive.google.com/…" value={submitUrl} onChange={(e) => setSubmitUrl(e.target.value)} />
+              <p className="text-xs text-muted-foreground">{DRIVE_SHARING_REMINDER}.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="submit-file">Upload a file (optional, up to 20 MB)</Label>
@@ -781,6 +792,11 @@ const Dashboard = () => {
               <Label htmlFor="review-comment">{reviewing?.action === "revision" ? "What's needed" : "Reason (optional)"}</Label>
               <Textarea id="review-comment" rows={4} maxLength={2000} value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
             </div>
+            {reviewing?.action === "dispute" && <div className="space-y-2">
+              <Label htmlFor="dispute-evidence">Evidence (Google Drive link, optional)</Label>
+              <Input id="dispute-evidence" type="url" placeholder="https://drive.google.com/…" value={disputeEvidence} onChange={(e) => setDisputeEvidence(e.target.value)} />
+              <p className="text-xs text-muted-foreground">{DRIVE_SHARING_REMINDER}.</p>
+            </div>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setReviewing(null)}>Cancel</Button>
               <Button type="submit" variant={reviewing?.action === "dispute" ? "destructive" : "default"} disabled={reviewBusy !== null}>

@@ -26,6 +26,41 @@ export type Database = {
         }
         Relationships: []
       }
+      dispute_evidence_links: {
+        Row: {
+          created_at: string
+          id: string
+          party: string
+          task_id: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          party: string
+          task_id: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          party?: string
+          task_id?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispute_evidence_links_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dispute_resolutions: {
         Row: {
           action: string
@@ -269,6 +304,7 @@ export type Database = {
         Row: {
           agreed_at: string | null
           agreed_to_terms: boolean
+          bio: string | null
           business_name: string | null
           country: string | null
           created_at: string
@@ -280,6 +316,7 @@ export type Database = {
           payout_preference: string
           phone: string | null
           plan: string
+          portfolio_url: string | null
           pro_upsell_daily_count: number
           pro_upsell_day: string | null
           pro_upsell_last_dismissed_at: string | null
@@ -297,10 +334,12 @@ export type Database = {
           whop_verified_at: string | null
           work_categories: string[]
           worker_stage: string
+          years_experience: number | null
         }
         Insert: {
           agreed_at?: string | null
           agreed_to_terms?: boolean
+          bio?: string | null
           business_name?: string | null
           country?: string | null
           created_at?: string
@@ -312,6 +351,7 @@ export type Database = {
           payout_preference?: string
           phone?: string | null
           plan?: string
+          portfolio_url?: string | null
           pro_upsell_daily_count?: number
           pro_upsell_day?: string | null
           pro_upsell_last_dismissed_at?: string | null
@@ -329,10 +369,12 @@ export type Database = {
           whop_verified_at?: string | null
           work_categories?: string[]
           worker_stage?: string
+          years_experience?: number | null
         }
         Update: {
           agreed_at?: string | null
           agreed_to_terms?: boolean
+          bio?: string | null
           business_name?: string | null
           country?: string | null
           created_at?: string
@@ -344,6 +386,7 @@ export type Database = {
           payout_preference?: string
           phone?: string | null
           plan?: string
+          portfolio_url?: string | null
           pro_upsell_daily_count?: number
           pro_upsell_day?: string | null
           pro_upsell_last_dismissed_at?: string | null
@@ -361,6 +404,7 @@ export type Database = {
           whop_verified_at?: string | null
           work_categories?: string[]
           worker_stage?: string
+          years_experience?: number | null
         }
         Relationships: []
       }
@@ -522,6 +566,57 @@ export type Database = {
           },
           {
             foreignKeyName: "ratings_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reports: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          reason: string
+          report_code: string
+          reported_user_id: string
+          reporter_id: string
+          status: string
+          task_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          reason: string
+          report_code?: string
+          reported_user_id: string
+          reporter_id?: string
+          status?: string
+          task_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          reason?: string
+          report_code?: string
+          reported_user_id?: string
+          reporter_id?: string
+          status?: string
+          task_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_reported_user_id_fkey"
+            columns: ["reported_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "reports_task_id_fkey"
             columns: ["task_id"]
             isOneToOne: false
             referencedRelation: "tasks"
@@ -1399,6 +1494,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_dispute_evidence: {
+        Args: { _task_id: string; _url: string }
+        Returns: {
+          created_at: string
+          id: string
+          party: string
+          task_id: string
+          url: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dispute_evidence_links"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_flagged_messages: { Args: { _page?: number }; Returns: Json }
       admin_identity_verification_queue: {
         Args: { _page?: number }
@@ -1483,6 +1595,7 @@ export type Database = {
       admin_overview: { Args: never; Returns: Json }
       admin_payout_requests: { Args: { _page?: number }; Returns: Json }
       admin_qualification_queue: { Args: never; Returns: Json }
+      admin_report_list: { Args: never; Returns: Json }
       admin_resolve_dispute: {
         Args: {
           _action: string
@@ -1756,7 +1869,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
-      browse_rated_workers: { Args: { _page?: number }; Returns: Json }
+      browse_rated_workers: {
+        Args: { _min_rating?: number; _page?: number }
+        Returns: Json
+      }
       can_read_negotiation: { Args: { _id: string }; Returns: boolean }
       can_read_task_thread: { Args: { _task_id: string }; Returns: boolean }
       claim_pro_upsell: { Args: never; Returns: boolean }
@@ -2166,6 +2282,7 @@ export type Database = {
       has_premium_membership: { Args: { _user_id: string }; Returns: boolean }
       initialize_worker_task_access: { Args: never; Returns: undefined }
       is_admin: { Args: never; Returns: boolean }
+      is_drive_link: { Args: { _url: string }; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
       lock_task: {
         Args: { _task_id: string }
@@ -2511,6 +2628,10 @@ export type Database = {
       }
       save_client_profile: {
         Args: { _business_name: string; _typical_needs: string }
+        Returns: undefined
+      }
+      save_professional_profile: {
+        Args: { _bio: string; _portfolio_url: string; _years: number }
         Returns: undefined
       }
       scheduling_task_board: { Args: never; Returns: Json }
