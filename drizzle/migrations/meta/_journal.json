@@ -386,6 +386,13 @@
       "when": 1796036468307,
       "tag": "0054_protect_owner_account_and_require_funded_confirmations",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796040818082,
+      "tag": "0055_whop_mode_switch",
+      "breakpoints": true
     }
   ]
 }

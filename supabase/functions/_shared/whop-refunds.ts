@@ -1,5 +1,6 @@
 // Current Whop API, pinned to the documented Money/Refund schemas.
-export const WHOP_API = 'https://api.whop.com/api/v1';
+import { WHOP_API_BASE } from './whop-env.ts';
+export const WHOP_API = WHOP_API_BASE;
 export const API_VERSION = '2026-11-25';
 export type RefundRequest = { id: string; payment_id: string; amount: number | string; status: string };
 export type RefundRecord = { id: string; payment_id: string; status: string; amount: unknown; currency?: string; metadata?: Record<string, unknown> };

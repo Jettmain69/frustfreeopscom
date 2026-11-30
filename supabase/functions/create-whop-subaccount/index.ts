@@ -1,8 +1,9 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
+import { WHOP_API_BASE, WHOP_MODE } from '../_shared/whop-env.ts'
 
-const WHOP = 'https://api.whop.com/api/v1'
+const WHOP = WHOP_API_BASE
 const Body = z.object({ user_id: z.string().uuid(), email: z.string().email().max(255), action: z.enum(['start', 'status']).default('start'), app_origin: z.string().url().optional() })
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const STATUSES = ['not_started', 'pending', 'manual_review', 'approved', 'rejected']
@@ -27,20 +28,20 @@ Deno.serve(async (req) => {
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
     const { user_id, email, action, app_origin } = parsed.data
     if (claims.claims.sub !== user_id || String(claims.claims.email ?? '').toLowerCase() !== email.toLowerCase()) return json({ error: 'You can only set up your own payouts.' }, 403)
-    const key = Deno.env.get('WHOP_LIVE_ACCOUNT_API_KEY')
+    const key = WHOP_MODE === 'sandbox' ? (Deno.env.get('WHOP_SANDBOX_ACCOUNT_API_KEY') || Deno.env.get('WHOP_API_KEY')) : Deno.env.get('WHOP_LIVE_ACCOUNT_API_KEY')
     if (!key) return json({ error: 'Payout setup is not configured.' }, 500)
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
     const { data: role } = await admin.from('user_roles').select('role').eq('user_id', user_id).maybeSingle()
     if (role?.role !== 'worker') return json({ error: 'Payout onboarding is for workers only.' }, 403)
     const { data: profile, error } = await admin.from('profiles').select('whop_account_id, whop_account_environment').eq('user_id', user_id).single()
     if (error) throw error
-    let accountId = profile.whop_account_environment === 'live' ? profile.whop_account_id : null
+    let accountId = profile.whop_account_environment === WHOP_MODE ? profile.whop_account_id : null
     if (!accountId && action === 'status') return json({ status: 'not_started', verified: false })
     if (!accountId) {
-      const account = await whop('/accounts', key, { method: 'POST', headers: { 'Idempotency-Key': `live-${role.role}-${user_id}` }, body: JSON.stringify({ email, external_id: user_id }) })
+      const account = await whop('/accounts', key, { method: 'POST', headers: { 'Idempotency-Key': `${WHOP_MODE}-${role.role}-${user_id}` }, body: JSON.stringify({ email, external_id: user_id }) })
       if (typeof account.id !== "string" || !account.id) throw new Error("Whop did not return a payout account.")
       accountId = account.id
-      const saved = await admin.from('profiles').update({ whop_account_id: accountId, whop_account_environment: 'live', whop_verification_status: 'not_started', identity_verification_status: 'unverified' }).eq('user_id', user_id)
+      const saved = await admin.from('profiles').update({ whop_account_id: accountId, whop_account_environment: WHOP_MODE, ...(WHOP_MODE === 'sandbox' ? { whop_sandbox_account_id: accountId } : {}), whop_verification_status: 'not_started', identity_verification_status: 'unverified' }).eq('user_id', user_id)
       if (saved.error) throw saved.error
     }
     if (!accountId) return json({ error: "Payout account is unavailable." }, 502)

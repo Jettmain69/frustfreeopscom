@@ -3512,6 +3512,7 @@ export type Database = {
         Returns: number
       }
       touch_last_seen: { Args: never; Returns: undefined }
+      whop_mode: { Args: never; Returns: string }
       worker_badges: {
         Args: { _worker_ids: string[] }
         Returns: {

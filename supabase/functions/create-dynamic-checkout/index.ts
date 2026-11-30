@@ -1,4 +1,5 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { WHOP_API_BASE } from '../_shared/whop-env.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 
@@ -34,7 +35,7 @@ Deno.serve(async (req) => {
       metadata: { kind: 'task', task_id: task.id, user_id: userId },
       redirect_url: `${allowedOrigin(parsed.data.app_origin)}/dashboard?paid=${task.id}`,
     }
-    const res = await fetch('https://api.whop.com/api/v1/checkout_configurations', { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
     const text = await res.text()
     if (!res.ok) { console.error(`Whop checkout [${res.status}]: ${text}`); return json({ error: 'Could not start checkout.' }, 502) }
     const data = JSON.parse(text)

@@ -10,6 +10,9 @@ export async function whopPayoutSetup(userId: string, email: string, action: "st
   return data as { url?: string; status: string; verified: boolean };
 }
 
+// Must match supabase/functions/_shared/whop-env.ts and public.whop_mode().
+export const WHOP_MODE: "sandbox" | "live" = "sandbox";
+
 export function workerPayoutVerified(profile: { whop_account_id: string | null; whop_verification_status: string; identity_verification_status: string; whop_account_environment: string } | null) {
-  return profile?.whop_account_environment === "live" && Boolean(profile?.whop_account_id) && profile?.whop_verification_status === "approved" && profile?.identity_verification_status === "verified";
+  return profile?.whop_account_environment === WHOP_MODE && Boolean(profile?.whop_account_id) && profile?.whop_verification_status === "approved" && profile?.identity_verification_status === "verified";
 }

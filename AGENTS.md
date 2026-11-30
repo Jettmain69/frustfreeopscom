@@ -16,7 +16,7 @@
 - Profile country is an optional ISO 3166 alpha-2 code set from signup metadata by the account trigger; codes stay locale-neutral and names render via Intl.DisplayNames.
 - Signup consent is validated in the form and account-creation trigger, with acceptance time generated server-side; existing profiles are never retroactively marked as consenting.
 - Legal routes use one shared long-text page with the public Header/Footer and route-specific SEO; placeholder text can be replaced without changing navigation.
-- Whop payout onboarding runs only in the create-whop-subaccount edge function with the private sandbox key; profile Whop fields are written by the service role after checking the signed-in worker, and Verified comes from Whop's retrieved verification status, not the return URL.
+- Whop sandbox/live: keep _shared/whop-env.ts, whop_mode() and payouts.ts WHOP_MODE equal. Payout onboarding runs only in create-whop-subaccount; profile Whop fields are written by the service role after checking the signed-in worker, and Verified comes from Whop's retrieved verification status, not the return URL.
 - Task posting, interest and selection require verified identity through server-checked RPCs; payout verification gates only withdrawals.
 - Chat contact detection runs in send_task_message (message_contact_flags) and only flags, never blocks; admins read flags via admin_flagged_messages.
 - Team-role RPCs require super-admins and forbid self-demotion.
