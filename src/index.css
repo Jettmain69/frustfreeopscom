@@ -57,35 +57,35 @@
   }
 
   .workspace-theme {
-    background-image: radial-gradient(ellipse at top, hsl(252 85% 60% / 0.14), transparent 55%),
-      linear-gradient(hsl(252 40% 18% / 0.18) 1px, transparent 1px),
-      linear-gradient(90deg, hsl(252 40% 18% / 0.18) 1px, transparent 1px);
-    background-size: 100% 100%, 48px 48px, 48px 48px;
-    background-attachment: fixed;
-    --background: 252 45% 8%;
-    --foreground: 240 20% 98%;
-    --card: 252 35% 11%;
-    --card-foreground: 240 20% 98%;
-    --popover: 252 35% 12%;
-    --popover-foreground: 240 20% 98%;
-    --secondary: 252 30% 18%;
-    --secondary-foreground: 240 20% 98%;
-    --muted: 252 30% 16%;
-    --muted-foreground: 240 8% 74%;
-    --accent: 252 30% 19%;
-    --accent-foreground: 240 20% 98%;
-    --border: 252 30% 25%;
-    --input: 252 30% 25%;
-    --ring: 252 85% 70%;
-    --status-pending: 45 90% 75%;
-    --status-revision: 25 95% 75%;
-    --status-declined: 330 80% 80%;
-    --status-open: 204 95% 75%;
-    --status-locked: 38 95% 72%;
-    --status-submitted: 270 95% 82%;
-    --status-approved: 145 70% 72%;
-    --status-disputed: 0 90% 78%;
-    --status-resolved: 178 75% 70%;
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+    --secondary: 220 20% 96%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 220 20% 95%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 252 85% 96%;
+    --accent-foreground: 252 60% 35%;
+    --border: 220 16% 93%;
+    --input: 220 14% 88%;
+    --ring: 252 85% 60%;
+  }
+
+  @media (min-width: 1024px) {
+    .workspace-theme { padding-left: 15rem; }
+  }
+  @media (min-width: 1536px) {
+    .workspace-theme { padding-right: 18rem; }
+  }
+}
+
+@layer components {
+  .workspace-theme .border.bg-card, .workspace-theme [class*="rounded"].border:not(input):not(textarea):not(button) {
+    border-color: transparent;
+    box-shadow: 0 1px 3px hsl(222 47% 11% / 0.06), 0 4px 14px -6px hsl(222 47% 11% / 0.08);
   }
 }
 

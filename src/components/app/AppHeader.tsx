@@ -1,56 +1,128 @@
-import { NavLink, Link, useNavigate } from "react-router-dom";
-import { LogOut, Settings, User } from "lucide-react";
+import { useState } from "react";
+import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
+import { Briefcase, ChevronsUpDown, Home, LayoutDashboard, LightbulbIcon, LogOut, Menu, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import logoFull from "@/assets/logo-full.svg";
 import { cn } from "@/lib/utils";
 
-const NAV = [
-  { to: "/home", label: "Home" },
-  { to: "/workers", label: "Workers" },
-  { to: "/fast", label: "Dashtask (Fast)" },
-  { to: "/suggestions", label: "Suggestion Box" },
-  { to: "/dashboard", label: "My Workspace" },
-];
-
 const initials = (name?: string | null) => (name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "?";
 
-export function AppHeader() {
+const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", fast: "Fast Tasks", wallet: "Wallet", suggestions: "Suggestions", admin: "Admin", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
+
+function useLinks() {
+  const { role, teamRole } = useAuth();
+  return [
+    { to: "/home", label: "Home", icon: Home },
+    { to: "/dashboard", label: "Tasks", icon: LayoutDashboard },
+    { to: "/workers", label: "Workers", icon: Users },
+    { to: "/fast", label: "Fast Tasks", icon: Zap },
+    ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }] : []),
+    { to: "/suggestions", label: "Suggestions", icon: LightbulbIcon },
+    ...(teamRole ? [{ to: "/admin", label: "Admin", icon: Shield }] : []),
+  ];
+}
+
+function NavList({ onNavigate }: { onNavigate?: () => void }) {
+  const links = useLinks();
+  return (
+    <nav aria-label="Main" className="flex flex-col gap-1">
+      {links.map(l => (
+        <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn("flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors", isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+          <l.icon className="h-4 w-4 shrink-0" />{l.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+function AccountMenu() {
   const { profile, role, teamRole } = useAuth();
   const navigate = useNavigate();
-  const links = [...NAV, ...(role === "worker" ? [{ to: "/wallet", label: "Wallet" }] : []), ...(teamRole ? [{ to: "/admin", label: "Admin" }] : [])];
   const signOut = async () => { await supabase.auth.signOut(); navigate("/auth"); };
-
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
-      <div className="container flex min-h-16 items-center gap-4 px-6 py-3">
-        <Link to="/" aria-label="FrustFreeOps home" className="flex shrink-0 items-center">
-          <img src={logoFull} alt="FrustFreeOps" className="h-7 brightness-0 invert" />
-        </Link>
-        <nav aria-label="Main" className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
-          {links.map(l => (
-            <NavLink key={l.to} to={l.to} end={l.to === "/dashboard"} className={({ isActive }) => cn("whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors", isActive ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-              {l.label}
-            </NavLink>
-          ))}
-        </nav>
-        <DropdownMenu>
-          <DropdownMenuTrigger className="flex shrink-0 items-center gap-2 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
-            <Avatar className="h-9 w-9"><AvatarFallback className="bg-primary text-primary-foreground text-sm">{initials(profile?.name)}</AvatarFallback></Avatar>
-            <span className="hidden max-w-[10rem] truncate text-sm font-medium lg:inline">{profile?.name}</span>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel><p className="truncate">{profile?.name}</p><p className="truncate text-xs font-normal text-muted-foreground">{profile?.email}</p></DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => navigate("/profile")}><User />Profile</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => navigate("/settings")}><Settings />Settings</DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => void signOut()}><LogOut />Sign Out</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+    <DropdownMenu>
+      <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
+        <Avatar className="h-9 w-9"><AvatarFallback className="bg-primary text-sm text-primary-foreground">{initials(profile?.name)}</AvatarFallback></Avatar>
+        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{profile?.name}</span><span className="block truncate text-xs capitalize text-muted-foreground">{teamRole ? "Admin" : role ?? "Member"}</span></span>
+        <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-56">
+        <DropdownMenuLabel><p className="truncate">{profile?.name}</p><p className="truncate text-xs font-normal text-muted-foreground">{profile?.email}</p></DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => navigate("/profile")}><User />Profile</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate("/settings")}><Settings />Settings</DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void signOut()}><LogOut />Sign Out</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
+  return (
+    <div className="flex h-full flex-col gap-6 p-4">
+      <Link to="/" aria-label="FrustFreeOps home" className="px-2 pt-2"><img src={logoFull} alt="FrustFreeOps" className="h-7" /></Link>
+      <div className="flex-1 overflow-y-auto"><NavList onNavigate={onNavigate} /></div>
+      <AccountMenu />
+    </div>
+  );
+}
+
+function ProfileRail() {
+  const { profile, role, teamRole } = useAuth();
+  if (!profile) return null;
+  const verified = role === "worker" ? profile.whop_verification_status === "approved" || profile.identity_verification_status === "verified" : true;
+  const complete = role === "client" ? Boolean(profile.business_name && profile.typical_needs) : Boolean(profile.bio);
+  const quick = role === "client"
+    ? [{ to: "/dashboard", label: "Post a Task", icon: PlusCircle }, { to: "/workers", label: "Find workers", icon: Users }]
+    : [{ to: "/fast", label: "Browse Fast Tasks", icon: Zap }, { to: "/payout-setup", label: "Payout Status", icon: Wallet }, { to: "/home", label: "Open tasks", icon: Briefcase }];
+  const Pill = ({ ok, yes, no }: { ok: boolean; yes: string; no: string }) => (
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium", ok ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{ok ? <BadgeCheck className="h-3.5 w-3.5" /> : <CircleAlert className="h-3.5 w-3.5" />}{ok ? yes : no}</span>
+  );
+  return (
+    <aside aria-label="Your profile" className="fixed inset-y-0 right-0 z-30 hidden w-72 overflow-y-auto p-6 2xl:block">
+      <div className="rounded-2xl bg-card p-5 text-center shadow-md">
+        <Avatar className="mx-auto h-16 w-16"><AvatarFallback className="bg-primary text-lg text-primary-foreground">{initials(profile.name)}</AvatarFallback></Avatar>
+        <p className="mt-3 truncate font-semibold">{profile.name}</p>
+        <p className="text-xs capitalize text-muted-foreground">{teamRole ? `Admin · ${role ?? ""}` : role}{profile.plan === "pro" ? " · Pro" : ""}</p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {role === "worker" && <Pill ok={verified} yes="Verified" no="Not verified" />}
+          <Pill ok={complete} yes="Profile complete" no="Profile incomplete" />
+        </div>
       </div>
-    </header>
+      <div className="mt-4 rounded-2xl bg-card p-3 shadow-sm">
+        <p className="px-2 pb-2 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Quick links</p>
+        {quick.map(q => <Link key={q.label} to={q.to} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium hover:bg-muted"><q.icon className="h-4 w-4 text-primary" />{q.label}</Link>)}
+      </div>
+    </aside>
+  );
+}
+
+export function AppHeader() {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const parts = pathname.split("/").filter(Boolean);
+  return (
+    <>
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 bg-card shadow-sm lg:block"><SidebarBody /></aside>
+      <ProfileRail />
+      <div className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-background/90 px-4 backdrop-blur lg:hidden">
+        <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" /></button>
+        <Link to="/" aria-label="FrustFreeOps home"><img src={logoFull} alt="FrustFreeOps" className="h-6" /></Link>
+      </div>
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="left" className="w-64 p-0"><SheetTitle className="sr-only">Navigation</SheetTitle><SidebarBody onNavigate={() => setOpen(false)} /></SheetContent>
+      </Sheet>
+      <nav aria-label="Breadcrumb" className="container px-6 pt-6 text-sm text-muted-foreground">
+        <ol className="flex flex-wrap items-center gap-1.5">
+          <li><Link to="/home" className="hover:text-foreground">Workspace</Link></li>
+          {parts.map((p, i) => <li key={i} className="flex items-center gap-1.5"><span aria-hidden="true">/</span>{i === parts.length - 1 ? <span className="text-foreground">{LABELS[p] ?? "Details"}</span> : <Link to={`/${parts.slice(0, i + 1).join("/")}`} className="hover:text-foreground">{LABELS[p] ?? p}</Link>}</li>)}
+        </ol>
+      </nav>
+    </>
   );
 }

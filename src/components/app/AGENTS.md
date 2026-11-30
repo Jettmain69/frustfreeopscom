@@ -1,2 +1,3 @@
 - Use WorkerOnboardingGate with the shared auth context for worker-only onboarding redirects; direct navigation must not bypass payout approval.
 - Client onboarding requires profile completion only; worker eligibility is authoritative Whop payout approval, never a return-URL flag.
+- AppHeader renders the fixed left sidebar, 2xl right profile rail, mobile sheet and breadcrumbs; .workspace-theme pads for them so pages keep their own containers.
