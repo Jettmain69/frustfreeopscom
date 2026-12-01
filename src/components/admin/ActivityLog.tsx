@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { describeActivity } from '@/lib/activity';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Entry = { id: string; admin_id: string; admin_name: string | null; action_type: string; target_type: string; target_id: string | null; details: unknown; created_at: string };
@@ -20,7 +21,7 @@ export function ActivityLog() {
     </div>
     {isLoading ? <p role="status">Loading activity…</p> : error ? <p role="alert" className="text-destructive">Activity could not be loaded.</p> : <>
       <p className="text-sm text-muted-foreground">{data?.total ?? 0} recorded actions</p>
-      <div className="divide-y divide-border border-y border-border">{data?.entries.map(e => <article key={e.id} className="py-4"><div className="flex flex-wrap justify-between gap-2"><h3 className="font-medium capitalize">{e.action_type.replace(/_/g, ' ')}</h3><time className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString()}</time></div><p className="mt-1 text-sm">{e.admin_name ?? e.admin_id}</p><p className="mt-1 break-all text-xs text-muted-foreground">{e.target_type} · {e.target_id ?? 'Global setting'}</p><details className="mt-3"><summary className="cursor-pointer text-sm text-primary">View details</summary><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-3 text-xs">{JSON.stringify(e.details, null, 2)}</pre></details></article>)}</div>
+      <div className="divide-y divide-border border-y border-border">{data?.entries.map(e => <article key={e.id} className="py-4"><div className="flex flex-wrap justify-between gap-2"><h3 className="font-medium capitalize">{e.action_type.replace(/_/g, ' ')}</h3><time className="text-xs text-muted-foreground">{new Date(e.created_at).toLocaleString()}</time></div><p className="mt-1 text-sm">{e.admin_name ?? e.admin_id}</p><p className="mt-1 break-all text-xs text-muted-foreground">{e.target_type} · {e.target_id ?? 'Global setting'}</p><details className="mt-3"><summary className="cursor-pointer text-sm text-primary">View details</summary><ul className="mt-2 space-y-1 rounded-md bg-muted p-3 text-sm">{describeActivity(e.details).map((line, i) => <li key={i} className={i === 0 ? 'font-medium' : 'break-words text-muted-foreground'}>{line}</li>)}</ul></details></article>)}</div>
       {!data?.entries.length && <p className="text-sm text-muted-foreground">No activity matches these filters.</p>}
       {(data?.total ?? 0) > 25 && <div className="flex items-center gap-3"><Button variant="outline" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Previous</Button><span>Page {page + 1}</span><Button variant="outline" disabled={(page + 1) * 25 >= (data?.total ?? 0)} onClick={() => setPage(p => p + 1)}>Next</Button></div>}
     </>}

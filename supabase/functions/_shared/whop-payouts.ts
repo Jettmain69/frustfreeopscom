@@ -10,8 +10,10 @@ export async function whop(path: string, key: string, init: RequestInit = {}) {
   const text = await res.text()
   if (!res.ok) {
     let msg = `Whop request failed (${res.status})`
-    try { const e = JSON.parse(text)?.error; if (typeof e?.message === 'string') msg = e.message } catch { /* ignore */ }
-    console.error(`Whop ${init.method ?? 'GET'} ${path.split('?')[0]} failed [${res.status}]`)
+    let kind = ''
+    try { const e = JSON.parse(text)?.error; if (typeof e?.message === 'string') msg = e.message; if (typeof e?.type === 'string') kind = e.type } catch { /* ignore */ }
+    // Only Whop's own error type and message are logged, never the full body.
+    console.error(`Whop ${init.method ?? 'GET'} ${path.split('?')[0]} failed [${res.status}] ${kind} ${msg.slice(0, 300)}`)
     throw new WhopError(res.status, msg)
   }
   return text ? JSON.parse(text) : {}

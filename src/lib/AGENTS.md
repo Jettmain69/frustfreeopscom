@@ -3,3 +3,5 @@
 - Call meeting links live on scheduled_calls.meeting_link, written only by set_call_meeting_link (participants, https only); reject_call_worker clears it so the next booking starts empty.
 - Worker skill tags are profiles.skills, saved via save_professional_profile(_skills); limits in skill-tags.ts mirror the RPC.
 - Every worker_notifications kind an RPC inserts must be in worker_notifications_kind_check, or the whole RPC rolls back.
+- supabase.rpc()/query builders only run when awaited or .then() is called; `void supabase.rpc(...)` sends nothing (this broke last-seen tracking).
+- Admin activity details render through describeActivity (plain English), never raw JSON.

@@ -26,6 +26,7 @@ const Workers = () => {
   const { data, isLoading, error } = useQuery({
     queryKey: ["worker-directory", sort],
     queryFn: async () => { const { data, error } = await supabase.rpc("worker_directory", { _sort: sort }); if (error) throw error; return data as unknown as DirectoryWorker[]; },
+    refetchInterval: 60_000,
   });
   const term = q.trim().toLowerCase();
   const shown = (data ?? []).filter(w => {

@@ -408,6 +408,7 @@ export type Database = {
           wallet_balance: number
           whop_account_environment: string
           whop_account_id: string | null
+          whop_membership_id: string | null
           whop_sandbox_account_id: string | null
           whop_verification_status: string
           whop_verified_at: string | null
@@ -445,6 +446,7 @@ export type Database = {
           wallet_balance?: number
           whop_account_environment?: string
           whop_account_id?: string | null
+          whop_membership_id?: string | null
           whop_sandbox_account_id?: string | null
           whop_verification_status?: string
           whop_verified_at?: string | null
@@ -481,6 +483,7 @@ export type Database = {
           wallet_balance?: number
           whop_account_environment?: string
           whop_account_id?: string | null
+          whop_membership_id?: string | null
           whop_sandbox_account_id?: string | null
           whop_verification_status?: string
           whop_verified_at?: string | null

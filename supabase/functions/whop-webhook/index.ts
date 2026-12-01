@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
     const { data: prof } = await admin.from('profiles').select('whop_account_id').eq('user_id', request.worker_id).maybeSingle()
     try {
       if (!key || !companyId || !prof?.whop_account_id) throw new Error('not configured')
-      await whop('/transfers', key, { method: 'POST', body: JSON.stringify({ amount: Number(request.amount), currency: 'usd', origin_id: prof.whop_account_id, destination_id: companyId, idempotence_key: `wdr-${request.id}`, notes: 'Failed withdrawal returned', metadata: { payout_return_id: request.id } }) })
+      await whop('/transfers', key, { method: 'POST', headers: { 'Idempotency-Key': `wdr-${request.id}` }, body: JSON.stringify({ type: 'balance', amount: Number(request.amount), currency: 'usd', origin_id: prof.whop_account_id, destination_id: companyId, idempotence_key: `wdr-${request.id}`, notes: 'Failed withdrawal returned', metadata: { payout_return_id: request.id } }) })
       const { error: e } = await admin.rpc('payout_finish_internal', { _id: request.id, _completed: false, _reason: 'Bank payout failed; balance returned to wallet.' })
       return e ? json({ error: 'Could not update withdrawal' }, 500) : json({ ok: true })
     } catch {
@@ -96,8 +96,12 @@ Deno.serve(async (req) => {
       const { error } = await admin.rpc('confirm_payment_method_internal', { _user_id: meta.data.user_id, _on_file: true })
       if (error) { console.error('payment method', error); return json({ error: 'Could not update payment method' }, 500) }
     } else if (meta.data.kind === 'pro' && meta.data.user_id) {
-      const active = ['payment.succeeded', 'membership.activated', 'membership.went_valid'].includes(type)
-      const inactive = ['membership.deactivated', 'membership.went_invalid'].includes(type)
+      const updated = type === 'membership.updated' ? String(data.status ?? '') : ''
+      const active = ['payment.succeeded', 'membership.activated', 'membership.went_valid'].includes(type) || ['active', 'trialing', 'canceling'].includes(updated)
+      const inactive = ['membership.deactivated', 'membership.went_invalid'].includes(type) || ['canceled', 'expired', 'completed'].includes(updated)
+      // Remember which Whop membership backs Pro so the account owner can see and cancel it in Settings.
+      const membershipId = type.startsWith('membership.') ? data.id : data.membership_id ?? (data.membership as Record<string, unknown> | undefined)?.id
+      if (active && typeof membershipId === 'string' && /^mem_[A-Za-z0-9]+$/.test(membershipId)) await admin.from('profiles').update({ whop_membership_id: membershipId }).eq('user_id', meta.data.user_id)
       if (active || inactive) {
         const { error } = await admin.rpc('confirm_pro_payment_internal', { _user_id: meta.data.user_id, _active: active })
         if (error) { console.error('pro', error); return json({ error: 'Could not update plan' }, 500) }

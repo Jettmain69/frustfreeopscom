@@ -70,9 +70,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     if (!user) return;
-    const touch = () => { if (document.visibilityState === "visible") void supabase.rpc("touch_last_seen"); };
+    const touch = () => { if (document.visibilityState === "visible") void supabase.rpc("touch_last_seen").then(() => undefined); };
     touch();
-    const timer = window.setInterval(touch, 120_000);
+    const timer = window.setInterval(touch, 60_000);
     document.addEventListener("visibilitychange", touch);
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", touch); };
   }, [user]);

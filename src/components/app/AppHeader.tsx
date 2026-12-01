@@ -1,4 +1,5 @@
 import { ThemeToggle } from "@/components/app/ThemeToggle";
+import { ProfileDialog } from "@/components/app/ProfileDialog";
 import { useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LightbulbIcon, LogOut, Menu, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
@@ -50,8 +51,10 @@ function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onN
 function AccountMenu() {
   const { profile, role, teamRole } = useAuth();
   const navigate = useNavigate();
+  const [profileOpen, setProfileOpen] = useState(false);
   const signOut = async () => { await supabase.auth.signOut(); navigate("/auth"); };
-  return (
+  return (<>
+    <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
     <DropdownMenu>
       <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
         <Avatar className="h-9 w-9"><AvatarFallback className="bg-primary text-sm text-primary-foreground">{initials(profile?.name)}</AvatarFallback></Avatar>
@@ -61,13 +64,13 @@ function AccountMenu() {
       <DropdownMenuContent side="top" align="start" className="w-56">
         <DropdownMenuLabel><p className="truncate">{profile?.name}</p><p className="truncate text-xs font-normal text-muted-foreground">{profile?.email}</p></DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => navigate("/profile")}><User />Profile</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setProfileOpen(true)}><User />Profile</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigate("/settings")}><Settings />Settings</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOut()}><LogOut />Sign Out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
+  </>);
 }
 
 function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {

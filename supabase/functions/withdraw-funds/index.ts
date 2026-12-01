@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
     // 3. Move funds from the platform balance to the worker's Whop account.
     let transfer
     try {
-      transfer = await whop('/transfers', key, { method: 'POST', body: JSON.stringify({ amount, currency: 'usd', origin_id: companyId, destination_id: accountId, idempotence_key: `wd-${request.id}`, notes: 'FrustFreeOps withdrawal', metadata: meta }) })
+      transfer = await whop('/transfers', key, { method: 'POST', headers: { 'Idempotency-Key': `wd-${request.id}` }, body: JSON.stringify({ type: 'balance', amount, currency: 'usd', origin_id: companyId, destination_id: accountId, idempotence_key: `wd-${request.id}`, notes: 'FrustFreeOps withdrawal', metadata: meta }) })
     } catch (e) {
       await admin.rpc('payout_finish_internal', { _id: request.id, _completed: false, _reason: 'Transfer could not be started; balance returned to wallet.' })
       return json({ error: `Withdrawal failed and your balance was returned: ${e instanceof Error ? e.message : 'Whop error'}` }, 502)

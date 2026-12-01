@@ -1,0 +1,2 @@
+ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS whop_membership_id text;
+COMMENT ON COLUMN public.profiles.whop_membership_id IS 'Whop membership behind the Pro plan; written only by the service role (whop-webhook / manage-subscription).';
