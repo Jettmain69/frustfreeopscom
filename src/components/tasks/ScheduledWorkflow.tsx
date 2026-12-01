@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { CalendarClock, Check, Plus, Trash2, Video } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -72,13 +73,16 @@ export function ClientSlotsEditor({ taskId }: { taskId: string }) {
 type BoardTask = { id: string; title: string; description: string; category: string; tags: string[]; min_price: number | null; max_price: number | null; deadline: string | null; slots: Slot[] };
 
 /** Worker: scheduled ($400+) tasks with call times to book, shown in the worker's own timezone. */
-export function WorkerScheduledBoard({ canBook, onBooked }: { canBook: boolean; onBooked: () => void }) {
+export function WorkerScheduledBoard({ canBook, isPro, onBooked }: { canBook: boolean; isPro: boolean; onBooked: () => void }) {
   const [tasks, setTasks] = useState<BoardTask[]>([]);
+  const [lockedCount, setLockedCount] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const load = useCallback(async () => {
+    // Free workers only learn how many $400+ projects are waiting; the server returns the projects to Pro workers alone.
+    if (!isPro) { const { data } = await supabase.rpc("scheduled_project_count"); setLockedCount(typeof data === "number" ? data : 0); setTasks([]); return; }
     const { data, error } = await supabase.rpc("scheduling_task_board");
     if (!error) setTasks((data as unknown as BoardTask[]) ?? []);
-  }, []);
+  }, [isPro]);
   useEffect(() => { void load(); }, [load]);
   const book = async (slotId: string) => {
     setBusy(slotId);
@@ -88,6 +92,11 @@ export function WorkerScheduledBoard({ canBook, onBooked }: { canBook: boolean; 
     toast({ title: "Call booked", description: "The client has been notified." });
     await load(); onBooked();
   };
+  if (!isPro) return <section className="mt-8 rounded-lg border border-primary/30 bg-primary/5 p-5" aria-labelledby="scheduled-locked-heading">
+    <h2 id="scheduled-locked-heading" className="text-lg font-semibold">High-value projects ($400 and above)</h2>
+    <p className="mt-1 text-sm text-muted-foreground">{lockedCount > 0 ? `${lockedCount} ${lockedCount === 1 ? "project is" : "projects are"} open right now. ` : ""}Projects of $400 or more are shown to Pro workers, who can book the client call and agree the budget.</p>
+    <Button asChild size="sm" className="mt-3"><Link to="/settings#plan">View Pro options</Link></Button>
+  </section>;
   if (!tasks.length) return null;
   const zone = localTimeZone();
   return <section className="mt-8" aria-labelledby="scheduled-board-heading">

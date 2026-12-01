@@ -10,5 +10,5 @@ export const PRO_CHECKOUT_URL = (() => {
 export const isProUpsellVisit = (pathname: string) => ['/settings', '/dashboard', '/wallet', '/profile', '/stats', '/history'].includes(pathname.replace(/\/$/, ''));
 
 export const proBenefits = (role: 'worker' | 'client') => role === 'worker'
-  ? [] // Free limits are gone, so Pro currently adds nothing for workers and is not offered to them.
+  ? ['See and book every high-value project ($400 and above)', 'More filters and sorting: keyword search, deadline filter and sort by pay']
   : ['Pick your own worker from rated workers', 'Assign directly, without negotiation'];

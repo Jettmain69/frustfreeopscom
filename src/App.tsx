@@ -27,6 +27,7 @@ const MyProfile = lazy(() => import("./pages/WorkerProfile").then(m => ({ defaul
 const FastTasks = lazy(() => import("./pages/FastTasks"));
 const Suggestions = lazy(() => import("./pages/Suggestions"));
 const AdminSuggestions = lazy(() => import("./pages/Suggestions").then(m => ({ default: m.AdminSuggestions })));
+const Support = lazy(() => import("./pages/Support"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: 1 } } });
@@ -61,6 +62,7 @@ const App = () => (
               <Route path="/admin/suggestions" element={<AdminSuggestions />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/settings" element={<AccountSettings />} />
+              <Route path="/support" element={<Support />} />
               <Route path="/payout-setup" element={<PayoutSetup />} />
               <Route path="/payout-setup/complete" element={<PayoutSetup />} />
               <Route path="/terms" element={<Legal />} />

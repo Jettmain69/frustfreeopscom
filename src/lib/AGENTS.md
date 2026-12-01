@@ -5,3 +5,4 @@
 - Every worker_notifications kind an RPC inserts must be in worker_notifications_kind_check, or the whole RPC rolls back.
 - supabase.rpc()/query builders only run when awaited or .then() is called; `void supabase.rpc(...)` sends nothing (this broke last-seen tracking).
 - Admin activity details render through describeActivity (plain English), never raw JSON.
+- Scheduled ($400+) projects are Pro-only for workers: scheduling_task_board and book_task_call check current_plan(); Free workers get only scheduled_project_count(). Worker search/deadline/sort extras are client-side presentation.

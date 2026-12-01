@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
@@ -15,6 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import logoFull from "@/assets/logo-full.svg";
 import { SignupPreferences } from "@/components/tasks/SignupPreferences";
 import { isEmailCode } from "@/lib/two-factor";
+import { retryAfterSeconds } from "@/lib/auth-wait";
 import { addSkill, COUNTRIES, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences } from "@/lib/signup";
 
 type AuthMode = "sign-in" | "sign-up";
@@ -41,6 +42,15 @@ const Auth = () => {
   const [busy, setBusy] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  // Live countdown while the sign-in service makes the user wait before another reset email.
+  const [resetWaitUntil, setResetWaitUntil] = useState(0);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    if (!resetWaitUntil) return;
+    const id = window.setInterval(() => { const n = Date.now(); setNowTick(n); if (n >= resetWaitUntil) setResetWaitUntil(0); }, 250);
+    return () => window.clearInterval(id);
+  }, [resetWaitUntil]);
+  const resetWait = resetWaitUntil ? Math.max(0, Math.ceil((resetWaitUntil - nowTick) / 1000)) : 0;
   const [resetSent, setResetSent] = useState(false);
   const [signInMethod, setSignInMethod] = useState<"password" | "code">("password");
   const [codeSent, setCodeSent] = useState(false);
@@ -111,12 +121,17 @@ const Auth = () => {
   const sendReset = async () => {
     const parsed = z.string().trim().email().safeParse(email);
     setSuccessMessage("");
+    if (resetWait > 0) return;
     if (!parsed.success) { setErrorMessage("Enter your email above, then select Forgot password."); return; }
     setErrorMessage("");
     setBusy(true);
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(parsed.data, { redirectTo: `${window.location.origin}/reset-password` });
-      if (error) { setErrorMessage(error.message); return; }
+      if (error) {
+        const wait = retryAfterSeconds(error.message);
+        if (wait) { setResetSent(false); setNowTick(Date.now()); setResetWaitUntil(Date.now() + wait * 1000); } else setErrorMessage(error.message);
+        return;
+      }
       setResetSent(true);
     } catch { setErrorMessage("We couldn't send the reset email. Please try again."); }
     finally { setBusy(false); }
@@ -220,6 +235,11 @@ const Auth = () => {
           </CardHeader>
           <CardContent>
             {resetSent && mode === "sign-in" && <Alert className="mb-4 border-primary/40"><AlertDescription>If an account exists for that email, a password reset link is on its way.</AlertDescription></Alert>}
+            {resetWait > 0 && mode === "sign-in" && (
+              <Alert role="status" className="mb-4 border-destructive/30 bg-destructive/10 text-destructive">
+                <AlertDescription>Please wait <strong className="tabular-nums">{resetWait} {resetWait === 1 ? "second" : "seconds"}</strong> before asking for another password reset email.</AlertDescription>
+              </Alert>
+            )}
             {errorMessage && (
               <Alert variant="destructive" className="mb-4">
                 <AlertDescription>{errorMessage}</AlertDescription>
@@ -299,7 +319,7 @@ const Auth = () => {
                   onChange={(event) => setPassword(event.target.value)}
                   required
                 />
-                {mode === "sign-in" && <div className="flex justify-end"><button type="button" disabled={busy} onClick={() => void sendReset()} className="text-sm font-medium text-primary underline-offset-4 hover:underline">Forgot password?</button></div>}
+                {mode === "sign-in" && <div className="flex justify-end"><button type="button" disabled={busy || resetWait > 0} onClick={() => void sendReset()} className="text-sm font-medium text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-60 disabled:no-underline">{resetWait > 0 ? `Forgot password? Try again in ${resetWait}s` : "Forgot password?"}</button></div>}
               </div>}
               </>}
               {mode === "sign-up" && step === 2 && signupRole && <SignupPreferences role={signupRole} categories={categories} onCategories={setCategories} skills={skills} onSkills={setSkills} draft={skillDraft} onDraft={setSkillDraft} onAddSkill={() => { setSkills(addSkill(skills, skillDraft)); setSkillDraft(""); }} otherTasks={otherTasks} onOtherTasks={setOtherTasks} disabled={busy} />}

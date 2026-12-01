@@ -88,3 +88,6 @@
 - [ ] Future: team onboarding for large projects — idea only, not yet specified.
 
 - [ ] Offer Pro to workers again — waiting on the user's list of worker benefits; until then the Pro offer is hidden for workers (proBenefits in src/lib/pro-upsell.ts).
+- [x] Pro for workers: $400+ projects Pro-only (server-checked), extra filters and sorting, benefits listed.
+- [x] Support desk: user ticket form with screenshot upload, admin Support Tickets tab with status and replies.
+- [x] Forgot-password countdown timer with light red alert.

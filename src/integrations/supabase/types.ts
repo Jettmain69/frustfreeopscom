@@ -885,6 +885,90 @@ export type Database = {
           },
         ]
       }
+      support_ticket_replies: {
+        Row: {
+          author_id: string
+          author_name: string
+          body: string
+          created_at: string
+          id: string
+          ticket_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          author_name: string
+          body: string
+          created_at?: string
+          id?: string
+          ticket_id: string
+        }
+        Update: {
+          author_id?: string
+          author_name?: string
+          body?: string
+          created_at?: string
+          id?: string
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_ticket_replies_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      support_tickets: {
+        Row: {
+          attachment_path: string | null
+          category: string
+          created_at: string
+          description: string
+          id: string
+          status: string
+          subject: string
+          ticket_code: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachment_path?: string | null
+          category: string
+          created_at?: string
+          description: string
+          id?: string
+          status?: string
+          subject: string
+          ticket_code?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attachment_path?: string | null
+          category?: string
+          created_at?: string
+          description?: string
+          id?: string
+          status?: string
+          subject?: string
+          ticket_code?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_tickets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       task_agreements: {
         Row: {
           client_agreed_at: string | null
@@ -1998,6 +2082,7 @@ export type Database = {
         Returns: undefined
       }
       admin_suggestions: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_support_tickets: { Args: { _status?: string }; Returns: Json }
       admin_take_down_task: {
         Args: { _reason: string; _task_id: string }
         Returns: {
@@ -2060,6 +2145,27 @@ export type Database = {
       admin_task_list: {
         Args: { _from?: string; _page?: number; _status?: string; _to?: string }
         Returns: Json
+      }
+      admin_update_support_ticket: {
+        Args: { _reply?: string; _status: string; _ticket_id: string }
+        Returns: {
+          attachment_path: string | null
+          category: string
+          created_at: string
+          description: string
+          id: string
+          status: string
+          subject: string
+          ticket_code: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "support_tickets"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       admin_user_list: {
         Args: { _page: number; _search: string }
@@ -3228,6 +3334,10 @@ export type Database = {
           _years: number
         }
         Returns: undefined
+      }
+      scheduled_project_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       scheduling_task_board: { Args: Record<PropertyKey, never>; Returns: Json }
       select_premium_worker: {

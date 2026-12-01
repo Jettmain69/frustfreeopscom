@@ -36,11 +36,45 @@ export type TaskFilterValues = {
   category: "all" | TaskCategory;
   minPrice: string;
   maxPrice: string;
+  /** Pro worker extras. */
+  search?: string;
+  dueWithinDays?: "any" | "3" | "7";
 };
 
 type FilterableTask = {
   category: string;
   price: number;
+  title?: string;
+  description?: string;
+  tags?: string[] | null;
+  deadline?: string | null;
+  created_at?: string;
+};
+
+export const TASK_SORTS = [
+  { value: "default", label: "Recommended" },
+  { value: "newest", label: "Newest first" },
+  { value: "price_high", label: "Highest pay" },
+  { value: "price_low", label: "Lowest pay" },
+  { value: "deadline", label: "Deadline soonest" },
+] as const;
+export type TaskSort = (typeof TASK_SORTS)[number]["value"];
+
+/** Free workers keep category and price filters; keyword search, deadline filter and sorting are Pro. */
+export const workerFilters = (filters: TaskFilterValues, isPro: boolean): TaskFilterValues =>
+  isPro ? filters : { category: filters.category, minPrice: filters.minPrice, maxPrice: filters.maxPrice };
+
+export const sortTasks = <T extends FilterableTask>(tasks: T[], sort: TaskSort): T[] => {
+  if (sort === "default") return tasks;
+  const time = (value?: string | null) => (value ? new Date(value).getTime() : null);
+  return [...tasks].sort((a, b) => {
+    if (sort === "price_high") return b.price - a.price;
+    if (sort === "price_low") return a.price - b.price;
+    if (sort === "newest") return (time(b.created_at) ?? 0) - (time(a.created_at) ?? 0);
+    const [da, db] = [time(a.deadline), time(b.deadline)];
+    if (da === null || db === null) return da === db ? 0 : da === null ? 1 : -1;
+    return da - db;
+  });
 };
 
 const optionalFilterNumber = (value: string) => {
@@ -49,15 +83,20 @@ const optionalFilterNumber = (value: string) => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-export const filterTasks = <T extends FilterableTask>(tasks: T[], filters: TaskFilterValues): T[] => {
+export const filterTasks = <T extends FilterableTask>(tasks: T[], filters: TaskFilterValues, now: number = Date.now()): T[] => {
   const minPrice = optionalFilterNumber(filters.minPrice);
   const maxPrice = optionalFilterNumber(filters.maxPrice);
+  const words = (filters.search ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  const dueBy = filters.dueWithinDays && filters.dueWithinDays !== "any" ? now + Number(filters.dueWithinDays) * 86_400_000 : null;
 
   return tasks.filter((task) => {
     const matchesCategory = filters.category === "all" || task.category === filters.category;
     const matchesMinimum = minPrice === null || task.price >= minPrice;
     const matchesMaximum = maxPrice === null || task.price <= maxPrice;
-    return matchesCategory && matchesMinimum && matchesMaximum;
+    const text = `${task.title ?? ""} ${task.description ?? ""} ${(task.tags ?? []).join(" ")}`.toLowerCase();
+    const matchesSearch = words.every(word => text.includes(word));
+    const matchesDue = dueBy === null || (!!task.deadline && new Date(task.deadline).getTime() <= dueBy);
+    return matchesCategory && matchesMinimum && matchesMaximum && matchesSearch && matchesDue;
   });
 };
 

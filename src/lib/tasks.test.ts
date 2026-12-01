@@ -80,3 +80,33 @@ describe("lock duration", () => {
     expect(formatCountdown(0)).toBe("Expired");
   });
 });
+
+import { sortTasks, workerFilters } from "./tasks";
+describe("Pro worker filters and sorting", () => {
+  const now = new Date("2026-12-01T00:00:00Z").getTime();
+  const list = [
+    { id: "a", category: "Design", price: 30, title: "Logo refresh", description: "", tags: ["figma"], deadline: "2026-12-02T00:00:00Z", created_at: "2026-11-01T00:00:00Z" },
+    { id: "b", category: "Research", price: 90, title: "Market study", description: "competitor pricing", tags: [], deadline: "2026-12-20T00:00:00Z", created_at: "2026-11-20T00:00:00Z" },
+    { id: "c", category: "Content", price: 10, title: "Blog post", description: "", tags: [], deadline: null, created_at: "2026-11-10T00:00:00Z" },
+  ];
+  const base = { category: "all" as const, minPrice: "", maxPrice: "" };
+  it("searches titles, descriptions and tags", () => {
+    expect(filterTasks(list, { ...base, search: "FIGMA" }, now).map(t => t.id)).toEqual(["a"]);
+    expect(filterTasks(list, { ...base, search: "pricing study" }, now).map(t => t.id)).toEqual(["b"]);
+  });
+  it("keeps only tasks due within the chosen number of days", () => {
+    expect(filterTasks(list, { ...base, dueWithinDays: "3" }, now).map(t => t.id)).toEqual(["a"]);
+  });
+  it("sorts by pay, newest and soonest deadline with no-deadline tasks last", () => {
+    expect(sortTasks(list, "price_high").map(t => t.id)).toEqual(["b", "a", "c"]);
+    expect(sortTasks(list, "price_low").map(t => t.id)).toEqual(["c", "a", "b"]);
+    expect(sortTasks(list, "newest").map(t => t.id)).toEqual(["b", "c", "a"]);
+    expect(sortTasks(list, "deadline").map(t => t.id)).toEqual(["a", "b", "c"]);
+    expect(sortTasks(list, "default")).toBe(list);
+  });
+  it("ignores the Pro-only filters for Free workers", () => {
+    const filters = { ...base, search: "figma", dueWithinDays: "3" as const };
+    expect(filterTasks(list, workerFilters(filters, false), now)).toHaveLength(3);
+    expect(filterTasks(list, workerFilters(filters, true), now)).toHaveLength(1);
+  });
+});

@@ -2,7 +2,7 @@ import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
 import { useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LightbulbIcon, LogOut, Menu, Repeat, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
+import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, LogOut, Menu, Repeat, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -19,7 +19,7 @@ import { toast } from "sonner";
 
 const initials = (name?: string | null) => (name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "?";
 
-const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", fast: "Fast Tasks", wallet: "Wallet", suggestions: "Suggestions", admin: "Admin", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
+const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", fast: "Fast Tasks", wallet: "Wallet", suggestions: "Suggestions", support: "Support", admin: "Admin", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
 
 function useLinks() {
   const { role, teamRole } = useAuth();
@@ -30,6 +30,7 @@ function useLinks() {
     { to: "/fast", label: "Fast Tasks", icon: Zap },
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }] : []),
     { to: "/suggestions", label: "Suggestions", icon: LightbulbIcon },
+    { to: "/support", label: "Support", icon: LifeBuoy },
     ...(teamRole ? [{ to: "/admin", label: "Admin", icon: Shield }] : []),
   ];
 }
@@ -96,6 +97,7 @@ function AccountMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => setProfileOpen(true)}><User />Profile</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigate("/settings")}><Settings />Settings</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate("/support")}><LifeBuoy />Support</DropdownMenuItem>
         {roleSwitch.role && <DropdownMenuItem disabled={roleSwitch.busy} onSelect={() => void roleSwitch.run()}><Repeat />{roleSwitch.label}</DropdownMenuItem>}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => setConfirmSignOut(true)}><LogOut />Sign Out</DropdownMenuItem>

@@ -10,3 +10,14 @@ it('sets Pro to $97 billed monthly', () => {
   expect(PRO_SUBSCRIPTION.amountUsd).toBe(97);
   expect(PRO_SUBSCRIPTION.interval).toBe('month');
 });
+import { workerSeesHighValueProjects } from './plans';
+import { proBenefits } from './pro-upsell';
+it('shows $400+ projects to Pro workers only', () => {
+  expect(workerSeesHighValueProjects('pro')).toBe(true);
+  expect(workerSeesHighValueProjects('free')).toBe(false);
+  expect(workerSeesHighValueProjects(null)).toBe(false);
+});
+it('lists the worker Pro benefits', () => {
+  expect(proBenefits('worker')).toHaveLength(2);
+  expect(proBenefits('worker')[0]).toMatch(/\$400/);
+});

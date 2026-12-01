@@ -18,7 +18,8 @@ import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { TASK_CATEGORIES, filterTasks, formatCountdown, taskFormSchema } from "@/lib/tasks";
-import type { TaskCategory, TaskFilterValues } from "@/lib/tasks";
+import type { TaskCategory, TaskFilterValues, TaskSort } from "@/lib/tasks";
+import { TASK_SORTS, sortTasks, workerFilters } from "@/lib/tasks";
 import { toast } from "@/hooks/use-toast";
 import { RatingForm } from "@/components/tasks/RatingForm";
 import { CompletionApproval } from '@/components/tasks/CompletionApproval';
@@ -61,7 +62,7 @@ type TaskFormState = {
 
 const TASK_DRAFT_KEY = "ffo-task-draft";
 const emptyTaskForm: TaskFormState = { title: "", description: "", category: "", fixed_price: "", deadline: "", tags: [], project_protection: false };
-const emptyFilters: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "" };
+const emptyFilters: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "", search: "", dueWithinDays: "any" };
 
 const formatDate = (value: string | null) => {
   if (!value) return null;
@@ -107,6 +108,7 @@ const Dashboard = () => {
   const [savingTask, setSavingTask] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [filters, setFilters] = useState<TaskFilterValues>(emptyFilters);
+  const [sort, setSort] = useState<TaskSort>("default");
   const [lockingTaskId, setLockingTaskId] = useState<string | null>(null);
   const [interestTask, setInterestTask] = useState<Task | null>(null);
   const [negotiations, setNegotiations] = useState<Negotiation[]>([]);
@@ -237,8 +239,9 @@ const Dashboard = () => {
     return () => window.clearInterval(timer);
   }, [user, role, loadNegotiations, loadSubmissions]);
 
-  const filteredTasks = filterTasks(tasks, filters);
-  const filtersActive = filters.category !== "all" || filters.minPrice !== "" || filters.maxPrice !== "";
+  const proPlan = profile?.plan === "pro";
+  const filteredTasks = sortTasks(filterTasks(tasks, workerFilters(filters, proPlan)), proPlan ? sort : "default");
+  const filtersActive = filters.category !== "all" || filters.minPrice !== "" || filters.maxPrice !== "" || (proPlan && (!!filters.search?.trim() || filters.dueWithinDays !== "any"));
 
   if (authLoading) {
     return (
@@ -459,14 +462,14 @@ const Dashboard = () => {
         {!isClient && <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge></div>}
         {role === "worker" && user && <div className="mt-8 border-t border-border pt-8"><WorkerReputation workerId={user.id} own /></div>}
 
-        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge><p className="mt-2 text-sm text-muted-foreground">{isClient ? 'Unlimited task posts' : 'Access to every open task'}</p></div>{!isPro && isClient && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge><p className="mt-2 text-sm text-muted-foreground">{isClient ? 'Unlimited task posts' : isPro ? 'Every open task, including projects of $400 and above' : 'Every open task under $400'}</p></div>{!isPro && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
         <Tabs value={isClient && isPro ? workspaceTab : 'tasks'} onValueChange={setWorkspaceTab}>
           {isClient && isPro && <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">My Tasks</TabsTrigger><TabsTrigger value="workers">Browse Rated Workers</TabsTrigger></TabsList>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value="tasks">
         <ProjectAgreements userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
         <ScheduledCallsPanel userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
-        {!isClient && <WorkerScheduledBoard canBook={workerQualified} onBooked={() => void loadTasks()} />}
+        {!isClient && <WorkerScheduledBoard canBook={workerQualified} isPro={isPro} onBooked={() => void loadTasks()} />}
 
         {!isClient && (
           <div className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-5">
@@ -493,6 +496,30 @@ const Dashboard = () => {
               </div>
               <Button variant="outline" onClick={() => setFilters(emptyFilters)} disabled={!filtersActive}>Clear filters</Button>
             </div>
+            {isPro ? (
+              <div className="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-3">
+                <div className="space-y-2">
+                  <Label htmlFor="filter-search">Keyword</Label>
+                  <Input id="filter-search" placeholder="Title, description or tag" value={filters.search ?? ""} onChange={(event) => setFilters({ ...filters, search: event.target.value })} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="filter-due">Deadline</Label>
+                  <Select value={filters.dueWithinDays ?? "any"} onValueChange={(value) => setFilters({ ...filters, dueWithinDays: value as TaskFilterValues["dueWithinDays"] })}>
+                    <SelectTrigger id="filter-due" aria-label="Filter by deadline"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="any">Any deadline</SelectItem><SelectItem value="3">Due within 3 days</SelectItem><SelectItem value="7">Due within 7 days</SelectItem></SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="filter-sort">Sort by</Label>
+                  <Select value={sort} onValueChange={(value) => setSort(value as TaskSort)}>
+                    <SelectTrigger id="filter-sort" aria-label="Sort tasks"><SelectValue /></SelectTrigger>
+                    <SelectContent>{TASK_SORTS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+                  </Select>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-4 border-t border-border pt-4 text-sm text-muted-foreground">Keyword search, a deadline filter and sorting by pay come with Pro. <Link to="/settings#plan" className="font-medium text-primary hover:underline">View Pro options</Link></p>
+            )}
           </div>
         )}
 
