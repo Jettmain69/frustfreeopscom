@@ -81,3 +81,8 @@
 - [ ] Enable live Whop refunds — current WHOP_API_KEY receives 403 on refund reads; needs payment:basic:read/payment:manage, plus refund.created/refund.updated webhook events (developer:manage_webhook for automatic configuration). No Whop-paid tasks exist for a live refund test.
 - [x] Grant Dhruva complimentary Pro and Support access without falsifying payout verification; signed-in /auth redirects to Admin.
 - [x] Protect primary owner's roles/account from other staff; live Support role-change attempt blocked and isolated security tests pass.
+- [x] Fix work submission blocked by notification types; meeting link on booked calls (cleared on "not a fit"); worker skill tags on profile and directory.
+- [ ] Verify meeting link + skill tags with live client/worker accounts — no sign-in details available to the agent.
+- [ ] Pass 2: Notifications in left panel, remove theme selector from Settings, personal track record in Settings, email code / authenticator sign-in — waiting on the user to send the prompt.
+- [ ] Future: team onboarding for large projects — idea only, not yet specified.
+

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarClock, Check, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, Check, Plus, Trash2, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/auth-context";
 import { AuthorizePaymentMethodButton } from "@/components/app/AuthorizePaymentMethod";
 import { money } from "@/lib/currency";
-import { formatInZone, localTimeZone, zonedTimeToIso } from "@/lib/task-lifecycle";
+import { formatInZone, isMeetingLink, localTimeZone, zonedTimeToIso } from "@/lib/task-lifecycle";
 
 const COMMON_ZONES = ["UTC", "America/New_York", "America/Chicago", "America/Los_Angeles", "Europe/London", "Europe/Berlin", "Asia/Dubai", "Asia/Kolkata", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney"];
 const zones = () => Array.from(new Set([localTimeZone(), ...COMMON_ZONES]));
@@ -103,13 +103,15 @@ export function WorkerScheduledBoard({ canBook, onBooked }: { canBook: boolean; 
   </section>;
 }
 
-type Call = { id: string; task_id: string; task_title: string; task_status: string; client_id: string; worker_id: string; client_name: string; worker_name: string; scheduled_at: string; timezone: string; status: string; proposal: { id: string; amount: number; proposed_by: string; status: string } | null };
+type Call = { id: string; task_id: string; task_title: string; task_status: string; client_id: string; worker_id: string; client_name: string; worker_name: string; scheduled_at: string; timezone: string; status: string; meeting_link: string | null; proposal: { id: string; amount: number; proposed_by: string; status: string } | null };
 
 /** Both parties: booked calls, then the Finalize Budget step once the call time has passed. */
 export function ScheduledCallsPanel({ userId, refreshKey, onChanged }: { userId: string; refreshKey?: number; onChanged: () => void }) {
   const [calls, setCalls] = useState<Call[]>([]);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const [links, setLinks] = useState<Record<string, string>>({});
+  const [editingLink, setEditingLink] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc("my_scheduled_calls");
@@ -135,13 +137,23 @@ export function ScheduledCallsPanel({ userId, refreshKey, onChanged }: { userId:
     toast({ title: "Price finalized", description: "The client can now choose protection and pay to start the project." });
     await load(); onChanged();
   };
+  const saveLink = async (callId: string) => {
+    const raw = (links[callId] ?? "").trim();
+    if (!isMeetingLink(raw)) { toast({ variant: "destructive", title: "Enter a meeting link starting with https://" }); return; }
+    setBusy(callId);
+    const { error } = await supabase.rpc("set_call_meeting_link", { _call_id: callId, _link: raw });
+    setBusy(null);
+    if (error) { toast({ variant: "destructive", title: "Meeting link not saved", description: error.message }); return; }
+    toast({ title: "Meeting link saved", description: "The other person has been notified." });
+    setEditingLink(null); await load();
+  };
   const notAFit = async (callId: string) => {
-    if (!window.confirm("Close this call and keep the task open for other workers? No fee is charged.")) return;
+    if (!window.confirm("Close this call and keep the task open for other workers? The meeting link is removed and no fee is charged.")) return;
     setBusy(callId);
     const { error } = await supabase.rpc("reject_call_worker", { _call_id: callId });
     setBusy(null);
     if (error) { toast({ variant: "destructive", title: "Could not close the call", description: error.message }); return; }
-    toast({ title: "Call closed", description: "Your task stays open so other workers can book a call." });
+    toast({ title: "Call closed", description: "Your task stays open. When the next worker books a call, you can add a new meeting link." });
     await load(); onChanged();
   };
   const active = calls.filter(c => c.task_status === "scheduling_open" && c.status === "booked");
@@ -156,6 +168,14 @@ export function ScheduledCallsPanel({ userId, refreshKey, onChanged }: { userId:
       return <article key={c.id} className="rounded-lg border border-border bg-card p-5">
         <div className="flex flex-wrap items-center gap-2"><h3 className="break-words font-semibold">{c.task_title}</h3><Badge variant="outline">{isClient ? `With ${c.worker_name}` : `With ${c.client_name}`}</Badge></div>
         <p className="mt-2 flex items-center gap-2 text-sm"><CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />{formatInZone(c.scheduled_at, zone)}</p>
+        <div className="mt-3 rounded-md border border-border p-3">
+          <p className="flex items-center gap-2 text-sm font-semibold"><Video className="h-4 w-4 text-primary" aria-hidden="true" />Meeting link</p>
+          {c.meeting_link && isMeetingLink(c.meeting_link) && editingLink !== c.id
+            ? <div className="mt-2 flex flex-wrap items-center gap-2"><Button asChild size="sm"><a href={c.meeting_link} target="_blank" rel="noopener noreferrer"><Video />Join Call</a></Button><span className="min-w-0 break-all text-xs text-muted-foreground">{c.meeting_link}</span><Button size="sm" variant="ghost" onClick={() => { setLinks({ ...links, [c.id]: c.meeting_link ?? "" }); setEditingLink(c.id); }}>Change link</Button></div>
+            : <div className="mt-2 flex flex-wrap items-end gap-2"><div className="min-w-56 flex-1 space-y-1"><Label htmlFor={`link-${c.id}`}>Google Meet, Zoom or calendar link</Label><Input id={`link-${c.id}`} type="url" placeholder="https://meet.google.com/…" value={links[c.id] ?? ""} onChange={e => setLinks({ ...links, [c.id]: e.target.value })} /></div>
+              <Button size="sm" disabled={busy !== null} onClick={() => void saveLink(c.id)}>Save link</Button>{editingLink === c.id && <Button size="sm" variant="outline" onClick={() => setEditingLink(null)}>Cancel</Button>}</div>}
+          {!c.meeting_link && <p className="mt-2 text-xs text-muted-foreground">Either of you can add the link. The other person gets a notification.</p>}
+        </div>
         {!passed && <p className="mt-2 text-sm text-muted-foreground">After the call, you’ll both finalize the budget here.</p>}
         {passed && <div className="mt-4 border-t border-border pt-4">
           <h4 className="font-semibold">Finalize Budget</h4>

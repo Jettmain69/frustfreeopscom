@@ -359,7 +359,7 @@ const Dashboard = () => {
     });
     setSubmitting(false);
     if (error) {
-      setSubmitError("Your work could not be submitted. The lock may have expired.");
+      setSubmitError(error.message || "Your work could not be submitted. Please try again.");
       await loadTasks();
       return;
     }

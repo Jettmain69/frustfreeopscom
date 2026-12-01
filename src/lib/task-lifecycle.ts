@@ -35,6 +35,9 @@ export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZ
 export const formatInZone = (iso: string, timeZone?: string) =>
   new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone, timeZoneName: "short" }).format(new Date(iso));
 
+/** A meeting link must be a secure https link, as set_call_meeting_link enforces. */
+export const isMeetingLink = (value: string) => /^https:\/\/\S+$/i.test(value.trim()) && value.trim().length <= 500;
+
 /** Converts a wall-clock "YYYY-MM-DDTHH:mm" in an IANA timezone to a UTC ISO string. */
 export function zonedTimeToIso(local: string, timeZone: string) {
   const [d, t] = local.split("T");

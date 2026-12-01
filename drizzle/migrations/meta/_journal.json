@@ -414,6 +414,13 @@
       "when": 1796050515926,
       "tag": "0058_automated_whop_withdrawals",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796121064812,
+      "tag": "0059_meeting_links_skill_tags_notification_kinds",
+      "breakpoints": true
     }
   ]
 }

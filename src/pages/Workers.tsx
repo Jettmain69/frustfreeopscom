@@ -61,6 +61,7 @@ const Workers = () => {
             <div className="mt-2"><PresenceDot lastSeen={w.last_seen_at} /></div>
             {w.bio && <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{w.bio}</p>}
             {w.years_experience != null && <p className="mt-2 text-xs text-muted-foreground">{w.years_experience} {w.years_experience === 1 ? "year" : "years"} of experience</p>}
+            {(w.skills ?? []).length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{w.skills.slice(0, 4).map(s => <Badge key={s} variant="outline">{s}</Badge>)}{w.skills.length > 4 && <Badge variant="outline">+{w.skills.length - 4}</Badge>}</div>}
             <div className="mt-4 flex gap-6 text-sm">
               <span className="inline-flex items-center gap-1"><Star className="h-4 w-4 fill-primary text-primary" aria-hidden="true" />{Number(w.rating_avg).toFixed(1)} <span className="text-muted-foreground">({w.rating_count})</span></span>
               <span><strong>{w.completed_count}</strong> <span className="text-muted-foreground">tasks completed</span></span>

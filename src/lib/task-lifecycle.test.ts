@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canClientCancel, canClientEdit, cancellationRefund, formatInZone, pricingTier, protectionFee, zonedTimeToIso } from "./task-lifecycle";
+import { canClientCancel, canClientEdit, cancellationRefund, formatInZone, isMeetingLink, pricingTier, protectionFee, zonedTimeToIso } from "./task-lifecycle";
 import { taskFormSchema } from "./tasks";
 
 describe("pricing tier", () => {
@@ -54,5 +54,16 @@ describe("cancel availability after lock", () => {
 describe("formatInZone", () => {
   it("formats a saved slot with its timezone without throwing", () => {
     expect(formatInZone("2026-12-01T03:31:00Z", "Asia/Calcutta")).toMatch(/2026/);
+  });
+});
+
+describe("call meeting link", () => {
+  it("accepts https meeting links and rejects anything else", () => {
+    expect(isMeetingLink("https://meet.google.com/abc-defg-hij")).toBe(true);
+    expect(isMeetingLink(" https://zoom.us/j/123456789 ")).toBe(true);
+    expect(isMeetingLink("http://zoom.us/j/123456789")).toBe(false);
+    expect(isMeetingLink("meet.google.com/abc")).toBe(false);
+    expect(isMeetingLink("https://meet.google.com/abc and more")).toBe(false);
+    expect(isMeetingLink("")).toBe(false);
   });
 });
