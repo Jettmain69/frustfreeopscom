@@ -83,6 +83,7 @@
 - [x] Protect primary owner's roles/account from other staff; live Support role-change attempt blocked and isolated security tests pass.
 - [x] Fix work submission blocked by notification types; meeting link on booked calls (cleared on "not a fit"); worker skill tags on profile and directory.
 - [ ] Verify meeting link + skill tags with live client/worker accounts — no sign-in details available to the agent.
-- [ ] Pass 2: Notifications in left panel, remove theme selector from Settings, personal track record in Settings, email code / authenticator sign-in — waiting on the user to send the prompt.
+- [x] Notifications in left panel, theme selector removed from Settings, personal track record, email-code sign-in and authenticator 2-step sign-in; signed-in Settings and panel checked.
+- [ ] Verify a real emailed sign-in code and a real authenticator setup — needs the user's inbox and phone; the agent's test session cannot enroll.
 - [ ] Future: team onboarding for large projects — idea only, not yet specified.
 

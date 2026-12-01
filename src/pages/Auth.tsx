@@ -14,6 +14,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import logoFull from "@/assets/logo-full.svg";
 import { SignupPreferences } from "@/components/tasks/SignupPreferences";
+import { isEmailCode } from "@/lib/two-factor";
 import { addSkill, COUNTRIES, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences } from "@/lib/signup";
 
 type AuthMode = "sign-in" | "sign-up";
@@ -41,6 +42,10 @@ const Auth = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [resetSent, setResetSent] = useState(false);
+  const [signInMethod, setSignInMethod] = useState<"password" | "code">("password");
+  const [codeSent, setCodeSent] = useState(false);
+  const [emailCode, setEmailCode] = useState("");
+  const useCode = mode === "sign-in" && signInMethod === "code";
 
   if (loading) {
     return (
@@ -55,6 +60,8 @@ const Auth = () => {
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode);
     setResetSent(false);
+    setCodeSent(false);
+    setEmailCode("");
     setStep(1);
     setAgreedToTerms(false);
     setErrorMessage("");
@@ -125,6 +132,27 @@ const Auth = () => {
       if (!result.success) { setErrorMessage(result.error.issues[0]?.message ?? "Check your details."); return; }
       if (step === 1) { setStep(2); return; }
       await createAccount();
+      return;
+    }
+
+    if (useCode) {
+      const parsedEmail = z.string().trim().email().safeParse(email);
+      if (!parsedEmail.success) { setErrorMessage("Enter a valid email address."); return; }
+      if (codeSent && !isEmailCode(emailCode)) { setErrorMessage("Enter the code from the email. It is 6 to 8 digits."); return; }
+      setBusy(true);
+      try {
+        if (!codeSent) {
+          // Existing accounts only: new accounts must choose a role and accept the terms first.
+          const { error } = await supabase.auth.signInWithOtp({ email: parsedEmail.data, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin } });
+          if (error && !/signups not allowed/i.test(error.message)) { setErrorMessage(error.message); return; }
+          setCodeSent(true);
+        } else {
+          const { error } = await supabase.auth.verifyOtp({ email: parsedEmail.data, token: emailCode.trim(), type: "email" });
+          if (error) { setErrorMessage("That code is not right or has expired. Request a new one and try again."); return; }
+          // The shared auth context redirects once the account is loaded.
+        }
+      } catch { setErrorMessage("We couldn't sign you in. Please try again."); }
+      finally { setBusy(false); }
       return;
     }
 
@@ -247,11 +275,21 @@ const Auth = () => {
                 </>
               )}
               {(mode === "sign-in" || step === 1) && <>
+              {mode === "sign-in" && <div className="grid grid-cols-2 gap-1 rounded-md bg-muted p-1" role="radiogroup" aria-label="How to sign in">
+                {([["password", "Password"], ["code", "Email code"]] as const).map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={signInMethod === value} disabled={busy} onClick={() => { setSignInMethod(value); setCodeSent(false); setEmailCode(""); setErrorMessage(""); setResetSent(false); }} className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${signInMethod === value ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{label}</button>)}
+              </div>}
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+                <Input id="email" type="email" autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); if (codeSent) { setCodeSent(false); setEmailCode(""); } }} required />
+                {useCode && !codeSent && <p className="text-xs text-muted-foreground">We'll email you a one-time code. No password needed.</p>}
               </div>
-              <div className="space-y-2">
+              {useCode && codeSent && <div className="space-y-2">
+                <Alert className="border-primary/40"><AlertDescription>If an account exists for that email, a sign-in email is on its way. Enter the code from it below, or open the link in the email.</AlertDescription></Alert>
+                <Label htmlFor="email-code">One-time code</Label>
+                <Input id="email-code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} className="tracking-widest" value={emailCode} onChange={(event) => setEmailCode(event.target.value.replace(/\D/g, ""))} />
+                <div className="flex justify-end"><button type="button" disabled={busy} onClick={() => { setCodeSent(false); setEmailCode(""); setErrorMessage(""); }} className="text-sm font-medium text-primary underline-offset-4 hover:underline">Send a new code</button></div>
+              </div>}
+              {!useCode && <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
                 <Input
                   id="password"
@@ -262,7 +300,7 @@ const Auth = () => {
                   required
                 />
                 {mode === "sign-in" && <div className="flex justify-end"><button type="button" disabled={busy} onClick={() => void sendReset()} className="text-sm font-medium text-primary underline-offset-4 hover:underline">Forgot password?</button></div>}
-              </div>
+              </div>}
               </>}
               {mode === "sign-up" && step === 2 && signupRole && <SignupPreferences role={signupRole} categories={categories} onCategories={setCategories} skills={skills} onSkills={setSkills} draft={skillDraft} onDraft={setSkillDraft} onAddSkill={() => { setSkills(addSkill(skills, skillDraft)); setSkillDraft(""); }} otherTasks={otherTasks} onOtherTasks={setOtherTasks} disabled={busy} />}
               {mode === "sign-up" && step === 2 && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => { setStep(1); setErrorMessage(""); }}><ArrowLeft />Back</Button>}
@@ -274,7 +312,7 @@ const Auth = () => {
               </div>}
               <Button type="submit" className="h-11 w-full" disabled={busy || (mode === "sign-up" && !agreedToTerms)}>
                 {busy && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-                {busy ? "Please wait…" : mode === "sign-up" ? step === 1 ? "Continue" : "Create account" : "Sign in"}
+                {busy ? "Please wait…" : mode === "sign-up" ? step === 1 ? "Continue" : "Create account" : useCode ? codeSent ? "Verify and sign in" : "Email me a code" : "Sign in"}
                 {mode === "sign-up" && step === 1 && <ArrowRight />}
               </Button>
               {mode === "sign-up" && step === 2 && <Button type="button" variant="ghost" className="w-full" disabled={busy || !agreedToTerms} onClick={() => void createAccount(true)}>Skip and create account</Button>}

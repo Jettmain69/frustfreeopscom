@@ -4,3 +4,6 @@
 - Clients need profiles.payment_method_on_file (set only by whop-webhook setup events or admin_set_payment_method) to post tasks or add/book call slots; DB triggers enforce it.
 - Staff (any teamRole) bypass the worker payout gate on workspace routes; money actions stay server-protected.
 - ThemeToggle drives next-themes (class, system default); dark tokens live in `.dark` and `.dark .workspace-theme`.
+- Notifications come from one shared useNotifications query (sidebar badge, slide-out panel, dashboard list) so reads and marks stay in sync without duplicate polling.
+- 2-step sign-in (TOTP) is gated in AuthProvider: an aal1 session on an account with a verified factor renders only TwoFactorChallenge. It is an app-level gate; RPCs and policies do not check aal.
+- Settings track record reads my_track_record() (own account only, server-computed totals).

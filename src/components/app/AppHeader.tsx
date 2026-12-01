@@ -1,14 +1,17 @@
 import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
-import { Briefcase, ChevronsUpDown, Home, LayoutDashboard, LightbulbIcon, LogOut, Menu, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
+import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LightbulbIcon, LogOut, Menu, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import logoFull from "@/assets/logo-full.svg";
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { useNotifications } from "@/hooks/use-notifications";
+import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 
 const initials = (name?: string | null) => (name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "?";
 
@@ -27,8 +30,9 @@ function useLinks() {
   ];
 }
 
-function NavList({ onNavigate }: { onNavigate?: () => void }) {
+function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {
   const links = useLinks();
+  const { unread } = useNotifications();
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
       {links.map(l => (
@@ -36,6 +40,9 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
           <l.icon className="h-4 w-4 shrink-0" />{l.label}
         </NavLink>
       ))}
+      <button type="button" onClick={() => { onNavigate?.(); onNotifications(); }} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+        <Bell className="h-4 w-4 shrink-0" /><span className="flex-1">Notifications</span>{unread > 0 && <Badge aria-label={`${unread} unread`}>{unread > 99 ? "99+" : unread}</Badge>}
+      </button>
     </nav>
   );
 }
@@ -63,11 +70,11 @@ function AccountMenu() {
   );
 }
 
-function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <Link to="/" aria-label="FrustFreeOps home" className="px-2 pt-2"><img src={logoFull} alt="FrustFreeOps" className="h-7" /></Link>
-      <div className="flex-1 overflow-y-auto"><NavList onNavigate={onNavigate} /></div>
+      <div className="flex-1 overflow-y-auto"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div>
       <ThemeToggle />
       <AccountMenu />
     </div>
@@ -106,18 +113,26 @@ function ProfileRail() {
 
 export function AppHeader() {
   const [open, setOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const navigate = useNavigate();
   const { pathname } = useLocation();
   const parts = pathname.split("/").filter(Boolean);
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 bg-card shadow-sm lg:block"><SidebarBody /></aside>
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 bg-card shadow-sm lg:block"><SidebarBody onNotifications={() => setNotificationsOpen(true)} /></aside>
       <ProfileRail />
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-background/90 px-4 backdrop-blur lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" /></button>
         <Link to="/" aria-label="FrustFreeOps home"><img src={logoFull} alt="FrustFreeOps" className="h-6" /></Link>
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-64 p-0"><SheetTitle className="sr-only">Navigation</SheetTitle><SidebarBody onNavigate={() => setOpen(false)} /></SheetContent>
+        <SheetContent side="left" className="w-64 p-0"><SheetTitle className="sr-only">Navigation</SheetTitle><SidebarBody onNavigate={() => setOpen(false)} onNotifications={() => setNotificationsOpen(true)} /></SheetContent>
+      </Sheet>
+      <Sheet open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+        <SheetContent side="right" className="flex w-full flex-col sm:max-w-md">
+          <SheetHeader><SheetTitle>Notifications</SheetTitle><SheetDescription>Updates about your tasks, calls and payouts.</SheetDescription></SheetHeader>
+          <div className="-mr-2 flex-1 overflow-y-auto pr-2">{notificationsOpen && <NotificationsList onGoToTasks={() => { setNotificationsOpen(false); navigate("/dashboard"); }} />}</div>
+        </SheetContent>
       </Sheet>
       <nav aria-label="Breadcrumb" className="container px-6 pt-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">

@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { whopPayoutSetup } from "@/lib/payouts";
+import { needsSecondStep } from "@/lib/two-factor";
+import { TwoFactorChallenge } from "@/components/app/TwoFactorChallenge";
 import { AuthContext } from "./auth-context";
 import type { AppRole, Profile, TeamRole } from "./auth-context";
 
@@ -12,6 +14,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [role, setRole] = useState<AppRole | null>(null);
   const [teamRole, setTeamRole] = useState<TeamRole | null>(null);
   const [loading, setLoading] = useState(true);
+  const [secondStepPending, setSecondStepPending] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -30,6 +33,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setProfile(null);
         setRole(null);
         setTeamRole(null);
+        setSecondStepPending(false);
         setLoading(false);
         return;
       }
@@ -39,15 +43,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         supabase.from("profiles").select("*").eq("user_id", nextUser.id).maybeSingle(),
         supabase.from("user_roles").select("role").eq("user_id", nextUser.id).maybeSingle(),
         supabase.rpc("current_team_role"),
+        supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
       ]);
-      let [profileResult, roleResult, teamResult] = await fetchAccount();
-      if (profileResult.error || roleResult.error) [profileResult, roleResult, teamResult] = await fetchAccount();
+      let [profileResult, roleResult, teamResult, levelResult] = await fetchAccount();
+      if (profileResult.error || roleResult.error) [profileResult, roleResult, teamResult, levelResult] = await fetchAccount();
 
       if (!active || currentRequestId !== requestId) return;
       if (!profileResult.error && !roleResult.error) loadedUserId = nextUser.id;
       setProfile(profileResult.data);
       setRole(roleResult.data?.role ?? null);
       setTeamRole(teamResult.error ? null : teamResult.data);
+      setSecondStepPending(needsSecondStep(levelResult.data?.currentLevel, levelResult.data?.nextLevel));
       setLoading(false);
     };
 
@@ -96,5 +102,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [role, user, profile?.whop_account_id, refreshProfile]);
   const value = useMemo(() => ({ user, profile, role, teamRole, loading, refreshProfile }), [user, profile, role, teamRole, loading, refreshProfile]);
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  // Accounts with 2-step sign-in see only the code prompt until they pass it.
+  return <AuthContext.Provider value={value}>{user && !loading && secondStepPending ? <TwoFactorChallenge onVerified={() => setSecondStepPending(false)} /> : children}</AuthContext.Provider>;
 };

@@ -1,0 +1,32 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/auth-context";
+
+/** One shared, polled notification feed for the sidebar badge, the slide-out panel and the dashboard list. */
+export function useNotifications() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const key = ["notifications", user?.id];
+  const query = useQuery({
+    queryKey: key,
+    enabled: Boolean(user),
+    staleTime: 5_000,
+    refetchInterval: 15_000,
+    queryFn: async () => {
+      await Promise.all([supabase.rpc("sync_deadline_reminders"), supabase.rpc("sync_verification_reminder")]);
+      const [reminders, notifications] = await Promise.all([
+        supabase.from("verification_reminders").select("*").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(30),
+        supabase.from("worker_notifications").select("*").eq("worker_id", user!.id).order("created_at", { ascending: false }).limit(100),
+      ]);
+      if (notifications.error) throw notifications.error;
+      return { notifications: notifications.data ?? [], reminders: reminders.data ?? [] };
+    },
+  });
+  const notifications = query.data?.notifications ?? [];
+  const reminders = query.data?.reminders ?? [];
+  const refresh = () => queryClient.invalidateQueries({ queryKey: key });
+  const markRead = async (id: string) => { const { error } = await supabase.rpc("mark_worker_notification_read", { _notification_id: id }); await refresh(); return !error; };
+  const markReminderRead = async (id: string) => { await supabase.rpc("mark_verification_reminder_read", { _id: id }); await refresh(); };
+  const unread = notifications.filter(n => !n.read_at).length + reminders.filter(r => !r.read_at).length;
+  return { notifications, reminders, unread, failed: query.isError, loading: query.isLoading, refresh, markRead, markReminderRead };
+}

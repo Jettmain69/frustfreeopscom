@@ -421,6 +421,13 @@
       "when": 1796121064812,
       "tag": "0059_meeting_links_skill_tags_notification_kinds",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796121358375,
+      "tag": "0060_my_track_record",
+      "breakpoints": true
     }
   ]
 }

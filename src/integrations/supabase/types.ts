@@ -2861,6 +2861,7 @@ export type Database = {
       }
       message_contact_flags: { Args: { _body: string }; Returns: string[] }
       my_scheduled_calls: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_track_record: { Args: Record<PropertyKey, never>; Returns: Json }
       negotiation_conversations: {
         Args: Record<PropertyKey, never>
         Returns: Json
