@@ -435,6 +435,13 @@
       "when": 1796124201844,
       "tag": "0061_pro_membership_reference",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1796133718832,
+      "tag": "0062_role_switch_remove_free_limits_suggestion_authors",
+      "breakpoints": true
     }
   ]
 }

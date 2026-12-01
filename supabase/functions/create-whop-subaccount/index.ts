@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     const key = WHOP_MODE === 'sandbox' ? (Deno.env.get('WHOP_SANDBOX_ACCOUNT_API_KEY') || Deno.env.get('WHOP_API_KEY')) : Deno.env.get('WHOP_LIVE_ACCOUNT_API_KEY')
     if (!key) return json({ error: 'Payout setup is not configured.' }, 500)
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
-    const { data: role } = await admin.from('user_roles').select('role').eq('user_id', user_id).maybeSingle()
+    const { data: role } = await admin.from('user_roles').select('role').eq('user_id', user_id).eq('role', 'worker').maybeSingle()
     if (role?.role !== 'worker') return json({ error: 'Payout onboarding is for workers only.' }, 403)
     const { data: profile, error } = await admin.from('profiles').select('whop_account_id, whop_account_environment').eq('user_id', user_id).single()
     if (error) throw error

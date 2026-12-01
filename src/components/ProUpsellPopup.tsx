@@ -22,7 +22,7 @@ export function ProUpsellPopup() {
   const userId = user?.id;
 
   useEffect(() => {
-    if (loading || !userId || !role || plan !== 'free' || !eligible) { setOpen(false); return; }
+    if (loading || !userId || !role || plan !== 'free' || !eligible || !proBenefits(role).length) { setOpen(false); return; }
     const key = `${userId}:${location.key}`;
     if (visit.current === key) return;
     visit.current = key;
@@ -49,7 +49,7 @@ export function ProUpsellPopup() {
     if (e) { setError('Could not save your dismissal. Please try again.'); return; }
     setOpen(false);
   };
-  if (!user || !role || plan !== 'free' || !eligible) return null;
+  if (!user || !role || plan !== 'free' || !eligible || !proBenefits(role).length) return null;
   return <Dialog open={open} onOpenChange={next => { if (!next) void dismiss(); }}>
     <DialogContent className="workspace-theme max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border-border bg-card p-6 text-card-foreground sm:p-8">
       <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary"><Sparkles aria-hidden="true" className="h-6 w-6" /></div>

@@ -12,6 +12,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
+  const [roles, setRoles] = useState<AppRole[]>([]);
   const [teamRole, setTeamRole] = useState<TeamRole | null>(null);
   const [loading, setLoading] = useState(true);
   const [secondStepPending, setSecondStepPending] = useState(false);
@@ -32,6 +33,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         loadedUserId = null;
         setProfile(null);
         setRole(null);
+        setRoles([]);
         setTeamRole(null);
         setSecondStepPending(false);
         setLoading(false);
@@ -41,7 +43,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setLoading(true);
       const fetchAccount = () => Promise.all([
         supabase.from("profiles").select("*").eq("user_id", nextUser.id).maybeSingle(),
-        supabase.from("user_roles").select("role").eq("user_id", nextUser.id).maybeSingle(),
+        supabase.from("user_roles").select("role, created_at").eq("user_id", nextUser.id).order("created_at"),
         supabase.rpc("current_team_role"),
         supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
       ]);
@@ -51,7 +53,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!active || currentRequestId !== requestId) return;
       if (!profileResult.error && !roleResult.error) loadedUserId = nextUser.id;
       setProfile(profileResult.data);
-      setRole(roleResult.data?.role ?? null);
+      const held = (roleResult.data ?? []).map(r => r.role);
+      const preferred = profileResult.data?.active_role;
+      setRoles(held);
+      setRole(preferred && held.includes(preferred) ? preferred : held[0] ?? null);
       setTeamRole(teamResult.error ? null : teamResult.data);
       setSecondStepPending(needsSecondStep(levelResult.data?.currentLevel, levelResult.data?.nextLevel));
       setLoading(false);
@@ -100,7 +105,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     window.addEventListener("focus", sync);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", sync); };
   }, [role, user, profile?.whop_account_id, refreshProfile]);
-  const value = useMemo(() => ({ user, profile, role, teamRole, loading, refreshProfile }), [user, profile, role, teamRole, loading, refreshProfile]);
+  // The server adds the role and remembers the choice; a full reload then rebuilds every screen for the new role.
+  const switchRole = useCallback(async (next: AppRole) => {
+    const { error } = await supabase.rpc("switch_active_role", { _role: next });
+    if (error) throw error;
+    window.location.assign("/dashboard");
+  }, []);
+  const value = useMemo(() => ({ user, profile, role, roles, teamRole, loading, refreshProfile, switchRole }), [user, profile, role, roles, teamRole, loading, refreshProfile, switchRole]);
 
   // Accounts with 2-step sign-in see only the code prompt until they pass it.
   return <AuthContext.Provider value={value}>{user && !loading && secondStepPending ? <TwoFactorChallenge onVerified={() => setSecondStepPending(false)} /> : children}</AuthContext.Provider>;

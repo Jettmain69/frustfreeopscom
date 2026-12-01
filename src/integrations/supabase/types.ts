@@ -380,6 +380,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          active_role: Database["public"]["Enums"]["app_role"] | null
           agreed_at: string | null
           agreed_to_terms: boolean
           bio: string | null
@@ -418,6 +419,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          active_role?: Database["public"]["Enums"]["app_role"] | null
           agreed_at?: string | null
           agreed_to_terms?: boolean
           bio?: string | null
@@ -455,6 +457,7 @@ export type Database = {
           years_experience?: number | null
         }
         Update: {
+          active_role?: Database["public"]["Enums"]["app_role"] | null
           agreed_at?: string | null
           agreed_to_terms?: boolean
           bio?: string | null
@@ -1705,6 +1708,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      active_role: {
+        Args: { _user_id: string }
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
       add_dispute_evidence: {
         Args: { _task_id: string; _url: string }
         Returns: {
@@ -1990,6 +1997,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_suggestions: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_take_down_task: {
         Args: { _reason: string; _task_id: string }
         Returns: {
@@ -3705,6 +3713,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      switch_active_role: {
+        Args: { _role: Database["public"]["Enums"]["app_role"] }
+        Returns: Database["public"]["Enums"]["app_role"]
       }
       sync_deadline_reminders: {
         Args: Record<PropertyKey, never>

@@ -38,11 +38,11 @@ const Suggestions = () => {
 };
 export default Suggestions;
 
-type SuggestionRow = { id: string; body: string; created_at: string; profiles: { name: string; email: string } | null };
+type SuggestionRow = { id: string; body: string; created_at: string; name: string | null; email: string | null };
 export const AdminSuggestions = () => {
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-suggestions"],
-    queryFn: async () => { const { data, error } = await supabase.from("suggestions").select("id, body, created_at, profiles(name, email)").order("created_at", { ascending: false }).limit(500); if (error) throw error; return data as unknown as SuggestionRow[]; },
+    queryFn: async () => { const { data, error } = await supabase.rpc("admin_suggestions"); if (error) throw error; return data as unknown as SuggestionRow[]; },
   });
   return (
     <AppLayout adminOnly eyebrow="Admin" title="Suggestions" description="Everything clients and workers have submitted, newest first.">
@@ -51,8 +51,9 @@ export const AdminSuggestions = () => {
         : !data?.length ? <p className="text-sm text-muted-foreground">No suggestions yet.</p>
         : <ul className="space-y-3">{data.map(s => (
           <li key={s.id} className="rounded-lg border border-border bg-card p-4">
-            <p className="whitespace-pre-wrap text-sm">{s.body}</p>
-            <p className="mt-2 text-xs text-muted-foreground">{s.profiles?.name ?? "Unknown"} · {s.profiles?.email} · {new Date(s.created_at).toLocaleString()}</p>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><p className="font-semibold">{s.name ?? "Unknown member"}</p><p className="text-xs text-muted-foreground">{new Date(s.created_at).toLocaleString()}</p></div>
+            {s.email && <p className="text-xs text-muted-foreground">{s.email}</p>}
+            <p className="mt-3 whitespace-pre-wrap text-sm">{s.body}</p>
           </li>))}</ul>}
     </AppLayout>
   );

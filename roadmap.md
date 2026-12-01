@@ -87,3 +87,4 @@
 - [ ] Verify a real emailed sign-in code and a real authenticator setup — needs the user's inbox and phone; the agent's test session cannot enroll.
 - [ ] Future: team onboarding for large projects — idea only, not yet specified.
 
+- [ ] Offer Pro to workers again — waiting on the user's list of worker benefits; until then the Pro offer is hidden for workers (proBenefits in src/lib/pro-upsell.ts).

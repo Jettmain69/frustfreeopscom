@@ -10,5 +10,5 @@ export const PRO_CHECKOUT_URL = (() => {
 export const isProUpsellVisit = (pathname: string) => ['/settings', '/dashboard', '/wallet', '/profile', '/stats', '/history'].includes(pathname.replace(/\/$/, ''));
 
 export const proBenefits = (role: 'worker' | 'client') => role === 'worker'
-  ? ['See all high-value tasks', 'No monthly high-value task visibility cap']
-  : ['Unlimited task posts', 'Pick your own worker from rated workers', 'Assign directly, without negotiation'];
+  ? [] // Free limits are gone, so Pro currently adds nothing for workers and is not offered to them.
+  : ['Pick your own worker from rated workers', 'Assign directly, without negotiation'];

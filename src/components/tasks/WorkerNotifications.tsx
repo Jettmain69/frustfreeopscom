@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, Check, RefreshCw } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -25,13 +25,4 @@ export function NotificationsList({ onOpenTask, onGoToTasks }: { onOpenTask?: (t
       </div>
     </article>)}
   </div>;
-}
-
-export function WorkerNotifications({ onOpenTask }: { onOpenTask: (taskId: string) => Promise<void> }) {
-  const { unread, refresh } = useNotifications();
-  const [open, setOpen] = useState(false);
-  return <section className="mt-6 border-y border-border py-4">
-    <div className="flex items-center justify-between gap-3"><Button variant="ghost" className="px-0" aria-expanded={open} onClick={() => setOpen(!open)}><Bell />Notifications{unread > 0 && <Badge>{unread}</Badge>}</Button><Button size="icon" variant="ghost" title="Refresh notifications" aria-label="Refresh notifications" onClick={() => void refresh()}><RefreshCw className="h-4 w-4" /></Button></div>
-    {open && <div className="max-h-96 overflow-y-auto"><NotificationsList onOpenTask={onOpenTask} /></div>}
-  </section>;
 }

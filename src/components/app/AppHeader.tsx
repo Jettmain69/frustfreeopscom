@@ -2,7 +2,7 @@ import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
 import { useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LightbulbIcon, LogOut, Menu, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
+import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LightbulbIcon, LogOut, Menu, Repeat, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -13,6 +13,9 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { useNotifications } from "@/hooks/use-notifications";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 const initials = (name?: string | null) => (name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "?";
 
@@ -48,13 +51,40 @@ function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onN
   );
 }
 
+function useRoleSwitch() {
+  const { role, switchRole } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const other = role === "client" ? "worker" as const : "client" as const;
+  const label = `Switch to ${other === "client" ? "Client" : "Worker"}`;
+  const run = async () => {
+    if (busy) return;
+    setBusy(true);
+    try { await switchRole(other); } catch { toast.error("Could not switch right now. Please try again."); setBusy(false); }
+  };
+  return { role, label, busy, run };
+}
+
+function RoleSwitchButton({ compact }: { compact?: boolean }) {
+  const { role, label, busy, run } = useRoleSwitch();
+  if (!role) return null;
+  return <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run()} className={compact ? "ml-auto" : "w-full justify-start"}><Repeat className="h-4 w-4" />{busy ? "Switching…" : label}</Button>;
+}
+
 function AccountMenu() {
   const { profile, role, teamRole } = useAuth();
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const roleSwitch = useRoleSwitch();
   const signOut = async () => { await supabase.auth.signOut(); navigate("/auth"); };
   return (<>
     <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
+    <AlertDialog open={confirmSignOut} onOpenChange={setConfirmSignOut}>
+      <AlertDialogContent>
+        <AlertDialogHeader><AlertDialogTitle>Are you sure you want to sign out?</AlertDialogTitle><AlertDialogDescription>You will need to sign in again to get back to your tasks.</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => void signOut()}>Sign Out</AlertDialogAction></AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
     <DropdownMenu>
       <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
         <Avatar className="h-9 w-9"><AvatarFallback className="bg-primary text-sm text-primary-foreground">{initials(profile?.name)}</AvatarFallback></Avatar>
@@ -66,8 +96,9 @@ function AccountMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => setProfileOpen(true)}><User />Profile</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigate("/settings")}><Settings />Settings</DropdownMenuItem>
+        {roleSwitch.role && <DropdownMenuItem disabled={roleSwitch.busy} onSelect={() => void roleSwitch.run()}><Repeat />{roleSwitch.label}</DropdownMenuItem>}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void signOut()}><LogOut />Sign Out</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setConfirmSignOut(true)}><LogOut />Sign Out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   </>);
@@ -78,6 +109,7 @@ function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void;
     <div className="flex h-full flex-col gap-6 p-4">
       <Link to="/" aria-label="FrustFreeOps home" className="px-2 pt-2"><img src={logoFull} alt="FrustFreeOps" className="h-7" /></Link>
       <div className="flex-1 overflow-y-auto"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div>
+      <RoleSwitchButton />
       <ThemeToggle />
       <AccountMenu />
     </div>
@@ -127,6 +159,7 @@ export function AppHeader() {
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-background/90 px-4 backdrop-blur lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" /></button>
         <Link to="/" aria-label="FrustFreeOps home"><img src={logoFull} alt="FrustFreeOps" className="h-6" /></Link>
+        <RoleSwitchButton compact />
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-64 p-0"><SheetTitle className="sr-only">Navigation</SheetTitle><SidebarBody onNavigate={() => setOpen(false)} onNotifications={() => setNotificationsOpen(true)} /></SheetContent>

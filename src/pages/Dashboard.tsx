@@ -26,11 +26,10 @@ import { TaskChat } from "@/components/tasks/TaskChat";
 import { TaskAftercare } from "@/components/tasks/TaskAftercare";
 import { NegotiationPanel } from "@/components/tasks/NegotiationPanel";
 import { canExpressInterest, type Negotiation } from "@/lib/negotiations";
-import { canPostOnPlan, isHighValue, type PlanConfig, type WorkerFeed, type ClientUsage } from '@/lib/plans';
+import { isHighValue, type PlanConfig, type WorkerFeed, type ClientUsage } from '@/lib/plans';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { TaskTagsInput } from "@/components/tasks/TaskTagsInput";
 import { BrowseRatedWorkers } from '@/components/tasks/BrowseRatedWorkers';
-import { WorkerNotifications } from "@/components/tasks/WorkerNotifications";
 import { PaymentDue } from "@/components/tasks/PaymentDue";
 import { workerPayoutVerified } from "@/lib/payouts";
 import { AppHeader } from "@/components/app/AppHeader";
@@ -434,7 +433,7 @@ const Dashboard = () => {
     );
   }
   const isPro = profile.plan === 'pro';
-  const postingAllowed = clientOnboardingStep(profile) === "done" && canPostOnPlan(clientUsage);
+  const postingAllowed = clientOnboardingStep(profile) === "done";
   const visibleTasks = isClient ? tasks : filteredTasks;
 
   return (
@@ -460,13 +459,11 @@ const Dashboard = () => {
         {!isClient && <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge></div>}
         {role === "worker" && user && <div className="mt-8 border-t border-border pt-8"><WorkerReputation workerId={user.id} own /></div>}
 
-        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>{isClient && clientUsage && <p className="mt-2 text-sm text-muted-foreground">{isPro ? 'Unlimited task posts' : `${clientUsage.active_count} / ${clientUsage.config.client_monthly_limit} active tasks posted this month (UTC)`}</p>}{!isClient && planConfig && <p className="mt-2 text-sm text-muted-foreground">{isPro ? 'Unlimited high-value task access' : `${planConfig.worker_monthly_limit} high-value tasks per month (UTC) · Above ${money(planConfig.high_value_threshold)}`}</p>}</div>{!isPro && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
-        {isClient && !isPro && clientUsage && !canPostOnPlan(clientUsage) && <Alert className="mt-5"><AlertDescription>Monthly active-task limit reached. Complete an active task or upgrade to Pro.</AlertDescription></Alert>}
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge><p className="mt-2 text-sm text-muted-foreground">{isClient ? 'Unlimited task posts' : 'Access to every open task'}</p></div>{!isPro && isClient && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
         <Tabs value={isClient && isPro ? workspaceTab : 'tasks'} onValueChange={setWorkspaceTab}>
           {isClient && isPro && <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">My Tasks</TabsTrigger><TabsTrigger value="workers">Browse Rated Workers</TabsTrigger></TabsList>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value="tasks">
-        <WorkerNotifications onOpenTask={openSelectedTaskChat} />
         <ProjectAgreements userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
         <ScheduledCallsPanel userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
         {!isClient && <WorkerScheduledBoard canBook={workerQualified} onBooked={() => void loadTasks()} />}
@@ -691,7 +688,6 @@ const Dashboard = () => {
             {!isClient && tasks.length > 0 && filtersActive && <Button className="mt-5" variant="outline" onClick={() => setFilters(emptyFilters)}>Clear filters</Button>}
           </div>
         )}
-        {!isClient && !isPro && hiddenHighValueCount > 0 && <article className="mt-5 rounded-lg border border-border bg-card p-6"><h2 className="text-lg font-semibold">Upgrade to Pro to see all high-value tasks</h2><p className="mt-2 text-sm text-muted-foreground">{hiddenHighValueCount} additional {hiddenHighValueCount === 1 ? 'task' : 'tasks'} available</p><Button asChild className="mt-4" variant="outline"><Link to="/settings#plan">View Pro options</Link></Button></article>}
           </TabsContent>
         </Tabs>
       </section>

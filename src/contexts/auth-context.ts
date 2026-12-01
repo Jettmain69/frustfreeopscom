@@ -9,7 +9,11 @@ export type TeamRole = Enums<"team_role">;
 type AuthContextValue = {
   user: User | null;
   profile: Profile | null;
+  /** The role the account is currently using. */
   role: AppRole | null;
+  /** Every role the account holds. */
+  roles: AppRole[];
+  switchRole: (next: AppRole) => Promise<void>;
   teamRole: TeamRole | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;

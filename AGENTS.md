@@ -23,7 +23,7 @@
 - Task posting/resubmission and pricing decisions use owner/admin-checked RPCs; ranged tasks stay out of the worker feed until approved_price is set and mirrored to the execution price so existing earnings and lock rules remain consistent.
 - Standard task acceptance uses task-row-locked negotiation RPCs and a unique active negotiation per task; only client acceptance assigns the worker and starts the work timer, preventing direct-lock bypasses.
 - Negotiation messages carry a negotiation ID and participant-specific read checks; declined conversations remain read-only audit evidence without exposing them to later workers.
-- Plan rules come from plan_config(); protected monthly worker allocations and task RLS prevent filter/direct-query bypass, while client-limit triggers serialize approvals and posts.
+- Free plan has no posting/visibility limits; plan_config() keeps only the high-value badge threshold. Accounts may hold both user_roles rows; profiles.active_role (switch_active_role, read via active_role()) picks the one in use and AuthContext `role` is that active role, so in-flight work survives a switch.
 - Pro-only rated-worker RPCs preserve atomic task locking and chat assignment; legacy Premium entry points cannot bypass plan checks.
 - The client dispute window length lives only in the DB function public.dispute_window(); review_submission stamps dispute_deadline on approval so UI just reads the stored deadline.
 - Post-completion work (final-delivery forfeits disputes, worker revision proposals, extra charges) uses client/worker/admin-checked RPCs; extra charges are approval records only, never payments.
