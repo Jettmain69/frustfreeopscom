@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
-import { ClientPlanComparison, PlansOutline } from "@/components/PlansOutline";
 import logoIcon from "@/assets/logo-icon.svg";
 
 const clientSteps = [
@@ -73,14 +72,6 @@ const Index = () => (
       <div className="container px-6 py-20">
         <div className="mx-auto max-w-2xl text-center"><h2 id="categories-heading" className="text-3xl font-semibold">Popular Categories</h2><p className="mt-3 text-muted-foreground">Examples of the work clients post and workers complete every day.</p></div>
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{popularCategories.map(c => <li key={c.name} className="flex items-center gap-4 rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/50"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><c.icon className="h-5 w-5" aria-hidden="true" /></span><span className="font-medium">{c.name}</span></li>)}</ul>
-      </div>
-    </section>
-    <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-16 border-t border-border">
-      <div className="container px-6 py-20">
-        <div className="mx-auto max-w-2xl text-center"><h2 id="plans-heading" className="text-3xl font-semibold">Plans</h2><p className="mt-3 text-muted-foreground">Free to start for clients and workers. Client Pro is the one paid plan today.</p></div>
-        <ClientPlanComparison className="mx-auto mt-12 max-w-4xl" />
-        <h3 className="mt-16 text-center text-xl font-semibold">For workers and larger projects</h3>
-        <PlansOutline className="mt-6" exclude={["client-free", "client-pro"]} />
       </div>
     </section>
     <section id="about" aria-labelledby="about-heading" className="scroll-mt-16 border-t border-border">
