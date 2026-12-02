@@ -15,7 +15,7 @@ export const useWorkerProfile = (workerId?: string) => useQuery({
     if (!workerId) throw new Error('Worker is required');
     const { data, error } = await supabase.rpc("worker_public_profile", { _worker_id: workerId });
     if (error) throw error;
-    return data as unknown as { user_id: string; name: string; rating_avg: number; rehire_percent: number | null; last_seen_at: string | null; verified: boolean; joined_at: string; history: WorkerHistory[] };
+    return data as unknown as { user_id: string; name: string; rating_avg: number; rehire_percent: number | null; last_seen_at: string | null; verified: boolean; joined_at: string; history: WorkerHistory[]; avatar_url: string | null; bio: string | null; portfolio_url: string | null; years_experience: number | null; work_categories: string[]; skills: string[] };
   },
 });
 

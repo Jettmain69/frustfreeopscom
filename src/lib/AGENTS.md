@@ -1,4 +1,7 @@
-- Public reputation uses server-calculated five-factor averages and time-aware publication checks, not cached profile averages, so the 48-hour delay needs no recurring job.- Worker interest never expires: Free-client tasks lock instantly (lock_task_to_worker_internal, paid only); Pro clients accept/decline untimed.
+- Public reputation uses server-calculated five-factor averages and time-aware publication checks, not cached profile averages, so the 48-hour delay needs no recurring job.- Worker interest never expires and never auto-assigns: every client reviews the worker and accepts or declines (decide_task_negotiation); only a paid task locks.
+- Standard tasks go live (open) on posting with price and fees fixed by submit_task_for_pricing; no admin pricing review. Unpaid open tasks are payable (whop-checkout) and cancellable free.
+- Accepting on an unpaid task sets task_negotiations.accept_on_payment; confirm_task_payment_internal assigns that worker when payment is confirmed, so payment stays the only gate to work starting.
+- Profile pictures live in the private profile-avatars bucket under <user_id>/avatar-<ts>.<ext>; profiles.avatar_url holds the path, written only by set_profile_avatar, shown via UserAvatar signed links (workspace blocks public buckets).
 - submit_task_work notifies the client; dashboard polling reloads submissions with task status.
 - Call meeting links live on scheduled_calls.meeting_link, written only by set_call_meeting_link (participants, https only); reject_call_worker clears it so the next booking starts empty.
 - Worker skill tags are profiles.skills, saved via save_professional_profile(_skills); limits in skill-tags.ts mirror the RPC.

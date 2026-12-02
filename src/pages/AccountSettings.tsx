@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { workerPayoutVerified } from '@/lib/payouts';
 import { ProfessionalProfileForm } from '@/components/app/ProfessionalProfileForm';
+import { AvatarUpload } from '@/components/app/UserAvatar';
 
 export default function AccountSettings() {
   const { user, profile, role, loading } = useAuth();
@@ -18,6 +19,7 @@ export default function AccountSettings() {
   return <main className="workspace-theme min-h-screen bg-background text-foreground"><AppHeader /><div className="container max-w-3xl px-4 py-10 sm:px-6">
     <Button asChild variant="ghost" size="sm"><Link to="/dashboard"><ArrowLeft />Dashboard</Link></Button>
     <h1 className="mt-6 text-3xl">Account settings</h1>
+    <section className="mt-8 border-y border-border py-6" aria-labelledby="picture-heading"><h2 id="picture-heading" className="text-xl font-semibold">Profile picture</h2><p className="mt-1 text-sm text-muted-foreground">{role === 'worker' ? 'Clients see this picture when they review your interest in a task.' : 'Shown on your account across the workspace.'}</p><AvatarUpload className="mt-4" /></section>
     <TrackRecord />
     <SubscriptionSettings />
     <TwoFactorSettings />

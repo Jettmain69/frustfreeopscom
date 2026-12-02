@@ -39,11 +39,19 @@ export function TaskClientActions({ task, onChanged }: { task: Task; onChanged: 
   const cancel = async () => {
     setBusy(true);
     try {
+      if (!task.paid_at) {
+        // Nothing was paid, so there is nothing to refund.
+        const { error: err } = await supabase.rpc("client_cancel_task", { _task_id: task.id });
+        if (err) throw err;
+        toast({ title: "Task cancelled", description: "It was removed from the open tasks. Nothing was charged." });
+        setCancelOpen(false);
+        return;
+      }
       const result = await requestWhopRefund(task.id);
       toast({ title: "Task cancelled", description: result.status === "completed" ? `Whop confirmed a refund of ${money(result.amount)}. Your bank may take time to credit it.` : "Your refund is processing through Whop." });
       setCancelOpen(false);
     } catch (err) {
-      toast({ variant: "destructive", title: "Refund needs attention", description: err instanceof Error ? err.message : "Please retry." });
+      toast({ variant: "destructive", title: task.paid_at ? "Refund needs attention" : "Task could not be cancelled", description: err instanceof Error ? err.message : "Please retry." });
     } finally { setBusy(false); onChanged(); }
   };
 
@@ -67,7 +75,7 @@ export function TaskClientActions({ task, onChanged }: { task: Task; onChanged: 
     </Dialog>
     <Dialog open={cancelOpen} onOpenChange={o => { if (!busy) setCancelOpen(o); }}>
       <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
-        <DialogHeader><DialogTitle>Cancel this task?</DialogTitle><DialogDescription>{task.project_protection ? `Project Protection is on: the full task price of ${money(refund)} is refunded. The protection fee is non-refundable.` : `A 5% service fee (${money(fee)}) is deducted. You will be refunded ${money(refund)}.`}</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Cancel this task?</DialogTitle><DialogDescription>{!task.paid_at ? "You have not paid for this task, so nothing is charged. It is removed from the open tasks and any waiting worker is released." : task.project_protection ? `Project Protection is on: the full task price of ${money(refund)} is refunded. The protection fee is non-refundable.` : `A 5% service fee (${money(fee)}) is deducted. You will be refunded ${money(refund)}.`}</DialogDescription></DialogHeader>
         <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setCancelOpen(false)}>Keep task</Button><Button variant="destructive" disabled={busy} onClick={() => void cancel()}>{busy ? "Cancelling…" : "Cancel Task"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>

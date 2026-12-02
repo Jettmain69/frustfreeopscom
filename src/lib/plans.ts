@@ -20,13 +20,13 @@ export const PLAN_OUTLINE: PlanOutlineItem[] = [
   { key: 'client-free', audience: 'Clients', name: 'Client Free', price: 'Free', locked: false, features: [
     { text: 'Post unlimited tasks' },
     { text: 'Workers apply with "I\'m Interested"' },
-    { text: 'See your worker\'s profile and ratings' },
+    { text: 'Review each interested worker\'s profile, past work and ratings' },
+    { text: 'Accept or decline before anyone starts' },
     { text: 'Save favourite workers', soon: true },
   ] },
   { key: 'client-pro', audience: 'Clients', name: 'Client Pro', price: PRO_PRICE_LABEL, locked: false, features: [
     { text: 'Browse the rated worker directory' },
     { text: 'Invite and assign a worker directly' },
-    { text: 'Accept or decline interested workers yourself' },
     { text: 'Unlimited task posts' },
     { text: '"Recommended for this task" matches', soon: true },
     { text: 'One-click rehire with your previous brief', soon: true },

@@ -10,9 +10,10 @@ import { money } from "@/lib/currency";
 import { PresenceDot } from "./Workers";
 import { WorkerReputation } from "@/components/app/WorkerReputation";
 import { ReportUserButton } from "@/components/app/ReportUserButton";
+import { UserAvatar } from "@/components/app/UserAvatar";
 
 type History = { id: string; title: string; category: string; price: number; status: string; started_at: string; score: number | null; comment: string | null };
-type WorkerProfileData = { user_id: string; name: string; rating_avg: number; last_seen_at: string | null; verified: boolean; joined_at: string; history: History[]; bio: string | null; portfolio_url: string | null; years_experience: number | null; work_categories: string[]; skills: string[] };
+type WorkerProfileData = { user_id: string; name: string; rating_avg: number; last_seen_at: string | null; verified: boolean; joined_at: string; history: History[]; avatar_url?: string | null; bio: string | null; portfolio_url: string | null; years_experience: number | null; work_categories: string[]; skills: string[] };
 
 const WorkerProfile = () => {
   const { id } = useParams();
@@ -28,6 +29,7 @@ const WorkerProfile = () => {
         : error || !data ? <p role="alert" className="mt-6 text-sm text-destructive">This worker profile could not be found.</p>
         : <>
           <div className="mt-5 flex flex-wrap items-center gap-6 rounded-lg border border-border bg-card p-5">
+            <UserAvatar name={data.name} path={data.avatar_url} className="h-16 w-16" fallbackClassName="text-lg" />
             <PresenceDot lastSeen={data.last_seen_at} />
             <span className="inline-flex items-center gap-1 text-sm"><Star className="h-4 w-4 fill-primary text-primary" aria-hidden="true" />{Number(data.rating_avg).toFixed(1)} average rating</span>
             <span className="text-sm"><strong>{completed}</strong> tasks completed</span>

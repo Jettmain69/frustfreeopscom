@@ -33,6 +33,8 @@ export const LIVE_EDIT_MESSAGE = "This task is already live. Use the task chat t
 
 export const canClientCancel = (task: Pick<Tables<"tasks">, "status" | "paid_at" | "locked_by" | "active_negotiation_id">) =>
   (task.status === "open" && task.paid_at !== null && !task.locked_by && !task.active_negotiation_id)
+  // A live task that is not paid for yet can be withdrawn at no charge, even while a worker is waiting.
+  || (task.status === "open" && task.paid_at === null && !task.locked_by)
   || (task.status === "locked" && task.paid_at !== null && Boolean((task as { project_protection?: boolean }).project_protection));
 
 export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";

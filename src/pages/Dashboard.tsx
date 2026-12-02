@@ -298,7 +298,7 @@ const Dashboard = () => {
     setForm(emptyTaskForm);
     setCreateOpen(false);
     setEditingTask(null);
-    toast(pricingTier(result.data.max_price) === "standard" ? { title: "Task submitted for pricing review" } : { title: "Task posted", description: "Add 2–4 call times so a worker can book a call to agree the budget." });
+    toast(pricingTier(result.data.max_price) === "standard" ? { title: "Your task is live", description: "Workers can see it now. You'll review anyone interested before they start." } : { title: "Task posted", description: "Add 2–4 call times so a worker can book a call to agree the budget." });
     await loadTasks();
   };
 
@@ -321,7 +321,7 @@ const Dashboard = () => {
         toast({ title: "Task assigned to you", description: "Your work timer has started. Chat with the client to get going." });
         await openSelectedTaskChat(taskId);
       } else if (data) {
-        toast({ title: "Interest sent", description: "The client will accept or decline you. There's no time limit." });
+        toast({ title: "Interest sent", description: "The client will review your profile and accept or decline. There's no time limit." });
         setSelectedNegotiationId(data.id);
       }
     }
@@ -543,7 +543,7 @@ const Dashboard = () => {
           <h2 className="text-xl font-semibold">Worker interest</h2>
           {negotiationError && <p role="alert" className="mt-3 text-sm text-destructive">{negotiationError}</p>}
           <div className="mt-3 divide-y divide-border">{negotiations.map(n => <div key={n.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="min-w-0"><p className="break-words text-sm font-medium">{n.title}</p><p className="mt-1 text-xs text-muted-foreground">{isClient ? `${n.worker_name} · ` : ''}{n.status === 'active' ? (isClient ? 'Interested · Accept or decline' : 'Awaiting client decision') : n.status === 'accepted' ? 'Worker assigned' : 'Worker declined'}</p></div>
+            <div className="min-w-0"><p className="break-words text-sm font-medium">{n.title}</p><p className="mt-1 text-xs text-muted-foreground">{isClient ? `${n.worker_name} · ` : ''}{n.status === 'active' ? (isClient ? (n.accept_on_payment ? 'Accepted · Complete payment to assign' : 'Interested · Review profile, then accept or decline') : (n.accept_on_payment ? 'Accepted · Client is completing payment' : 'Awaiting client decision')) : n.status === 'accepted' ? 'Worker assigned' : 'Worker declined'}</p></div>
             <Button size="sm" variant="outline" onClick={() => n.status === 'accepted' ? void openSelectedTaskChat(n.task_id) : setSelectedNegotiationId(n.id)}>{n.status === 'active' ? (isClient ? 'Review worker' : 'View request') : 'Messages'}</Button>
           </div>)}</div>
         </section>}
@@ -734,7 +734,7 @@ const Dashboard = () => {
       </Dialog>
       <Dialog open={selectedNegotiationId !== null} onOpenChange={open => { if (!open) setSelectedNegotiationId(null); }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
-          <DialogHeader><DialogTitle>{selectedNegotiation?.title ?? 'Task negotiation'}</DialogTitle><DialogDescription>Client and worker conversation</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{selectedNegotiation?.title ?? 'Worker interest'}</DialogTitle><DialogDescription>{isClient ? 'Review this worker, then accept or decline.' : 'Your request and conversation with the client.'}</DialogDescription></DialogHeader>
           {selectedNegotiation && <NegotiationPanel negotiation={selectedNegotiation} userId={user.id} onChanged={loadTasks} />}
         </DialogContent>
       </Dialog>

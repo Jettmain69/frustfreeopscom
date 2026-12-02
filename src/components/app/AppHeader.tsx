@@ -5,7 +5,8 @@ import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, LogOut, Menu, Repeat, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/app/UserAvatar";
+import { useRoleSwitch } from "@/components/app/use-role-switch";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import logoFull from "@/assets/logo-full.svg";
@@ -14,10 +15,6 @@ import { Badge } from "@/components/ui/badge";
 import { useNotifications } from "@/hooks/use-notifications";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
-
-const initials = (name?: string | null) => (name ?? "?").split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "?";
 
 const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", fast: "Fast Tasks", wallet: "Wallet", suggestions: "Suggestions", support: "Support", admin: "Admin", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
 
@@ -30,7 +27,6 @@ function useLinks() {
     { to: "/fast", label: "Fast Tasks", icon: Zap },
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }] : []),
     { to: "/suggestions", label: "Suggestions", icon: LightbulbIcon },
-    { to: "/support", label: "Support", icon: LifeBuoy },
     ...(teamRole ? [{ to: "/admin", label: "Admin", icon: Shield }] : []),
   ];
 }
@@ -52,25 +48,6 @@ function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onN
   );
 }
 
-function useRoleSwitch() {
-  const { role, switchRole } = useAuth();
-  const [busy, setBusy] = useState(false);
-  const other = role === "client" ? "worker" as const : "client" as const;
-  const label = `Switch to ${other === "client" ? "Client" : "Worker"}`;
-  const run = async () => {
-    if (busy) return;
-    setBusy(true);
-    try { await switchRole(other); } catch { toast.error("Could not switch right now. Please try again."); setBusy(false); }
-  };
-  return { role, label, busy, run };
-}
-
-function RoleSwitchButton({ compact }: { compact?: boolean }) {
-  const { role, label, busy, run } = useRoleSwitch();
-  if (!role) return null;
-  return <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void run()} className={compact ? "ml-auto" : "w-full justify-start"}><Repeat className="h-4 w-4" />{busy ? "Switching…" : label}</Button>;
-}
-
 function AccountMenu() {
   const { profile, role, teamRole } = useAuth();
   const navigate = useNavigate();
@@ -88,7 +65,7 @@ function AccountMenu() {
     </AlertDialog>
     <DropdownMenu>
       <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
-        <Avatar className="h-9 w-9"><AvatarFallback className="bg-primary text-sm text-primary-foreground">{initials(profile?.name)}</AvatarFallback></Avatar>
+        <UserAvatar name={profile?.name} path={profile?.avatar_url} className="h-9 w-9" fallbackClassName="text-sm" />
         <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{profile?.name}</span><span className="block truncate text-xs capitalize text-muted-foreground">{teamRole ? "Admin" : role ?? "Member"}</span></span>
         <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
       </DropdownMenuTrigger>
@@ -111,7 +88,6 @@ function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void;
     <div className="flex h-full flex-col gap-6 p-4">
       <Link to="/" aria-label="FrustFreeOps home" className="px-2 pt-2"><img src={logoFull} alt="FrustFreeOps" className="h-7" /></Link>
       <div className="flex-1 overflow-y-auto"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div>
-      <RoleSwitchButton />
       <ThemeToggle />
       <AccountMenu />
     </div>
@@ -132,7 +108,7 @@ function ProfileRail() {
   return (
     <aside aria-label="Your profile" className="fixed inset-y-0 right-0 z-30 hidden w-72 overflow-y-auto p-6 2xl:block">
       <div className="rounded-2xl bg-card p-5 text-center shadow-md">
-        <Avatar className="mx-auto h-16 w-16"><AvatarFallback className="bg-primary text-lg text-primary-foreground">{initials(profile.name)}</AvatarFallback></Avatar>
+        <UserAvatar name={profile.name} path={profile.avatar_url} className="mx-auto h-16 w-16" fallbackClassName="text-lg" />
         <p className="mt-3 truncate font-semibold">{profile.name}</p>
         <p className="text-xs capitalize text-muted-foreground">{teamRole ? `Admin · ${role ?? ""}` : role}{profile.plan === "pro" ? " · Pro" : ""}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -161,7 +137,6 @@ export function AppHeader() {
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-background/90 px-4 backdrop-blur lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" /></button>
         <Link to="/" aria-label="FrustFreeOps home"><img src={logoFull} alt="FrustFreeOps" className="h-6" /></Link>
-        <RoleSwitchButton compact />
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-64 p-0"><SheetTitle className="sr-only">Navigation</SheetTitle><SidebarBody onNavigate={() => setOpen(false)} onNotifications={() => setNotificationsOpen(true)} /></SheetContent>

@@ -32,10 +32,10 @@
 - Payout reminders use one canonical date per monthly period, synchronized and deduplicated on notification load without cron.
 - Qualification records and admin-managed worker_stage remain independent of identity eligibility; shared auth profile refresh keeps task gates current after reviews.
 - Pro upsell uses atomic profile-locked claim/dismiss RPCs; server timestamps enforce per-account cooldowns across devices without granting profile updates.
-- Task payment/Pro: approval sets payment_due+platform_fee; only the signed whop-webhook (service role) or admin_mark_task_paid opens tasks or sets Pro; take-down is an admin RPC to taken_down, never deletion.
+- Task payment/Pro: posting sets platform_fee; only the signed whop-webhook (service role) or admin_mark_task_paid opens tasks or sets Pro; take-down is an admin RPC to taken_down, never deletion.
 - Signed-in screens share AppHeader; board/directory/profile RPCs expose listing fields only and reapply Free-plan limits.
 - Fast window lives only in fast_task_window(); last_seen_at via throttled touch_last_seen().
 - Client onboarding (verify→profile→post) enforced by require_client_kyc + Dashboard gate.
 - Tiers: generated pricing_tier (<$400 standard); scheduled = slots→call→budget confirm→create-dynamic-checkout. All assignments pass agreement_pending (both agree to lock). Cancel/refunds are records only.
 - Drive links enforced by is_drive_link() in submit_task_work/add_dispute_evidence; reports insert under self-RLS, admin-read; worker bio/portfolio via save_professional_profile; rated-worker min rating is server-side (paginated).
-- Standard tasks store the client's fixed price as min=max; admins only approve/reject it.
+- Standard tasks: fixed price min=max, live on posting, no admin review (src/lib/AGENTS.md).

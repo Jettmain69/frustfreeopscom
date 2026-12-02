@@ -408,6 +408,7 @@ export type Database = {
           active_role: Database["public"]["Enums"]["app_role"] | null
           agreed_at: string | null
           agreed_to_terms: boolean
+          avatar_url: string | null
           bio: string | null
           business_name: string | null
           country: string | null
@@ -447,6 +448,7 @@ export type Database = {
           active_role?: Database["public"]["Enums"]["app_role"] | null
           agreed_at?: string | null
           agreed_to_terms?: boolean
+          avatar_url?: string | null
           bio?: string | null
           business_name?: string | null
           country?: string | null
@@ -485,6 +487,7 @@ export type Database = {
           active_role?: Database["public"]["Enums"]["app_role"] | null
           agreed_at?: string | null
           agreed_to_terms?: boolean
+          avatar_url?: string | null
           bio?: string | null
           business_name?: string | null
           country?: string | null
@@ -1306,6 +1309,7 @@ export type Database = {
       }
       task_negotiations: {
         Row: {
+          accept_on_payment: boolean
           client_id: string
           decided_at: string | null
           expires_at: string
@@ -1317,6 +1321,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accept_on_payment?: boolean
           client_id: string
           decided_at?: string | null
           expires_at?: string
@@ -1327,6 +1332,7 @@ export type Database = {
           worker_id: string
         }
         Update: {
+          accept_on_payment?: boolean
           client_id?: string
           decided_at?: string | null
           expires_at?: string
@@ -3547,6 +3553,7 @@ export type Database = {
         Args: { _preference: string }
         Returns: undefined
       }
+      set_profile_avatar: { Args: { _path: string }; Returns: string }
       set_task_protection: {
         Args: { _protect: boolean; _task_id: string }
         Returns: {
@@ -3612,6 +3619,7 @@ export type Database = {
       start_task_negotiation: {
         Args: { _task_id: string }
         Returns: {
+          accept_on_payment: boolean
           client_id: string
           decided_at: string | null
           expires_at: string
