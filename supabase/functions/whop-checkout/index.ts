@@ -3,7 +3,7 @@ import { WHOP_API_BASE } from '../_shared/whop-env.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 
-const PRO_PLAN_ID = 'plan_0XUYcxQ53LdKT'
+const PRO_PLAN_ID = 'plan_qDwTYc6bkczpv'
 const Body = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('task'), task_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('pro'), app_origin: z.string().url().optional() }),

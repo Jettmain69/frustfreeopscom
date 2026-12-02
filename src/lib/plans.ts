@@ -3,9 +3,9 @@ export type PlanConfig = { high_value_threshold: number };
 export type WorkerFeed = { tasks: Tables<'tasks'>[]; hidden_high_value_count: number; config: PlanConfig };
 export type ClientUsage = { plan: 'free' | 'pro'; active_count: number; config: PlanConfig };
 /** Client Pro price: an introductory monthly amount for the first months, then the regular monthly amount. */
-export const PRO_SUBSCRIPTION = { amountUsd: 97, interval: 'month', introAmountUsd: 49, introMonths: 3 } as const;
+export const PRO_SUBSCRIPTION = { amountUsd: 97, interval: 'month', introAmountUsd: 49, introMonths: 1 } as const;
 const usd = (n: number) => `$${n}`;
-export const PRO_PRICE_LABEL = `${usd(PRO_SUBSCRIPTION.introAmountUsd)}/mo for ${PRO_SUBSCRIPTION.introMonths} months, then ${usd(PRO_SUBSCRIPTION.amountUsd)}/mo`;
+export const PRO_PRICE_LABEL = `${usd(PRO_SUBSCRIPTION.introAmountUsd)} for the first month, then ${usd(PRO_SUBSCRIPTION.amountUsd)}/mo`;
 export const isHighValue = (approvedPrice: number | null, config: PlanConfig) => approvedPrice !== null && approvedPrice > config.high_value_threshold;
 /** Worker Pro is paused: every worker gets the full task board. Set to true (and worker_pro_required() in the database) to bring the paywall back. */
 export const WORKER_PRO_ENABLED: boolean = false;

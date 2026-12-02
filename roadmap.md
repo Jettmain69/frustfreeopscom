@@ -91,3 +91,7 @@
 - [x] Pro for workers: $400+ projects Pro-only (server-checked), extra filters and sorting, benefits listed.
 - [x] Support desk: user ticket form with screenshot upload, admin Support Tickets tab with status and replies.
 - [x] Forgot-password countdown timer with light red alert.
+
+- [x] Update Client Pro offer to $49 for the first month then $97/month and connect the new Whop plan.
+- [ ] Verify Whop billing matches the offer — supplied checkout currently charges $146 today ($49 initial + $97 renewal); waiting on owner to adjust the Whop plan.
+- [ ] Follow-up requested: build favourite workers, task recommendations and one-click rehire; keep Soon tags until that follow-up.

@@ -6,14 +6,21 @@ it('uses a strict above-$100 high-value boundary', () => {
   expect(isHighValue(100.01, config)).toBe(true);
   expect(isHighValue(null, config)).toBe(false);
 });
-it('sets Client Pro to $49 a month for 3 months, then $97 a month', () => {
+it('sets Client Pro to $49 for the first month, then $97 a month', () => {
   expect(PRO_SUBSCRIPTION.introAmountUsd).toBe(49);
-  expect(PRO_SUBSCRIPTION.introMonths).toBe(3);
+  expect(PRO_SUBSCRIPTION.introMonths).toBe(1);
   expect(PRO_SUBSCRIPTION.amountUsd).toBe(97);
   expect(PRO_SUBSCRIPTION.interval).toBe('month');
 });
 import { workerHasFullAccess } from './plans';
-import { proBenefits } from './pro-upsell';
+import { proBenefits, PRO_CHECKOUT_URL } from './pro-upsell';
+import { readFileSync } from 'node:fs';
+it('uses the supplied Whop plan for the public link and account-tagged checkout', () => {
+  expect(PRO_CHECKOUT_URL).toBe('https://whop.com/checkout/plan_qDwTYc6bkczpv');
+  const source = readFileSync(new URL('../../supabase/functions/whop-checkout/index.ts', import.meta.url), 'utf8');
+  const planId = source.match(/const PRO_PLAN_ID = '([^']+)'/)?.[1];
+  expect(planId).toBe('plan_qDwTYc6bkczpv');
+});
 it('gives every worker the full task board while Worker Pro is paused', () => {
   expect(workerHasFullAccess('pro')).toBe(true);
   expect(workerHasFullAccess('free')).toBe(true);
