@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { CalendarDays, CheckCircle2, ClipboardList, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, LogOut, Plus, ShieldCheck, Star, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -47,7 +47,7 @@ import { TaskClientActions } from "@/components/tasks/TaskClientActions";
 import { AuthorizePaymentMethodButton } from "@/components/app/AuthorizePaymentMethod";
 import { highValueBlocked, HIGH_VALUE_COMING_SOON, pricingTier, protectionFee, SCHEDULED_TIER_THRESHOLD } from "@/lib/task-lifecycle";
 import { useHighValueEnabled } from "@/hooks/use-feature-flags";
-import { ComingSoonRoadmap, HighValueComingSoon } from "@/components/tasks/ComingSoon";
+import { HighValueComingSoon } from "@/components/tasks/ComingSoon";
 import { workerHasFullAccess } from "@/lib/plans";
 
 type Task = Tables<"tasks">;
@@ -121,7 +121,8 @@ const Dashboard = () => {
   const highValueEnabled = useHighValueEnabled();
   const [planConfig, setPlanConfig] = useState<PlanConfig | null>(null);
   const [clientUsage, setClientUsage] = useState<ClientUsage | null>(null);
-  const [workspaceTab, setWorkspaceTab] = useState('tasks');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const setWorkspaceTab = (tab: string) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (tab === 'tasks') next.delete('tab'); else next.set('tab', tab); return next; }, { replace: true });
   const selectedNegotiation = negotiations.find(n => n.id === selectedNegotiationId);
 
   const loadNegotiations = useCallback(async () => {
@@ -443,7 +444,11 @@ const Dashboard = () => {
   }
   const isPro = profile.plan === 'pro';
   const postingAllowed = clientOnboardingStep(profile) === "done";
-  const visibleTasks = isClient ? tasks : filteredTasks;
+  // Clients see their open (live) tasks first; workers see the filtered open feed.
+  const visibleTasks = isClient ? [...tasks].sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open')) : filteredTasks;
+  const requestedTab = searchParams.get('tab');
+  const workspaceTab = requestedTab === 'activity' || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
+  const activityCount = negotiations.filter(n => n.status === 'active').length + (isClient ? tasks.filter(t => t.status === 'submitted').length : myLocked.length + myApproved.filter(t => !ratedTaskIds.has(t.id)).length);
 
   return (
     <main className="workspace-theme min-h-screen bg-background text-foreground">
@@ -466,18 +471,14 @@ const Dashboard = () => {
         </div>
 
         {!isClient && <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge></div>}
-        {role === "worker" && user && <div className="mt-8 border-t border-border pt-8"><WorkerReputation workerId={user.id} own /></div>}
 
         <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div>{isClient && <Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>}<p className={isClient ? "mt-2 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>{isClient ? 'Unlimited task posts' : 'Every open task, with search, filters and sorting'}</p></div>{isClient && !isPro && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
-        <Tabs value={isClient && isPro ? workspaceTab : 'tasks'} onValueChange={setWorkspaceTab}>
-          {isClient && isPro && <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">My Tasks</TabsTrigger><TabsTrigger value="workers">Browse Rated Workers</TabsTrigger></TabsList>}
+        <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
+          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">{isClient ? 'My Tasks' : 'Open Tasks'}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && isPro && <TabsTrigger value="workers">Browse Rated Workers</TabsTrigger>}</TabsList>
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value="tasks">
-        <ProjectAgreements userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
-        <ScheduledCallsPanel userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
-        {!isClient && <WorkerScheduledBoard canBook={workerQualified} isPro={proPlan} onBooked={() => void loadTasks()} />}
-        <ComingSoonRoadmap highValueEnabled={highValueEnabled} />
-
+        {activityCount > 0 && <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{activityCount} {activityCount === 1 ? 'item needs' : 'items need'} your attention.</span><Button size="sm" variant="outline" onClick={() => setWorkspaceTab('activity')}>{isClient ? 'Open Activity' : 'Open My Work'}</Button></AlertDescription></Alert>}
+        {isClient && <PaymentDue tasks={tasks} onChanged={() => void loadTasks()} />}
         {!isClient && (
           <div className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-5">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
@@ -529,114 +530,6 @@ const Dashboard = () => {
             )}
           </div>
         )}
-
-        {(conversations.length > 0 || conversationError) && <section className="mt-8 border-y border-border py-5">
-          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Task conversations</h2><Button variant="outline" size="sm" onClick={() => void loadTasks()}>Refresh</Button></div>
-          {conversationError && <p role="alert" className="mt-3 text-sm text-destructive">{conversationError}</p>}
-          <div className="mt-3 divide-y divide-border">{conversations.map(task => <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="min-w-0"><p className="break-words text-sm font-medium">{task.title}</p><TaskStatusBadge className="mt-1" status={task.status} /></div>
-            <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
-          </div>)}</div>
-        </section>}
-
-        {(negotiations.length > 0 || negotiationError) && <section className="mt-8 border-y border-border py-5">
-          <h2 className="text-xl font-semibold">Worker interest</h2>
-          {negotiationError && <p role="alert" className="mt-3 text-sm text-destructive">{negotiationError}</p>}
-          <div className="mt-3 divide-y divide-border">{negotiations.map(n => <div key={n.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="min-w-0"><p className="break-words text-sm font-medium">{n.title}</p><p className="mt-1 text-xs text-muted-foreground">{isClient ? `${n.worker_name} · ` : ''}{n.status === 'active' ? (isClient ? 'Interested · Review profile, then accept or decline' : 'Awaiting client decision') : n.status === 'accepted' ? 'Worker assigned' : 'Worker declined'}</p></div>
-            <Button size="sm" variant="outline" onClick={() => n.status === 'accepted' ? void openSelectedTaskChat(n.task_id) : setSelectedNegotiationId(n.id)}>{n.status === 'active' ? (isClient ? 'Review worker' : 'View request') : 'Messages'}</Button>
-          </div>)}</div>
-        </section>}
-
-        {!isClient && myApproved.some((t) => !ratedTaskIds.has(t.id)) && (
-          <div className="mt-8">
-            <h2 className="text-xl font-semibold">Approved — rate your client</h2>
-            <div className="mt-4 grid gap-4">
-              {myApproved.filter((t) => !ratedTaskIds.has(t.id)).map((task) => (
-                <article key={task.id} className="min-w-0 rounded-lg border border-border bg-card p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="break-words font-semibold">{task.title}</h3><TaskStatusBadge status={task.status} /></div>
-                  <p className="mt-2 text-sm font-semibold tabular-nums">{money(task.price)}</p>
-                  <RatingForm taskId={task.id} raterId={user.id} rateeId={task.client_id} rateeLabel="the client" onDone={() => void loadTasks()} />
-                </article>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {!isClient && myLocked.length > 0 && (
-          <div className="mt-8">
-            <h2 className="text-xl font-semibold">My locked tasks</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Submit before the timer runs out, or the task goes back to the open feed.</p>
-            <div className="mt-4 grid gap-4">
-              {myLocked.map((task) => (
-                <article key={task.id} className="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-6">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="break-words font-semibold">{task.title}</h3>
-                      <Badge variant="outline">{task.category}</Badge>
-                    </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-3"><TaskStatusBadge status={task.status} /><p className="text-sm font-semibold tabular-nums">{money(task.price)}</p></div>
-                    {task.revision_note && (
-                      <p className="mt-2 rounded-md border border-border bg-muted/40 p-3 text-sm"><span className="font-medium">Revision requested:</span> {task.revision_note}</p>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-4 sm:justify-end">
-                    {task.lock_expires_at && <Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} />}
-                    <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
-                    <Button size="sm" onClick={() => { setSubmitError(""); setSubmitTask(task); }}>
-                      <Send aria-hidden="true" /> Submit Work
-                    </Button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {isClient && <PaymentDue tasks={tasks} onChanged={() => void loadTasks()} />}
-        {approvalTask && <CompletionApproval taskId={approvalTask.id} title={approvalTask.title} onClose={() => setApprovalTask(null)} onDone={() => { setApprovalTask(null); void loadTasks(); }} />}
-
-        {isClient && tasks.some((t) => t.status === "submitted") && (
-          <div className="mt-8">
-            <h2 className="text-xl font-semibold">Awaiting your review</h2>
-            <div className="mt-4 grid gap-4">
-              {tasks.filter((t) => t.status === "submitted").map((task) => {
-                const sub = submissionsByTask[task.id];
-                return (
-                  <article key={task.id} className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="break-words font-semibold">{task.title}</h3>
-                      <Badge variant="outline">{task.category}</Badge>
-                      <TaskStatusBadge status={task.status} />
-                      <span className="font-semibold tabular-nums sm:ml-auto">{money(task.price)}</span>
-                    </div>
-                    {sub ? (
-                      <div className="space-y-2 text-sm">
-                        <p className="text-xs text-muted-foreground">Submitted {formatDate(sub.submitted_at)}</p>
-                        {sub.deliverable_text && <p className="whitespace-pre-wrap break-words">{sub.deliverable_text}</p>}
-                        {sub.deliverable_url && /^https?:\/\//i.test(sub.deliverable_url) && (
-                          <a href={sub.deliverable_url} target="_blank" rel="noopener noreferrer" className="block break-all text-primary underline">{sub.deliverable_url}</a>
-                        )}
-                        {sub.deliverable_file_path && (
-                          <Button variant="outline" size="sm" onClick={() => { if (sub.deliverable_file_path) void openFile(sub.deliverable_file_path); }}>
-                            <FileText aria-hidden="true" /> Open attached file
-                          </Button>
-                        )}
-                      </div>
-                    ) : <p className="text-sm text-muted-foreground">Submission details unavailable.</p>}
-                    <div className="flex flex-wrap gap-2">
-                      <Button size="sm" disabled={reviewBusy === task.id} onClick={() => setApprovalTask(task)}><CheckCircle2 aria-hidden="true" /> Approve</Button>
-                      <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>
-                      <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setChatTask(task)}>{task.worker_revision_proposal ? "Worker proposes changes" : "Messages"}</Button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
         <div className="mt-8 flex items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {tasksLoading ? "Loading tasks…" : `${visibleTasks.length} ${visibleTasks.length === 1 ? "task" : "tasks"}${!isClient && filtersActive ? ` of ${tasks.length} open` : ""}`}
@@ -723,7 +616,117 @@ const Dashboard = () => {
           </div>
         )}
           </TabsContent>
+          <TabsContent value="activity">
+        <p className="mt-6 text-sm text-muted-foreground">{isClient ? 'Interested workers, work to review, agreements, calls and conversations appear here.' : 'Your assigned tasks, interest requests, agreements, calls and conversations appear here.'}</p>
+        <ProjectAgreements userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
+        <ScheduledCallsPanel userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
+        {!isClient && <WorkerScheduledBoard canBook={workerQualified} isPro={proPlan} onBooked={() => void loadTasks()} />}
+        {(conversations.length > 0 || conversationError) && <section className="mt-8 border-y border-border py-5">
+          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Task conversations</h2><Button variant="outline" size="sm" onClick={() => void loadTasks()}>Refresh</Button></div>
+          {conversationError && <p role="alert" className="mt-3 text-sm text-destructive">{conversationError}</p>}
+          <div className="mt-3 divide-y divide-border">{conversations.map(task => <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0"><p className="break-words text-sm font-medium">{task.title}</p><TaskStatusBadge className="mt-1" status={task.status} /></div>
+            <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
+          </div>)}</div>
+        </section>}
+
+        {(negotiations.length > 0 || negotiationError) && <section className="mt-8 border-y border-border py-5">
+          <h2 className="text-xl font-semibold">Worker interest</h2>
+          {negotiationError && <p role="alert" className="mt-3 text-sm text-destructive">{negotiationError}</p>}
+          <div className="mt-3 divide-y divide-border">{negotiations.map(n => <div key={n.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div className="min-w-0"><p className="break-words text-sm font-medium">{n.title}</p><p className="mt-1 text-xs text-muted-foreground">{isClient ? `${n.worker_name} · ` : ''}{n.status === 'active' ? (isClient ? 'Interested · Review profile, then accept or decline' : 'Awaiting client decision') : n.status === 'accepted' ? 'Worker assigned' : 'Worker declined'}</p></div>
+            <Button size="sm" variant="outline" onClick={() => n.status === 'accepted' ? void openSelectedTaskChat(n.task_id) : setSelectedNegotiationId(n.id)}>{n.status === 'active' ? (isClient ? 'Review worker' : 'View request') : 'Messages'}</Button>
+          </div>)}</div>
+        </section>}
+
+        {!isClient && myApproved.some((t) => !ratedTaskIds.has(t.id)) && (
+          <div className="mt-8">
+            <h2 className="text-xl font-semibold">Approved — rate your client</h2>
+            <div className="mt-4 grid gap-4">
+              {myApproved.filter((t) => !ratedTaskIds.has(t.id)).map((task) => (
+                <article key={task.id} className="min-w-0 rounded-lg border border-border bg-card p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="break-words font-semibold">{task.title}</h3><TaskStatusBadge status={task.status} /></div>
+                  <p className="mt-2 text-sm font-semibold tabular-nums">{money(task.price)}</p>
+                  <RatingForm taskId={task.id} raterId={user.id} rateeId={task.client_id} rateeLabel="the client" onDone={() => void loadTasks()} />
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {!isClient && myLocked.length > 0 && (
+          <div className="mt-8">
+            <h2 className="text-xl font-semibold">My locked tasks</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Submit before the timer runs out, or the task goes back to the open feed.</p>
+            <div className="mt-4 grid gap-4">
+              {myLocked.map((task) => (
+                <article key={task.id} className="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-6">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="break-words font-semibold">{task.title}</h3>
+                      <Badge variant="outline">{task.category}</Badge>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-center gap-3"><TaskStatusBadge status={task.status} /><p className="text-sm font-semibold tabular-nums">{money(task.price)}</p></div>
+                    {task.revision_note && (
+                      <p className="mt-2 rounded-md border border-border bg-muted/40 p-3 text-sm"><span className="font-medium">Revision requested:</span> {task.revision_note}</p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4 sm:justify-end">
+                    {task.lock_expires_at && <Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} />}
+                    <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
+                    <Button size="sm" onClick={() => { setSubmitError(""); setSubmitTask(task); }}>
+                      <Send aria-hidden="true" /> Submit Work
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+        {isClient && tasks.some((t) => t.status === "submitted") && (
+          <div className="mt-8">
+            <h2 className="text-xl font-semibold">Awaiting your review</h2>
+            <div className="mt-4 grid gap-4">
+              {tasks.filter((t) => t.status === "submitted").map((task) => {
+                const sub = submissionsByTask[task.id];
+                return (
+                  <article key={task.id} className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="break-words font-semibold">{task.title}</h3>
+                      <Badge variant="outline">{task.category}</Badge>
+                      <TaskStatusBadge status={task.status} />
+                      <span className="font-semibold tabular-nums sm:ml-auto">{money(task.price)}</span>
+                    </div>
+                    {sub ? (
+                      <div className="space-y-2 text-sm">
+                        <p className="text-xs text-muted-foreground">Submitted {formatDate(sub.submitted_at)}</p>
+                        {sub.deliverable_text && <p className="whitespace-pre-wrap break-words">{sub.deliverable_text}</p>}
+                        {sub.deliverable_url && /^https?:\/\//i.test(sub.deliverable_url) && (
+                          <a href={sub.deliverable_url} target="_blank" rel="noopener noreferrer" className="block break-all text-primary underline">{sub.deliverable_url}</a>
+                        )}
+                        {sub.deliverable_file_path && (
+                          <Button variant="outline" size="sm" onClick={() => { if (sub.deliverable_file_path) void openFile(sub.deliverable_file_path); }}>
+                            <FileText aria-hidden="true" /> Open attached file
+                          </Button>
+                        )}
+                      </div>
+                    ) : <p className="text-sm text-muted-foreground">Submission details unavailable.</p>}
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" disabled={reviewBusy === task.id} onClick={() => setApprovalTask(task)}><CheckCircle2 aria-hidden="true" /> Approve</Button>
+                      <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>
+                      <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setChatTask(task)}>{task.worker_revision_proposal ? "Worker proposes changes" : "Messages"}</Button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {role === "worker" && user && <div className="mt-8 border-t border-border pt-8"><WorkerReputation workerId={user.id} own /></div>}
+          </TabsContent>
         </Tabs>
+        {approvalTask && <CompletionApproval taskId={approvalTask.id} title={approvalTask.title} onClose={() => setApprovalTask(null)} onDone={() => { setApprovalTask(null); void loadTasks(); }} />}
       </section>
 
       <Dialog open={interestTask !== null} onOpenChange={open => { if (!open && !lockingTaskId) setInterestTask(null); }}>

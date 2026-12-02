@@ -7,3 +7,5 @@
 - Notifications come from one shared useNotifications query (sidebar badge, slide-out panel, dashboard list) so reads and marks stay in sync without duplicate polling.
 - 2-step sign-in (TOTP) is gated in AuthProvider: an aal1 session on an account with a verified factor renders only TwoFactorChallenge. It is an app-level gate; RPCs and policies do not check aal.
 - Settings track record reads my_track_record() (own account only, server-computed totals).
+- Home (TaskBoard) is the shared explorer: search/filters/sort live in the URL and reuse filterTasks/sortTasks; its open_task_board feed adds description, client name/picture and is_funded (paid_at set), never client ids or contact details.
+- Coming Soon lives only on Home via roadmapFor(role); Dashboard tabs (?tab=activity) keep the task list first and in-flight work in the second tab.

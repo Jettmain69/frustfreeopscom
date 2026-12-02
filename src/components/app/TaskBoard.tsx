@@ -1,26 +1,36 @@
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { CalendarDays, LoaderCircle, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { CalendarDays, CheckCircle2, LoaderCircle, RefreshCw, Search, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/auth-context";
+import { toast } from "@/hooks/use-toast";
 import { money } from "@/lib/currency";
+import { postedAgo, searchSuggestions } from "@/lib/explorer";
+import { TASK_CATEGORIES, TASK_SORTS, filterTasks, sortTasks, type TaskFilterValues, type TaskSort } from "@/lib/tasks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CurrencyInput } from "@/components/ui/currency-input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { TASK_CATEGORIES } from "@/lib/tasks";
-import { useSearchParams } from "react-router-dom";
+import { UserAvatar } from "./UserAvatar";
 
-export const matchesTaskSearch = (t: { title: string; category: string; tags?: string[] | null }, q: string, category: string) => {
-  const term = q.trim().toLowerCase();
-  if (category !== "all" && t.category !== category) return false;
-  return !term || [t.title, t.category, ...(t.tags ?? [])].some(v => v.toLowerCase().includes(term));
+type BoardTask = {
+  id: string; title: string; description: string; category: string; price: number; deadline: string | null; created_at: string; tags: string[] | null;
+  client_name: string; client_avatar_url: string | null; is_funded: boolean; awaiting_decision: boolean;
 };
 
-type BoardTask = { id: string; title: string; category: string; price: number; deadline: string | null; created_at: string; tags: string[] | null };
+const SORTS = TASK_SORTS.filter(option => option.value !== "default");
+const fullDate = (v: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(v));
+const emptyBox = "rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground";
 
-const fmt = (v: string | null) => v ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(v)) : "No deadline";
-
+/** The Home explorer: every open task in full, with search, filters and sorting kept in the URL. */
 export function TaskBoard({ fast }: { fast?: boolean }) {
+  const { role } = useAuth();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ["open-task-board", !!fast],
     queryFn: async () => {
@@ -31,35 +41,109 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
     refetchInterval: 60_000,
   });
   const [params, setParams] = useSearchParams();
+  const [confirming, setConfirming] = useState<BoardTask | null>(null);
+  const [sending, setSending] = useState(false);
+
   const q = params.get("q") ?? "";
-  const category = params.get("category") ?? "all";
-  const setParam = (key: string, value: string, empty: string) => { const next = new URLSearchParams(params); if (!value || value === empty) next.delete(key); else next.set(key, value); setParams(next, { replace: true }); };
-  const controls = <div className="mb-4 flex flex-wrap gap-3">
-    <Input className="min-w-56 flex-1" type="search" placeholder="Search title, category or tags" aria-label="Search tasks" value={q} onChange={e => setParam("q", e.target.value, "")} />
-    <Select value={category} onValueChange={v => setParam("category", v, "all")}><SelectTrigger className="w-52" aria-label="Filter tasks by category"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All categories</SelectItem>{TASK_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>
-    <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}><RefreshCw className={isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden="true" />{isFetching ? "Refreshing…" : "Refresh"}</Button>
+  const filters: TaskFilterValues = {
+    search: q,
+    category: (TASK_CATEGORIES as readonly string[]).includes(params.get("category") ?? "") ? (params.get("category") as TaskFilterValues["category"]) : "all",
+    minPrice: params.get("min") ?? "",
+    maxPrice: params.get("max") ?? "",
+    dueWithinDays: params.get("due") === "3" || params.get("due") === "7" ? (params.get("due") as "3" | "7") : "any",
+  };
+  const sort: TaskSort = SORTS.some(option => option.value === params.get("sort")) ? (params.get("sort") as TaskSort) : "newest";
+  const setParam = (key: string, value: string, empty = "") => setParams(prev => { const next = new URLSearchParams(prev); if (!value || value === empty) next.delete(key); else next.set(key, value); return next; }, { replace: true });
+  const filtersActive = ["q", "category", "min", "max", "due", "sort"].some(key => params.has(key));
+  const clearAll = () => setParams(prev => { const next = new URLSearchParams(prev); ["q", "category", "min", "max", "due", "sort"].forEach(key => next.delete(key)); return next; }, { replace: true });
+
+  const all = data ?? [];
+  const shown = sortTasks(filterTasks(all, filters), sort);
+  const suggestions = searchSuggestions(all, q);
+
+  const sendInterest = async () => {
+    if (!confirming || sending) return;
+    setSending(true);
+    const { error: failed } = await supabase.rpc("start_task_negotiation", { _task_id: confirming.id });
+    setSending(false);
+    if (failed) { toast({ variant: "destructive", title: "Could not send your interest", description: failed.message }); void refetch(); return; }
+    setConfirming(null);
+    toast({ title: "Interest sent", description: "The client will review your profile and accept or decline. There's no time limit." });
+    void queryClient.invalidateQueries({ queryKey: ["open-task-board"] });
+    navigate("/dashboard?tab=activity");
+  };
+
+  const controls = <div className="mb-6 rounded-lg border border-border bg-card p-4 sm:p-5">
+    <div className="flex flex-wrap gap-3">
+      <div className="relative min-w-56 flex-1">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input className="pl-9" type="search" placeholder="Search by title, description, category or tag" aria-label="Search tasks" value={q} onChange={e => setParam("q", e.target.value)} />
+      </div>
+      <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}><RefreshCw className={isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden="true" />{isFetching ? "Refreshing…" : "Refresh"}</Button>
+    </div>
+    {suggestions.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Suggested keywords">
+      <span className="text-xs text-muted-foreground">Suggested:</span>
+      {suggestions.map(word => <button key={word} type="button" onClick={() => setParam("q", word)} className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{word}</button>)}
+    </div>}
+    <div className="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+      <div className="space-y-2"><Label htmlFor="explore-category">Category</Label>
+        <Select value={filters.category} onValueChange={v => setParam("category", v, "all")}><SelectTrigger id="explore-category"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All categories</SelectItem>{TASK_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></div>
+      <div className="space-y-2"><Label htmlFor="explore-min">Minimum price</Label><CurrencyInput id="explore-min" min="0" placeholder="No minimum" value={filters.minPrice} onChange={e => setParam("min", e.target.value)} /></div>
+      <div className="space-y-2"><Label htmlFor="explore-max">Maximum price</Label><CurrencyInput id="explore-max" min="0" placeholder="No maximum" value={filters.maxPrice} onChange={e => setParam("max", e.target.value)} /></div>
+      <div className="space-y-2"><Label htmlFor="explore-due">Deadline</Label>
+        <Select value={filters.dueWithinDays} onValueChange={v => setParam("due", v, "any")}><SelectTrigger id="explore-due"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="any">Any deadline</SelectItem><SelectItem value="3">Due within 3 days</SelectItem><SelectItem value="7">Due within 7 days</SelectItem></SelectContent></Select></div>
+      <div className="space-y-2"><Label htmlFor="explore-sort">Sort by</Label>
+        <Select value={sort} onValueChange={v => setParam("sort", v, "newest")}><SelectTrigger id="explore-sort"><SelectValue /></SelectTrigger><SelectContent>{SORTS.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent></Select></div>
+    </div>
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <p className="text-sm text-muted-foreground" aria-live="polite">{isLoading ? "Loading tasks…" : `${shown.length} of ${all.length} open ${all.length === 1 ? "task" : "tasks"}`}</p>
+      {filtersActive && <Button variant="ghost" size="sm" onClick={clearAll}>Clear search and filters</Button>}
+    </div>
   </div>;
-  const shown = (data ?? []).filter(t => matchesTaskSearch(t, q, category));
+
   if (isLoading) return <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading tasks" />;
   if (error) return <>{controls}<p role="alert" className="text-sm text-destructive">Tasks could not be loaded. Please refresh.</p></>;
-  if (!data?.length) return <>{controls}<p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">{fast ? "No urgent tasks are open right now." : "No open tasks right now."}</p></>;
-  if (!shown.length) return <>{controls}<p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No tasks match your search.</p></>;
+  if (!all.length) return <>{controls}<p className={emptyBox}>{fast ? "No urgent tasks are open right now." : "No open tasks right now."}</p></>;
+  if (!shown.length) return <>{controls}<p className={emptyBox}>No tasks match your search and filters.</p></>;
   return (<>{controls}
-    <div className="overflow-hidden rounded-lg border border-border">
-      <div className="hidden grid-cols-[1fr_10rem_8rem_12rem] gap-4 border-b border-border bg-muted/40 px-4 py-3 text-xs font-semibold uppercase text-muted-foreground md:grid">
-        <span>Title</span><span>Category</span><span>Price</span><span>Deadline</span>
-      </div>
-      <ul>
-        {shown.map(t => (
-          <li key={t.id} className="grid gap-2 border-b border-border px-4 py-4 last:border-0 md:grid-cols-[1fr_10rem_8rem_12rem] md:items-center md:gap-4">
-            <span className="font-medium">{t.title}</span>
-            <span><Badge variant="outline">{t.category}</Badge></span>
-            <span className="font-semibold text-primary">{money(t.price)}</span>
-            <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4" aria-hidden="true" />{fmt(t.deadline)}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="border-t border-border bg-muted/20 px-4 py-3 text-right"><Button asChild size="sm" variant="outline"><Link to="/dashboard">Open My Workspace to take action</Link></Button></div>
-    </div></>
+    <ul className="grid gap-4">
+      {shown.map(t => (
+        <li key={t.id}>
+          <article className="rounded-lg border border-border bg-card p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <UserAvatar name={t.client_name} path={t.client_avatar_url} className="h-10 w-10" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{t.client_name}</p>
+                  <p className="text-xs text-muted-foreground"><time dateTime={t.created_at} title={fullDate(t.created_at)}>{postedAgo(t.created_at)}</time></p>
+                </div>
+              </div>
+              {t.is_funded && <Badge variant="outline" className="gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Project funded</Badge>}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <h2 className="break-words text-lg font-semibold">{t.title}</h2>
+              <Badge variant="outline">{t.category}</Badge>
+            </div>
+            <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{t.description}</p>
+            {!!t.tags?.length && <div className="mt-3 flex flex-wrap gap-2">{t.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div>}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                <p className="text-xl font-semibold text-primary">{money(t.price)}</p>
+                <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4" aria-hidden="true" />{t.deadline ? `Due ${fullDate(t.deadline)}` : "No deadline"}</p>
+              </div>
+              {role === "worker" && (t.awaiting_decision
+                ? <p className="text-sm font-medium text-muted-foreground">Client is reviewing a worker</p>
+                : <Button size="sm" onClick={() => setConfirming(t)}><CheckCircle2 aria-hidden="true" />I'm Interested</Button>)}
+            </div>
+          </article>
+        </li>
+      ))}
+    </ul>
+    <Dialog open={confirming !== null} onOpenChange={open => { if (!open && !sending) setConfirming(null); }}>
+      <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
+        <DialogHeader><DialogTitle>Confirm your interest</DialogTitle><DialogDescription>Are you 100% sure you can complete "{confirming?.title}" as described and deliver it within the deadline?</DialogDescription></DialogHeader>
+        <DialogFooter><Button variant="outline" disabled={sending} onClick={() => setConfirming(null)}>No</Button><Button disabled={sending} onClick={() => void sendInterest()}>{sending ? "Sending…" : "Yes"}</Button></DialogFooter>
+      </DialogContent>
+    </Dialog></>
   );
 }

@@ -100,3 +100,4 @@
 - [x] No team approval: a posted task goes live once the client pays; every client reviews an interested worker's profile and accepts or declines; rule tests pass.
 - [x] Profile pictures for clients and workers; Support and role switch only in the account/profile menu; Meet the Team on the home page (photos pending from the owner).
 - [ ] Verify post → pay → live → interest → accept → assigned with real client and worker accounts and a real Whop payment — needs a second verified account and a card payment.
+- [x] Home is the explorer feed (full task details, poster, posted time, funded label, keyword suggestions, filters, sorting); Coming Soon moved to Home by role; Tasks tab shows the task list first.

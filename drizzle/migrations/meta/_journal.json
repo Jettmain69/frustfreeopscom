@@ -484,6 +484,13 @@
       "when": 1796209844791,
       "tag": "0068_profile_pictures_owner_only_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796210595098,
+      "tag": "0069_explorer_feed_task_details",
+      "breakpoints": true
     }
   ]
 }

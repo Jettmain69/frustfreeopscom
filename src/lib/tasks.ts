@@ -93,7 +93,7 @@ export const filterTasks = <T extends FilterableTask>(tasks: T[], filters: TaskF
     const matchesCategory = filters.category === "all" || task.category === filters.category;
     const matchesMinimum = minPrice === null || task.price >= minPrice;
     const matchesMaximum = maxPrice === null || task.price <= maxPrice;
-    const text = `${task.title ?? ""} ${task.description ?? ""} ${(task.tags ?? []).join(" ")}`.toLowerCase();
+    const text = `${task.title ?? ""} ${task.description ?? ""} ${task.category} ${(task.tags ?? []).join(" ")}`.toLowerCase();
     const matchesSearch = words.every(word => text.includes(word));
     const matchesDue = dueBy === null || (!!task.deadline && new Date(task.deadline).getTime() <= dueBy);
     return matchesCategory && matchesMinimum && matchesMaximum && matchesSearch && matchesDue;
