@@ -5,7 +5,7 @@ import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { SEO } from "@/components/SEO";
 import { TeamSection } from "@/components/landing/TeamSection";
-import founderPhoto from "@/assets/sukesh-founder.jpg.asset.json";
+import founderPhoto from "@/assets/sukesh-founder-portrait.jpg.asset.json";
 
 const About = () => (
   <main className="min-h-screen bg-background text-foreground">
