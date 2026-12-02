@@ -5,6 +5,7 @@ import { SEO } from "@/components/SEO";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { PlansOutline } from "@/components/PlansOutline";
+import { HomeProPromotion } from "@/components/HomeProPromotion";
 import logoIcon from "@/assets/logo-icon.svg";
 
 const clientSteps = [
@@ -33,6 +34,7 @@ const Index = () => (
     <SEO title="FrustFreeOps | Post a Task. Get It Done Fast." description="FrustFreeOps is a task marketplace for quick paid work where clients post paid tasks and available workers lock and complete them to earn money, without monthly retainers or a hiring process." path="/" />
     <Header />
     <section id="hero" className="container scroll-mt-16 px-6 pb-16 pt-28 lg:pb-20 lg:pt-32">
+      <HomeProPromotion />
       <div className="mx-auto max-w-4xl text-center">
         <img src={logoIcon} alt="" aria-hidden="true" className="mx-auto mb-4 h-12 w-12" />
         <p className="mb-3 text-xl font-semibold">FrustFreeOps</p>

@@ -92,6 +92,7 @@
 - [x] Support desk: user ticket form with screenshot upload, admin Support Tickets tab with status and replies.
 - [x] Forgot-password countdown timer with light red alert.
 
-- [x] Update Client Pro offer to $49 for the first month then $97/month and connect the new Whop plan.
-- [ ] Verify Whop billing matches the offer — supplied checkout currently charges $146 today ($49 initial + $97 renewal); waiting on owner to adjust the Whop plan.
+- [x] Replace the retired introductory price with regular Client Pro at $97/month.
+- [x] Show BETA49 ($49/month for 3 months, then $97/month) on the home page for 30 days; 9 tests pass and desktop/mobile plus automatic expiry/reload verified.
+- [ ] Verify Whop coupon billing — BETA49 was configured by the owner; no real discounted payment has been made.
 - [ ] Follow-up requested: build favourite workers, task recommendations and one-click rehire; keep Soon tags until that follow-up.

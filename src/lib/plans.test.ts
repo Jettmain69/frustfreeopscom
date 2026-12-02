@@ -6,9 +6,8 @@ it('uses a strict above-$100 high-value boundary', () => {
   expect(isHighValue(100.01, config)).toBe(true);
   expect(isHighValue(null, config)).toBe(false);
 });
-it('sets Client Pro to $49 for the first month, then $97 a month', () => {
-  expect(PRO_SUBSCRIPTION.introAmountUsd).toBe(49);
-  expect(PRO_SUBSCRIPTION.introMonths).toBe(1);
+it('sets regular Client Pro to $97 a month without an automatic introductory discount', () => {
+  expect(PRO_SUBSCRIPTION).not.toHaveProperty('introAmountUsd');
   expect(PRO_SUBSCRIPTION.amountUsd).toBe(97);
   expect(PRO_SUBSCRIPTION.interval).toBe('month');
 });
