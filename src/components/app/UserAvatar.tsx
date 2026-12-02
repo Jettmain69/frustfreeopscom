@@ -10,15 +10,27 @@ import { cn } from "@/lib/utils";
 
 const BUCKET = "profile-avatars";
 
-/** Pictures are private to signed-in members, so they are shown through short-lived links. */
-const useAvatarUrl = (path?: string | null) => useQuery({
-  queryKey: ["avatar-url", path], enabled: !!path, staleTime: 45 * 60 * 1000, gcTime: 50 * 60 * 1000, retry: 1,
-  queryFn: async () => {
-    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path as string, 3600);
-    if (error) throw error;
-    return data.signedUrl;
-  },
-});
+/**
+ * Members can read only their own picture file. Anyone else's picture comes from the
+ * avatar-links function, which signs links only for pictures currently set on a profile.
+ */
+const useAvatarUrl = (path?: string | null) => {
+  const { user } = useAuth();
+  const own = !!path && !!user && path.startsWith(`${user.id}/`);
+  return useQuery({
+    queryKey: ["avatar-url", path, own], enabled: !!path && !!user, staleTime: 45 * 60 * 1000, gcTime: 50 * 60 * 1000, retry: 1,
+    queryFn: async () => {
+      if (own) {
+        const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path as string, 3600);
+        if (error) throw error;
+        return data.signedUrl;
+      }
+      const { data, error } = await supabase.functions.invoke("avatar-links", { body: { paths: [path] } });
+      if (error) throw error;
+      return ((data as { links?: Record<string, string> })?.links?.[path as string]) ?? null;
+    },
+  });
+};
 
 /** A member's picture, or their initials when none is set. */
 export function UserAvatar({ name, path, className, fallbackClassName }: { name?: string | null; path?: string | null; className?: string; fallbackClassName?: string }) {

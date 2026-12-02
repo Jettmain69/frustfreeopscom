@@ -1,6 +1,6 @@
 - Public reputation uses server-calculated five-factor averages and time-aware publication checks, not cached profile averages, so the 48-hour delay needs no recurring job.- Worker interest never expires and never auto-assigns: every client reviews the worker and accepts or declines (decide_task_negotiation); only a paid task locks.
 - Standard tasks skip admin pricing review: submit_task_for_pricing fixes price and fees and sets payment_due; the confirmed Whop payment alone opens the task. Unpaid payment_due tasks cancel free (client_cancel_task).
-- Profile pictures live in the private profile-avatars bucket under <user_id>/avatar-<ts>.<ext>; profiles.avatar_url holds the path, written only by set_profile_avatar, shown via UserAvatar signed links (workspace blocks public buckets).
+- Profile pictures live in the private profile-avatars bucket under <user_id>/avatar-<ts>.<ext>; profiles.avatar_url holds the path, written only by set_profile_avatar, storage reads are owner-only, so other members' pictures are signed by the avatar-links function (only paths currently set on a profile); never widen the bucket read policy.
 - submit_task_work notifies the client; dashboard polling reloads submissions with task status.
 - Call meeting links live on scheduled_calls.meeting_link, written only by set_call_meeting_link (participants, https only); reject_call_worker clears it so the next booking starts empty.
 - Worker skill tags are profiles.skills, saved via save_professional_profile(_skills); limits in skill-tags.ts mirror the RPC.
