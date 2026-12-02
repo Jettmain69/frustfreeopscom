@@ -31,12 +31,10 @@ Deno.serve(async (req) => {
     let apiVersion: string | undefined
     if (parsed.data.kind === 'task') {
       const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-      const { data: task, error } = await admin.from('tasks').select('id, client_id, status, paid_at, locked_by, approved_price, platform_fee, protection_fee, title').eq('id', parsed.data.task_id).maybeSingle()
+      const { data: task, error } = await admin.from('tasks').select('id, client_id, status, approved_price, platform_fee, protection_fee, title').eq('id', parsed.data.task_id).maybeSingle()
       if (error) throw error
       if (!task || task.client_id !== userId) return json({ error: 'Task not found' }, 404)
-      // Standard tasks are live (open) before payment; they can be paid any time until a worker is assigned.
-      const awaitingPayment = task.status === 'payment_due' || (task.status === 'open' && task.paid_at === null && task.locked_by === null && task.approved_price !== null)
-      if (!awaitingPayment) return json({ error: 'This task is not awaiting payment.' }, 409)
+      if (task.status !== 'payment_due') return json({ error: 'This task is not awaiting payment.' }, 409)
       const total = Math.round((Number(task.approved_price) + Number(task.platform_fee ?? 0) + Number(task.protection_fee ?? 0)) * 100) / 100
       apiVersion = '2026-11-25'
       payload = { account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(task.title).slice(0, 60)}`, force_create_new_plan: true }, metadata: { kind: 'task', task_id: task.id, user_id: userId }, redirect_url: `${origin}/dashboard?paid=${task.id}` }

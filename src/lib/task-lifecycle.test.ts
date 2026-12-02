@@ -63,12 +63,11 @@ describe("timezones", () => {
 
 describe("cancel availability after lock", () => {
   const base = { paid_at: "2026-01-01", locked_by: "w", active_negotiation_id: null };
-  it("lets a client withdraw a live task that is not paid for, even while a worker waits, but not once assigned", () => {
-    const live = { status: "open" as const, paid_at: null, locked_by: null, active_negotiation_id: null };
-    expect(canClientCancel(live)).toBe(true);
-    expect(canClientCancel({ ...live, active_negotiation_id: "n" })).toBe(true);
-    expect(canClientCancel({ ...live, locked_by: "w" })).toBe(false);
-    expect(canClientCancel({ ...live, status: "locked" })).toBe(false);
+  it("lets a client withdraw a task they have not paid for yet, at no charge", () => {
+    const unpaid = { status: "payment_due" as const, paid_at: null, locked_by: null, active_negotiation_id: null };
+    expect(canClientCancel(unpaid)).toBe(true);
+    expect(canClientCancel({ ...unpaid, status: "open" })).toBe(false);
+    expect(canClientCancel({ ...unpaid, status: "locked" })).toBe(false);
   });
   it("allows Cancel for Refund on a locked task with protection", () => expect(canClientCancel({ ...base, status: "locked", project_protection: true } as never)).toBe(true));
   it("hides cancel on a locked task without protection", () => expect(canClientCancel({ ...base, status: "locked", project_protection: false } as never)).toBe(false));

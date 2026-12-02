@@ -97,6 +97,6 @@
 - [ ] Verify Whop coupon billing — BETA49 was configured by the owner; no real discounted payment has been made.
 - [ ] Follow-up requested: build favourite workers, task recommendations and one-click rehire; keep Soon tags until that follow-up.
 
-- [x] Tasks go live on posting (no team approval); every client reviews an interested worker's profile and accepts or declines; payment taken on accept; 7 rule tests pass.
+- [x] No team approval: a posted task goes live once the client pays; every client reviews an interested worker's profile and accepts or declines; rule tests pass.
 - [x] Profile pictures for clients and workers; Support and role switch only in the account/profile menu; Meet the Team on the home page (photos pending from the owner).
-- [ ] Verify post → interest → accept & pay → assigned with real client and worker accounts and a real Whop payment — needs a second verified account and a card payment.
+- [ ] Verify post → pay → live → interest → accept → assigned with real client and worker accounts and a real Whop payment — needs a second verified account and a card payment.

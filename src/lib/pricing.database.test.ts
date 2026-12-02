@@ -7,10 +7,10 @@ async function read<T>(check: (sql: postgres.Sql) => Promise<T>) {
 }
 
 describe.skipIf(!process.env.SUPABASE_DB_URL)('deployed task pricing safeguards', () => {
-  it('puts new standard tasks live at the client price and restricts resubmission to the owning client with a returned task', async () => read(async sql => {
+  it('sends new standard tasks straight to payment at the client price, with no review step, and restricts resubmission to the owning client with a returned task', async () => read(async sql => {
     const [fn] = await sql`select pg_get_functiondef('public.submit_task_for_pricing(text,text,text,numeric,numeric,timestamptz,uuid)'::regprocedure) as definition`;
     expect(fn.definition).toContain("role='client'");
-    expect(fn.definition).toContain("public.task_marketplace_fee(_min_price),0,'open',_deadline");
+    expect(fn.definition).toContain("public.task_marketplace_fee(_min_price),0,'payment_due',_deadline");
     expect(fn.definition).not.toContain('pending_price_review');
     expect(fn.definition).toContain("client_id=(select auth.uid()) AND status='needs_client_revision'");
     expect(fn.definition).toContain('_min_price <> _max_price OR _min_price >= 400');

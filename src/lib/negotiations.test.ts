@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acceptNeedsPayment, canMessageNegotiation, canDecideNegotiation, canExpressInterest, type Negotiation } from './negotiations';
+import { canMessageNegotiation, canDecideNegotiation, canExpressInterest, type Negotiation } from './negotiations';
 
 const n: Negotiation = { id: 'n', task_id: 't', worker_id: 'worker', client_id: 'client', status: 'active', started_at: '2026-11-28T16:00:00Z', title: 'Task', description: 'Scope', deadline: null, price: 20, task_status: 'open', locked_by: null, worker_name: 'Worker' };
 describe('task interest rules', () => {
@@ -24,9 +24,5 @@ describe('task interest rules', () => {
     expect(canExpressInterest('active', false)).toBe(false);
     expect(canExpressInterest(null, false)).toBe(true);
     expect(canExpressInterest(null, true)).toBe(false);
-  });
-  it('sends the client to pay before an unpaid task is assigned, and assigns directly once paid', () => {
-    expect(acceptNeedsPayment({ paid: false })).toBe(true);
-    expect(acceptNeedsPayment({ paid: true })).toBe(false);
   });
 });

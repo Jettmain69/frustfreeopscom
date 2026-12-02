@@ -18,8 +18,7 @@ export function PaymentDue({ tasks, onChanged }: { tasks: Tables<'tasks'>[]; onC
   // Standard tasks have one fixed price under $400; scheduled projects are priced after a call and use a dynamic checkout.
   const standard = (t: Tables<'tasks'>) => t.status !== 'price_finalized' && t.max_price !== null && pricingTier(t.max_price) === 'standard';
   const paused = (t: Tables<'tasks'>) => !highValueEnabled && !standard(t);
-  // Standard tasks are live as soon as they are posted, so an unpaid live task is listed here too.
-  const due = tasks.filter(t => t.status === 'payment_due' || t.status === 'price_finalized' || (t.status === 'open' && t.paid_at === null && t.approved_price !== null && !t.locked_by));
+  const due = tasks.filter(t => t.status === 'payment_due' || t.status === 'price_finalized');
   if (!due.length) return null;
   const pay = async (t: Tables<'tasks'>) => {
     setBusy(t.id);
@@ -41,7 +40,7 @@ export function PaymentDue({ tasks, onChanged }: { tasks: Tables<'tasks'>[]; onC
   };
   return <section className="mt-8" aria-labelledby="payment-due-heading">
     <h2 id="payment-due-heading" className="text-xl font-semibold">Payment Due</h2>
-    <p className="mt-1 text-sm text-muted-foreground">Your task is already live for workers. Pay now or when you accept a worker — work starts once payment is confirmed.</p>
+    <p className="mt-1 text-sm text-muted-foreground">Pay to put your task live. Workers see it as soon as your payment is confirmed — there is no approval wait.</p>
     <div className="mt-4 grid gap-3">{due.map(t => <article key={t.id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card p-4">
       <div className="min-w-0"><p className="break-words font-medium">{t.title}</p><div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><TaskStatusBadge status={t.status} /><span className="tabular-nums">{money(t.approved_price ?? 0)} + {money(t.platform_fee ?? 0)} fee{Number(t.protection_fee) > 0 ? ` + ${money(t.protection_fee ?? 0)} protection` : ''}</span></div></div>
       <div className="flex items-center gap-3"><p className="text-lg font-semibold tabular-nums">{money(taskAmountOwed(t.approved_price, t.platform_fee, t.protection_fee))}</p>{!paused(t) && <Button disabled={busy !== null} onClick={() => void pay(t)}><CreditCard />{busy === t.id ? 'Opening…' : 'Pay Now'}</Button>}</div>

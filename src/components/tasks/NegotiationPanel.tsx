@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, CreditCard, ExternalLink, LoaderCircle, ShieldCheck, Star, X } from 'lucide-react';
+import { Check, ExternalLink, LoaderCircle, ShieldCheck, Star, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { TaskChat } from './TaskChat';
 import { money } from '@/lib/currency';
-import { acceptNeedsPayment, canDecideNegotiation, canMessageNegotiation, type Negotiation } from '@/lib/negotiations';
-import { startWhopCheckout } from '@/lib/checkout';
+import { canDecideNegotiation, canMessageNegotiation, type Negotiation } from '@/lib/negotiations';
 import { supabase } from '@/integrations/supabase/client';
 import { UserAvatar } from '@/components/app/UserAvatar';
 import { useWorkerProfile } from '@/components/app/WorkerReputation';
@@ -55,16 +54,10 @@ export function NegotiationPanel({ negotiation: n, userId, onChanged }: { negoti
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const isClient = n.client_id === userId;
-  const payFirst = acceptNeedsPayment(n);
   const decide = async (accept: boolean) => {
     setBusy(true); setError('');
     const result = await supabase.rpc('decide_task_negotiation', { _negotiation_id: n.id, _accept: accept });
-    if (result.error) { setError(result.error.message); await onChanged(); setBusy(false); return; }
-    // Accepting on an unpaid task records the choice; the worker is assigned once the payment is confirmed.
-    if (accept && !result.data?.paid_at) {
-      try { window.location.assign(await startWhopCheckout({ kind: 'task', taskId: n.task_id })); return; }
-      catch (e) { setError(e instanceof Error ? `${e.message} Your choice is saved — try the payment again.` : 'Payment could not be started. Your choice is saved — try again.'); }
-    }
+    if (result.error) setError(result.error.message);
     await onChanged(); setBusy(false);
   };
   return <div className="space-y-5">
@@ -75,13 +68,13 @@ export function NegotiationPanel({ negotiation: n, userId, onChanged }: { negoti
       {n.deadline && <p className="text-xs text-muted-foreground">Deadline: {new Date(n.deadline).toLocaleString()}</p>}
     </div>
     {n.status === 'active' && <p className="text-sm text-muted-foreground">{isClient
-      ? (n.accept_on_payment && payFirst ? 'You accepted this worker. Complete the payment to assign them and start their work timer.' : payFirst ? 'This worker wants your task. Accept and pay to assign them and start their work timer, or decline to reopen it for other workers.' : 'This worker wants your task. Accept to assign them and start their work timer, or decline to reopen it for other workers.')
-      : (n.accept_on_payment ? 'The client accepted you and is completing payment. The task is assigned to you as soon as it is confirmed.' : 'Waiting for the client to review your profile and accept or decline. There is no time limit.')}</p>}
+      ? 'This worker wants your task. Accept to assign them and start their work timer, or decline to reopen it for other workers.'
+      : 'Waiting for the client to review your profile and accept or decline. There is no time limit.'}</p>}
     {n.status === 'declined' && <p className="text-sm text-muted-foreground">Worker declined · Conversation closed</p>}
     {n.status === 'accepted' && <p className="text-sm font-medium text-primary">Worker accepted</p>}
     <TaskChat key={n.id} taskId={n.task_id} negotiationId={n.id} canSend={canMessageNegotiation(n, userId)} />
     {canDecideNegotiation(n, userId) && <div className="flex flex-wrap gap-3 border-t border-border pt-4">
-      <Button disabled={busy} onClick={() => void decide(true)}>{payFirst ? <CreditCard /> : <Check />}{busy ? 'Please wait…' : payFirst ? `Accept Worker & Pay ${money(n.amount_owed ?? n.price)}` : 'Accept Worker'}</Button>
+      <Button disabled={busy} onClick={() => void decide(true)}><Check />Accept Worker</Button>
       <Button disabled={busy} variant="outline" onClick={() => void decide(false)}><X />Decline Worker</Button>
     </div>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

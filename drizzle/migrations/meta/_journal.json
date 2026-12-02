@@ -470,6 +470,13 @@
       "when": 1796208567697,
       "tag": "0066_direct_publish_worker_review_avatars",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796209392027,
+      "tag": "0067_pay_before_task_goes_live",
+      "breakpoints": true
     }
   ]
 }

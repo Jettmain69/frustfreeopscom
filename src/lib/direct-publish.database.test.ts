@@ -19,7 +19,7 @@ const fn = (sql: string, name: string) => {
   return sql.slice(start, sql.indexOf('$function$;', start) + '$function$;'.length);
 };
 
-describe('tasks go live without approval and every client reviews interested workers', () => {
+describe('tasks skip approval, go live once paid, and every client reviews interested workers', () => {
   beforeAll(async () => {
     db = new PGlite();
     await db.exec(`
@@ -46,57 +46,51 @@ describe('tasks go live without approval and every client reviews interested wor
       INSERT INTO public.profiles(user_id,name,business_name,typical_needs,plan) VALUES ('${client}','Client','Acme Studio','Design help','free'),('${worker}','Worker',NULL,NULL,'free'),('${other}','Other',NULL,NULL,'free');
       INSERT INTO public.user_roles VALUES ('${client}','client'),('${worker}','worker'),('${other}','worker');
     `);
-    const sql = readFileSync(new URL('../../drizzle/migrations/0066_direct_publish_worker_review_avatars.sql', import.meta.url), 'utf8');
-    for (const name of ['submit_task_for_pricing', 'start_task_negotiation', 'decide_task_negotiation', 'confirm_task_payment_internal', 'client_cancel_task']) await db.exec(fn(sql, name));
+    const read = (file: string) => readFileSync(new URL(`../../drizzle/migrations/${file}.sql`, import.meta.url), 'utf8');
+    await db.exec(fn(read('0066_direct_publish_worker_review_avatars'), 'start_task_negotiation'));
+    const sql = read('0067_pay_before_task_goes_live');
+    for (const name of ['submit_task_for_pricing', 'decide_task_negotiation', 'confirm_task_payment_internal', 'client_cancel_task']) await db.exec(fn(sql, name));
   }, 30000);
   afterAll(async () => { await db?.close(); });
 
-  it('puts a posted task live immediately at the client price, with no review step', async () => {
+  it('sends a posted task straight to payment at the client price, with no review step, and hides it from workers until paid', async () => {
     const t = await post(50);
-    expect(t.status).toBe('open');
+    expect(t.status).toBe('payment_due');
     expect(Number(t.approved_price)).toBe(50); expect(Number(t.price)).toBe(50); expect(Number(t.platform_fee)).toBe(4);
     expect(t.paid_at).toBeNull();
+    await expect(interest(t.id)).rejects.toThrow('already taken or unavailable');
+  });
+  it('goes live only when the full payment is confirmed', async () => {
+    const t = await post(50);
+    await expect(pay(t.id, 53.99)).rejects.toThrow('less than the amount owed');
+    const paid = await pay(t.id, 54);
+    expect(paid.status).toBe('open'); expect(paid.paid_at).not.toBeNull(); expect(paid.locked_by).toBeNull();
   });
   it('never assigns a Free client\'s task automatically when a worker is interested', async () => {
-    const t = await post(); const n = await interest(t.id);
+    const t = await post(); await pay(t.id, 54); const n = await interest(t.id);
     expect(n.status).toBe('active');
     const after = await one<Task>('SELECT * FROM public.tasks WHERE id=$1', [t.id]);
     expect(after.status).toBe('open'); expect(after.locked_by).toBeNull(); expect(after.active_negotiation_id).toBe(n.id);
   });
+  it('accepting assigns the worker at once; only the task client can decide', async () => {
+    const t = await post(); await pay(t.id, 54); const n = await interest(t.id);
+    await as(other);
+    await expect(db.query('SELECT public.decide_task_negotiation($1,true)', [n.id])).rejects.toThrow('Only the task client');
+    const accepted = await decide(n.id, true);
+    expect(accepted.status).toBe('locked'); expect(accepted.locked_by).toBe(worker);
+  });
   it('declining reopens the task for other workers and keeps the declined worker out', async () => {
-    const t = await post(); const n = await interest(t.id);
+    const t = await post(); await pay(t.id, 54); const n = await interest(t.id);
     const after = await decide(n.id, false);
     expect(after.status).toBe('open'); expect(after.active_negotiation_id).toBeNull();
     await expect(interest(t.id)).rejects.toThrow('declined your interest');
     expect((await interest(t.id, other)).status).toBe('active');
   });
-  it('accepting on an unpaid task starts no work until the payment is confirmed, then assigns that worker', async () => {
-    const t = await post(50); const n = await interest(t.id);
-    const accepted = await decide(n.id, true);
-    expect(accepted.status).toBe('open'); expect(accepted.locked_by).toBeNull();
-    await expect(pay(t.id, 53.99)).rejects.toThrow('less than the amount owed');
-    const paid = await pay(t.id, 54);
-    expect(paid.status).toBe('locked'); expect(paid.locked_by).toBe(worker); expect(paid.paid_at).not.toBeNull();
-    expect((await one<{ status: string }>('SELECT status FROM public.task_negotiations WHERE id=$1', [n.id])).status).toBe('accepted');
-  });
-  it('paying without accepting leaves the worker waiting for the client\'s decision; accepting then assigns at once', async () => {
-    const t = await post(50); const n = await interest(t.id);
-    const paid = await pay(t.id, 54);
-    expect(paid.status).toBe('open'); expect(paid.locked_by).toBeNull();
-    const accepted = await decide(n.id, true);
-    expect(accepted.status).toBe('locked'); expect(accepted.locked_by).toBe(worker);
-  });
-  it('lets only the task client decide', async () => {
-    const t = await post(); const n = await interest(t.id);
-    await as(other);
-    await expect(db.query('SELECT public.decide_task_negotiation($1,true)', [n.id])).rejects.toThrow('Only the task client');
-  });
-  it('withdraws an unpaid live task at no charge and releases the waiting worker', async () => {
-    const t = await post(); const n = await interest(t.id);
+  it('withdraws an unpaid task at no charge', async () => {
+    const t = await post();
     await as(client);
     const cancelled = await one<Task & { refund_amount: string }>('SELECT * FROM public.client_cancel_task($1)', [t.id]);
     expect(cancelled.status).toBe('cancelled'); expect(Number(cancelled.refund_amount)).toBe(0);
     expect((await db.query('SELECT 1 FROM public.task_refunds')).rows).toHaveLength(0);
-    expect((await one<{ status: string }>('SELECT status FROM public.task_negotiations WHERE id=$1', [n.id])).status).toBe('declined');
   });
 });

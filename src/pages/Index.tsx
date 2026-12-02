@@ -9,7 +9,7 @@ import { HomeProPromotion } from "@/components/HomeProPromotion";
 import logoIcon from "@/assets/logo-icon.svg";
 
 const clientSteps = [
-  { icon: ClipboardList, title: "Post what you need", text: "Describe the task, choose a category, and set your budget and deadline. It goes live right away." },
+  { icon: ClipboardList, title: "Post what you need", text: "Describe the task, choose a category, and set your budget and deadline. Pay securely and it goes live right away." },
   { icon: Zap, title: "Choose your worker", text: "Interested workers show you their profile, past work and ratings. Accept the one you want." },
   { icon: CheckCircle2, title: "Review the finished work", text: "Approve the submission, request a revision, or raise a dispute if needed." },
 ];
@@ -93,7 +93,7 @@ const Index = () => (
       <div className="container px-6 py-20">
         <h2 id="about-heading" className="text-center text-3xl font-semibold">About FrustFreeOps</h2>
         <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-2">
-          <div className="rounded-lg border border-border bg-card p-6"><h3 className="text-lg font-semibold">Posting a task</h3><p className="mt-3 leading-7 text-muted-foreground">Post what you need with a short description, your price and a deadline. Your task goes live the moment you submit it, with no waiting for approval. When a worker shows interest, review their profile, past work and ratings, then accept or decline. You pay securely as you accept, and work starts.</p></div>
+          <div className="rounded-lg border border-border bg-card p-6"><h3 className="text-lg font-semibold">Posting a task</h3><p className="mt-3 leading-7 text-muted-foreground">Post what you need with a short description, your price and a deadline. Pay securely and your task goes live straight away, with no waiting for approval. When a worker shows interest, review their profile, past work and ratings, then accept or decline before any work starts.</p></div>
           <div className="rounded-lg border border-border bg-card p-6"><h3 className="text-lg font-semibold">Finding work</h3><p className="mt-3 leading-7 text-muted-foreground">Browse open tasks that match your skills and show interest. The client reviews your profile, so add a picture, bio and skills. Once they accept you, complete the work before the timer ends, submit it for review, and get paid when it's approved.</p></div>
         </div>
         <div className="mx-auto mt-16 max-w-5xl">

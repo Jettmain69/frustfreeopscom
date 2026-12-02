@@ -38,4 +38,4 @@
 - Client onboarding (verify→profile→post) enforced by require_client_kyc + Dashboard gate.
 - Tiers: generated pricing_tier (<$400 standard); scheduled = slots→call→budget confirm→create-dynamic-checkout. All assignments pass agreement_pending (both agree to lock). Cancel/refunds are records only.
 - Drive links enforced by is_drive_link() in submit_task_work/add_dispute_evidence; reports insert under self-RLS, admin-read; worker bio/portfolio via save_professional_profile; rated-worker min rating is server-side (paginated).
-- Standard tasks: fixed price min=max, live on posting, no admin review (src/lib/AGENTS.md).
+- Standard tasks: fixed price min=max, no admin review, live once paid (src/lib/AGENTS.md).
