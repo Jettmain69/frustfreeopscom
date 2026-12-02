@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { PRO_PRICE_LABEL } from "@/lib/plans";
-import { ClientPlanComparison, PlansOutline } from "@/components/PlansOutline";
+import { ClientPlanComparison } from "@/components/PlansOutline";
 import { ProUpgradeButton } from "@/components/ProUpgradeButton";
 import { proBenefits, PRO_CHECKOUT_URL } from "@/lib/pro-upsell";
 
@@ -47,8 +47,6 @@ export function SubscriptionSettings() {
     {!pro && role && !proBenefits(role).length && <p className="mt-4 text-sm text-muted-foreground">Everything workers can use today is included on the Free plan.</p>}
     {!pro && (!role || proBenefits(role).length > 0) && <div className="mt-4 space-y-3 text-sm text-muted-foreground"><p>Client Pro is {PRO_PRICE_LABEL}.</p><ProUpgradeButton />{!PRO_CHECKOUT_URL && <p>Subscription checkout is not available yet.</p>}</div>}
     {role === "client" && <div className="mt-8"><h3 className="text-lg font-semibold">Compare Free and Pro</h3><ClientPlanComparison className="mt-4" /></div>}
-    <h3 className="mt-8 text-lg font-semibold">All plans</h3>
-    <PlansOutline className="mt-4" current={role ? `${role}-${pro ? "pro" : "free"}` : undefined} />
     {pro && error && <p role="alert" className="mt-4 text-sm text-destructive">{(error as Error).message}</p>}
     {pro && data && !data.billed && <p className="mt-4 text-sm text-muted-foreground">Your Pro access is complimentary. Nothing is being charged, so there is nothing to cancel.</p>}
     {pro && data?.billed && ending && <p className="mt-4 text-sm text-muted-foreground">Your subscription is cancelled and will not renew. You keep Pro{until ? ` until ${until}` : " until the end of the period you paid for"}, then your account moves to the Free plan.</p>}
