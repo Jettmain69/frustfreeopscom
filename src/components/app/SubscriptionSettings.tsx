@@ -7,8 +7,8 @@ import { useAuth } from "@/contexts/auth-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { PRO_SUBSCRIPTION } from "@/lib/plans";
-import { money } from "@/lib/currency";
+import { PRO_PRICE_LABEL } from "@/lib/plans";
+import { PlansOutline } from "@/components/PlansOutline";
 import { ProUpgradeButton } from "@/components/ProUpgradeButton";
 import { proBenefits, PRO_CHECKOUT_URL } from "@/lib/pro-upsell";
 
@@ -40,12 +40,13 @@ export function SubscriptionSettings() {
   return <section id="plan" className="mt-8 border-y border-border py-6" aria-labelledby="plan-heading">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="plan-heading" className="text-xl font-semibold">Subscription</h2><Badge variant={pro ? "default" : "outline"}>{pro ? "Pro" : "Free"}</Badge></div>
     <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-      <div className="rounded-md border border-border p-4"><dt className="text-xs text-muted-foreground">Current plan</dt><dd className="mt-1 font-semibold">{pro ? `Pro · ${money(PRO_SUBSCRIPTION.amountUsd)} / ${PRO_SUBSCRIPTION.interval}` : "Free"}</dd></div>
+      <div className="rounded-md border border-border p-4"><dt className="text-xs text-muted-foreground">Current plan</dt><dd className="mt-1 font-semibold">{pro ? "Pro" : "Free"}</dd></div>
       <div className="rounded-md border border-border p-4"><dt className="text-xs text-muted-foreground">Status</dt><dd className="mt-1 flex items-center gap-2 font-semibold">{isLoading && pro && <LoaderCircle className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />}{status}</dd></div>
       <div className="rounded-md border border-border p-4"><dt className="text-xs text-muted-foreground">{ending ? "Pro ends on" : "Next payment"}</dt><dd className="mt-1 font-semibold">{pro && data?.billed && until ? until : "–"}</dd></div>
     </dl>
-    {!pro && role && !proBenefits(role).length && <p className="mt-4 text-sm text-muted-foreground">Everything is included on the Free plan for workers. Pro is for clients who want to pick their own worker.</p>}
-    {!pro && (!role || proBenefits(role).length > 0) && <div className="mt-4 space-y-3 text-sm text-muted-foreground"><p>Pro is {money(PRO_SUBSCRIPTION.amountUsd)} per {PRO_SUBSCRIPTION.interval}.</p>{role && <ul className="list-inside list-disc space-y-2">{proBenefits(role).map(benefit => <li key={benefit}>{benefit}</li>)}</ul>}<ProUpgradeButton />{!PRO_CHECKOUT_URL && <p>Subscription checkout is not available yet.</p>}</div>}
+    {!pro && role && !proBenefits(role).length && <p className="mt-4 text-sm text-muted-foreground">Everything workers can use today is included on the Free plan.</p>}
+    {!pro && (!role || proBenefits(role).length > 0) && <div className="mt-4 space-y-3 text-sm text-muted-foreground"><p>Client Pro is {PRO_PRICE_LABEL}.</p><ProUpgradeButton />{!PRO_CHECKOUT_URL && <p>Subscription checkout is not available yet.</p>}</div>}
+    <PlansOutline className="mt-6" current={role ? `${role}-${pro ? "pro" : "free"}` : undefined} />
     {pro && error && <p role="alert" className="mt-4 text-sm text-destructive">{(error as Error).message}</p>}
     {pro && data && !data.billed && <p className="mt-4 text-sm text-muted-foreground">Your Pro access is complimentary. Nothing is being charged, so there is nothing to cancel.</p>}
     {pro && data?.billed && ending && <p className="mt-4 text-sm text-muted-foreground">Your subscription is cancelled and will not renew. You keep Pro{until ? ` until ${until}` : " until the end of the period you paid for"}, then your account moves to the Free plan.</p>}

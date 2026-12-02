@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { ProUpgradeButton } from '@/components/ProUpgradeButton';
 import { isProUpsellVisit, proBenefits, PRO_CHECKOUT_URL } from '@/lib/pro-upsell';
 import { PRO_SUBSCRIPTION } from '@/lib/plans';
-import { money } from '@/lib/currency';
 
 export function ProUpsellPopup() {
   const { user, profile, role, loading, refreshProfile } = useAuth();
@@ -55,7 +54,7 @@ export function ProUpsellPopup() {
       <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary"><Sparkles aria-hidden="true" className="h-6 w-6" /></div>
       <DialogHeader className="text-left">
         <DialogTitle className="text-2xl">FrustFreeOps Pro</DialogTitle>
-        <DialogDescription className="pt-2 text-base"><span className="text-3xl font-semibold tabular-nums text-foreground">{money(PRO_SUBSCRIPTION.amountUsd)}</span> / month</DialogDescription>
+        <DialogDescription className="pt-2 text-base"><span className="text-3xl font-semibold tabular-nums text-foreground">${PRO_SUBSCRIPTION.introAmountUsd}</span> / month for your first {PRO_SUBSCRIPTION.introMonths} months, then ${PRO_SUBSCRIPTION.amountUsd} / month</DialogDescription>
       </DialogHeader>
       <ul className="space-y-3 py-3">{proBenefits(role).map(benefit => <li key={benefit} className="flex items-start gap-3 text-sm"><Check aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" /><span>{benefit}</span></li>)}</ul>
       <div className="flex flex-wrap items-center gap-3"><ProUpgradeButton onCheckout={() => void dismiss()} /><Button variant="ghost" disabled={busy} onClick={() => void dismiss()}>{busy ? 'Saving…' : 'Not now'}</Button></div>

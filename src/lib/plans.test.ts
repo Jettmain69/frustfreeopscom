@@ -6,7 +6,9 @@ it('uses a strict above-$100 high-value boundary', () => {
   expect(isHighValue(100.01, config)).toBe(true);
   expect(isHighValue(null, config)).toBe(false);
 });
-it('sets Pro to $97 billed monthly', () => {
+it('sets Client Pro to $49 a month for 3 months, then $97 a month', () => {
+  expect(PRO_SUBSCRIPTION.introAmountUsd).toBe(49);
+  expect(PRO_SUBSCRIPTION.introMonths).toBe(3);
   expect(PRO_SUBSCRIPTION.amountUsd).toBe(97);
   expect(PRO_SUBSCRIPTION.interval).toBe('month');
 });
@@ -20,4 +22,14 @@ it('gives every worker the full task board while Worker Pro is paused', () => {
 it('offers Pro to clients only while Worker Pro is paused', () => {
   expect(proBenefits('worker')).toHaveLength(0);
   expect(proBenefits('client').length).toBeGreaterThan(0);
+});
+import { PLAN_OUTLINE } from './plans';
+it('keeps Client Pro as the only paid plan that is live; Worker Pro and Managed Hiring stay locked', () => {
+  const locked = PLAN_OUTLINE.filter(p => p.locked).map(p => p.key);
+  expect(locked).toEqual(['worker-pro', 'managed-hiring']);
+  expect(PLAN_OUTLINE.filter(p => !p.locked && p.price !== 'Free').map(p => p.key)).toEqual(['client-pro']);
+});
+it('never advertises a not-yet-available feature as a Pro benefit', () => {
+  const soon = PLAN_OUTLINE.flatMap(p => p.features).filter(f => f.soon).map(f => f.text);
+  expect(proBenefits('client').some(b => soon.includes(b))).toBe(false);
 });

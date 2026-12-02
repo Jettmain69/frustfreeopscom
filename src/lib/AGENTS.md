@@ -7,3 +7,4 @@
 - Admin activity details render through describeActivity (plain English), never raw JSON.
 - Worker Pro is paused, not deleted: WORKER_PRO_ENABLED (plans.ts) and worker_pro_required() (DB) must stay equal; both gate $400+ projects and the search/deadline/sort extras.
 - The scheduled/high-value flow is gated by platform_config.high_value_tasks_enabled: feature_enabled() guards its RPCs and create-dynamic-checkout server-side; the UI reads useHighValueEnabled() and shows HighValueComingSoon instead.
+- Plan names, prices, features and locked/soon state come only from PLAN_OUTLINE (plans.ts); PlansOutline, Settings and the Pro popup read it so plan copy cannot drift.

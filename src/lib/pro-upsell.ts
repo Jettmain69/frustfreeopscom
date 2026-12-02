@@ -1,4 +1,4 @@
-import { WORKER_PRO_ENABLED } from './plans';
+import { PLAN_OUTLINE, WORKER_PRO_ENABLED } from './plans';
 const checkout = (import.meta.env.VITE_WHOP_PRO_CHECKOUT_URL as string | undefined) ?? 'https://whop.com/checkout/plan_0XUYcxQ53LdKT';
 export const PRO_CHECKOUT_URL = (() => {
   if (!checkout) return null;
@@ -12,4 +12,4 @@ export const isProUpsellVisit = (pathname: string) => ['/settings', '/dashboard'
 
 export const proBenefits = (role: 'worker' | 'client') => role === 'worker'
   ? !WORKER_PRO_ENABLED ? [] : ['See and book every high-value project ($400 and above)', 'More filters and sorting: keyword search, deadline filter and sort by pay']
-  : ['Pick your own worker from rated workers', 'Assign directly, without negotiation'];
+  : PLAN_OUTLINE.find(p => p.key === 'client-pro')!.features.filter(f => !f.soon).map(f => f.text);
