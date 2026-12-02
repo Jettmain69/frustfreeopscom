@@ -8,9 +8,8 @@ const Home = () => {
   const { role } = useAuth();
   const highValueEnabled = useHighValueEnabled();
   return (
-    <AppLayout eyebrow="Marketplace" title="Explore Open Tasks" description="Every open task on the marketplace. Search, filter and sort to find the right one.">
+    <AppLayout eyebrow="Marketplace" title="Explore Open Tasks" description="Every open task on the marketplace, row by row. Search, filter and sort to find the right one." aside={<ComingSoonRoadmap highValueEnabled={highValueEnabled} role={role} />}>
       <TaskBoard />
-      <ComingSoonRoadmap highValueEnabled={highValueEnabled} role={role} />
     </AppLayout>
   );
 };

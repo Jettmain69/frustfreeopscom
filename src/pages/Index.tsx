@@ -1,11 +1,10 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Briefcase, CheckCircle2, ClipboardList, Coins, Database, Headphones, Languages, Palette, PenLine, Search, UserRound, UserRoundCheck, Zap } from "lucide-react";
+import { ArrowRight, Briefcase, CheckCircle2, ClipboardList, Coins, Database, Headphones, Languages, Palette, PenLine, Search, UserRoundCheck, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
-import { PlansOutline } from "@/components/PlansOutline";
-import { HomeProPromotion } from "@/components/HomeProPromotion";
+import { ClientPlanComparison, PlansOutline } from "@/components/PlansOutline";
 import logoIcon from "@/assets/logo-icon.svg";
 
 const clientSteps = [
@@ -29,18 +28,11 @@ const popularCategories = [
   { icon: UserRoundCheck, name: "Virtual Assistance" },
 ];
 
-// Add a `photo` to a member once their picture is supplied; until then a placeholder is shown.
-const team: { name: string; role: string; bio: string; photo?: string }[] = [
-  { name: "Kaveendra Joshi", role: "Research Support", bio: "Kaveendra studies how clients and workers actually get work done: the market, the day-to-day workflows and what people ask for most. Those findings shape which features we build next, so every improvement to FrustFreeOps starts from a real need rather than a guess." },
-  { name: "Dhruva Naik", role: "Product Tester", bio: "Dhruva tests every part of FrustFreeOps end to end before it reaches you, from posting a task to getting paid out. By hunting down the edge cases and confirming payouts work as promised, he keeps the platform dependable as it grows." },
-];
-
 const Index = () => (
   <main className="min-h-screen bg-background text-foreground">
     <SEO title="FrustFreeOps | Post a Task. Get It Done Fast." description="FrustFreeOps is a task marketplace for quick paid work where clients post paid tasks and available workers lock and complete them to earn money, without monthly retainers or a hiring process." path="/" />
     <Header />
     <section id="hero" className="container scroll-mt-16 px-6 pb-16 pt-28 lg:pb-20 lg:pt-32">
-      <HomeProPromotion />
       <div className="mx-auto max-w-4xl text-center">
         <img src={logoIcon} alt="" aria-hidden="true" className="mx-auto mb-4 h-12 w-12" />
         <p className="mb-3 text-xl font-semibold">FrustFreeOps</p>
@@ -86,7 +78,9 @@ const Index = () => (
     <section id="plans" aria-labelledby="plans-heading" className="scroll-mt-16 border-t border-border">
       <div className="container px-6 py-20">
         <div className="mx-auto max-w-2xl text-center"><h2 id="plans-heading" className="text-3xl font-semibold">Plans</h2><p className="mt-3 text-muted-foreground">Free to start for clients and workers. Client Pro is the one paid plan today.</p></div>
-        <PlansOutline className="mt-12" />
+        <ClientPlanComparison className="mx-auto mt-12 max-w-4xl" />
+        <h3 className="mt-16 text-center text-xl font-semibold">For workers and larger projects</h3>
+        <PlansOutline className="mt-6" exclude={["client-free", "client-pro"]} />
       </div>
     </section>
     <section id="about" aria-labelledby="about-heading" className="scroll-mt-16 border-t border-border">
@@ -95,16 +89,6 @@ const Index = () => (
         <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-2">
           <div className="rounded-lg border border-border bg-card p-6"><h3 className="text-lg font-semibold">Posting a task</h3><p className="mt-3 leading-7 text-muted-foreground">Post what you need with a short description, your price and a deadline. Pay securely and your task goes live straight away, with no waiting for approval. When a worker shows interest, review their profile, past work and ratings, then accept or decline before any work starts.</p></div>
           <div className="rounded-lg border border-border bg-card p-6"><h3 className="text-lg font-semibold">Finding work</h3><p className="mt-3 leading-7 text-muted-foreground">Browse open tasks that match your skills and show interest. The client reviews your profile, so add a picture, bio and skills. Once they accept you, complete the work before the timer ends, submit it for review, and get paid when it's approved.</p></div>
-        </div>
-        <div className="mx-auto mt-16 max-w-5xl">
-          <h3 id="team-heading" className="text-center text-2xl font-semibold">Meet the Team</h3>
-          <p className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground">The people helping FrustFreeOps grow, one improvement at a time.</p>
-          <ul aria-labelledby="team-heading" className="mt-8 grid gap-6 md:grid-cols-2">{team.map(m => <li key={m.name} className="flex flex-col gap-5 rounded-lg border border-border bg-card p-6 sm:flex-row">
-            {m.photo
-              ? <img src={m.photo} alt={m.name} loading="lazy" className="h-24 w-24 shrink-0 rounded-full object-cover" />
-              : <div role="img" aria-label={`Photo of ${m.name} coming soon`} className="flex h-24 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-full border-2 border-dashed border-border bg-muted/50 text-muted-foreground"><UserRound className="h-7 w-7" aria-hidden="true" /><span className="text-[10px] font-medium uppercase tracking-wide">Photo soon</span></div>}
-            <div className="min-w-0"><p className="text-lg font-semibold">{m.name}</p><p className="text-sm font-medium text-primary">{m.role}</p><p className="mt-3 text-sm leading-6 text-muted-foreground">{m.bio}</p></div>
-          </li>)}</ul>
         </div>
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row"><Button asChild size="lg"><Link to="/auth?mode=signup&role=client">Post a Task <ArrowRight className="h-4 w-4" /></Link></Button><Button asChild size="lg" variant="ghost"><Link to="/auth?mode=signup&role=worker">Find Work</Link></Button></div>
       </div>

@@ -22,6 +22,7 @@ import type { TaskCategory, TaskFilterValues, TaskSort } from "@/lib/tasks";
 import { TASK_SORTS, sortTasks, workerFilters } from "@/lib/tasks";
 import { toast } from "@/hooks/use-toast";
 import { RatingForm } from "@/components/tasks/RatingForm";
+import { HomeProPromotion } from "@/components/HomeProPromotion";
 import { CompletionApproval } from '@/components/tasks/CompletionApproval';
 import { TaskChat } from "@/components/tasks/TaskChat";
 import { TaskAftercare } from "@/components/tasks/TaskAftercare";
@@ -41,7 +42,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ProjectAgreements } from "@/components/tasks/ProjectAgreements";
 import { ReportUserButton } from "@/components/app/ReportUserButton";
 import { DisputeEvidenceLinks } from "@/components/tasks/DisputeEvidenceLinks";
-import { DRIVE_SHARING_REMINDER, isDriveLink } from "@/lib/drive";
+import { LINK_SHARING_REMINDER, isSecureLink } from "@/lib/links";
 import { ClientSlotsEditor, ScheduledCallsPanel, WorkerScheduledBoard } from "@/components/tasks/ScheduledWorkflow";
 import { TaskClientActions } from "@/components/tasks/TaskClientActions";
 import { AuthorizePaymentMethodButton } from "@/components/app/AuthorizePaymentMethod";
@@ -339,8 +340,12 @@ const Dashboard = () => {
     event.preventDefault();
     if (!submitTask) return;
     const url = submitUrl.trim();
-    if (!isDriveLink(url)) {
-      setSubmitError("Add a Google Drive link to your work (https://drive.google.com/…).");
+    if (!url && !submitFile) {
+      setSubmitError("Add a link to your work or upload a file.");
+      return;
+    }
+    if (url && !isSecureLink(url)) {
+      setSubmitError("Links must start with https://");
       return;
     }
     if (submitFile && submitFile.size > 20 * 1024 * 1024) {
@@ -363,7 +368,7 @@ const Dashboard = () => {
     const { error } = await supabase.rpc("submit_task_work", {
       _task_id: submitTask.id,
       _deliverable_text: submitText,
-      _deliverable_url: url,
+      _deliverable_url: url || null,
       _deliverable_file_path: filePath,
     });
     setSubmitting(false);
@@ -403,7 +408,7 @@ const Dashboard = () => {
       return;
     }
     const evidence = disputeEvidence.trim();
-    if (reviewing.action === "dispute" && evidence && !isDriveLink(evidence)) { setReviewError("Evidence must be a Google Drive link."); return; }
+    if (reviewing.action === "dispute" && evidence && !isSecureLink(evidence)) { setReviewError("Evidence must be a link that starts with https://"); return; }
     const error = await runReview(reviewing.task, reviewing.action, reviewComment.trim().slice(0, 2000));
     if (!error && reviewing.action === "dispute" && evidence) {
       const { error: evidenceError } = await supabase.rpc("add_dispute_evidence", { _task_id: reviewing.task.id, _url: evidence });
@@ -472,6 +477,7 @@ const Dashboard = () => {
 
         {!isClient && <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge></div>}
 
+        {isClient && !isPro && <div className="mt-6"><HomeProPromotion /></div>}
         <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div>{isClient && <Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>}<p className={isClient ? "mt-2 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>{isClient ? 'Unlimited task posts' : 'Every open task, with search, filters and sorting'}</p></div>{isClient && !isPro && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
         <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
           <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">{isClient ? 'My Tasks' : 'Open Tasks'}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && isPro && <TabsTrigger value="workers">Browse Rated Workers</TabsTrigger>}</TabsList>
@@ -587,8 +593,8 @@ const Dashboard = () => {
                   {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ title: task.title, description: task.description, category: task.category as TaskCategory, fixed_price: String(task.max_price ?? ""), deadline: task.deadline?.slice(0,10) ?? "", tags: task.tags, project_protection: task.project_protection }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
                   {isClient && task.locked_by && <Button className="mt-4" size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>}
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
-                  {isClient && task.locked_by && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" taskId={task.id} /></div>}
-                  {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" taskId={task.id} /></div>}
+                  {isClient && task.locked_by && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
+                  {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" targetRole="client" taskId={task.id} /></div>}
                   {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {task.active_negotiation_id && <p className="mt-4 text-sm font-medium text-primary">Awaiting client decision</p>}
@@ -647,7 +653,7 @@ const Dashboard = () => {
                 <article key={task.id} className="min-w-0 rounded-lg border border-border bg-card p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="break-words font-semibold">{task.title}</h3><TaskStatusBadge status={task.status} /></div>
                   <p className="mt-2 text-sm font-semibold tabular-nums">{money(task.price)}</p>
-                  <RatingForm taskId={task.id} raterId={user.id} rateeId={task.client_id} rateeLabel="the client" onDone={() => void loadTasks()} />
+                  <RatingForm taskId={task.id} raterId={user.id} rateeId={task.client_id} rateeLabel="the client" ratedBy="worker" onDone={() => void loadTasks()} />
                 </article>
               ))}
             </div>
@@ -814,12 +820,12 @@ const Dashboard = () => {
               <Textarea id="submit-text" rows={4} maxLength={5000} value={submitText} onChange={(e) => setSubmitText(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="submit-url">Google Drive link</Label>
-              <Input id="submit-url" type="url" required placeholder="https://drive.google.com/…" value={submitUrl} onChange={(e) => setSubmitUrl(e.target.value)} />
-              <p className="text-xs text-muted-foreground">{DRIVE_SHARING_REMINDER}.</p>
+              <Label htmlFor="submit-url">Link to your work</Label>
+              <Input id="submit-url" type="url" placeholder="https://…" value={submitUrl} onChange={(e) => setSubmitUrl(e.target.value)} />
+              <p className="text-xs text-muted-foreground">Any secure link works (Google Drive, Dropbox, Figma, GitHub and so on). {LINK_SHARING_REMINDER}.</p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="submit-file">Upload a file (optional, up to 20 MB)</Label>
+              <Label htmlFor="submit-file">Or upload a file (up to 20 MB)</Label>
               <Input id="submit-file" type="file" onChange={(e) => setSubmitFile(e.target.files?.[0] ?? null)} />
             </div>
             <DialogFooter>
@@ -845,9 +851,9 @@ const Dashboard = () => {
               <Textarea id="review-comment" rows={4} maxLength={2000} value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
             </div>
             {reviewing?.action === "dispute" && <div className="space-y-2">
-              <Label htmlFor="dispute-evidence">Evidence (Google Drive link, optional)</Label>
-              <Input id="dispute-evidence" type="url" placeholder="https://drive.google.com/…" value={disputeEvidence} onChange={(e) => setDisputeEvidence(e.target.value)} />
-              <p className="text-xs text-muted-foreground">{DRIVE_SHARING_REMINDER}.</p>
+              <Label htmlFor="dispute-evidence">Evidence link (optional)</Label>
+              <Input id="dispute-evidence" type="url" placeholder="https://…" value={disputeEvidence} onChange={(e) => setDisputeEvidence(e.target.value)} />
+              <p className="text-xs text-muted-foreground">{LINK_SHARING_REMINDER}.</p>
             </div>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setReviewing(null)}>Cancel</Button>

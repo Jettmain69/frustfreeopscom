@@ -200,6 +200,40 @@ export type Database = {
           },
         ]
       }
+      hidden_tasks: {
+        Row: {
+          created_at: string
+          task_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          task_id: string
+          worker_id: string
+        }
+        Update: {
+          created_at?: string
+          task_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hidden_tasks_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hidden_tasks_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       identity_verification_submissions: {
         Row: {
           file_path: string
@@ -405,6 +439,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          access_revoked: boolean
           active_role: Database["public"]["Enums"]["app_role"] | null
           agreed_at: string | null
           agreed_to_terms: boolean
@@ -445,6 +480,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_revoked?: boolean
           active_role?: Database["public"]["Enums"]["app_role"] | null
           agreed_at?: string | null
           agreed_to_terms?: boolean
@@ -484,6 +520,7 @@ export type Database = {
           years_experience?: number | null
         }
         Update: {
+          access_revoked?: boolean
           active_role?: Database["public"]["Enums"]["app_role"] | null
           agreed_at?: string | null
           agreed_to_terms?: boolean
@@ -1687,6 +1724,7 @@ export type Database = {
       verification_reminders: {
         Row: {
           body: string
+          cleared_at: string | null
           created_at: string
           id: string
           read_at: string | null
@@ -1696,6 +1734,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           body: string
+          cleared_at?: string | null
           created_at?: string
           id?: string
           read_at?: string | null
@@ -1704,6 +1743,7 @@ export type Database = {
         }
         Update: {
           body?: string
+          cleared_at?: string | null
           created_at?: string
           id?: string
           read_at?: string | null
@@ -1772,6 +1812,7 @@ export type Database = {
       worker_notifications: {
         Row: {
           body: string
+          cleared_at: string | null
           created_at: string
           id: string
           kind: string
@@ -1783,6 +1824,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           body: string
+          cleared_at?: string | null
           created_at?: string
           id?: string
           kind: string
@@ -1793,6 +1835,7 @@ export type Database = {
         }
         Update: {
           body?: string
+          cleared_at?: string | null
           created_at?: string
           id?: string
           kind?: string
@@ -2105,6 +2148,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_set_user_access: {
+        Args: { _revoked: boolean; _user_id: string }
+        Returns: undefined
+      }
       admin_set_user_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -2299,6 +2346,10 @@ export type Database = {
       can_read_negotiation: { Args: { _id: string }; Returns: boolean }
       can_read_task_thread: { Args: { _task_id: string }; Returns: boolean }
       claim_pro_upsell: { Args: Record<PropertyKey, never>; Returns: boolean }
+      clear_all_worker_notifications: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       client_cancel_finalized_task: {
         Args: { _task_id: string }
         Returns: {
@@ -2825,6 +2876,7 @@ export type Database = {
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_drive_link: { Args: { _url: string }; Returns: boolean }
+      is_secure_link: { Args: { _url: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       lock_task: {
         Args: { _task_id: string }
@@ -2941,6 +2993,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      mark_all_worker_notifications_read: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       mark_task_delivered_final: {
         Args: { _task_id: string }

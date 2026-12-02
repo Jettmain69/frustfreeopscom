@@ -10,11 +10,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import logoFull from "@/assets/logo-full.svg";
 import { SignupPreferences } from "@/components/tasks/SignupPreferences";
-import { isEmailCode } from "@/lib/two-factor";
 import { retryAfterSeconds } from "@/lib/auth-wait";
 import { addSkill, COUNTRIES, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences } from "@/lib/signup";
 
@@ -52,10 +52,9 @@ const Auth = () => {
   }, [resetWaitUntil]);
   const resetWait = resetWaitUntil ? Math.max(0, Math.ceil((resetWaitUntil - nowTick) / 1000)) : 0;
   const [resetSent, setResetSent] = useState(false);
-  const [signInMethod, setSignInMethod] = useState<"password" | "code">("password");
-  const [codeSent, setCodeSent] = useState(false);
-  const [emailCode, setEmailCode] = useState("");
-  const useCode = mode === "sign-in" && signInMethod === "code";
+  const [signInMethod, setSignInMethod] = useState<"password" | "link">("password");
+  const [linkSent, setLinkSent] = useState(false);
+  const useLink = mode === "sign-in" && signInMethod === "link";
 
   if (loading) {
     return (
@@ -70,8 +69,7 @@ const Auth = () => {
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode);
     setResetSent(false);
-    setCodeSent(false);
-    setEmailCode("");
+    setLinkSent(false);
     setStep(1);
     setAgreedToTerms(false);
     setErrorMessage("");
@@ -150,23 +148,17 @@ const Auth = () => {
       return;
     }
 
-    if (useCode) {
+    if (useLink) {
       const parsedEmail = z.string().trim().email().safeParse(email);
       if (!parsedEmail.success) { setErrorMessage("Enter a valid email address."); return; }
-      if (codeSent && !isEmailCode(emailCode)) { setErrorMessage("Enter the code from the email. It is 6 to 8 digits."); return; }
       setBusy(true);
       try {
-        if (!codeSent) {
-          // Existing accounts only: new accounts must choose a role and accept the terms first.
-          const { error } = await supabase.auth.signInWithOtp({ email: parsedEmail.data, options: { shouldCreateUser: false, emailRedirectTo: window.location.origin } });
-          if (error && !/signups not allowed/i.test(error.message)) { setErrorMessage(error.message); return; }
-          setCodeSent(true);
-        } else {
-          const { error } = await supabase.auth.verifyOtp({ email: parsedEmail.data, token: emailCode.trim(), type: "email" });
-          if (error) { setErrorMessage("That code is not right or has expired. Request a new one and try again."); return; }
-          // The shared auth context redirects once the account is loaded.
-        }
-      } catch { setErrorMessage("We couldn't sign you in. Please try again."); }
+        // Existing accounts only: new accounts must choose a role and accept the terms first.
+        const { error } = await supabase.auth.signInWithOtp({ email: parsedEmail.data, options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/auth` } });
+        if (error && !/signups not allowed/i.test(error.message)) { setErrorMessage(error.message); return; }
+        // Opening the emailed link signs the member in; the shared auth context then redirects.
+        setLinkSent(true);
+      } catch { setErrorMessage("We couldn't send your login link. Please try again."); }
       finally { setBusy(false); }
       return;
     }
@@ -296,20 +288,14 @@ const Auth = () => {
               )}
               {(mode === "sign-in" || step === 1) && <>
               {mode === "sign-in" && <div className="grid grid-cols-2 gap-1 rounded-md bg-muted p-1" role="radiogroup" aria-label="How to sign in">
-                {([["password", "Password"], ["code", "Email code"]] as const).map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={signInMethod === value} disabled={busy} onClick={() => { setSignInMethod(value); setCodeSent(false); setEmailCode(""); setErrorMessage(""); setResetSent(false); }} className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${signInMethod === value ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{label}</button>)}
+                {([["password", "Password"], ["link", "Email link"]] as const).map(([value, label]) => <button key={value} type="button" role="radio" aria-checked={signInMethod === value} disabled={busy} onClick={() => { setSignInMethod(value); setLinkSent(false); setErrorMessage(""); setResetSent(false); }} className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${signInMethod === value ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}>{label}</button>)}
               </div>}
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" autoComplete="email" value={email} onChange={(event) => { setEmail(event.target.value); if (codeSent) { setCodeSent(false); setEmailCode(""); } }} required />
-                {useCode && !codeSent && <p className="text-xs text-muted-foreground">We'll email you a one-time code. No password needed.</p>}
+                <Input id="email" type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+                {useLink && <p className="text-xs text-muted-foreground">We'll email you a login link. No password needed.</p>}
               </div>
-              {useCode && codeSent && <div className="space-y-2">
-                <Alert className="border-primary/40"><AlertDescription>If an account exists for that email, a sign-in email is on its way. Enter the code from it below, or open the link in the email.</AlertDescription></Alert>
-                <Label htmlFor="email-code">One-time code</Label>
-                <Input id="email-code" inputMode="numeric" autoComplete="one-time-code" maxLength={8} className="tracking-widest" value={emailCode} onChange={(event) => setEmailCode(event.target.value.replace(/\D/g, ""))} />
-                <div className="flex justify-end"><button type="button" disabled={busy} onClick={() => { setCodeSent(false); setEmailCode(""); setErrorMessage(""); }} className="text-sm font-medium text-primary underline-offset-4 hover:underline">Send a new code</button></div>
-              </div>}
-              {!useCode && <div className="space-y-2">
+              {!useLink && <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
                 <Input
                   id="password"
@@ -332,7 +318,7 @@ const Auth = () => {
               </div>}
               <Button type="submit" className="h-11 w-full" disabled={busy || (mode === "sign-up" && !agreedToTerms)}>
                 {busy && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-                {busy ? "Please wait…" : mode === "sign-up" ? step === 1 ? "Continue" : "Create account" : useCode ? codeSent ? "Verify and sign in" : "Email me a code" : "Sign in"}
+                {busy ? "Please wait…" : mode === "sign-up" ? step === 1 ? "Continue" : "Create account" : useLink ? "Email me a login link" : "Sign in"}
                 {mode === "sign-up" && step === 1 && <ArrowRight />}
               </Button>
               {mode === "sign-up" && step === 2 && <Button type="button" variant="ghost" className="w-full" disabled={busy || !agreedToTerms} onClick={() => void createAccount(true)}>Skip and create account</Button>}
@@ -340,6 +326,12 @@ const Auth = () => {
               </AnimatePresence>
             </form>}
             {successMessage && <Button variant="outline" className="w-full" onClick={() => changeMode("sign-in")}>Back to sign in</Button>}
+            <Dialog open={linkSent} onOpenChange={setLinkSent}>
+              <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-md">
+                <DialogHeader><DialogTitle>Check your email box for your login link</DialogTitle><DialogDescription>If an account exists for {email.trim()}, we've sent a login link. Open it on this device to sign in. It can take a minute to arrive, so check your spam folder too.</DialogDescription></DialogHeader>
+                <DialogFooter><Button onClick={() => setLinkSent(false)}>OK</Button></DialogFooter>
+              </DialogContent>
+            </Dialog>
           </CardContent>
         </Card>
       </div>

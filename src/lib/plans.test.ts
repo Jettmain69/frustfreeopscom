@@ -39,3 +39,8 @@ it('never advertises a not-yet-available feature as a Pro benefit', () => {
   const soon = PLAN_OUTLINE.flatMap(p => p.features).filter(f => f.soon).map(f => f.text);
   expect(proBenefits('client').some(b => soon.includes(b))).toBe(false);
 });
+import { CLIENT_PLAN_COMPARISON } from './plans';
+it('gives Client Free the five standard features and keeps the five extras for Client Pro', () => {
+  expect(CLIENT_PLAN_COMPARISON.filter(r => r.free).map(r => r.feature)).toEqual(['Unlimited task postings', 'Access to standard workers', 'Secure payments and transactions', 'Project tracking and management', 'Reviews, ratings and dispute support']);
+  expect(CLIENT_PLAN_COMPARISON.filter(r => !r.free).map(r => r.feature)).toEqual(['Featured Task Placement', 'Direct Worker Invitations', 'Flexible Project Scheduling', 'Priority Worker Support', 'Free Worker Replacement Assistance']);
+});

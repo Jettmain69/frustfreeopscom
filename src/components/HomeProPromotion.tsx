@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, TicketPercent } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { PRO_PROMOTION, isProPromotionActive } from '@/lib/pro-promotion';
 
+/** The BETA49 offer, shown only to signed-in Free clients on their dashboard until the offer ends. */
 export function HomeProPromotion() {
   const [active, setActive] = useState(() => isProPromotionActive());
 
@@ -25,7 +27,7 @@ export function HomeProPromotion() {
   }, []);
 
   if (!active) return null;
-  return <section aria-labelledby="pro-promo-heading" className="mb-10 border-y border-primary/30 bg-primary/10">
+  return <section aria-labelledby="pro-promo-heading" className="mb-6 rounded-lg border border-primary/30 bg-primary/10">
     <div className="flex flex-col items-start gap-5 px-5 py-6 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
         <TicketPercent aria-hidden="true" className="mt-1 h-6 w-6 shrink-0 text-primary" />
@@ -36,7 +38,7 @@ export function HomeProPromotion() {
           <p className="mt-1 text-xs text-muted-foreground">Offer ends January 1, 2027 at 10:19 UTC. Regular price: $97/month.</p>
         </div>
       </div>
-      <Button asChild className="shrink-0"><a href="#plans">Explore Client Pro <ArrowRight className="h-4 w-4" /></a></Button>
+      <Button asChild className="shrink-0"><Link to="/settings#plan">Get Client Pro <ArrowRight className="h-4 w-4" /></Link></Button>
     </div>
   </section>;
 }

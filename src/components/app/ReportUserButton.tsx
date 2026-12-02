@@ -11,22 +11,22 @@ import { useAuth } from "@/contexts/auth-context";
 import { toast } from "@/hooks/use-toast";
 import { REPORT_REASONS } from "@/lib/reports";
 
-export function ReportUserButton({ userId, userName, taskId, size = "sm" }: { userId: string; userName?: string; taskId?: string; size?: "sm" | "default" }) {
-  const { user } = useAuth();
+/** Clients report workers and workers report clients; the button is hidden when the other person holds the same role (also enforced by the database). */
+export function ReportUserButton({ userId, userName, targetRole, taskId, size = "sm" }: { userId: string; userName?: string; targetRole: "client" | "worker"; taskId?: string; size?: "sm" | "default" }) {
+  const { user, role } = useAuth();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  if (!user || user.id === userId) return null;
+  if (!user || user.id === userId || role === targetRole) return null;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!reason) { setError("Choose a reason."); return; }
-    if (description.trim().length < 10) { setError("Describe what happened (at least 10 characters)."); return; }
     setBusy(true); setError("");
     const { data, error: err } = await supabase.from("reports").insert({ reporter_id: user.id, reported_user_id: userId, task_id: taskId ?? null, reason, description: description.trim() }).select("report_code").maybeSingle();
     setBusy(false);
-    if (err) { setError("Your report could not be sent. Please try again."); return; }
+    if (err) { setError(/only report/i.test(err.message) ? "Clients can only report workers, and workers can only report clients." : "Your report could not be sent. Please try again."); return; }
     setOpen(false); setReason(""); setDescription("");
     toast({ title: "Report submitted", description: data?.report_code ? `Report ID ${data.report_code}. Our team will review it.` : "Our team will review it." });
   };
@@ -40,7 +40,7 @@ export function ReportUserButton({ userId, userName, taskId, size = "sm" }: { us
           <div className="space-y-2"><Label htmlFor="report-reason">Reason</Label>
             <Select value={reason} onValueChange={setReason}><SelectTrigger id="report-reason"><SelectValue placeholder="Choose a reason" /></SelectTrigger>
               <SelectContent>{REPORT_REASONS.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent></Select></div>
-          <div className="space-y-2"><Label htmlFor="report-description">Description</Label><Textarea id="report-description" rows={5} maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} /></div>
+          <div className="space-y-2"><Label htmlFor="report-description">Description (optional)</Label><Textarea id="report-description" rows={5} maxLength={2000} value={description} onChange={e => setDescription(e.target.value)} /></div>
           <DialogFooter><Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" variant="destructive" disabled={busy}>{busy && <LoaderCircle className="animate-spin" />}Submit report</Button></DialogFooter>
         </form>
       </DialogContent>

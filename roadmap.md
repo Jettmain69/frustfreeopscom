@@ -101,3 +101,5 @@
 - [x] Profile pictures for clients and workers; Support and role switch only in the account/profile menu; Meet the Team on the home page (photos pending from the owner).
 - [ ] Verify post → pay → live → interest → accept → assigned with real client and worker accounts and a real Whop payment — needs a second verified account and a card payment.
 - [x] Home is the explorer feed (full task details, poster, posted time, funded label, keyword suggestions, filters, sorting); Coming Soon moved to Home by role; Tasks tab shows the task list first.
+- [x] PDF updates: Home category rows with Not Interested, Coming Soon top right, email login link, any secure link or file upload, cross-role reports with optional description, Revoke Access, notification popups with Mark all read / Clear all, five client rating questions, Client Free vs Pro table, BETA49 banner on the client dashboard only, Meet the Team on About.
+- [ ] Verify a real emailed login link, a worker's Not Interested, and revoking a real member — needs the user's inbox, a worker account and a disposable member.

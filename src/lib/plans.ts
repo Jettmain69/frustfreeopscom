@@ -15,21 +15,26 @@ export const workerHasFullAccess = (plan: string | null | undefined) => !WORKER_
 
 export type PlanFeature = { text: string; soon?: boolean };
 export type PlanOutlineItem = { key: 'client-free' | 'client-pro' | 'worker-free' | 'worker-pro' | 'managed-hiring'; audience: 'Clients' | 'Workers' | 'Add-on'; name: string; price: string; locked: boolean; features: PlanFeature[] };
+export type PlanComparisonRow = { feature: string; detail?: string; free: boolean; soon?: boolean };
+/** Client Free vs Client Pro, row by row. Every row is in Pro; `free` rows are also in Free. `soon` rows are not available yet. */
+export const CLIENT_PLAN_COMPARISON: PlanComparisonRow[] = [
+  { feature: 'Unlimited task postings', free: true },
+  { feature: 'Access to standard workers', free: true },
+  { feature: 'Secure payments and transactions', free: true },
+  { feature: 'Project tracking and management', free: true },
+  { feature: 'Reviews, ratings and dispute support', free: true },
+  { feature: 'Featured Task Placement', detail: 'A featured badge on every task you post, for extra visibility.', free: false, soon: true },
+  { feature: 'Direct Worker Invitations', detail: 'Browse rated workers and invite the one you want to your task.', free: false },
+  { feature: 'Flexible Project Scheduling', detail: 'Milestones, individual deadlines and progress tracking.', free: false, soon: true },
+  { feature: 'Priority Worker Support', detail: 'Our support team handles your requests first.', free: false, soon: true },
+  { feature: 'Free Worker Replacement Assistance', detail: 'Help reassigning your task if a worker fails to deliver.', free: false, soon: true },
+];
 /** The one description of every plan. `locked` plans are previews only: nothing can be bought or used. `soon` features are not available yet. */
 export const PLAN_OUTLINE: PlanOutlineItem[] = [
-  { key: 'client-free', audience: 'Clients', name: 'Client Free', price: 'Free', locked: false, features: [
-    { text: 'Post unlimited tasks' },
-    { text: 'Workers apply with "I\'m Interested"' },
-    { text: 'Review each interested worker\'s profile, past work and ratings' },
-    { text: 'Accept or decline before anyone starts' },
-    { text: 'Save favourite workers', soon: true },
-  ] },
+  { key: 'client-free', audience: 'Clients', name: 'Client Free', price: 'Free', locked: false, features: CLIENT_PLAN_COMPARISON.filter(row => row.free).map(row => ({ text: row.feature })) },
   { key: 'client-pro', audience: 'Clients', name: 'Client Pro', price: PRO_PRICE_LABEL, locked: false, features: [
-    { text: 'Browse the rated worker directory' },
-    { text: 'Invite and assign a worker directly' },
-    { text: 'Unlimited task posts' },
-    { text: '"Recommended for this task" matches', soon: true },
-    { text: 'One-click rehire with your previous brief', soon: true },
+    { text: 'Everything in Client Free' },
+    ...CLIENT_PLAN_COMPARISON.filter(row => !row.free).map(row => ({ text: row.feature, soon: row.soon })),
   ] },
   { key: 'worker-free', audience: 'Workers', name: 'Worker Free', price: 'Free', locked: false, features: [
     { text: 'Full professional profile with skill tags' },

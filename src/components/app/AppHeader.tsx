@@ -13,6 +13,7 @@ import logoFull from "@/assets/logo-full.svg";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { useNotifications } from "@/hooks/use-notifications";
+import { useNotificationToasts } from "@/hooks/use-notification-toasts";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
@@ -127,6 +128,7 @@ function ProfileRail() {
 export function AppHeader() {
   const [open, setOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  useNotificationToasts();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const parts = pathname.split("/").filter(Boolean);

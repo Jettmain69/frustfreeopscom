@@ -39,3 +39,11 @@ export const ROADMAP = [
 /** Coming Soon items: High-Value Projects only for workers, Managed Hiring only for clients. */
 export const roadmapFor = (role: "client" | "worker" | null | undefined, highValueEnabled: boolean) =>
   ROADMAP.filter(item => item.audience === role && (item.key !== "high-value" || !highValueEnabled));
+
+/** Home rows: one per category that has tasks, in the given category order, then any other category alphabetically. Task order inside a row is kept. */
+export const groupByCategory = <T extends { category: string }>(tasks: T[], order: readonly string[]): { category: string; tasks: T[] }[] => {
+  const rows = new Map<string, T[]>();
+  for (const task of tasks) { const row = rows.get(task.category); if (row) row.push(task); else rows.set(task.category, [task]); }
+  const rank = (c: string) => { const i = order.indexOf(c); return i < 0 ? order.length : i; };
+  return [...rows.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])).map(([category, list]) => ({ category, tasks: list }));
+};

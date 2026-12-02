@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { RATING_FACTORS } from '@/lib/ratings';
+import { ratingLabelsFor } from '@/lib/ratings';
 import type { Tables } from '@/integrations/supabase/types';
 import { toast } from '@/hooks/use-toast';
 
@@ -29,7 +29,7 @@ export function RatingReview() {
       {!data?.ratings.length && <p className="text-sm text-muted-foreground">No ratings awaiting review.</p>}
       <div className="grid gap-4">{data?.ratings.map(r => <article key={r.id} className="rounded-lg border border-border bg-card p-5">
         <div className="flex flex-wrap justify-between gap-3"><div><h3 className="font-semibold">{r.title}</h3><p className="mt-1 text-sm text-muted-foreground">{r.client_name} → {r.worker_name}</p></div><Badge variant="outline">{r.status === 'held' ? 'Held' : Date.parse(r.created_at) + 48 * 3600000 <= Date.now() ? 'Auto-published' : 'Under review'}</Badge></div>
-        <dl className="my-4 grid gap-2 sm:grid-cols-2">{RATING_FACTORS.map(f => <div key={f.key} className="flex justify-between gap-3 text-sm"><dt>{f.label}</dt><dd className="font-semibold">{r[f.key]}/5</dd></div>)}</dl>
+        <dl className="my-4 grid gap-2 sm:grid-cols-2">{ratingLabelsFor(r.would_rehire === null ? 'worker' : 'client').map(f => <div key={f.key} className="flex justify-between gap-3 text-sm"><dt>{f.label}</dt><dd className="font-semibold">{r[f.key]}/5</dd></div>)}</dl>
         {r.comment && <p className="mb-4 whitespace-pre-wrap break-words text-sm">“{r.comment}”</p>}
         {r.would_rehire !== null && <p className="mb-3 text-sm">Would rehire: {r.would_rehire ? 'Yes' : 'No'}</p>}
         <p className="mb-3 text-xs text-muted-foreground">Submitted {new Date(r.created_at).toLocaleString()} · Publishes {new Date(Date.parse(r.created_at) + 48 * 3600000).toLocaleString()}</p>

@@ -11,3 +11,6 @@
 - The scheduled/high-value flow is gated by platform_config.high_value_tasks_enabled: feature_enabled() guards its RPCs and create-dynamic-checkout server-side; the UI reads useHighValueEnabled() and shows HighValueComingSoon instead.
 - Plan names, prices, features and locked/soon state come only from PLAN_OUTLINE (plans.ts); PlansOutline, Settings and the Pro popup read it so plan copy cannot drift.
 - Home promotions use a fixed UTC expiry in pro-promotion.ts and recheck on timers/focus; hiding an advert never changes checkout billing.
+- Work and evidence links accept any https URL: isSecureLink (links.ts) mirrors is_secure_link(); a submission needs a link or an uploaded file.
+- A worker's rating of a client reuses the five factor columns with CLIENT_RATING_QUESTIONS; ratingLabelsFor picks the labels, so averages and review rules are unchanged.
+- The Client Free vs Pro table reads CLIENT_PLAN_COMPARISON, and PLAN_OUTLINE's client plans are derived from it.

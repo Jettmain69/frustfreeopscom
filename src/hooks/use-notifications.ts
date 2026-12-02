@@ -15,8 +15,8 @@ export function useNotifications() {
     queryFn: async () => {
       await Promise.all([supabase.rpc("sync_deadline_reminders"), supabase.rpc("sync_verification_reminder")]);
       const [reminders, notifications] = await Promise.all([
-        supabase.from("verification_reminders").select("*").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(30),
-        supabase.from("worker_notifications").select("*").eq("worker_id", user!.id).order("created_at", { ascending: false }).limit(100),
+        supabase.from("verification_reminders").select("*").eq("user_id", user!.id).is("cleared_at", null).order("created_at", { ascending: false }).limit(30),
+        supabase.from("worker_notifications").select("*").eq("worker_id", user!.id).is("cleared_at", null).order("created_at", { ascending: false }).limit(100),
       ]);
       if (notifications.error) throw notifications.error;
       return { notifications: notifications.data ?? [], reminders: reminders.data ?? [] };
@@ -27,6 +27,8 @@ export function useNotifications() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: key });
   const markRead = async (id: string) => { const { error } = await supabase.rpc("mark_worker_notification_read", { _notification_id: id }); await refresh(); return !error; };
   const markReminderRead = async (id: string) => { await supabase.rpc("mark_verification_reminder_read", { _id: id }); await refresh(); };
+  const markAllRead = async () => { const { error } = await supabase.rpc("mark_all_worker_notifications_read"); await refresh(); return !error; };
+  const clearAll = async () => { const { error } = await supabase.rpc("clear_all_worker_notifications"); await refresh(); return !error; };
   const unread = notifications.filter(n => !n.read_at).length + reminders.filter(r => !r.read_at).length;
-  return { notifications, reminders, unread, failed: query.isError, loading: query.isLoading, refresh, markRead, markReminderRead };
+  return { notifications, reminders, unread, failed: query.isError, loading: query.isLoading, refresh, markRead, markReminderRead, markAllRead, clearAll };
 }

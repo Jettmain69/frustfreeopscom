@@ -11,15 +11,15 @@ export function HighValueComingSoon({ className = "" }: { className?: string }) 
   </div>;
 }
 
-/** Locked preview of what is launching next for the signed-in member's role; nothing here is clickable. */
+/** Compact locked preview of what is launching next for the signed-in member's role; nothing here is clickable. */
 export function ComingSoonRoadmap({ highValueEnabled, role }: { highValueEnabled: boolean; role: "client" | "worker" | null | undefined }) {
   const items = roadmapFor(role, highValueEnabled);
   if (!items.length) return null;
-  return <section className="mt-10" aria-labelledby="coming-soon-heading">
-    <h2 id="coming-soon-heading" className="text-sm font-semibold uppercase text-muted-foreground">Coming Soon</h2>
-    <ul className="mt-3 grid gap-3 sm:grid-cols-2">{items.map(item => <li key={item.key} aria-disabled="true" className="select-none rounded-lg border border-dashed border-border bg-muted/40 p-4 opacity-70">
-      <div className="flex items-center justify-between gap-2"><p className="font-semibold text-muted-foreground">{item.title}</p><Lock className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /></div>
-      <p className="mt-1 text-sm text-muted-foreground">{item.body}</p>
+  return <aside aria-labelledby="coming-soon-heading" className="w-full shrink-0 select-none rounded-lg border border-dashed border-border bg-muted/40 p-4 lg:w-72">
+    <h2 id="coming-soon-heading" className="flex items-center gap-1.5 text-xs font-semibold uppercase text-muted-foreground"><Lock className="h-3.5 w-3.5" aria-hidden="true" />Coming Soon</h2>
+    <ul className="mt-2 space-y-2">{items.map(item => <li key={item.key} aria-disabled="true" className="opacity-80">
+      <p className="text-sm font-semibold text-muted-foreground">{item.title}</p>
+      <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{item.body}</p>
     </li>)}</ul>
-  </section>;
+  </aside>;
 }

@@ -10,6 +10,7 @@ export type AdminUser = {
   rating_avg: number; created_at: string;
   plan?: 'free' | 'pro';
   payment_method_on_file?: boolean;
+  access_revoked?: boolean;
 };
 export type UserDirectory = { users: AdminUser[]; total: number; can_manage_team: boolean };
 

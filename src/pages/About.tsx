@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { SEO } from "@/components/SEO";
+import { TeamSection } from "@/components/landing/TeamSection";
 import founderPhoto from "@/assets/sukesh-founder.jpg.asset.json";
 
 const About = () => (
@@ -17,7 +18,7 @@ const About = () => (
       <div className="mt-8 flex flex-col gap-3 sm:flex-row"><Button asChild size="lg"><Link to="/auth?mode=signup&role=client">Post a Task<ArrowRight /></Link></Button><Button asChild size="lg" variant="outline"><Link to="/auth?mode=signup&role=worker">Find Work<ArrowRight /></Link></Button></div>
     </section>
     <section className="container grid gap-6 px-6 pb-14 md:grid-cols-2">
-      <div className="rounded-lg border border-border bg-card p-6"><h2 className="text-xl">Posting a task</h2><p className="mt-3 leading-7 text-muted-foreground">Post what you need with a short description and deadline. Our team reviews and confirms the price, you pay securely, and your task goes live so an available worker can pick it up and get it done.</p></div>
+      <div className="rounded-lg border border-border bg-card p-6"><h2 className="text-xl">Posting a task</h2><p className="mt-3 leading-7 text-muted-foreground">Post what you need with a short description, your price and a deadline. Pay securely and your task goes live straight away. When a worker shows interest, review their profile and accept or decline before any work starts.</p></div>
       <div className="rounded-lg border border-border bg-card p-6"><h2 className="text-xl">Finding work</h2><p className="mt-3 leading-7 text-muted-foreground">Browse open tasks that match your skills and show interest. Once a client assigns you, complete the work before the timer ends, submit it for review, and get paid when it's approved.</p></div>
     </section>
     <section className="border-y border-border bg-muted/40"><div className="container grid gap-10 px-6 py-14 md:grid-cols-2">
@@ -28,6 +29,7 @@ const About = () => (
       <img src={founderPhoto.url} alt="Sukesh Talawar, founder of FrustFreeOps" loading="lazy" className="aspect-square w-full max-w-xs rounded-lg object-cover" />
       <div><p className="text-sm font-semibold uppercase text-primary">Meet the founder</p><h2 className="mt-3 text-3xl">Sukesh Talawar</h2><p className="mt-2 text-sm text-muted-foreground">Founder, FrustFreeOps</p><p className="mt-6 max-w-2xl text-lg leading-8 text-muted-foreground">FrustFreeOps brings clients and workers together around a simple idea: a task that needs doing can become an opportunity for someone ready to work.</p></div>
     </section>
+    <TeamSection />
     <Footer />
   </main>
 );

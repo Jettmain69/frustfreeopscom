@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postedAgo, roadmapFor, searchSuggestions } from "./explorer";
+import { groupByCategory, postedAgo, roadmapFor, searchSuggestions } from "./explorer";
 import { filterTasks } from "./tasks";
 
 describe("Coming Soon on Home", () => {
@@ -24,4 +24,11 @@ describe("posted time", () => {
   it("reads as hours ago", () => expect(postedAgo("2026-12-02T10:00:00Z", now)).toBe("Posted 2 hours ago"));
   it("reads as one day ago", () => expect(postedAgo("2026-12-01T11:00:00Z", now)).toBe("Posted 1 day ago"));
   it("reads as just now", () => expect(postedAgo("2026-12-02T11:59:40Z", now)).toBe("Posted just now"));
+});
+
+describe("category rows on Home", () => {
+  const tasks = [{ id: 1, category: "Research" }, { id: 2, category: "Design" }, { id: 3, category: "Research" }, { id: 4, category: "Zebra" }];
+  it("makes one row per category that has tasks, in the category order, keeping task order", () => {
+    expect(groupByCategory(tasks, ["Design", "Translation", "Research"]).map(r => [r.category, r.tasks.map(t => t.id)])).toEqual([["Design", [2]], ["Research", [1, 3]], ["Zebra", [4]]]);
+  });
 });

@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { whopPayoutSetup } from "@/lib/payouts";
 import { needsSecondStep } from "@/lib/two-factor";
 import { TwoFactorChallenge } from "@/components/app/TwoFactorChallenge";
+import { AccessRevoked } from "@/components/app/AccessRevoked";
 import { AuthContext } from "./auth-context";
 import type { AppRole, Profile, TeamRole } from "./auth-context";
 
@@ -114,5 +115,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const value = useMemo(() => ({ user, profile, role, roles, teamRole, loading, refreshProfile, switchRole }), [user, profile, role, roles, teamRole, loading, refreshProfile, switchRole]);
 
   // Accounts with 2-step sign-in see only the code prompt until they pass it.
-  return <AuthContext.Provider value={value}>{user && !loading && secondStepPending ? <TwoFactorChallenge onVerified={() => setSecondStepPending(false)} /> : children}</AuthContext.Provider>;
+  // A revoked account sees only the notice; the database separately refuses its new tasks, interest, work, messages and withdrawals.
+  return <AuthContext.Provider value={value}>{user && !loading && profile?.access_revoked ? <AccessRevoked /> : user && !loading && secondStepPending ? <TwoFactorChallenge onVerified={() => setSecondStepPending(false)} /> : children}</AuthContext.Provider>;
 };
