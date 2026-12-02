@@ -5,4 +5,5 @@
 - Every worker_notifications kind an RPC inserts must be in worker_notifications_kind_check, or the whole RPC rolls back.
 - supabase.rpc()/query builders only run when awaited or .then() is called; `void supabase.rpc(...)` sends nothing (this broke last-seen tracking).
 - Admin activity details render through describeActivity (plain English), never raw JSON.
-- Scheduled ($400+) projects are Pro-only for workers: scheduling_task_board and book_task_call check current_plan(); Free workers get only scheduled_project_count(). Worker search/deadline/sort extras are client-side presentation.
+- Worker Pro is paused, not deleted: WORKER_PRO_ENABLED (plans.ts) and worker_pro_required() (DB) must stay equal; both gate $400+ projects and the search/deadline/sort extras.
+- The scheduled/high-value flow is gated by platform_config.high_value_tasks_enabled: feature_enabled() guards its RPCs and create-dynamic-checkout server-side; the UI reads useHighValueEnabled() and shows HighValueComingSoon instead.

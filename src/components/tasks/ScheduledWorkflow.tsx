@@ -12,6 +12,8 @@ import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/auth-context";
 import { AuthorizePaymentMethodButton } from "@/components/app/AuthorizePaymentMethod";
 import { money } from "@/lib/currency";
+import { useHighValueEnabled } from "@/hooks/use-feature-flags";
+import { HighValueComingSoon } from "@/components/tasks/ComingSoon";
 import { formatInZone, isMeetingLink, localTimeZone, zonedTimeToIso } from "@/lib/task-lifecycle";
 
 const COMMON_ZONES = ["UTC", "America/New_York", "America/Chicago", "America/Los_Angeles", "Europe/London", "Europe/Berlin", "Asia/Dubai", "Asia/Kolkata", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney"];
@@ -22,6 +24,7 @@ type Slot = { id: string; starts_at: string; timezone: string };
 /** Client: offer 2–4 call times for a scheduled task. */
 export function ClientSlotsEditor({ taskId }: { taskId: string }) {
   const { profile } = useAuth();
+  const highValueEnabled = useHighValueEnabled();
   const [saved, setSaved] = useState<Slot[]>([]);
   const [booked, setBooked] = useState<boolean>(false);
   const [editing, setEditing] = useState(false);
@@ -52,6 +55,7 @@ export function ClientSlotsEditor({ taskId }: { taskId: string }) {
     setEditing(false); await load();
   };
 
+  if (!highValueEnabled) return <HighValueComingSoon className="mt-4" />;
   if (booked) return <p className="mt-3 text-sm text-muted-foreground">A worker booked a call. See “Scheduled calls” above.</p>;
   if (!profile?.payment_method_on_file) return <div className="mt-4 space-y-3 rounded-md border border-border p-4"><p className="text-sm">Add a payment method to schedule calls for high-value tasks.</p><AuthorizePaymentMethodButton size="sm" /></div>;
   return <div className="mt-4 rounded-md border border-border p-4">
@@ -75,14 +79,16 @@ type BoardTask = { id: string; title: string; description: string; category: str
 /** Worker: scheduled ($400+) tasks with call times to book, shown in the worker's own timezone. */
 export function WorkerScheduledBoard({ canBook, isPro, onBooked }: { canBook: boolean; isPro: boolean; onBooked: () => void }) {
   const [tasks, setTasks] = useState<BoardTask[]>([]);
+  const highValueEnabled = useHighValueEnabled();
   const [lockedCount, setLockedCount] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
   const load = useCallback(async () => {
-    // Free workers only learn how many $400+ projects are waiting; the server returns the projects to Pro workers alone.
+    if (!highValueEnabled) { setTasks([]); setLockedCount(0); return; }
+    // Without full access, workers only learn how many $400+ projects are waiting; the server returns the projects to Pro workers alone.
     if (!isPro) { const { data } = await supabase.rpc("scheduled_project_count"); setLockedCount(typeof data === "number" ? data : 0); setTasks([]); return; }
     const { data, error } = await supabase.rpc("scheduling_task_board");
     if (!error) setTasks((data as unknown as BoardTask[]) ?? []);
-  }, [isPro]);
+  }, [isPro, highValueEnabled]);
   useEffect(() => { void load(); }, [load]);
   const book = async (slotId: string) => {
     setBusy(slotId);
@@ -92,6 +98,8 @@ export function WorkerScheduledBoard({ canBook, isPro, onBooked }: { canBook: bo
     toast({ title: "Call booked", description: "The client has been notified." });
     await load(); onBooked();
   };
+  // While the flow is off, the Coming Soon section on the board stands in for this list.
+  if (!highValueEnabled) return null;
   if (!isPro) return <section className="mt-8 rounded-lg border border-primary/30 bg-primary/5 p-5" aria-labelledby="scheduled-locked-heading">
     <h2 id="scheduled-locked-heading" className="text-lg font-semibold">High-value projects ($400 and above)</h2>
     <p className="mt-1 text-sm text-muted-foreground">{lockedCount > 0 ? `${lockedCount} ${lockedCount === 1 ? "project is" : "projects are"} open right now. ` : ""}Projects of $400 or more are shown to Pro workers, who can book the client call and agree the budget.</p>
@@ -116,6 +124,7 @@ type Call = { id: string; task_id: string; task_title: string; task_status: stri
 
 /** Both parties: booked calls, then the Finalize Budget step once the call time has passed. */
 export function ScheduledCallsPanel({ userId, refreshKey, onChanged }: { userId: string; refreshKey?: number; onChanged: () => void }) {
+  const highValueEnabled = useHighValueEnabled();
   const [calls, setCalls] = useState<Call[]>([]);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -167,6 +176,7 @@ export function ScheduledCallsPanel({ userId, refreshKey, onChanged }: { userId:
   };
   const active = calls.filter(c => c.task_status === "scheduling_open" && c.status === "booked");
   if (!active.length) return null;
+  if (!highValueEnabled) return <section className="mt-8" aria-labelledby="scheduled-calls-heading"><h2 id="scheduled-calls-heading" className="text-xl font-semibold">Scheduled calls</h2><HighValueComingSoon className="mt-4" /></section>;
   const zone = localTimeZone();
   return <section className="mt-8" aria-labelledby="scheduled-calls-heading">
     <h2 id="scheduled-calls-heading" className="text-xl font-semibold">Scheduled calls</h2>

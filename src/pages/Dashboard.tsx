@@ -45,7 +45,10 @@ import { DRIVE_SHARING_REMINDER, isDriveLink } from "@/lib/drive";
 import { ClientSlotsEditor, ScheduledCallsPanel, WorkerScheduledBoard } from "@/components/tasks/ScheduledWorkflow";
 import { TaskClientActions } from "@/components/tasks/TaskClientActions";
 import { AuthorizePaymentMethodButton } from "@/components/app/AuthorizePaymentMethod";
-import { pricingTier, protectionFee, SCHEDULED_TIER_THRESHOLD } from "@/lib/task-lifecycle";
+import { highValueBlocked, HIGH_VALUE_COMING_SOON, pricingTier, protectionFee, SCHEDULED_TIER_THRESHOLD } from "@/lib/task-lifecycle";
+import { useHighValueEnabled } from "@/hooks/use-feature-flags";
+import { ComingSoonRoadmap, HighValueComingSoon } from "@/components/tasks/ComingSoon";
+import { workerHasFullAccess } from "@/lib/plans";
 
 type Task = Tables<"tasks">;
 type Submission = Tables<"submissions">;
@@ -115,6 +118,7 @@ const Dashboard = () => {
   const [selectedNegotiationId, setSelectedNegotiationId] = useState<string | null>(null);
   const [negotiationError, setNegotiationError] = useState('');
   const [hiddenHighValueCount, setHiddenHighValueCount] = useState(0);
+  const highValueEnabled = useHighValueEnabled();
   const [planConfig, setPlanConfig] = useState<PlanConfig | null>(null);
   const [clientUsage, setClientUsage] = useState<ClientUsage | null>(null);
   const [workspaceTab, setWorkspaceTab] = useState('tasks');
@@ -239,7 +243,7 @@ const Dashboard = () => {
     return () => window.clearInterval(timer);
   }, [user, role, loadNegotiations, loadSubmissions]);
 
-  const proPlan = profile?.plan === "pro";
+  const proPlan = workerHasFullAccess(profile?.plan);
   const filteredTasks = sortTasks(filterTasks(tasks, workerFilters(filters, proPlan)), proPlan ? sort : "default");
   const filtersActive = filters.category !== "all" || filters.minPrice !== "" || filters.maxPrice !== "" || (proPlan && (!!filters.search?.trim() || filters.dueWithinDays !== "any"));
 
@@ -269,6 +273,8 @@ const Dashboard = () => {
       return;
     }
 
+    if (highValueBlocked(result.data.max_price, highValueEnabled)) { setFormError(HIGH_VALUE_COMING_SOON); return; }
+
     setFormError("");
     setSavingTask(true);
     const { error } = await supabase.rpc("submit_task_placement", {
@@ -280,7 +286,7 @@ const Dashboard = () => {
       _max_price: result.data.max_price,
       _deadline: new Date(`${result.data.deadline}T12:00:00`).toISOString(),
       _tags: form.tags,
-      _project_protection: result.data.project_protection,
+      _project_protection: highValueEnabled && result.data.project_protection,
     });
     setSavingTask(false);
 
@@ -462,14 +468,15 @@ const Dashboard = () => {
         {!isClient && <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge></div>}
         {role === "worker" && user && <div className="mt-8 border-t border-border pt-8"><WorkerReputation workerId={user.id} own /></div>}
 
-        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge><p className="mt-2 text-sm text-muted-foreground">{isClient ? 'Unlimited task posts' : isPro ? 'Every open task, including projects of $400 and above' : 'Every open task under $400'}</p></div>{!isPro && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div>{isClient && <Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>}<p className={isClient ? "mt-2 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>{isClient ? 'Unlimited task posts' : 'Every open task, with search, filters and sorting'}</p></div>{isClient && !isPro && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
         <Tabs value={isClient && isPro ? workspaceTab : 'tasks'} onValueChange={setWorkspaceTab}>
           {isClient && isPro && <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">My Tasks</TabsTrigger><TabsTrigger value="workers">Browse Rated Workers</TabsTrigger></TabsList>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value="tasks">
         <ProjectAgreements userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
         <ScheduledCallsPanel userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
-        {!isClient && <WorkerScheduledBoard canBook={workerQualified} isPro={isPro} onBooked={() => void loadTasks()} />}
+        {!isClient && <WorkerScheduledBoard canBook={workerQualified} isPro={proPlan} onBooked={() => void loadTasks()} />}
+        <ComingSoonRoadmap highValueEnabled={highValueEnabled} />
 
         {!isClient && (
           <div className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-5">
@@ -496,7 +503,7 @@ const Dashboard = () => {
               </div>
               <Button variant="outline" onClick={() => setFilters(emptyFilters)} disabled={!filtersActive}>Clear filters</Button>
             </div>
-            {isPro ? (
+            {proPlan ? (
               <div className="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-3">
                 <div className="space-y-2">
                   <Label htmlFor="filter-search">Keyword</Label>
@@ -743,7 +750,7 @@ const Dashboard = () => {
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{editingTask ? "Edit and resubmit task" : "Post a task"}</DialogTitle>
-            <DialogDescription>Share the task details and your fixed USD price. Tasks under {money(SCHEDULED_TIER_THRESHOLD)} get a quick approval; larger or open budgets start with a scheduled call.</DialogDescription>
+            <DialogDescription>{highValueEnabled ? <>Share the task details and your fixed USD price. Tasks under {money(SCHEDULED_TIER_THRESHOLD)} get a quick approval; larger or open budgets start with a scheduled call.</> : <>Share the task details and your fixed USD price, under {money(SCHEDULED_TIER_THRESHOLD)}. An admin approves it, then you pay and it goes live.</>}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateTask} className="space-y-4">
             {formError && <Alert variant="destructive"><AlertDescription>{formError}</AlertDescription></Alert>}
@@ -770,11 +777,12 @@ const Dashboard = () => {
             </div>
             <TaskTagsInput value={form.tags} onChange={tags => setForm({ ...form, tags })} />
             <div className="space-y-2"><Label htmlFor="task-fixed-price">Fixed price (USD)</Label><CurrencyInput id="task-fixed-price" min="0.01" value={form.fixed_price} onChange={e => setForm({ ...form, fixed_price: e.target.value })} /></div>
-            <p className="text-xs text-muted-foreground" aria-live="polite">{(() => { const v = form.fixed_price.trim() === "" ? null : Number(form.fixed_price); return pricingTier(Number.isFinite(v) ? v : null) === "standard" ? "Standard task: an admin approves or rejects your price, then you pay and it goes live." : "Over $399 or left empty: you offer call times, agree the final budget with a worker after the call, then pay."; })()}</p>
-            <div className="flex items-start gap-3 rounded-md border border-border p-3">
+            {!highValueEnabled && form.fixed_price.trim() !== "" && highValueBlocked(Number.isFinite(Number(form.fixed_price)) ? Number(form.fixed_price) : null, false) && <HighValueComingSoon />}
+            <p className="text-xs text-muted-foreground" aria-live="polite">{(() => { const v = form.fixed_price.trim() === "" ? null : Number(form.fixed_price); if (!highValueEnabled) return pricingTier(Number.isFinite(v) ? v : null) === "standard" ? "Standard task: an admin approves or rejects your price, then you pay and it goes live." : `Enter a fixed price under ${money(SCHEDULED_TIER_THRESHOLD)}.`; return pricingTier(Number.isFinite(v) ? v : null) === "standard" ? "Standard task: an admin approves or rejects your price, then you pay and it goes live." : "Over $399 or left empty: you offer call times, agree the final budget with a worker after the call, then pay."; })()}</p>
+            {highValueEnabled && <div className="flex items-start gap-3 rounded-md border border-border p-3">
               <Checkbox id="task-protection" checked={form.project_protection} onCheckedChange={v => setForm({ ...form, project_protection: v === true })} />
               <div className="space-y-1"><Label htmlFor="task-protection">Add Project Protection (+3%)</Label><p className="text-xs text-muted-foreground">Adds 3% of the final price at checkout. If you cancel before a worker is assigned, you get the full task price back instead of paying a 5% service fee.</p></div>
-            </div>
+            </div>}
             <div className="space-y-2">
               <Label htmlFor="task-deadline">Deadline</Label>
               <Input id="task-deadline" type="date" value={form.deadline} onChange={(event) => setForm({ ...form, deadline: event.target.value })} required />

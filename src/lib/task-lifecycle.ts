@@ -7,6 +7,11 @@ export const SCHEDULED_TIER_THRESHOLD = 400;
 export const PROTECTION_RATE = 0.03;
 export const UNPROTECTED_CANCELLATION_RATE = 0.05;
 
+export const HIGH_VALUE_COMING_SOON = "High-value scheduled projects are launching soon. Standard tasks are live now.";
+/** True when a budget would send the task into the scheduled flow while that flow is switched off. */
+export const highValueBlocked = (maxBudget: number | null | undefined, highValueEnabled: boolean) =>
+  !highValueEnabled && pricingTier(maxBudget) === "scheduled";
+
 export const pricingTier = (maxBudget: number | null | undefined): "standard" | "scheduled" =>
   maxBudget !== null && maxBudget !== undefined && maxBudget < SCHEDULED_TIER_THRESHOLD ? "standard" : "scheduled";
 

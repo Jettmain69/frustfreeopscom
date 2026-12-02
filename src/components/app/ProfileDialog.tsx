@@ -24,7 +24,7 @@ export function ProfileDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         <DialogDescription>{profile.email}</DialogDescription>
         <div className="flex flex-wrap justify-center gap-2 pt-1">
           <Badge variant="outline" className="capitalize">{teamRole ? `Admin${role ? ` · ${role}` : ""}` : role ?? "Member"}</Badge>
-          <Badge variant={profile.plan === "pro" ? "default" : "outline"}>{profile.plan === "pro" ? "Pro plan" : "Free plan"}</Badge>
+          {(role !== "worker" || profile.plan === "pro") && <Badge variant={profile.plan === "pro" ? "default" : "outline"}>{profile.plan === "pro" ? "Pro plan" : "Free plan"}</Badge>}
           {role === "worker" && <Badge variant="outline">{verified ? <BadgeCheck className="mr-1 h-3.5 w-3.5 text-primary" /> : <CircleAlert className="mr-1 h-3.5 w-3.5" />}{verified ? "Verified" : "Not verified"}</Badge>}
         </div>
       </DialogHeader>

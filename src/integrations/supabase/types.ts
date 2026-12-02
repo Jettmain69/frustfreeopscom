@@ -305,6 +305,31 @@ export type Database = {
           },
         ]
       }
+      platform_config: {
+        Row: {
+          description: string | null
+          enabled: boolean
+          key: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string | null
+          enabled?: boolean
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          description?: string | null
+          enabled?: boolean
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       platform_owner: {
         Row: {
           singleton: boolean
@@ -2757,6 +2782,7 @@ export type Database = {
       }
       dispute_window: { Args: Record<PropertyKey, never>; Returns: string }
       fast_task_window: { Args: Record<PropertyKey, never>; Returns: string }
+      feature_enabled: { Args: { _key: string }; Returns: boolean }
       finish_task_refund_internal: {
         Args: {
           _currency: string
@@ -3856,6 +3882,10 @@ export type Database = {
       }
       worker_directory: { Args: { _sort?: string }; Returns: Json }
       worker_payout_verified: { Args: { _user_id: string }; Returns: boolean }
+      worker_pro_required: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       worker_public_profile: { Args: { _worker_id: string }; Returns: Json }
       worker_task_feed: { Args: Record<PropertyKey, never>; Returns: Json }
     }

@@ -449,6 +449,13 @@
       "when": 1796134105156,
       "tag": "0063_pro_worker_projects_support_desk",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796193115536,
+      "tag": "0064_high_value_flag_worker_pro_off",
+      "breakpoints": true
     }
   ]
 }

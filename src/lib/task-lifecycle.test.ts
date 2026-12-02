@@ -1,6 +1,22 @@
 import { describe, expect, it } from "vitest";
+import { highValueBlocked, HIGH_VALUE_COMING_SOON } from "./task-lifecycle";
 import { canClientCancel, canClientEdit, cancellationRefund, formatInZone, isMeetingLink, pricingTier, protectionFee, zonedTimeToIso } from "./task-lifecycle";
 import { taskFormSchema } from "./tasks";
+
+describe("high-value switch", () => {
+  it("blocks $400+ and open budgets while off, never standard tasks", () => {
+    expect(highValueBlocked(400, false)).toBe(true);
+    expect(highValueBlocked(null, false)).toBe(true);
+    expect(highValueBlocked(399.99, false)).toBe(false);
+  });
+  it("blocks nothing once switched on", () => {
+    expect(highValueBlocked(400, true)).toBe(false);
+    expect(highValueBlocked(null, true)).toBe(false);
+  });
+  it("uses the agreed Coming Soon wording", () => {
+    expect(HIGH_VALUE_COMING_SOON).toBe("High-value scheduled projects are launching soon. Standard tasks are live now.");
+  });
+});
 
 describe("pricing tier", () => {
   it("is standard under $400 and scheduled at $400, above, or with no budget", () => {

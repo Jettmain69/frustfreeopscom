@@ -23,6 +23,9 @@ Deno.serve(async (req) => {
     const key = Deno.env.get('WHOP_API_KEY'); const companyId = Deno.env.get('WHOP_COMPANY_ID')
     if (!key || !companyId) return json({ error: 'Payments are not configured yet.' }, 503)
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    // Scheduled / high-value checkout is behind the platform switch.
+    const { data: flag } = await admin.from('platform_config').select('enabled').eq('key', 'high_value_tasks_enabled').maybeSingle()
+    if (flag?.enabled !== true) return json({ error: 'High-value scheduled projects are launching soon. Standard tasks are live now.' }, 403)
     const { data: task, error } = await admin.from('tasks').select('id, client_id, status, title, approved_price, platform_fee, protection_fee').eq('id', parsed.data.task_id).maybeSingle()
     if (error) throw error
     if (!task || task.client_id !== userId) return json({ error: 'Task not found' }, 404)

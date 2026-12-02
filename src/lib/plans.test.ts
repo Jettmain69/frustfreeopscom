@@ -10,14 +10,14 @@ it('sets Pro to $97 billed monthly', () => {
   expect(PRO_SUBSCRIPTION.amountUsd).toBe(97);
   expect(PRO_SUBSCRIPTION.interval).toBe('month');
 });
-import { workerSeesHighValueProjects } from './plans';
+import { workerHasFullAccess } from './plans';
 import { proBenefits } from './pro-upsell';
-it('shows $400+ projects to Pro workers only', () => {
-  expect(workerSeesHighValueProjects('pro')).toBe(true);
-  expect(workerSeesHighValueProjects('free')).toBe(false);
-  expect(workerSeesHighValueProjects(null)).toBe(false);
+it('gives every worker the full task board while Worker Pro is paused', () => {
+  expect(workerHasFullAccess('pro')).toBe(true);
+  expect(workerHasFullAccess('free')).toBe(true);
+  expect(workerHasFullAccess(null)).toBe(true);
 });
-it('lists the worker Pro benefits', () => {
-  expect(proBenefits('worker')).toHaveLength(2);
-  expect(proBenefits('worker')[0]).toMatch(/\$400/);
+it('offers Pro to clients only while Worker Pro is paused', () => {
+  expect(proBenefits('worker')).toHaveLength(0);
+  expect(proBenefits('client').length).toBeGreaterThan(0);
 });

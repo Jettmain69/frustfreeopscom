@@ -36,7 +36,7 @@ export type TaskFilterValues = {
   category: "all" | TaskCategory;
   minPrice: string;
   maxPrice: string;
-  /** Pro worker extras. */
+  /** Extra worker tools. */
   search?: string;
   dueWithinDays?: "any" | "3" | "7";
 };
@@ -60,7 +60,7 @@ export const TASK_SORTS = [
 ] as const;
 export type TaskSort = (typeof TASK_SORTS)[number]["value"];
 
-/** Free workers keep category and price filters; keyword search, deadline filter and sorting are Pro. */
+/** Without full access a worker keeps only category and price filters (see workerHasFullAccess). */
 export const workerFilters = (filters: TaskFilterValues, isPro: boolean): TaskFilterValues =>
   isPro ? filters : { category: filters.category, minPrice: filters.minPrice, maxPrice: filters.maxPrice };
 
