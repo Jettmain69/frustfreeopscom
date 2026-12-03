@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
+import { ProTag } from "@/components/ProTag";
 import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, Zap } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { TASK_CATEGORIES, URGENT_TAG, deadlineToIso, filterTasks, formatCountdown, isUrgentDeadline, isUrgentTask, taskFormSchema, toDeadlineInput, canUsePriceBands, planFilters } from "@/lib/tasks";
+import { TASK_CATEGORIES, URGENT_TAG, deadlineToIso, filterTasks, formatCountdown, isUrgentDeadline, taskFormSchema, toDeadlineInput, canUsePriceBands, planFilters } from "@/lib/tasks";
 import { startWhopCheckout } from "@/lib/checkout";
 import type { TaskCategory, TaskFilterValues, TaskSort } from "@/lib/tasks";
 import { TASK_SORTS, sortTasks, workerFilters } from "@/lib/tasks";
@@ -535,7 +536,7 @@ const Dashboard = () => {
         {isClient && !isPro && <div className="mt-6"><HomeProPromotion /></div>}
         <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div>{isClient && <Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>}<p className={isClient ? "mt-2 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>{isClient ? 'Unlimited task posts' : 'Every open task, with search, filters and sorting'}</p></div>{isClient && !isPro && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
         <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
-          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">{isClient ? 'My Tasks' : 'Open Tasks'}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers">Browse Rated Workers</TabsTrigger>}</TabsList>
+          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">{isClient ? 'My Tasks' : 'Open Tasks'}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
           {isClient && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value="tasks">
@@ -611,7 +612,6 @@ const Dashboard = () => {
                     <h2 className="break-words text-lg font-semibold">{task.title}</h2>
                     <TaskStatusBadge status={task.status} />
                     {planConfig && isHighValue(task.approved_price, planConfig) && <Badge variant="outline">High-value</Badge>}
-                    {isUrgentTask(task) && <Badge className="gap-1"><Zap className="h-3 w-3" aria-hidden="true" />{URGENT_TAG}</Badge>}
                     <Badge variant="outline">{task.category}</Badge>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>

@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import logoFull from "@/assets/logo-full.svg";
 import { cn } from "@/lib/utils";
+import { ProTag } from "@/components/ProTag";
 import { Badge } from "@/components/ui/badge";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useNotificationToasts } from "@/hooks/use-notification-toasts";
@@ -25,7 +26,7 @@ function useLinks() {
     { to: "/home", label: "Home", icon: Home },
     { to: "/dashboard", label: "Tasks", icon: LayoutDashboard },
     { to: "/workers", label: "Workers", icon: Users },
-    { to: "/quotes", label: "Quotations", icon: FileText },
+    { to: "/quotes", label: "Quotations", icon: FileText, pro: true },
     { to: "/fast", label: "Dashtask", icon: Zap },
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }] : []),
     { to: "/suggestions", label: "Suggestions", icon: LightbulbIcon },
@@ -33,18 +34,21 @@ function useLinks() {
   ];
 }
 
+/** The section name grows a little while its row is hovered or focused, without moving its neighbours. */
+const GROW = "inline-block origin-left transition-transform duration-150 group-hover:scale-[1.15] group-focus-visible:scale-[1.15] motion-reduce:transition-none";
+
 function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {
   const links = useLinks();
   const { unread } = useNotifications();
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
       {links.map(l => (
-        <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn("flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors", isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-          <l.icon className="h-4 w-4 shrink-0" />{l.label}
+        <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn("group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors", isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+          <l.icon className="h-4 w-4 shrink-0" /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}
         </NavLink>
       ))}
-      <button type="button" onClick={() => { onNavigate?.(); onNotifications(); }} className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-        <Bell className="h-4 w-4 shrink-0" /><span className="flex-1">Notifications</span>{unread > 0 && <Badge aria-label={`${unread} unread`}>{unread > 99 ? "99+" : unread}</Badge>}
+      <button type="button" onClick={() => { onNavigate?.(); onNotifications(); }} className="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+        <Bell className="h-4 w-4 shrink-0" /><span className="flex-1"><span className={GROW}>Notifications</span></span>{unread > 0 && <Badge aria-label={`${unread} unread`}>{unread > 99 ? "99+" : unread}</Badge>}
       </button>
     </nav>
   );
@@ -89,7 +93,7 @@ function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void;
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <Link to="/" aria-label="FrustFreeOps home" className="px-2 pt-2"><img src={logoFull} alt="FrustFreeOps" className="h-7" /></Link>
-      <div className="flex-1 overflow-y-auto"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div>
+      <div className="flex flex-1 flex-col overflow-y-auto"><div className="my-auto"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div></div>
       <ThemeToggle />
       <AccountMenu />
     </div>
@@ -120,7 +124,7 @@ function ProfileRail() {
       </div>
       <div className="mt-4 rounded-2xl bg-card p-3 shadow-sm">
         <p className="px-2 pb-2 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Quick links</p>
-        {quick.map(q => <Link key={q.label} to={q.to} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium hover:bg-muted"><q.icon className="h-4 w-4 text-primary" />{q.label}</Link>)}
+        {quick.map(q => <Link key={q.label} to={q.to} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium hover:bg-muted"><q.icon className="h-4 w-4 text-primary" />{q.label}{q.to === "/quotes" && <ProTag className="ml-auto" />}</Link>)}
       </div>
     </aside>
   );

@@ -14,3 +14,5 @@
 - New-notification popups come from useNotificationToasts, mounted once in AppHeader; "Clear all" sets cleared_at (rows are kept) and a re-fired notification resurfaces by trigger.
 - ReportUserButton needs targetRole and hides for the same role; enforce_cross_role_report is the server rule.
 - Terms acceptance is gated in AuthProvider (after revoked and 2-step checks, /reset-password exempt): profiles.terms_accepted_at is written only by accept_terms() and never overwritten; it is separate from signup consent (agreed_at).
+- Pro-only sections and locked controls show the shared ProTag (glow in .pro-tag, index.css); nav entries opt in with `pro: true` so the marker cannot drift.
+- URGENT_TAG renders only on the Dashtask board (TaskBoard `fast`) and the posting form option; other task lists never show it.

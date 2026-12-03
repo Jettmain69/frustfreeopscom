@@ -181,8 +181,8 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
           <li key={t.id} className="w-[min(22rem,85vw)] shrink-0 snap-start">
             <article className="flex h-full flex-col rounded-lg border border-border bg-card p-5">
               <div className="flex items-start justify-between gap-3">{poster(t)}{funded(t)}</div>
-              {t.urgent && <Badge className="mt-4 w-fit gap-1"><Zap className="h-3 w-3" aria-hidden="true" />{URGENT_TAG}</Badge>}
-              <h3 className={t.urgent ? "mt-2 break-words text-lg font-semibold" : "mt-4 break-words text-lg font-semibold"}>{t.title}</h3>
+              {fast && t.urgent && <Badge className="mt-4 w-fit gap-1"><Zap className="h-3 w-3" aria-hidden="true" />{URGENT_TAG}</Badge>}
+              <h3 className={fast && t.urgent ? "mt-2 break-words text-lg font-semibold" : "mt-4 break-words text-lg font-semibold"}>{t.title}</h3>
               <p className="mt-2 line-clamp-4 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{t.description}</p>
               <button type="button" onClick={() => setDetails(t)} className="mt-1 self-start text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">View full details</button>
               {!!t.tags?.length && <div className="mt-3 flex flex-wrap gap-2">{t.tags.slice(0, 4).map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div>}

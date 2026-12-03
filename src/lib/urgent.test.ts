@@ -4,7 +4,7 @@ import { deadlineToIso, isUrgentDeadline, isUrgentTask, taskFormSchema } from ".
 const posted = new Date("2026-12-03T10:00:00Z").getTime();
 const hours = (n: number) => new Date(posted + n * 3_600_000).toISOString();
 
-describe("Urgent/TaskDash tag", () => {
+describe("Dashtask/Urgent tag", () => {
   it("tags a deadline under 24 hours from posting", () => {
     expect(isUrgentDeadline(hours(6), posted)).toBe(true);
     expect(isUrgentDeadline(hours(23.9), posted)).toBe(true);

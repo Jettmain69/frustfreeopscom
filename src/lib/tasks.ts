@@ -31,8 +31,8 @@ export const taskFormSchema = z.object({
   return { ...rest, fixed_price, min_price: fixed, max_price: fixed };
 });
 
-/** Shown on tasks that live only in Dashtask. */
-export const URGENT_TAG = "Urgent/TaskDash";
+/** Shown only inside the Dashtask section (and on the posting form's tag option), never on other lists. */
+export const URGENT_TAG = "Dashtask/Urgent";
 /** Mirrors fast_task_window() in the database. */
 export const URGENT_WINDOW_MS = 24 * 60 * 60 * 1000;
 

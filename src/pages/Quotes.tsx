@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ProTag } from "@/components/ProTag";
 import type { FormEvent, ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
@@ -172,7 +173,8 @@ const Quotes = () => {
     <AppLayout eyebrow="Quotations" title="Quotation Requests" description="Detailed briefs and workers' quotes, in one place.">
       <section aria-labelledby="quotes-locked-heading" className="mx-auto max-w-xl rounded-lg border border-primary/30 bg-primary/5 p-8 text-center">
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><Lock className="h-6 w-6" aria-hidden="true" /></span>
-        <h2 id="quotes-locked-heading" className="mt-4 text-xl font-semibold">Quotations are for Pro members</h2>
+        <ProTag className="mt-4" />
+        <h2 id="quotes-locked-heading" className="mt-3 text-xl font-semibold">Quotations are for Pro members</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{isClient ? "Upgrade to Pro to send a detailed brief and receive quotes from workers." : "Quotation requests open to workers on Pro. Worker Pro is not available yet, so there is nothing to do here for now."}</p>
         {isClient && <Button asChild className="mt-6"><Link to="/settings#plan">View Pro options</Link></Button>}
       </section>
