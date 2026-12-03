@@ -13,6 +13,6 @@ describe("terms acceptance", () => {
   });
   it("has full terms text to show", () => {
     expect(TERMS_SECTIONS.length).toBeGreaterThan(5);
-    expect(TERMS_SECTIONS.every(s => s.title && s.body.length > 0)).toBe(true);
+    expect(TERMS_SECTIONS.every(s => s.title && s.items.length > 0)).toBe(true);
   });
 });

@@ -28,7 +28,7 @@ export function TermsGate({ onAccepted }: { onAccepted: () => Promise<void> }) {
   return <main className="workspace-theme flex min-h-screen items-center justify-center bg-background px-4 py-8 text-foreground">
     <div role="dialog" aria-modal="true" aria-labelledby="terms-title" className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-lg border border-border bg-card shadow-lg">
       <div className="border-b border-border p-6">
-        <h1 id="terms-title" className="text-2xl font-semibold">Terms of Service</h1>
+        <h1 id="terms-title" className="text-2xl font-semibold">Terms of Service <span className="text-base font-normal text-muted-foreground">(Draft)</span></h1>
         <p className="mt-2 text-sm text-muted-foreground">Please read and accept these terms to continue to FrustFreeOps.</p>
       </div>
       <div tabIndex={0} aria-label="Terms of Service text" className="min-h-0 flex-1 overflow-y-auto p-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"><TermsText /></div>

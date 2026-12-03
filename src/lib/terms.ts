@@ -1,51 +1,248 @@
-/** Terms of Service text, shared by the sign-in popup and the public /terms page so they cannot drift. */
-export const TERMS_SECTIONS: { title: string; body: string[] }[] = [
-  { title: "1. About these terms", body: [
-    "FrustFreeOps is an online marketplace where clients post fixed-price tasks and independent workers complete them. These terms apply to everyone who creates an account or uses the platform.",
-    "By accepting these terms you confirm that you are at least 18 years old, that the details you give us are accurate, and that you will use the platform only as described here. If you do not agree, you cannot use the platform.",
-  ] },
-  { title: "2. Your account", body: [
-    "You are responsible for keeping your sign-in details private and for everything done through your account. One person or business may hold one account; that account can be used as a client, as a worker, or both.",
-    "We may pause or revoke access to an account that breaks these terms, harms other members, or puts payments at risk.",
-  ] },
-  { title: "3. Marketplace role", body: [
-    "FrustFreeOps provides the tools to post, find, pay for and deliver tasks. We are not a party to the agreement between a client and a worker, we do not employ workers, and we do not guarantee the quality, timing or result of any task.",
-    "Workers are independent freelancers. Nothing on the platform creates employment, a monthly retainer, job security, a partnership or an agency relationship between a worker and a client, or between any member and FrustFreeOps.",
-  ] },
-  { title: "4. Posting tasks (clients)", body: [
-    "A task must describe real work clearly, with a fixed price in US dollars and a deadline. Tasks must be lawful and must not ask for anything harmful, deceptive or infringing.",
-    "A task becomes visible to workers only after its payment is confirmed. When a worker shows interest you review their profile and accept or decline them; accepting assigns the task to that worker and starts the work timer.",
-  ] },
-  { title: "5. Taking tasks (workers)", body: [
-    "Show interest only in tasks you are confident you can complete as described and on time. Once a client accepts you, the task is locked to you and you must deliver the work through the platform before the timer or deadline ends.",
-    "Workers must pass verification before they can show interest in tasks, be selected, or withdraw earnings. Work you submit must be your own and must not infringe anyone else's rights.",
-  ] },
-  { title: "6. Payments, fees and payouts", body: [
-    "All prices are in US dollars and payments are processed by our payment partner. Clients pay the task price plus a client service fee before the task goes live. Workers receive the task price minus a worker service fee once the client approves the work.",
-    "Each side's service fee depends on the task price: under $20, 10% with a $1 minimum; $20 to under $100, 8%; $100 to under $500, 6%; $500 and above, 5%.",
-    "Approved earnings are added to the worker's wallet. Withdrawals have a $10 minimum and are sent to the payout method the worker set up with our payment partner. You are responsible for any taxes due on what you earn or spend.",
-  ] },
-  { title: "7. Reviewing work and disputes", body: [
-    "When a worker submits work, the client can approve it, ask for a revision, or open a dispute. After approval, the client has 48 hours to raise a dispute about that task.",
-    "Both sides can add evidence to a dispute. Our team reviews the task record, messages and evidence and records a final decision on how the task price is split. Decisions on disputes are final.",
-  ] },
-  { title: "8. Cancellations and refunds", body: [
-    "A task that has not been paid for can be cancelled at no charge. A paid task that no worker has been accepted for can be cancelled, with a 5% service fee deducted from the refund.",
-    "Project Protection is optional and costs 3% of the task price. With it, the full task price is refunded on cancellation, including after a worker has been accepted; the protection fee itself is not refundable. Refunds return to the original payment method.",
-  ] },
-  { title: "9. Conduct", body: [
-    "Keep communication, delivery and payment for a task on the platform. Do not ask for or share contact or payment details to move a task elsewhere, and do not harass, mislead or discriminate against other members.",
-    "Ratings must be honest and based on the task. You can report a member who breaks these rules, and reports are reviewed privately by our team.",
-  ] },
-  { title: "10. Your content", body: [
-    "You keep ownership of what you upload. You give FrustFreeOps permission to store and display it as needed to run the platform. Unless the client and worker agree otherwise in writing, the rights in approved, paid work pass to the client.",
-  ] },
-  { title: "11. Liability", body: [
-    "The platform is provided as it is. To the extent the law allows, FrustFreeOps is not liable for indirect or consequential losses, or for losses caused by another member, and our total liability for a task is limited to the fees we received for that task.",
-  ] },
-  { title: "12. Changes to these terms", body: [
-    "We may update these terms as the platform develops. When a change is significant we will tell you in the app, and continuing to use the platform after that means you accept the updated terms.",
-  ] },
+/**
+ * Terms of Service text, shared by the sign-in popup and the public /terms page so they cannot drift.
+ * This is the owner's draft, copied word for word from his document; replace it only with text he supplies.
+ */
+export type TermsItem = { text: string; bullet?: boolean; sub?: string[] };
+export const TERMS_HEADING = "FrustFreeOps — Terms of Service (Draft)";
+export const TERMS_SCOPE = "Effective for all Clients and Workers using the FrustFreeOps platform";
+export const TERMS_SECTIONS: { title: string; items: TermsItem[] }[] = [
+  {
+    "title": "1. Who this agreement is between",
+    "items": [
+      {
+        "text": "These Terms of Service (\"Terms\") are an agreement between you (\"User,\" whether acting as a \"Client\" or a \"Worker\") and FrustFreeOps (\"Platform,\" \"we,\" \"us\"). By checking the agreement box and creating an account, you agree to be bound by these Terms."
+      }
+    ]
+  },
+  {
+    "title": "2. What the Platform is and isn't",
+    "items": [
+      {
+        "text": "FrustFreeOps is a marketplace that connects Clients who need tasks completed with Workers who complete them for payment.",
+        "bullet": true
+      },
+      {
+        "text": "The Platform is not an employer of Workers and does not employ Clients. Workers are independent contractors providing services directly to Clients, not to the Platform.",
+        "bullet": true
+      },
+      {
+        "text": "The Platform facilitates payment collection, escrow holding, and payout, and provides dispute resolution as described below, but is not a party to the underlying work arrangement between Client and Worker.",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "3. Account verification (KYC)",
+    "items": [
+      {
+        "text": "Workers must complete identity verification (KYC) through our payment partner before they can withdraw funds. We strongly recommend completing this before locking your first task, since withdrawal will not be possible until it's done.",
+        "bullet": true
+      },
+      {
+        "text": "Clients may be asked to verify their identity or payment method before posting tasks above certain value thresholds.",
+        "bullet": true
+      },
+      {
+        "text": "The Platform reserves the right to suspend any account that fails or refuses verification.",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "4. Posting and completing tasks",
+    "items": [
+      {
+        "text": "Clients post tasks with a fixed price, clear description, and deadline (for Standard tasks under $400), or a price finalized after a scheduled call (for High-Value tasks of $400 or more, where this feature is active — see Section 5A). Once a price is set, it is final unless the Client cancels before the task is locked or reserved.",
+        "bullet": true
+      },
+      {
+        "text": "For Standard tasks, a Free-plan Client's task is locked instantly to the first interested Worker. A Pro-plan Client reviews interested Workers and may accept or decline, with no fixed countdown. Locking (or reserving, for High-Value tasks) a task is a commitment to complete it by the stated deadline.",
+        "bullet": true
+      },
+      {
+        "text": "If a Worker fails to submit work before the lock expires, the lock is released and the task returns to the open task feed.",
+        "bullet": true
+      },
+      {
+        "text": "Submitted work must match the task description. Clients may approve, request a revision, or raise a dispute.",
+        "bullet": true
+      },
+      {
+        "text": "A single User account may hold both Client and Worker roles and may switch between them. These Terms apply to that User in whichever capacity they are acting at the time.",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "5. Payments and escrow",
+    "items": [
+      {
+        "text": "When a Client funds a task, payment is held by the Platform (via our payment processor) until the Client approves the completed work.",
+        "bullet": true
+      },
+      {
+        "text": "Upon approval, the Worker's share (task price minus the Platform's commission) is released to the Worker's verified payout account. The Platform's commission is also deducted from the Client's payment at this time, per the fee schedule shown at checkout.",
+        "bullet": true
+      },
+      {
+        "text": "Workers may set a withdrawal preference (instant, weekly, or monthly) in their account settings. Instant withdrawals may carry an additional processing fee, disclosed at the time of request.",
+        "bullet": true
+      },
+      {
+        "text": "All payments, escrow holding, and payouts are processed through our designated payment partner. Users must comply with that partner's own verification and payout requirements.",
+        "bullet": true
+      },
+      {
+        "text": "Worker payouts are processed automatically through our payment partner once released. A minimum withdrawal amount (currently $10) applies. If a payout attempt fails, the reserved amount is automatically returned to the Worker's in-Platform balance.",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "5A. Cancellation, Project Protection, and High-Value Task Fees",
+    "items": [
+      {
+        "text": "Platform status note: as of this version, only Standard tasks (under $400) are active. High-Value scheduled tasks ($400+), Project Protection, and the associated fees described below are not yet enabled and will take effect only once announced on the Platform."
+      },
+      {
+        "text": "Tasks under $400 (\"Standard\"): A Client may cancel a task only before a Worker locks it, subject to a 5% service fee deducted from the refund. Cancellation is not available once a task is locked.",
+        "bullet": true
+      },
+      {
+        "text": "Tasks of $400 or more (\"Scheduled\"): These require a scheduled call between the Client and a Worker before a price is finalized.",
+        "bullet": true,
+        "sub": [
+          "Before scheduling a call, the Client must add and authorize a valid payment method on file with the Platform.",
+          "After the call, the Client enters a finalized price for the task.",
+          "The Client may choose to add Project Protection (3% of the finalized price) to the total due. If Project Protection is purchased and payment is completed, the Client may cancel after the task is locked and receive a full refund of the task price. The Project Protection fee itself is non-refundable.",
+          "If the Client does not purchase Project Protection, cancelling the task after a price has been finalized — whether before or after payment is completed — incurs a mandatory 5% service fee, charged to the Client's authorized payment method. This fee covers the Platform's matching, scheduling, and call services already provided, and the Worker's time already spent.",
+          "This 5% fee applies even if the Client does not complete payment and instead attempts to proceed with the Worker outside the Platform. Scheduling a call on the Platform constitutes agreement to this fee if payment is not completed within [X days] of the finalized price being entered.",
+          "[Note: the enforceability of a fee charged without full payment varies by country and depends on how clearly it is disclosed to the Client at the point of booking a call, not only in this document. This clause requires legal review before enforcement, and the fee must be disclosed again at the moment of booking, not only here.]"
+        ]
+      },
+      {
+        "text": "Regardless of task value, all work, communication, and payment must stay on the Platform per Section 7 (No circumvention).",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "6. Confidentiality (applies to Workers)",
+    "items": [
+      {
+        "text": "Workers may be given access to a Client's business information, data, documents, or other materials in the course of completing a task (\"Client Information\").",
+        "bullet": true
+      },
+      {
+        "text": "Workers agree to:",
+        "bullet": true,
+        "sub": [
+          "Use Client Information only to complete the assigned task.",
+          "Not copy, share, publish, sell, or disclose Client Information to any third party, for any reason, at any time, including after the task is completed or the Worker leaves the Platform.",
+          "Not retain Client Information beyond what's needed to complete and support the task."
+        ]
+      },
+      {
+        "text": "Violation of this confidentiality obligation is a serious breach of these Terms. The Platform reserves the right to immediately suspend or permanently remove a Worker's account, withhold pending payments pending investigation, and pursue or support legal action available to the affected Client and/or the Platform under applicable law. (Note: the specific legal remedies available depend on the Worker's and Client's countries and the nature of the breach — a lawyer should confirm what can actually be enforced and how this clause should be worded for different jurisdictions.)",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "7. No circumvention — keep it on the Platform",
+    "items": [
+      {
+        "text": "Clients and Workers agree to conduct all task-related communication, file sharing, and payment exclusively through the Platform's messaging and payment systems.",
+        "bullet": true
+      },
+      {
+        "text": "Attempting to move communication, payment, or the working relationship outside the Platform to avoid fees, verification, or dispute protection is prohibited and may result in suspension of one or both accounts involved.",
+        "bullet": true
+      },
+      {
+        "text": "Keeping all communication on-Platform is also what allows us to review evidence fairly if a dispute arises — conversations or payments made outside the Platform cannot be verified or protected by us.",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "8. Disputes",
+    "items": [
+      {
+        "text": "If either party is dissatisfied with a submission, they may raise a dispute through the Platform rather than resolving it privately or withholding payment unilaterally.",
+        "bullet": true
+      },
+      {
+        "text": "The Platform will review the task description, submitted work, and the full in-Platform message history between the parties.",
+        "bullet": true
+      },
+      {
+        "text": "The Platform's decision on fund release, refund, or partial payment is final and binding as between the Client and Worker with respect to funds held in escrow by the Platform. This does not limit either party's independent legal rights outside the Platform's escrow decision, where applicable under local law.",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "9. Prohibited tasks",
+    "items": [
+      {
+        "text": "Users may not post, accept, or complete tasks that violate applicable law or the prohibited/restricted business and activity categories of our payment partner. [Insert/maintain a reference list matching your payment processor's current prohibited and restricted categories, and review it periodically since these lists can change.]",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "10. Account suspension and termination",
+    "items": [
+      {
+        "text": "The Platform may suspend or terminate any account for violation of these Terms, including confidentiality breaches, circumvention, fraud, or posting/accepting prohibited tasks.",
+        "bullet": true
+      },
+      {
+        "text": "Funds held in escrow at the time of suspension will be handled per the dispute process above.",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "11. Limitation of liability",
+    "items": [
+      {
+        "text": "The Platform is not liable for the quality, legality, or outcome of work performed between Clients and Workers, except as expressly stated in these Terms regarding escrow and dispute handling.",
+        "bullet": true
+      },
+      {
+        "text": "[A lawyer should draft a full limitation-of-liability clause appropriate for your legal entity and the jurisdictions you operate in.]",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "12. Governing law",
+    "items": [
+      {
+        "text": "[To be completed with your company's registered jurisdiction once established — this affects how enforceable several clauses above actually are, especially confidentiality and dispute decisions, for international Users.]",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "13. Changes to these Terms",
+    "items": [
+      {
+        "text": "We may update these Terms from time to time. Continued use of the Platform after changes take effect constitutes acceptance of the updated Terms.",
+        "bullet": true
+      }
+    ]
+  },
+  {
+    "title": "Acceptance",
+    "items": [
+      {
+        "text": "By checking \"I agree to the Terms of Service\" and creating an account, you confirm you have read, understood, and agree to be bound by these Terms."
+      }
+    ]
+  }
 ];
 
 export const TERMS_DECLINED_MESSAGE = "You were signed out because you declined the Terms of Service. You must accept them to use FrustFreeOps — sign in again whenever you are ready.";
