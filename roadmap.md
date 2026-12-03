@@ -107,3 +107,5 @@
 - [x] Terms popup and /terms page show the owner's draft Terms PDF word for word.
 - [ ] Final Terms of Service text — the owner will supply it later; his draft still holds bracketed notes for a lawyer and an unfilled "[X days]".
 - [ ] Verify Accept → welcome message and Decline → sign-out notice with a real account — a test member cannot be created (signup requires consent details) and pressing either button as the owner would record his acceptance or sign him out everywhere.
+- [x] Admin is a dashboard with a left menu and one view per section (Users, Disputes, Reports, Activity Log, Revenue, Tasks, Payouts, Support); Ban / Delete Account with confirmation, reason and activity-log entry; ratings publish immediately; worker qualification review removed.
+- [ ] Verify a real ban (lock-out screen and Activity Log entry) and a real rating appearing at once — needs a disposable member and a completed task; no real account was banned in the check.

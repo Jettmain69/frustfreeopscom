@@ -17,7 +17,7 @@ import { useNotificationToasts } from "@/hooks/use-notification-toasts";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
-const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", fast: "Fast Tasks", wallet: "Wallet", suggestions: "Suggestions", support: "Support", admin: "Admin", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
+const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", fast: "Fast Tasks", wallet: "Wallet", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
 
 function useLinks() {
   const { role, teamRole } = useAuth();

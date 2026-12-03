@@ -62,6 +62,7 @@ const App = () => (
               </Route>
               <Route path="/admin/suggestions" element={<AdminSuggestions />} />
               <Route path="/admin" element={<Admin />} />
+              <Route path="/admin/:section" element={<Admin />} />
               <Route path="/settings" element={<AccountSettings />} />
               <Route path="/support" element={<Support />} />
               <Route path="/payout-setup" element={<PayoutSetup />} />

@@ -124,7 +124,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // An account that has not accepted the terms sees only the terms; the password-reset page stays reachable so a recovery link still works.
   const ready = Boolean(user) && !loading;
   const acceptTerms = async () => { await refreshProfile(); setWelcome(true); };
-  const screen = ready && profile?.access_revoked ? <AccessRevoked />
+  const screen = ready && profile?.access_revoked ? <AccessRevoked banned={Boolean(profile.banned_at)} />
     : ready && secondStepPending ? <TwoFactorChallenge onVerified={() => setSecondStepPending(false)} />
     : ready && needsTermsAcceptance(profile) && pathname !== "/reset-password" ? <TermsGate onAccepted={acceptTerms} />
     : <>{children}{user && welcome && <WelcomeDialog role={role} onClose={() => setWelcome(false)} />}</>;

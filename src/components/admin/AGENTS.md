@@ -1,3 +1,6 @@
-- Rating reviews and activity lists use admin-checked RPCs; ordinary users cannot publish ratings or write audit records.
+- Admin is one page per section at /admin/:section (SECTIONS in Admin.tsx); views inside a section live in ?view=. Activity lists use admin-checked RPCs.
+- Ratings have no review step: validate_rating_record saves them as approved and rating_is_visible hides only legacy 'held' rows; do not add a queue or delay back.
+- Bans go only through admin_ban_user (reason 5-1000 chars, mirrored by banReasonError): it sets access_revoked plus banned_at/reason/by, never deletes records, and log_admin_change records account_ban / account_unban; restoring access lifts the ban.
+- Worker qualification review is removed; profiles.worker_stage and the qualification_* tables are deprecated history and gate nothing.
 - Administrative changes are logged by database triggers, not screen callbacks, so every write path preserves the audit trail.
 - Support tickets are inserted by members under self-RLS (status open, attachment under <user_id>/ in the private support-attachments bucket); status changes and staff replies go only through admin_update_support_ticket so members cannot edit tickets.

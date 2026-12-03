@@ -444,6 +444,9 @@ export type Database = {
           agreed_at: string | null
           agreed_to_terms: boolean
           avatar_url: string | null
+          banned_at: string | null
+          banned_by: string | null
+          banned_reason: string | null
           bio: string | null
           business_name: string | null
           country: string | null
@@ -486,6 +489,9 @@ export type Database = {
           agreed_at?: string | null
           agreed_to_terms?: boolean
           avatar_url?: string | null
+          banned_at?: string | null
+          banned_by?: string | null
+          banned_reason?: string | null
           bio?: string | null
           business_name?: string | null
           country?: string | null
@@ -527,6 +533,9 @@ export type Database = {
           agreed_at?: string | null
           agreed_to_terms?: boolean
           avatar_url?: string | null
+          banned_at?: string | null
+          banned_by?: string | null
+          banned_reason?: string | null
           bio?: string | null
           business_name?: string | null
           country?: string | null
@@ -1895,6 +1904,10 @@ export type Database = {
         Args: { _action_type?: string; _admin_id?: string; _page?: number }
         Returns: Json
       }
+      admin_ban_user: {
+        Args: { _reason: string; _user_id: string }
+        Returns: undefined
+      }
       admin_flagged_messages: { Args: { _page?: number }; Returns: Json }
       admin_identity_verification_queue: {
         Args: { _page?: number }
@@ -1961,11 +1974,6 @@ export type Database = {
       admin_mark_verified: { Args: { _user_id: string }; Returns: undefined }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_payout_requests: { Args: { _page?: number }; Returns: Json }
-      admin_qualification_queue: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
-      admin_rating_queue: { Args: { _page?: number }; Returns: Json }
       admin_report_list: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_resolve_dispute: {
         Args: {
@@ -2018,28 +2026,6 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
-      }
-      admin_review_qualification: {
-        Args: { _comment: string; _qualified: boolean; _worker_id: string }
-        Returns: {
-          admin_email: string
-          admin_id: string
-          comment: string | null
-          created_at: string
-          decision: string
-          id: string
-          worker_id: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "qualification_reviews"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      admin_review_rating: {
-        Args: { _action: string; _rating_id: string }
-        Returns: undefined
       }
       admin_review_task_pricing: {
         Args: {
@@ -2100,31 +2086,6 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "tasks"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      admin_save_qualification_task: {
-        Args: {
-          _active: boolean
-          _id: string
-          _instructions: string
-          _position: number
-          _title: string
-        }
-        Returns: {
-          active: boolean
-          created_at: string
-          id: string
-          instructions: string
-          kind: string
-          position: number
-          title: string
-          updated_at: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "qualification_tasks"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -3735,27 +3696,6 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "identity_verification_submissions"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      submit_qualification_task: {
-        Args: {
-          _qualification_task_id: string
-          _response_text: string
-          _response_url: string
-        }
-        Returns: {
-          id: string
-          qualification_task_id: string
-          response_text: string
-          response_url: string | null
-          submitted_at: string
-          worker_id: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "qualification_submissions"
           isOneToOne: true
           isSetofReturn: false
         }

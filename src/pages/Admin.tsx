@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RevenueOverview } from '@/components/admin/RevenueOverview';
-import { RatingReview } from '@/components/admin/RatingReview';
 import { ActivityLog } from '@/components/admin/ActivityLog';
 import { AppHeader } from '@/components/app/AppHeader';
-import { Link, Navigate } from 'react-router-dom';
-import { LoaderCircle, ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
+import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { LoaderCircle, ChevronDown, ChevronUp, RefreshCw, Users, Scale, Flag, History, DollarSign, ListChecks, Wallet, LifeBuoy } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
 import { Input } from '@/components/ui/input';
@@ -24,7 +25,6 @@ import { FlaggedMessages } from '@/components/tasks/FlaggedMessages';
 import { AdminUsers } from '@/components/admin/AdminUsers';
 import { PricingReview } from '@/components/admin/PricingReview';
 import { TaskPayments } from '@/components/admin/TaskPayments';
-import { QualificationReview } from '@/components/admin/QualificationReview';
 
 type Overview = { approved_count: number; unverified_workers: { user_id: string; name: string; email: string; rating_avg: number }[] };
 
@@ -80,13 +80,35 @@ function AdminTasks({ mode, refresh, onResolved }: { mode: 'disputed' | 'resolve
   </div>;
 }
 
+const SECTIONS = [
+  { id: 'users', label: 'Users', icon: Users },
+  { id: 'disputes', label: 'Disputes', icon: Scale },
+  { id: 'reports', label: 'Reports', icon: Flag },
+  { id: 'activity', label: 'Activity Log', icon: History },
+  { id: 'revenue', label: 'Revenue', icon: DollarSign },
+  { id: 'tasks', label: 'Tasks', icon: ListChecks },
+  { id: 'payouts', label: 'Payouts', icon: Wallet },
+  { id: 'support', label: 'Support', icon: LifeBuoy },
+] as const;
+
+/** Views inside one admin section; the open one is kept in the URL (?view=) so it survives a reload. */
+function Views({ views }: { views: { id: string; label: string; content: ReactNode }[] }) {
+  const [params, setParams] = useSearchParams();
+  const current = views.find(v => v.id === params.get('view'))?.id ?? views[0].id;
+  return <Tabs value={current} onValueChange={v => setParams(prev => { const next = new URLSearchParams(prev); next.set('view', v); return next; }, { replace: true })}>
+    <TabsList className="h-auto flex-wrap justify-start gap-1">{views.map(v => <TabsTrigger key={v.id} value={v.id}>{v.label}</TabsTrigger>)}</TabsList>
+    {views.map(v => <TabsContent key={v.id} value={v.id}>{v.content}</TabsContent>)}
+  </Tabs>;
+}
+
 export default function Admin() {
   const { user, loading, teamRole } = useAuth();
+  const { section } = useParams();
+  const [, setParams] = useSearchParams();
   const [data, setData] = useState<Overview | null>(null);
   const [disputedCount, setDisputedCount] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [refresh, setRefresh] = useState(0);
-  const [tab, setTab] = useState('pricing');
   const load = useCallback(async () => {
     const [result, disputes] = await Promise.all([
       supabase.rpc('admin_overview'),
@@ -102,37 +124,54 @@ export default function Admin() {
   if (loading) return <main className="workspace-theme flex min-h-screen items-center justify-center bg-background"><LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading admin" /></main>;
   if (!user) return <Navigate to="/auth" replace />;
   if (!teamRole) return <Navigate to="/dashboard" replace />;
-  const resolved = () => { setRefresh(n => n + 1); setTab('resolved'); void load(); };
-  return <main className="workspace-theme min-h-screen bg-background text-foreground"><AppHeader /><section className="container px-4 py-10 sm:px-6">
-    <div className="flex flex-wrap items-center justify-between gap-4"><div><h1 className="text-3xl">Admin</h1><p className="mt-2 break-all text-sm text-muted-foreground">{user.email}</p></div></div>
-    <section aria-labelledby="overview-heading" className="my-8 border-y border-border py-6">
-      <h2 id="overview-heading" className="mb-5 text-xl font-semibold">Marketplace overview</h2>
-      <dl className="grid divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <div className="pb-5 sm:pb-0 sm:pr-6"><dt className="text-sm font-medium text-muted-foreground">Approved tasks</dt><dd className="mt-2 text-4xl font-semibold tabular-nums">{data?.approved_count ?? '—'}</dd></div>
-        <div className="py-5 sm:px-6 sm:py-0"><dt className="text-sm font-medium text-muted-foreground">Disputed tasks</dt><dd className="mt-2 text-4xl font-semibold tabular-nums">{disputedCount ?? '—'}</dd></div>
-        <div className="pt-5 sm:pl-6 sm:pt-0"><dt className="text-sm font-medium text-muted-foreground">Unverified workers</dt><dd className="mt-2 text-4xl font-semibold tabular-nums">{data?.unverified_workers.length ?? '—'}</dd></div>
+  const active = SECTIONS.find(s => s.id === section);
+  if (!active) return <Navigate to="/admin/users" replace />;
+  const resolved = () => { setRefresh(n => n + 1); setParams({ view: 'resolved' }, { replace: true }); void load(); };
+  const unverified = data?.unverified_workers;
+
+  const content: Record<(typeof SECTIONS)[number]['id'], ReactNode> = {
+    users: <Views views={[
+      { id: 'all', label: 'All users', content: <AdminUsers currentUserId={user.id} /> },
+      { id: 'unverified', label: `Unverified workers (${unverified?.length ?? '—'})`, content: <div className="pt-5"><h2 className="text-xl font-semibold">Unverified workers</h2><div className="mt-4 divide-y divide-border border-y border-border">
+        {!unverified ? <p className="py-5 text-sm text-muted-foreground">Loading workers…</p> : !unverified.length && <p className="py-5 text-sm text-muted-foreground">Everyone is verified.</p>}
+        {unverified?.map(w => <div key={w.user_id} className="flex flex-wrap items-center justify-between gap-4 py-5 text-sm"><div className="min-w-0"><p className="break-words font-medium">{w.name}</p><p className="break-all text-muted-foreground">{w.email} · ★ {Number(w.rating_avg).toFixed(1)}</p></div><span className="text-muted-foreground">Whop verification required</span></div>)}
+      </div></div> },
+    ]} />,
+    disputes: <Views views={[
+      { id: 'open', label: `Open disputes (${disputedCount ?? '—'})`, content: <AdminTasks mode="disputed" refresh={refresh} onResolved={resolved} /> },
+      { id: 'resolved', label: 'Resolved', content: <AdminTasks mode="resolved" refresh={refresh} onResolved={resolved} /> },
+    ]} />,
+    reports: <Views views={[
+      { id: 'members', label: 'Member reports', content: <AdminReports /> },
+      { id: 'messages', label: 'Flagged messages', content: <FlaggedMessages /> },
+    ]} />,
+    activity: <ActivityLog />,
+    revenue: <div className="space-y-8 pt-5">
+      <dl className="grid gap-4 sm:grid-cols-3">
+        {[['Approved tasks', data?.approved_count], ['Open disputes', disputedCount], ['Unverified workers', unverified?.length]].map(([label, value]) => <div key={String(label)} className="rounded-lg border border-border bg-card p-5"><dt className="text-sm font-medium text-muted-foreground">{label}</dt><dd className="mt-2 text-3xl font-semibold tabular-nums">{value ?? '—'}</dd></div>)}
       </dl>
-    </section>
-    {error && <p role="alert" className="mb-4 text-sm text-destructive">{error} <Button variant="outline" size="sm" onClick={() => void load()}>Retry</Button></p>}
-    <Tabs value={tab} onValueChange={setTab}>
-      <div className="mb-3 flex justify-end"><Link to="/admin/suggestions" className="text-sm font-medium text-primary hover:underline">View Suggestion Box →</Link></div><TabsList className="h-auto w-full flex-wrap justify-start gap-1"><TabsTrigger value="revenue">Revenue</TabsTrigger><TabsTrigger value="pricing">Pricing Review</TabsTrigger><TabsTrigger value="payments">Payments & Take-downs</TabsTrigger><TabsTrigger value="disputed">Disputed Tasks</TabsTrigger><TabsTrigger value="resolved">Resolved Disputes</TabsTrigger><TabsTrigger value="all">All Tasks</TabsTrigger><TabsTrigger value="workers">Workers</TabsTrigger><TabsTrigger value="qualification">Qualification Review</TabsTrigger><TabsTrigger value="payouts">Payouts</TabsTrigger><TabsTrigger value="flagged">Flagged Messages</TabsTrigger><TabsTrigger value="users">Users</TabsTrigger><TabsTrigger value="reports">Reports</TabsTrigger><TabsTrigger value="support">Support Tickets</TabsTrigger><TabsTrigger value="rating-review">Rating Review</TabsTrigger><TabsTrigger value="activity">Activity Log</TabsTrigger></TabsList>
-      <TabsContent value="revenue" className="mt-6"><RevenueOverview /></TabsContent><TabsContent value="pricing"><PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /></TabsContent>
-      <TabsContent value="payments"><TaskPayments /></TabsContent>
-      <TabsContent value="qualification"><QualificationReview /></TabsContent>
-      <TabsContent value="reports"><AdminReports /></TabsContent>
-      <TabsContent value="support"><SupportTickets /></TabsContent>
-      <TabsContent value="rating-review"><RatingReview /></TabsContent>
-      <TabsContent value="activity"><ActivityLog /></TabsContent>
-      <TabsContent value="users"><AdminUsers currentUserId={user.id} /></TabsContent>
-      <TabsContent value="flagged"><FlaggedMessages /></TabsContent>
-      <TabsContent value="payouts"><AdminPayouts /></TabsContent>
-      <TabsContent value="disputed"><AdminTasks mode="disputed" refresh={refresh} onResolved={resolved} /></TabsContent>
-      <TabsContent value="resolved"><AdminTasks mode="resolved" refresh={refresh} onResolved={resolved} /></TabsContent>
-      <TabsContent value="all"><AdminTasks mode="all" refresh={refresh} onResolved={resolved} /></TabsContent>
-      <TabsContent value="workers" className="pt-5"><h2 className="text-xl font-semibold">Unverified workers ({data?.unverified_workers.length ?? '—'})</h2><div className="mt-4 divide-y divide-border border-y border-border">
-        {!data ? <p className="py-5 text-sm text-muted-foreground">Loading workers…</p> : !data.unverified_workers.length && <p className="py-5 text-sm text-muted-foreground">Everyone is verified.</p>}
-        {data?.unverified_workers.map(w => <div key={w.user_id} className="flex flex-wrap items-center justify-between gap-4 py-5 text-sm"><div className="min-w-0"><p className="break-words font-medium">{w.name}</p><p className="break-all text-muted-foreground">{w.email} · ★ {Number(w.rating_avg).toFixed(1)}</p></div><span className="text-muted-foreground">Whop verification required</span></div>)}
-      </div></TabsContent>
-    </Tabs>
+      <RevenueOverview />
+    </div>,
+    tasks: <Views views={[
+      { id: 'all', label: 'All tasks', content: <AdminTasks mode="all" refresh={refresh} onResolved={resolved} /> },
+      { id: 'payments', label: 'Payments & take-downs', content: <TaskPayments /> },
+      { id: 'pricing', label: 'Pricing review', content: <PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /> },
+    ]} />,
+    payouts: <AdminPayouts />,
+    support: <div><div className="flex justify-end"><Link to="/admin/suggestions" className="text-sm font-medium text-primary hover:underline">View Suggestion Box →</Link></div><SupportTickets /></div>,
+  };
+
+  return <main className="workspace-theme min-h-screen bg-background text-foreground"><AppHeader /><section className="container px-4 py-10 sm:px-6">
+    <div className="border-b border-border pb-6"><h1 className="text-3xl">Admin</h1><p className="mt-2 break-all text-sm text-muted-foreground">{user.email}</p></div>
+    {error && <p role="alert" className="mt-4 text-sm text-destructive">{error} <Button variant="outline" size="sm" onClick={() => void load()}>Retry</Button></p>}
+    <div className="mt-6 grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
+      <nav aria-label="Admin sections" className="flex gap-1 overflow-x-auto pb-1 lg:sticky lg:top-6 lg:flex-col lg:self-start lg:overflow-visible lg:pb-0">
+        {SECTIONS.map(s => <NavLink key={s.id} to={`/admin/${s.id}`} className={({ isActive }) => cn('flex shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition-colors', isActive ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>
+          <s.icon className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="flex-1">{s.label}</span>
+          {s.id === 'disputes' && Boolean(disputedCount) && <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground" aria-label={`${disputedCount} open`}>{disputedCount}</span>}
+        </NavLink>)}
+      </nav>
+      <div key={active.id} className="min-w-0">{content[active.id]}</div>
+    </div>
   </section></main>;
 }

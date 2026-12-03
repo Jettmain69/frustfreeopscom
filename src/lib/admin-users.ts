@@ -6,13 +6,24 @@ export const TEAM_ROLES: TeamRole[] = ['super_admin', 'support', 'verifier', 'mo
 export const teamRoleLabel = (role: string) => role === 'super_admin' ? 'Super-admin' : role.charAt(0).toUpperCase() + role.slice(1);
 export type AdminUser = {
   user_id: string; name: string; email: string; role: AppRole | null;
-  team_role: TeamRole | null; verification_status: string; worker_stage: string | null;
+  team_role: TeamRole | null; verification_status: string;
   rating_avg: number; created_at: string;
   plan?: 'free' | 'pro';
   payment_method_on_file?: boolean;
   access_revoked?: boolean;
+  banned_at?: string | null;
+  banned_reason?: string | null;
 };
 export type UserDirectory = { users: AdminUser[]; total: number; can_manage_team: boolean };
+
+/** Mirrors admin_ban_user: a ban needs a reason of 5 to 1000 characters. */
+export const BAN_REASON_MAX = 1000;
+export function banReasonError(reason: string) {
+  const length = reason.trim().length;
+  if (length < 5) return 'Give a reason for the ban (at least 5 characters).';
+  if (length > BAN_REASON_MAX) return `Keep the reason under ${BAN_REASON_MAX} characters.`;
+  return null;
+}
 
 // Quote every field and neutralize formulas before opening user-supplied data in spreadsheets.
 export function csvCell(value: string | number | null) {

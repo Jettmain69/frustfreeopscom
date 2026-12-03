@@ -26,7 +26,7 @@ export const RatingForm = ({ taskId, raterId, rateeId, rateeLabel, ratedBy = 'cl
       toast({ variant: "destructive", title: "Rating could not be saved" });
       return;
     }
-    toast({ title: "Rating submitted for review" });
+    toast({ title: "Rating saved", description: "It now shows on their profile." });
     onDone();
   };
 

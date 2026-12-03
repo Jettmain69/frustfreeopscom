@@ -40,6 +40,8 @@ beforeAll(async () => {
   `);
   await db.exec(source('0048_five_factor_ratings_admin_activity'));
   await db.exec(source('0049_harden_rating_moderation_and_admin_logging'));
+  // Ratings now publish immediately: apply only the ratings part of the later change.
+  await db.exec(source('0072_admin_ban_instant_ratings_no_qualification').split('-- 2.')[0]);
 }, 30000);
 afterAll(async () => { await db?.close(); });
 const newRating = async (rehire = true) => {
@@ -51,27 +53,19 @@ const newRating = async (rehire = true) => {
   const row = (await db.query<{id:string; status:string; factor_average:string; would_rehire:boolean}>(`INSERT INTO public.ratings(task_id,rater_id,ratee_id,score,quality_of_work,timely_delivery,communication,professionalism_reliability,technical_competence,status,would_rehire) VALUES($1,$2,$3,5,5,4,3,2,2,'approved',false) RETURNING id,status,factor_average,would_rehire`,[task,client,worker])).rows[0];
   return {task,...row};
 };
-it('saves five dimensions as a private under_review rating and copies the completion rehire response', async () => {
+it('saves five dimensions and shows the rating immediately, copying the completion rehire response', async () => {
   const r = await newRating();
-  expect(r.status).toBe('under_review'); expect(Number(r.factor_average)).toBe(3.2); expect(r.would_rehire).toBe(true);
-  expect((await db.query<{v:string}>('SELECT public.public_worker_rating($1) v',[worker])).rows[0].v).toBe('0');
-});
-it('hides reviews before 48 hours and publishes at exactly 48 hours; held reviews never auto-publish', async () => {
-  const result = (await db.query<{early:boolean;due:boolean;held:boolean}>("SELECT public.rating_is_visible('under_review',now()-interval '47 hours 59 minutes') early,public.rating_is_visible('under_review',now()-interval '48 hours') due,public.rating_is_visible('held',now()-interval '100 hours') held")).rows[0];
-  expect(result).toEqual({early:false,due:true,held:false});
-});
-it('lets admins approve early, logs the decision and preserves the scores', async () => {
-  const r = await newRating(); await asUser(admin);
-  await db.query("SELECT public.admin_review_rating($1,'approved')",[r.id]);
+  expect(r.status).toBe('approved'); expect(Number(r.factor_average)).toBe(3.2); expect(r.would_rehire).toBe(true);
   expect(Number((await db.query<{v:string}>('SELECT public.public_worker_rating($1) v',[worker])).rows[0].v)).toBe(3.2);
-  const result = (await db.query<{v:{entries:{action_type:string;admin_id:string;target_id:string}[]}}> ("SELECT public.admin_activity_list($1,'rating_approved',0) v",[admin])).rows[0].v;
-  expect(result.entries[0]).toMatchObject({action_type:'rating_approved',admin_id:admin,target_id:r.id});
-  await db.query("SELECT public.admin_review_rating($1,'held')",[r.id]);
-  expect(Number((await db.query<{v:string}>('SELECT public.public_worker_rating($1) v',[worker])).rows[0].v)).toBe(0);
+});
+it('has no waiting period or staff approval step for ratings', async () => {
+  const result = (await db.query<{fresh:boolean;legacy:boolean;held:boolean}>("SELECT public.rating_is_visible('approved',now()) fresh,public.rating_is_visible('under_review',now()) legacy,public.rating_is_visible('held',now()-interval '100 hours') held")).rows[0];
+  expect(result).toEqual({fresh:true,legacy:true,held:false});
+  const gone = (await db.query<{review:string|null;queue:string|null}>("SELECT to_regprocedure('public.admin_review_rating(uuid,text)')::text review,to_regprocedure('public.admin_rating_queue(integer)')::text queue")).rows[0];
+  expect(gone).toEqual({review:null,queue:null});
 });
 it('blocks non-admin review and log access and direct log creation', async () => {
-  const r = await newRating();
-  await expect(db.query("SELECT public.admin_review_rating($1,'approved')",[r.id])).rejects.toThrow('Admins only');
+  await newRating();
   await expect(db.query('SELECT public.admin_activity_list()')).rejects.toThrow('Admins only');
   expect((await db.query('SELECT * FROM public.admin_activity_log')).rows).toHaveLength(0);
   await expect(db.query("INSERT INTO public.admin_activity_log(admin_id,action_type,target_type) VALUES($1,'fake','tasks')",[client])).rejects.toThrow('permission denied');
@@ -84,14 +78,13 @@ it('requires a rehire response before completion approval and prevents duplicate
 it('rejects missing/out-of-range factors on the server', async () => {
   await expect(db.query('INSERT INTO public.ratings(score,quality_of_work) VALUES(1,6)')).rejects.toThrow('All five scores');
 });
-it('shows rehire only after five published ratings and calculates the percentage', async () => {
-  const ratings = [];
-  for (let i=0;i<5;i++) ratings.push(await newRating(i<4));
+it('shows rehire only after five ratings and calculates the percentage', async () => {
+  // Three ratings exist from the tests above (two "yes", one "no"); every rating counts as soon as it is saved.
   await asUser(admin);
-  for (const r of ratings.slice(0,4)) await db.query("SELECT public.admin_review_rating($1,'approved')",[r.id]);
-  const profile = async () => (await db.query<{v:{rehire_percent:number|null}}>('SELECT public.worker_public_profile($1) v',[worker])).rows[0].v;
+  const profile = async () => { await asUser(admin); return (await db.query<{v:{rehire_percent:number|null}}>('SELECT public.worker_public_profile($1) v',[worker])).rows[0].v; };
+  await newRating(true);
   expect((await profile()).rehire_percent).toBeNull();
-  await db.query("SELECT public.admin_review_rating($1,'approved')",[ratings[4].id]);
+  await newRating(true);
   expect((await profile()).rehire_percent).toBe(80);
 });
 it('logs task take-downs, payouts, disputes and role changes, including boolean-key settings', async () => {
