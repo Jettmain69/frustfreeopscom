@@ -195,14 +195,14 @@
     100% { transform: translate3d(var(--drift, 0px), 105vh, 0) rotate(240deg); opacity: 0; }
   }
   .santa-hat {
-    transform: rotate(14deg);
+    transform: rotate(-28deg);
     transform-origin: 50% 100%;
     filter: drop-shadow(0 1px 1.5px hsl(222 47% 11% / 0.3));
     animation: santa-hat-sway 4.5s ease-in-out infinite;
   }
   @keyframes santa-hat-sway {
-    0%, 100% { transform: rotate(14deg); }
-    50% { transform: rotate(9deg); }
+    0%, 100% { transform: rotate(-28deg); }
+    50% { transform: rotate(-23deg); }
   }
   @media (prefers-reduced-motion: reduce) {
     .santa-hat { animation: none; }

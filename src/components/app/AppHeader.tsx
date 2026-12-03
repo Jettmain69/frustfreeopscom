@@ -96,7 +96,7 @@ function AccountMenu() {
 function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {
   return (
     <div className="flex h-full flex-col gap-6 p-4">
-      <Link to="/home" onClick={onNavigate} aria-label="FrustFreeOps Home" className="px-2 pt-3"><span className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-7" /><SantaHat className="left-[7px] -top-[12px] h-[18px] w-[21px]" /></span></Link>
+      <Link to="/home" onClick={onNavigate} aria-label="FrustFreeOps Home" className="px-2 pt-3"><span className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-7" /><SantaHat className="-left-[2px] -top-[10px] h-[18px] w-[21px]" /></span></Link>
       <FestiveBells />
       <div className="flex flex-1 flex-col overflow-y-auto"><div className="my-auto"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div></div>
       <ThemeToggle />
@@ -150,7 +150,7 @@ export function AppHeader() {
       <FestiveSnow />
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-background/90 px-4 backdrop-blur lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" /></button>
-        <Link to="/home" aria-label="FrustFreeOps Home" className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-6" /><SantaHat className="left-[6px] -top-[10px] h-[15px] w-[18px]" /></Link>
+        <Link to="/home" aria-label="FrustFreeOps Home" className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-6" /><SantaHat className="-left-[2px] -top-[9px] h-[15px] w-[18px]" /></Link>
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="panel-gradient w-64 p-0"><SheetTitle className="sr-only">Navigation</SheetTitle><SidebarBody onNavigate={() => setOpen(false)} onNotifications={() => setNotificationsOpen(true)} /></SheetContent>
