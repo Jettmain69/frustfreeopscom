@@ -19,3 +19,4 @@
 - Seasonal decorations live in Festive.tsx, gated by the fixed start/end instants in festive.ts (re-checked on a timer so they disappear without a reload), pointer-events-none and hidden for reduced motion; colours come from the --festive-* tokens.
 - The Messages nav badge and new-message popup share useDirectUnread; the sidebar logo links to /home, never the public site.
 - "Coming Soon" boxes and "Soon" tags use .soon-glow (index.css).
+- The left panel and signed-in canvas use .panel-gradient / .app-gradient (tokens --panel-gradient / --app-gradient with dark values); keep them matte so Pro/Soon glows stay the brightest thing on screen.

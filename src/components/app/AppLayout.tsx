@@ -11,7 +11,7 @@ export function AppLayout({ title, eyebrow, description, children, adminOnly, as
   if (!user) return <Navigate to="/auth" replace />;
   if (adminOnly && !teamRole) return <Navigate to="/home" replace />;
   return (
-    <main className="workspace-theme min-h-screen bg-background text-foreground">
+    <main className="workspace-theme app-gradient min-h-screen text-foreground">
       <AppHeader />
       <section className="container px-6 pb-16 pt-10">
         <div className="flex flex-col gap-5 border-b border-border pb-6 lg:flex-row lg:items-start lg:justify-between">
