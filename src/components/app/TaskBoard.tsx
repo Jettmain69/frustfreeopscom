@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { toast } from "@/hooks/use-toast";
 import { money } from "@/lib/currency";
 import { groupByCategory, postedAgo, searchSuggestions } from "@/lib/explorer";
-import { TASK_CATEGORIES, TASK_SORTS, URGENT_TAG, filterTasks, sortTasks, type TaskFilterValues, type TaskSort } from "@/lib/tasks";
+import { TASK_CATEGORIES, TASK_SORTS, URGENT_TAG, filterTasks, sortTasks, type TaskFilterValues, type TaskSort, planFilters } from "@/lib/tasks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateRangePicker } from "@/components/ui/date-picker";
@@ -54,7 +54,7 @@ function TaskRow({ category, count, children }: { category: string; count: numbe
 
 /** The Home explorer: every open task in category rows that scroll sideways, with search, filters and sorting kept in the URL. */
 export function TaskBoard({ fast }: { fast?: boolean }) {
-  const { role, user } = useAuth();
+  const { role, user, profile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data, isLoading, error, refetch, isFetching } = useQuery({
@@ -111,7 +111,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   const setDeadlineRange = (from: string, to: string) => setParams(prev => { const next = new URLSearchParams(prev); if (from) next.set("from", from); else next.delete("from"); if (to) next.set("to", to); else next.delete("to"); return next; }, { replace: true });
 
   const all = data ?? [];
-  const shown = sortTasks(filterTasks(all, filters), sort);
+  const shown = sortTasks(filterTasks(all, planFilters(filters, profile?.plan)), sort);
   const suggestions = searchSuggestions(all, q);
 
   const sendInterest = async () => {

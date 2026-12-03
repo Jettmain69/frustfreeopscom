@@ -9,7 +9,6 @@ export const Footer = () => (
         <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground">
           <Link to="/#how-it-works" className="hover:text-foreground">How it works</Link>
           <Link to="/about" className="hover:text-foreground">About</Link>
-          <Link to="/guide" className="hover:text-foreground">FAQ &amp; Guide</Link>
           <Link to="/auth?mode=signup&role=client" className="hover:text-foreground">Post a Task</Link>
           <Link to="/auth?mode=signup&role=worker" className="hover:text-foreground">Find Work</Link>
         </nav>

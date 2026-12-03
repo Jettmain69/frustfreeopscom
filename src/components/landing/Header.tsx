@@ -9,7 +9,6 @@ const navLinks = [
   { label: "Home", href: "/#hero" },
   { label: "How it works", href: "/#how-it-works" },
   { label: "About", href: "/about" },
-  { label: "FAQ & Guide", href: "/guide" },
 ];
 
 export const Header = () => {

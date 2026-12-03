@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRICE_BANDS, filterTasks, priceBandByKey, priceInBand, type TaskFilterValues } from "./tasks";
+import { PRICE_BANDS, canUsePriceBands, planFilters, filterTasks, priceBandByKey, priceInBand, type TaskFilterValues } from "./tasks";
 import { featuredForHome, parseQuoteAmount, quoteIsFeaturedFor, quoteRequestSchema, type QuoteRequest } from "./quotes";
 
 const base: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "" };
@@ -24,6 +24,20 @@ describe("price bands", () => {
     expect(filterTasks(tasks, { ...base, priceBand: "1200-5000" }).map(t => t.price)).toEqual([3000]);
     expect(filterTasks(tasks, { ...base, priceBand: "10000-plus" }).map(t => t.price)).toEqual([20000]);
     expect(filterTasks(tasks, { ...base, priceBand: "nope" })).toHaveLength(6);
+  });
+});
+
+describe("price range is Pro only", () => {
+  it("is open to Pro members and locked for everyone else", () => {
+    expect(canUsePriceBands("pro")).toBe(true);
+    for (const plan of ["free", null, undefined, ""]) expect(canUsePriceBands(plan)).toBe(false);
+  });
+  it("ignores a chosen range for a Free member and keeps the other filters", () => {
+    const tasks = [task(50), task(3000)];
+    const chosen = { ...base, category: "Design" as const, priceBand: "1200-5000" };
+    expect(filterTasks(tasks, planFilters(chosen, "free")).map(t => t.price)).toEqual([50, 3000]);
+    expect(planFilters(chosen, "free").category).toBe("Design");
+    expect(filterTasks(tasks, planFilters(chosen, "pro")).map(t => t.price)).toEqual([3000]);
   });
 });
 

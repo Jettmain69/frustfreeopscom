@@ -17,7 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { TASK_CATEGORIES, URGENT_TAG, deadlineToIso, filterTasks, formatCountdown, isUrgentDeadline, isUrgentTask, taskFormSchema, toDeadlineInput } from "@/lib/tasks";
+import { TASK_CATEGORIES, URGENT_TAG, deadlineToIso, filterTasks, formatCountdown, isUrgentDeadline, isUrgentTask, taskFormSchema, toDeadlineInput, canUsePriceBands, planFilters } from "@/lib/tasks";
 import { startWhopCheckout } from "@/lib/checkout";
 import type { TaskCategory, TaskFilterValues, TaskSort } from "@/lib/tasks";
 import { TASK_SORTS, sortTasks, workerFilters } from "@/lib/tasks";
@@ -54,7 +54,6 @@ import { HighValueComingSoon } from "@/components/tasks/ComingSoon";
 import { workerHasFullAccess } from "@/lib/plans";
 import { DateRangePicker } from "@/components/ui/date-picker";
 import { PriceBandSelect } from "@/components/tasks/PriceBandSelect";
-import { RequestQuotationButton } from "@/components/tasks/RequestQuotationButton";
 import { FavoriteWorkers } from "@/components/app/WorkerCard";
 
 type Task = Tables<"tasks">;
@@ -261,8 +260,8 @@ const Dashboard = () => {
   }, [user, role, loadNegotiations, loadSubmissions]);
 
   const proPlan = workerHasFullAccess(profile?.plan);
-  const filteredTasks = sortTasks(filterTasks(tasks, workerFilters(filters, proPlan)), proPlan ? sort : "default");
-  const filtersActive = filters.category !== "all" || !!filters.priceBand || (proPlan && (!!filters.search?.trim() || !!filters.dueFrom || !!filters.dueTo));
+  const filteredTasks = sortTasks(filterTasks(tasks, planFilters(workerFilters(filters, proPlan), profile?.plan)), proPlan ? sort : "default");
+  const filtersActive = filters.category !== "all" || (canUsePriceBands(profile?.plan) && !!filters.priceBand) || (proPlan && (!!filters.search?.trim() || !!filters.dueFrom || !!filters.dueTo));
 
   if (authLoading) {
     return (
@@ -527,7 +526,6 @@ const Dashboard = () => {
               <Button disabled={!postingAllowed} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}>
                 <Plus aria-hidden="true" /> Post a task
               </Button>
-              <RequestQuotationButton disabled={!postingAllowed} />
             </div>
           )}
         </div>
