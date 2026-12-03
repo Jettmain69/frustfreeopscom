@@ -1,29 +1,34 @@
 import { describe, expect, it } from "vitest";
-import { PRICE_BANDS, filterTasks, priceBandByKey, priceInBand, type TaskFilterValues } from "./tasks";
+import { PRICE_BANDS, filterTasks, openPriceBand, priceBandByKey, priceBandLabel, priceInBand, type TaskFilterValues } from "./tasks";
 import { canUseQuotations, featuredForHome, parseQuoteAmount, quoteIsFeaturedFor, quoteRequestSchema, type QuoteRequest } from "./quotes";
 
 const base: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "" };
 const task = (price: number, deadline: string | null = null) => ({ category: "Design", price, deadline });
 
 describe("price bands", () => {
-  it("offers the six ranges with their names", () => {
-    expect(PRICE_BANDS.map(b => [b.range, b.tier])).toEqual([
-      ["$5 – $200", "Normal"], ["$201 – $800", "Normal"], ["$800 – $1,200", "Normal"],
-      ["$1,200 – $5,000", "Advanced"],
-      ["$5,000 – $10,000", "Elite Projects — Teams Onboarding"], ["$10,000+", "Elite Projects — Teams Onboarding"],
-    ]);
+  it("offers the seven ranges without tier names", () => {
+    expect(PRICE_BANDS.map(b => b.range)).toEqual(["$5 – $200", "$200 – $399", "$400 – $800", "$800 – $1,200", "$1,200 – $5,000", "$5,000 – $10,000", "$10,000+"]);
+    for (const band of PRICE_BANDS) expect(priceBandLabel(band)).not.toMatch(/Normal|Advanced|Elite/);
+  });
+  it("keeps every range from $400 – $800 up to $10,000+ locked as Soon", () => {
+    expect(PRICE_BANDS.filter(b => !b.soon).map(b => b.range)).toEqual(["$5 – $200", "$200 – $399"]);
+    expect(openPriceBand("201-399")?.range).toBe("$200 – $399");
+    for (const key of ["400-800", "800-1200", "1200-5000", "5000-10000", "10000-plus", "nope", ""]) expect(openPriceBand(key)).toBeUndefined();
+    expect(quoteRequestSchema.innerType().shape.budget_band.safeParse("400-800").success).toBe(false);
+    expect(quoteRequestSchema.innerType().shape.budget_band.safeParse("5-200").success).toBe(true);
   });
   it("puts every price in exactly one band", () => {
-    for (const price of [5, 200, 200.5, 201, 800, 800.01, 1200, 1200.01, 5000, 5000.01, 10000, 10000.01, 250000])
+    for (const price of [5, 200, 200.5, 201, 399, 399.5, 400, 800, 800.01, 1200, 1200.01, 5000, 5000.01, 10000, 10000.01, 250000])
       expect(PRICE_BANDS.filter(b => priceInBand(price, b))).toHaveLength(1);
-    expect(priceInBand(800, priceBandByKey("201-800")!)).toBe(true);
-    expect(priceInBand(10000.01, priceBandByKey("10000-plus")!)).toBe(true);
+    expect(priceInBand(399.5, priceBandByKey("201-399")!)).toBe(true);
+    expect(priceInBand(400, priceBandByKey("400-800")!)).toBe(true);
   });
-  it("filters tasks by the chosen band and ignores an unknown one", () => {
-    const tasks = [task(50), task(450), task(1000), task(3000), task(7000), task(20000)];
-    expect(filterTasks(tasks, { ...base, priceBand: "1200-5000" }).map(t => t.price)).toEqual([3000]);
-    expect(filterTasks(tasks, { ...base, priceBand: "10000-plus" }).map(t => t.price)).toEqual([20000]);
-    expect(filterTasks(tasks, { ...base, priceBand: "nope" })).toHaveLength(6);
+  it("filters tasks by an open band and ignores a locked or unknown one", () => {
+    const tasks = [task(50), task(250), task(450), task(3000)];
+    expect(filterTasks(tasks, { ...base, priceBand: "201-399" }).map(t => t.price)).toEqual([250]);
+    expect(filterTasks(tasks, { ...base, priceBand: "5-200" }).map(t => t.price)).toEqual([50]);
+    expect(filterTasks(tasks, { ...base, priceBand: "1200-5000" })).toHaveLength(4);
+    expect(filterTasks(tasks, { ...base, priceBand: "nope" })).toHaveLength(4);
   });
 });
 
@@ -50,7 +55,7 @@ describe("quotation requests", () => {
     expect(quoteRequestSchema.safeParse({ ...brief, reference_url: "http://example.com" }).success).toBe(false);
     expect(quoteRequestSchema.safeParse({ ...brief, reference_url: "https://example.com/brief" }).success).toBe(true);
     expect(quoteRequestSchema.safeParse({ ...brief, budget_band: "1-2" }).success).toBe(false);
-    expect(quoteRequestSchema.safeParse({ ...brief, budget_band: "1200-5000" }).success).toBe(true);
+    expect(quoteRequestSchema.safeParse({ ...brief, budget_band: "5-200" }).success).toBe(true);
     expect(quoteRequestSchema.safeParse({ ...brief, start_date: "2999-02-01", target_date: "2999-01-01" }).success).toBe(false);
     expect(quoteRequestSchema.safeParse({ ...brief, target_date: "2000-01-01" }).success).toBe(false);
   });

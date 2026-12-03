@@ -84,20 +84,24 @@ export type TaskFilterValues = {
 /**
  * Price ranges offered in task searches and quotation briefs. A price belongs to exactly one band:
  * each band starts just above `over` and runs up to and including `upTo`. The keys are stored on quote_requests.budget_band.
+ * `soon` bands ($400 and up) are not open to anyone yet: they are listed with a Soon tag and cannot be picked.
  */
 export const PRICE_BANDS = [
-  { key: "5-200", range: "$5 – $200", tier: "Normal", over: null, upTo: 200 },
-  { key: "201-800", range: "$201 – $800", tier: "Normal", over: 200, upTo: 800 },
-  { key: "800-1200", range: "$800 – $1,200", tier: "Normal", over: 800, upTo: 1200 },
-  { key: "1200-5000", range: "$1,200 – $5,000", tier: "Advanced", over: 1200, upTo: 5000 },
-  { key: "5000-10000", range: "$5,000 – $10,000", tier: "Elite Projects — Teams Onboarding", over: 5000, upTo: 10000 },
-  { key: "10000-plus", range: "$10,000+", tier: "Elite Projects — Teams Onboarding", over: 10000, upTo: null },
+  { key: "5-200", range: "$5 – $200", over: null, upTo: 200, soon: false },
+  { key: "201-399", range: "$200 – $399", over: 200, upTo: 399.99, soon: false },
+  { key: "400-800", range: "$400 – $800", over: 399.99, upTo: 800, soon: true },
+  { key: "800-1200", range: "$800 – $1,200", over: 800, upTo: 1200, soon: true },
+  { key: "1200-5000", range: "$1,200 – $5,000", over: 1200, upTo: 5000, soon: true },
+  { key: "5000-10000", range: "$5,000 – $10,000", over: 5000, upTo: 10000, soon: true },
+  { key: "10000-plus", range: "$10,000+", over: 10000, upTo: null, soon: true },
 ] as const;
 export type PriceBand = (typeof PRICE_BANDS)[number];
 export const priceBandByKey = (key: string | null | undefined): PriceBand | undefined => PRICE_BANDS.find(band => band.key === key);
+/** A band a member can pick today; `soon` bands and unknown keys are not. */
+export const openPriceBand = (key: string | null | undefined): PriceBand | undefined => { const band = priceBandByKey(key); return band && !band.soon ? band : undefined; };
 export const priceInBand = (price: number, band: PriceBand): boolean => (band.over === null || price > band.over) && (band.upTo === null || price <= band.upTo);
-/** "$201 – $800 · Normal" */
-export const priceBandLabel = (band: PriceBand): string => `${band.range} · ${band.tier}`;
+/** "$200 – $399" */
+export const priceBandLabel = (band: PriceBand): string => band.range;
 
 /** Start (or end) of a local "yyyy-MM-dd" day in milliseconds; null when it is not a date. */
 const dayEdge = (day: string | undefined, end: boolean): number | null => {
@@ -153,7 +157,7 @@ export const filterTasks = <T extends FilterableTask>(tasks: T[], filters: TaskF
   const maxPrice = optionalFilterNumber(filters.maxPrice);
   const words = (filters.search ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   const dueBy = filters.dueWithinDays && filters.dueWithinDays !== "any" ? now + Number(filters.dueWithinDays) * 86_400_000 : null;
-  const band = priceBandByKey(filters.priceBand);
+  const band = openPriceBand(filters.priceBand);
   const [rangeStart, rangeEnd] = [dayEdge(filters.dueFrom, false), dayEdge(filters.dueTo, true)];
 
   return tasks.filter((task) => {

@@ -1,0 +1,2 @@
+ALTER TABLE public.quote_requests DROP CONSTRAINT quote_requests_budget_band_check;
+ALTER TABLE public.quote_requests ADD CONSTRAINT quote_requests_budget_band_check CHECK (budget_band IS NULL OR budget_band IN ('5-200','201-399','400-800','201-800','800-1200','1200-5000','5000-10000','10000-plus'));

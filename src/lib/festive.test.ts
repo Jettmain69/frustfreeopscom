@@ -4,12 +4,13 @@ import { canStartMemberChat, directMessageError, unreadForViewer, type DirectMes
 import { HOME_CATEGORIES, homeRows } from "./explorer";
 
 describe("Christmas decorations", () => {
-  it("show through December and the first days of January only", () => {
-    expect(isFestiveSeason(new Date(2026, 11, 1))).toBe(true);
-    expect(isFestiveSeason(new Date(2026, 11, 25))).toBe(true);
-    expect(isFestiveSeason(new Date(2027, 0, 6))).toBe(true);
-    expect(isFestiveSeason(new Date(2027, 0, 7))).toBe(false);
-    expect(isFestiveSeason(new Date(2026, 10, 30))).toBe(false);
+  it("are removed exactly at 00:00 IST on 1 January 2027", () => {
+    expect(isFestiveSeason(new Date("2026-12-03T12:00:00+05:30"))).toBe(true);
+    expect(isFestiveSeason(new Date("2026-12-31T23:59:59+05:30"))).toBe(true);
+    expect(isFestiveSeason(new Date("2027-01-01T00:00:00+05:30"))).toBe(false);
+    expect(isFestiveSeason(new Date("2026-12-31T18:30:00Z"))).toBe(false);
+    expect(isFestiveSeason(new Date("2027-12-25T12:00:00+05:30"))).toBe(false);
+    expect(isFestiveSeason(new Date("2026-11-30T23:59:59+05:30"))).toBe(false);
   });
 });
 

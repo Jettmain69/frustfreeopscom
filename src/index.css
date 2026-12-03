@@ -18,6 +18,8 @@
     --festive-green: 148 60% 40%;
     --festive-gold: 42 96% 56%;
     --festive-snow: 215 60% 72%;
+    --festive-fur: 0 0% 100%;
+    --festive-fur-edge: 215 25% 82%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 240 10% 96%;
@@ -185,6 +187,19 @@
     10% { opacity: 0.75; }
     90% { opacity: 0.6; }
     100% { transform: translate3d(var(--drift, 0px), 105vh, 0) rotate(240deg); opacity: 0; }
+  }
+  .santa-hat {
+    transform: rotate(-14deg);
+    transform-origin: 50% 100%;
+    filter: drop-shadow(0 1px 1.5px hsl(222 47% 11% / 0.3));
+    animation: santa-hat-sway 4.5s ease-in-out infinite;
+  }
+  @keyframes santa-hat-sway {
+    0%, 100% { transform: rotate(-14deg); }
+    50% { transform: rotate(-9deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .santa-hat { animation: none; }
   }
   .festive-lights {
     display: flex;

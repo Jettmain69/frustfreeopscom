@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PRICE_BANDS, TASK_CATEGORIES } from "./tasks";
+import { TASK_CATEGORIES, openPriceBand } from "./tasks";
 import { isSecureLink } from "./links";
 
 /** Limits mirror create_quote_request() and send_quote_message() in the database. */
@@ -16,7 +16,7 @@ export const quoteRequestSchema = z.object({
   goals: z.string().trim().min(QUOTE_LIMITS.sectionMin, "Describe your goals in at least 20 characters.").max(QUOTE_LIMITS.sectionMax, "Keep the goals under 3,000 characters."),
   deliverables: z.string().trim().min(QUOTE_LIMITS.sectionMin, "List the deliverables in at least 20 characters.").max(QUOTE_LIMITS.sectionMax, "Keep the deliverables under 3,000 characters."),
   requirements: z.string().trim().max(QUOTE_LIMITS.sectionMax, "Keep the requirements under 3,000 characters."),
-  budget_band: z.string().refine(v => v === "" || PRICE_BANDS.some(band => band.key === v), "Choose a budget range."),
+  budget_band: z.string().refine(v => v === "" || !!openPriceBand(v), "Choose a budget range."),
   start_date: day,
   target_date: day,
   reference_url: z.string().trim().refine(v => v === "" || isSecureLink(v), "The reference link must start with https://"),
