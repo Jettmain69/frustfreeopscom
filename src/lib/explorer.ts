@@ -47,3 +47,16 @@ export const groupByCategory = <T extends { category: string }>(tasks: T[], orde
   const rank = (c: string) => { const i = order.indexOf(c); return i < 0 ? order.length : i; };
   return [...rows.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0])).map(([category, list]) => ({ category, tasks: list }));
 };
+
+/** The categories Home always lists, in this order, even when they have no tasks. */
+export const HOME_CATEGORIES = ["Data Entry", "Social Media", "Video Editing", "Research", "Design"] as const;
+export const HOME_EMPTY_ROW = "Currently no posts related to this category. Browse other categories if interested.";
+
+/** Home rows: every fixed category in order (empty ones included), then any other category that has tasks. A task sits in a fixed row when its category or one of its tags names it. */
+export const homeRows = <T extends { category: string; tags?: string[] | null }>(tasks: T[], fixed: readonly string[] = HOME_CATEGORIES): { category: string; tasks: T[] }[] => {
+  const named = (task: T, category: string) => task.category === category || (task.tags ?? []).some(tag => tag.trim().toLowerCase() === category.toLowerCase());
+  return [
+    ...fixed.map(category => ({ category, tasks: tasks.filter(task => named(task, category)) })),
+    ...groupByCategory(tasks.filter(task => !fixed.includes(task.category)), []),
+  ];
+};

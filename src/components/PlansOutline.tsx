@@ -6,7 +6,7 @@ import { PRO_PROMOTION, isProPromotionActive } from "@/lib/pro-promotion";
 
 /** Read-only outline of every plan. Locked plans are previews of upcoming features and cannot be bought. */
 export function PlansOutline({ className = "", current, exclude = [] }: { className?: string; current?: string; exclude?: PlanOutlineItem["key"][] }) {
-  return <ul className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${className}`}>{PLAN_OUTLINE.filter(plan => !exclude.includes(plan.key)).map(plan => <li key={plan.key} aria-disabled={plan.locked || undefined} className={`flex flex-col rounded-lg border p-5 ${plan.locked ? "select-none border-dashed border-border bg-muted/40 opacity-70" : plan.key === "client-pro" ? "border-primary bg-card" : "border-border bg-card"}`}>
+  return <ul className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${className}`}>{PLAN_OUTLINE.filter(plan => !exclude.includes(plan.key)).map(plan => <li key={plan.key} aria-disabled={plan.locked || undefined} className={`flex flex-col rounded-lg border p-5 ${plan.locked ? "soon-glow select-none border-dashed border-border bg-muted/40 opacity-70" : plan.key === "client-pro" ? "border-primary bg-card" : "border-border bg-card"}`}>
     <div className="flex items-center justify-between gap-2">
       <p className="text-xs font-semibold uppercase text-muted-foreground">{plan.audience}</p>
       {plan.locked ? <Badge variant="outline" className="gap-1"><Lock className="h-3 w-3" aria-hidden="true" />Coming Soon</Badge> : current === plan.key ? <Badge>Your plan</Badge> : null}
@@ -15,7 +15,7 @@ export function PlansOutline({ className = "", current, exclude = [] }: { classN
     <p className={`mt-1 text-sm font-medium ${plan.locked ? "text-muted-foreground" : "text-foreground"}`}>{plan.price}</p>
     <ul className="mt-4 space-y-2 text-sm">{plan.features.map(feature => <li key={feature.text} className="flex items-start gap-2 text-muted-foreground">
       {plan.locked ? <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /> : <Check className={`mt-0.5 h-4 w-4 shrink-0 ${feature.soon ? "" : "text-primary"}`} aria-hidden="true" />}
-      <span className={!plan.locked && !feature.soon ? "text-foreground" : ""}>{feature.text}{feature.soon && <Badge variant="outline" className="ml-2 px-1.5 py-0 text-[10px]">Soon</Badge>}</span>
+      <span className={!plan.locked && !feature.soon ? "text-foreground" : ""}>{feature.text}{feature.soon && <Badge variant="outline" className="soon-glow ml-2 px-1.5 py-0 text-[10px]">Soon</Badge>}</span>
     </li>)}</ul>
   </li>)}</ul>;
 }
@@ -37,7 +37,7 @@ export function ClientPlanComparison({ className = "" }: { className?: string })
             {isProPromotionActive() && <span className="mt-1 block text-xs font-normal text-muted-foreground">${PRO_PROMOTION.amountUsd}/mo for your first {PRO_PROMOTION.discountedMonths} months with code <strong className="text-primary">{PRO_PROMOTION.code}</strong></span>}</th>
         </tr></thead>
         <tbody className="divide-y divide-border">{CLIENT_PLAN_COMPARISON.map(row => <tr key={row.feature}>
-          <th scope="row" className="px-4 py-3 font-medium">{row.feature}{row.soon && <Badge variant="outline" className="ml-2 px-1.5 py-0 text-[10px]">Soon</Badge>}</th>
+          <th scope="row" className="px-4 py-3 font-medium">{row.feature}{row.soon && <Badge variant="outline" className="soon-glow ml-2 px-1.5 py-0 text-[10px]">Soon</Badge>}</th>
           <td className="px-4 py-3">{mark(row.free, "Client Free")}</td>
           <td className="bg-primary/5 px-4 py-3">{mark(true, "Client Pro")}</td>
         </tr>)}</tbody>
@@ -45,7 +45,7 @@ export function ClientPlanComparison({ className = "" }: { className?: string })
     </div>
     <h3 className="mt-8 text-lg font-semibold">What Pro adds</h3>
     <dl className="mt-4 grid gap-4 sm:grid-cols-2">{extras.map(row => <div key={row.feature} className="rounded-lg border border-border bg-card p-4">
-      <dt className="font-medium">{row.feature}{row.soon && <Badge variant="outline" className="ml-2 px-1.5 py-0 text-[10px]">Soon</Badge>}</dt>
+      <dt className="font-medium">{row.feature}{row.soon && <Badge variant="outline" className="soon-glow ml-2 px-1.5 py-0 text-[10px]">Soon</Badge>}</dt>
       <dd className="mt-1 text-sm leading-6 text-muted-foreground">{row.detail}</dd>
     </div>)}</dl>
     <p className="mt-4 text-xs text-muted-foreground">Features marked Soon are on the way and are not part of Pro yet.</p>

@@ -25,6 +25,7 @@ const Workers = lazy(() => import("./pages/Workers"));
 const WorkerProfile = lazy(() => import("./pages/WorkerProfile"));
 const MyProfile = lazy(() => import("./pages/WorkerProfile").then(m => ({ default: m.MyProfile })));
 const Quotes = lazy(() => import("./pages/Quotes"));
+const Messages = lazy(() => import("./pages/Messages"));
 const FastTasks = lazy(() => import("./pages/FastTasks"));
 const Suggestions = lazy(() => import("./pages/Suggestions"));
 const AdminSuggestions = lazy(() => import("./pages/Suggestions").then(m => ({ default: m.AdminSuggestions })));
@@ -56,6 +57,7 @@ const App = () => (
               <Route path="/workers/:id" element={<WorkerProfile />} />
               <Route path="/profile" element={<MyProfile />} />
               <Route path="/quotes" element={<Quotes />} />
+              <Route path="/messages" element={<Messages />} />
               <Route path="/fast" element={<FastTasks />} />
               <Route path="/suggestions" element={<Suggestions />} />
               <Route path="/dashboard" element={<Dashboard />} />

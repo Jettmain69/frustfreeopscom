@@ -2,10 +2,12 @@ import { z } from "zod";
 
 export const TASK_CATEGORIES = [
   "Data Entry",
-  "Customer Support",
+  "Social Media",
+  "Video Editing",
   "Research",
-  "Content",
   "Design",
+  "Customer Support",
+  "Content",
   "Other",
 ] as const;
 
@@ -95,11 +97,6 @@ export type PriceBand = (typeof PRICE_BANDS)[number];
 export const priceBandByKey = (key: string | null | undefined): PriceBand | undefined => PRICE_BANDS.find(band => band.key === key);
 export const priceInBand = (price: number, band: PriceBand): boolean => (band.over === null || price > band.over) && (band.upTo === null || price <= band.upTo);
 /** "$201 – $800 · Normal" */
-/** The price-range filter and the quotation budget range are a Pro feature, for clients and workers alike. */
-export const canUsePriceBands = (plan: string | null | undefined): boolean => plan === "pro";
-/** Drops a chosen price range for members who are not on Pro, so a saved link or old state cannot apply it. */
-export const planFilters = (filters: TaskFilterValues, plan: string | null | undefined): TaskFilterValues =>
-  canUsePriceBands(plan) ? filters : { ...filters, priceBand: "" };
 export const priceBandLabel = (band: PriceBand): string => `${band.range} · ${band.tier}`;
 
 /** Start (or end) of a local "yyyy-MM-dd" day in milliseconds; null when it is not a date. */

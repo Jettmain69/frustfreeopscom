@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { TASK_CATEGORIES, URGENT_TAG, deadlineToIso, filterTasks, formatCountdown, isUrgentDeadline, taskFormSchema, toDeadlineInput, canUsePriceBands, planFilters } from "@/lib/tasks";
+import { TASK_CATEGORIES, URGENT_TAG, deadlineToIso, filterTasks, formatCountdown, isUrgentDeadline, taskFormSchema, toDeadlineInput } from "@/lib/tasks";
 import { startWhopCheckout } from "@/lib/checkout";
 import type { TaskCategory, TaskFilterValues, TaskSort } from "@/lib/tasks";
 import { TASK_SORTS, sortTasks, workerFilters } from "@/lib/tasks";
@@ -261,8 +261,8 @@ const Dashboard = () => {
   }, [user, role, loadNegotiations, loadSubmissions]);
 
   const proPlan = workerHasFullAccess(profile?.plan);
-  const filteredTasks = sortTasks(filterTasks(tasks, planFilters(workerFilters(filters, proPlan), profile?.plan)), proPlan ? sort : "default");
-  const filtersActive = filters.category !== "all" || (canUsePriceBands(profile?.plan) && !!filters.priceBand) || (proPlan && (!!filters.search?.trim() || !!filters.dueFrom || !!filters.dueTo));
+  const filteredTasks = sortTasks(filterTasks(tasks, workerFilters(filters, proPlan)), proPlan ? sort : "default");
+  const filtersActive = filters.category !== "all" || !!filters.priceBand || (proPlan && (!!filters.search?.trim() || !!filters.dueFrom || !!filters.dueTo));
 
   if (authLoading) {
     return (
@@ -517,7 +517,7 @@ const Dashboard = () => {
         <div className="flex flex-col justify-between gap-6 border-b border-border pb-7 sm:flex-row sm:items-end">
           <div>
             <p className="mb-3 text-xs font-semibold uppercase text-primary">{isClient ? "Client workspace" : "Worker workspace"}</p>
-            <h1 className="text-3xl sm:text-4xl">{isClient ? "My Tasks" : "Browse Tasks"}</h1>
+            <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl sm:text-4xl">{isClient ? "My Tasks" : "Browse Tasks"}</h1>{!isClient && <Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge>}</div>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
               {isClient ? "Keep your posted work and deadlines together." : "Explore open tasks posted by clients, newest first. Urgent tasks are listed only in Dashtask."}
             </p>
@@ -530,8 +530,6 @@ const Dashboard = () => {
             </div>
           )}
         </div>
-
-        {!isClient && <div className="mt-6"><Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge></div>}
 
         {isClient && !isPro && <div className="mt-6"><HomeProPromotion /></div>}
         <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div>{isClient && <Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>}<p className={isClient ? "mt-2 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>{isClient ? 'Unlimited task posts' : 'Every open task, with search, filters and sorting'}</p></div>{isClient && !isPro && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>

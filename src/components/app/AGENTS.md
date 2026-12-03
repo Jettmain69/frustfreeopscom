@@ -8,7 +8,7 @@
 - 2-step sign-in (TOTP) is gated in AuthProvider: an aal1 session on an account with a verified factor renders only TwoFactorChallenge. It is an app-level gate; RPCs and policies do not check aal.
 - Settings track record reads my_track_record() (own account only, server-computed totals).
 - Home (TaskBoard) is the shared explorer: search/filters/sort live in the URL and reuse filterTasks/sortTasks; its open_task_board feed adds description, client name/picture and is_funded (paid_at set), never client ids or contact details.
-- Home lists tasks in sideways category rows (groupByCategory); Coming Soon lives only on Home, as the AppLayout `aside` (top right), via roadmapFor(role); Dashboard tabs (?tab=activity) keep the task list first and in-flight work in the second tab.
+- Home lists the fixed HOME_CATEGORIES rows (homeRows, empty rows keep their note) and Dashtask only rows with tasks (groupByCategory); Coming Soon lives only on Home, as the AppLayout `aside` (top right), via roadmapFor(role); Dashboard tabs (?tab=activity) keep the task list first and in-flight work in the second tab.
 - "Not Interested" stores a row in hidden_tasks (self-RLS); open_task_board and worker_task_feed leave those tasks out, so hiding follows the worker across devices.
 - profiles.access_revoked is set only by admin_set_user_access; AuthProvider shows AccessRevoked, and block_revoked_account triggers refuse the account's new tasks, interest, work, messages, reports and withdrawals.
 - New-notification popups come from useNotificationToasts, mounted once in AppHeader; "Clear all" sets cleared_at (rows are kept) and a re-fired notification resurfaces by trigger.
@@ -16,3 +16,6 @@
 - Terms acceptance is gated in AuthProvider (after revoked and 2-step checks, /reset-password exempt): profiles.terms_accepted_at is written only by accept_terms() and never overwritten; it is separate from signup consent (agreed_at).
 - Pro-only sections and locked controls show the shared ProTag (glow in .pro-tag, index.css); nav entries opt in with `pro: true` so the marker cannot drift.
 - URGENT_TAG renders only on the Dashtask board (TaskBoard `fast`) and the posting form option; other task lists never show it.
+- Seasonal decorations live in Festive.tsx, gated by isFestiveSeason (festive.ts), pointer-events-none and hidden for reduced motion; colours come from the --festive-* tokens.
+- The Messages nav badge and new-message popup share useDirectUnread; the sidebar logo links to /home, never the public site.
+- "Coming Soon" boxes and "Soon" tags use .soon-glow (index.css).

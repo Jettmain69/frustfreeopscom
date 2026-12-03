@@ -2,7 +2,7 @@ import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
 import { useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, FileText, Heart, LogOut, Menu, Repeat, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
+import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -14,14 +14,17 @@ import { cn } from "@/lib/utils";
 import { ProTag } from "@/components/ProTag";
 import { Badge } from "@/components/ui/badge";
 import { useNotifications } from "@/hooks/use-notifications";
+import { useDirectMessageAlerts, useDirectUnread } from "@/hooks/use-direct-messages";
+import { FestiveLights, FestiveSnow } from "@/components/app/Festive";
 import { useNotificationToasts } from "@/hooks/use-notification-toasts";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
-const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", quotes: "Quotations", fast: "Dashtask", wallet: "Wallet", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
+const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", quotes: "Quotations", messages: "Messages", fast: "Dashtask", wallet: "Wallet", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
 
 function useLinks() {
   const { role, teamRole } = useAuth();
+  const { data: unreadMessages = 0 } = useDirectUnread();
   return [
     { to: "/home", label: "Home", icon: Home },
     { to: "/dashboard", label: "Tasks", icon: LayoutDashboard },
@@ -29,6 +32,7 @@ function useLinks() {
     { to: "/quotes", label: "Quotations", icon: FileText, pro: true },
     { to: "/fast", label: "Dashtask", icon: Zap },
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }] : []),
+    { to: "/messages", label: "Messages", icon: MessageSquare, count: unreadMessages },
     { to: "/suggestions", label: "Suggestions", icon: LightbulbIcon },
     ...(teamRole ? [{ to: "/admin", label: "Admin", icon: Shield }] : []),
   ];
@@ -44,7 +48,7 @@ function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onN
     <nav aria-label="Main" className="flex flex-col gap-1">
       {links.map(l => (
         <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn("group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors", isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-          <l.icon className="h-4 w-4 shrink-0" /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}
+          <l.icon className="h-4 w-4 shrink-0" /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className="ml-auto" aria-label={`${l.count} unread`}>{l.count > 99 ? "99+" : l.count}</Badge>}
         </NavLink>
       ))}
       <button type="button" onClick={() => { onNavigate?.(); onNotifications(); }} className="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
@@ -92,7 +96,8 @@ function AccountMenu() {
 function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {
   return (
     <div className="flex h-full flex-col gap-6 p-4">
-      <Link to="/" aria-label="FrustFreeOps home" className="px-2 pt-2"><img src={logoFull} alt="FrustFreeOps" className="h-7" /></Link>
+      <Link to="/home" onClick={onNavigate} aria-label="FrustFreeOps Home" className="px-2 pt-2"><img src={logoFull} alt="FrustFreeOps" className="h-7" /></Link>
+      <FestiveLights />
       <div className="flex flex-1 flex-col overflow-y-auto"><div className="my-auto"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div></div>
       <ThemeToggle />
       <AccountMenu />
@@ -106,7 +111,7 @@ function ProfileRail() {
   const verified = role === "worker" ? profile.whop_verification_status === "approved" || profile.identity_verification_status === "verified" : true;
   const complete = role === "client" ? Boolean(profile.business_name && profile.typical_needs) : Boolean(profile.bio);
   const quick = role === "client"
-    ? [{ to: "/dashboard", label: "Post a Task", icon: PlusCircle }, { to: "/workers", label: "Find workers", icon: Users }, { to: "/dashboard?tab=favorites", label: "Favorites", icon: Heart }, { to: "/quotes", label: "Quotations", icon: FileText }]
+    ? [{ to: "/dashboard", label: "Post a Task", icon: PlusCircle }, { to: "/workers", label: "Find workers", icon: Users }, { to: "/dashboard?tab=favorites", label: "Favorites", icon: Heart }]
     : [{ to: "/fast", label: "Browse Dashtask", icon: Zap }, { to: "/payout-setup", label: "Payout Status", icon: Wallet }, { to: "/home", label: "Open tasks", icon: Briefcase }];
   const Pill = ({ ok, yes, no }: { ok: boolean; yes: string; no: string }) => (
     <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium", ok ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{ok ? <BadgeCheck className="h-3.5 w-3.5" /> : <CircleAlert className="h-3.5 w-3.5" />}{ok ? yes : no}</span>
@@ -124,7 +129,7 @@ function ProfileRail() {
       </div>
       <div className="mt-4 rounded-2xl bg-card p-3 shadow-sm">
         <p className="px-2 pb-2 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Quick links</p>
-        {quick.map(q => <Link key={q.label} to={q.to} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium hover:bg-muted"><q.icon className="h-4 w-4 text-primary" />{q.label}{q.to === "/quotes" && <ProTag className="ml-auto" />}</Link>)}
+        {quick.map(q => <Link key={q.label} to={q.to} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium hover:bg-muted"><q.icon className="h-4 w-4 text-primary" />{q.label}</Link>)}
       </div>
     </aside>
   );
@@ -134,6 +139,7 @@ export function AppHeader() {
   const [open, setOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   useNotificationToasts();
+  useDirectMessageAlerts();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const parts = pathname.split("/").filter(Boolean);
@@ -141,9 +147,10 @@ export function AppHeader() {
     <>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 bg-card shadow-sm lg:block"><SidebarBody onNotifications={() => setNotificationsOpen(true)} /></aside>
       <ProfileRail />
+      <FestiveSnow />
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-background/90 px-4 backdrop-blur lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" /></button>
-        <Link to="/" aria-label="FrustFreeOps home"><img src={logoFull} alt="FrustFreeOps" className="h-6" /></Link>
+        <Link to="/home" aria-label="FrustFreeOps Home"><img src={logoFull} alt="FrustFreeOps" className="h-6" /></Link>
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-64 p-0"><SheetTitle className="sr-only">Navigation</SheetTitle><SidebarBody onNavigate={() => setOpen(false)} onNotifications={() => setNotificationsOpen(true)} /></SheetContent>

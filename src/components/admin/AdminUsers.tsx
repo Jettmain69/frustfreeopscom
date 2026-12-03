@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useEffect, useState } from 'react';
 import { Download, RefreshCw, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -82,7 +83,7 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
         <tbody className="divide-y divide-border">
           {!data ? <tr><td colSpan={9} className="px-3 py-8 text-muted-foreground">{error ? 'Unable to load users.' : 'Loading users…'}</td></tr> : !data.users.length && <tr><td colSpan={9} className="px-3 py-8 text-muted-foreground">No users match these filters.</td></tr>}
           {data?.users.map(u => <tr key={u.user_id}>
-            <td className="min-w-48 max-w-72 px-3 py-4"><p className="break-words font-medium">{u.name || 'No name provided'}</p><p className="mt-1 break-all text-xs text-muted-foreground">{u.email}</p></td>
+            <td className="min-w-48 max-w-72 px-3 py-4"><p className="break-words font-medium">{u.name || 'No name provided'}</p><p className="mt-1 break-all text-xs text-muted-foreground">{u.email}</p>{u.user_id !== currentUserId && <Link to={`/messages?member=${u.user_id}`} className="mt-1 inline-block text-xs font-medium text-primary hover:underline">Message</Link>}</td>
             <td className="px-3 py-4"><Select value={u.role ?? ''} disabled={busy !== null || !u.role} onValueChange={v => void run(u.user_id, supabase.rpc('admin_set_user_role', { _user_id: u.user_id, _role: v as AppRole }), 'Marketplace role updated')}><SelectTrigger className="w-28" aria-label={`Role for ${u.email}`}><SelectValue placeholder="No role" /></SelectTrigger><SelectContent><SelectItem value="client">Client</SelectItem><SelectItem value="worker">Worker</SelectItem></SelectContent></Select></td>
             <td className="whitespace-nowrap px-3 py-4"><span className={u.verification_status === 'verified' ? 'text-primary font-medium' : 'text-muted-foreground'}>{teamRoleLabel(u.verification_status)}</span></td>
             <td className="px-3 py-4"><span className="inline-flex items-center gap-1 tabular-nums"><Star className="h-3 w-3 text-primary" />{Number(u.rating_avg).toFixed(1)}</span></td>

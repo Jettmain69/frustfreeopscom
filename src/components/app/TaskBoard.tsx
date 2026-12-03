@@ -7,8 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
 import { toast } from "@/hooks/use-toast";
 import { money } from "@/lib/currency";
-import { groupByCategory, postedAgo, searchSuggestions } from "@/lib/explorer";
-import { TASK_CATEGORIES, TASK_SORTS, URGENT_TAG, filterTasks, sortTasks, type TaskFilterValues, type TaskSort, planFilters } from "@/lib/tasks";
+import { HOME_EMPTY_ROW, groupByCategory, homeRows, postedAgo, searchSuggestions } from "@/lib/explorer";
+import { TASK_CATEGORIES, TASK_SORTS, URGENT_TAG, filterTasks, sortTasks, type TaskFilterValues, type TaskSort } from "@/lib/tasks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DateRangePicker } from "@/components/ui/date-picker";
@@ -30,7 +30,7 @@ const fullDate = (v: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 
 const emptyBox = "rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground";
 
 /** One category row that scrolls sideways, with previous and next buttons. */
-function TaskRow({ category, count, children }: { category: string; count: number; children: ReactNode }) {
+function TaskRow({ category, count, empty, children }: { category: string; count: number; empty?: string; children: ReactNode }) {
   const scroller = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
   const measure = useCallback(() => {
@@ -43,18 +43,20 @@ function TaskRow({ category, count, children }: { category: string; count: numbe
   return <section aria-labelledby={headingId}>
     <div className="mb-3 flex items-center justify-between gap-3">
       <h2 id={headingId} className="text-lg font-semibold">{category} <span className="text-sm font-normal text-muted-foreground">({count})</span></h2>
-      <div className="flex gap-2">
+      <div className={count === 0 ? "hidden" : "flex gap-2"}>
         <Button size="icon" variant="outline" className="h-8 w-8" disabled={edges.start} aria-label={`Scroll ${category} tasks left`} onClick={() => move(-1)}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></Button>
         <Button size="icon" variant="outline" className="h-8 w-8" disabled={edges.end} aria-label={`Scroll ${category} tasks right`} onClick={() => move(1)}><ChevronRight className="h-4 w-4" aria-hidden="true" /></Button>
       </div>
     </div>
-    <ul ref={scroller} onScroll={measure} className="flex snap-x gap-4 overflow-x-auto scroll-smooth pb-3">{children}</ul>
+    {count === 0 && empty
+      ? <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">{empty}</p>
+      : <ul ref={scroller} onScroll={measure} className="flex snap-x gap-4 overflow-x-auto scroll-smooth pb-3">{children}</ul>}
   </section>;
 }
 
 /** The Home explorer: every open task in category rows that scroll sideways, with search, filters and sorting kept in the URL. */
 export function TaskBoard({ fast }: { fast?: boolean }) {
-  const { role, user, profile } = useAuth();
+  const { role, user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data, isLoading, error, refetch, isFetching } = useQuery({
@@ -111,7 +113,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   const setDeadlineRange = (from: string, to: string) => setParams(prev => { const next = new URLSearchParams(prev); if (from) next.set("from", from); else next.delete("from"); if (to) next.set("to", to); else next.delete("to"); return next; }, { replace: true });
 
   const all = data ?? [];
-  const shown = sortTasks(filterTasks(all, planFilters(filters, profile?.plan)), sort);
+  const shown = sortTasks(filterTasks(all, filters), sort);
   const suggestions = searchSuggestions(all, q);
 
   const sendInterest = async () => {
@@ -157,8 +159,9 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
 
   if (isLoading) return <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading tasks" />;
   if (error) return <>{controls}<p role="alert" className="text-sm text-destructive">Tasks could not be loaded. Please refresh.</p></>;
-  if (!all.length) return <>{controls}<p className={emptyBox}>{fast ? "No urgent tasks are open right now." : "No open tasks right now. Urgent tasks are listed in Dashtask."}</p></>;
-  if (!shown.length) return <>{controls}<p className={emptyBox}>No tasks match your search and filters.</p></>;
+  if (!all.length && fast) return <>{controls}<p className={emptyBox}>No urgent tasks are open right now.</p></>;
+  // Home always lists its fixed categories, so an empty marketplace still shows each row with its own note.
+  if (!shown.length && (fast || filtersActive)) return <>{controls}<p className={emptyBox}>No tasks match your search and filters.</p></>;
   const workerActions = (t: BoardTask) => role === "worker" && (t.awaiting_decision
     ? <p className="text-sm font-medium text-muted-foreground">Client is reviewing a worker</p>
     : <div className="flex flex-wrap gap-2">
@@ -176,7 +179,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   const due = (t: BoardTask) => <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />{t.deadline ? `Due ${fullDate(t.deadline)}` : "No deadline"}</p>;
   return (<>{controls}
     <div className="space-y-10">
-      {groupByCategory(shown, TASK_CATEGORIES).map(row => <TaskRow key={row.category} category={row.category} count={row.tasks.length}>
+      {(fast ? groupByCategory(shown, TASK_CATEGORIES) : homeRows(shown)).map(row => <TaskRow key={row.category} category={row.category} count={row.tasks.length} empty={HOME_EMPTY_ROW}>
         {row.tasks.map(t => (
           <li key={t.id} className="w-[min(22rem,85vw)] shrink-0 snap-start">
             <article className="flex h-full flex-col rounded-lg border border-border bg-card p-5">

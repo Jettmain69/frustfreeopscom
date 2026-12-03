@@ -203,6 +203,61 @@ export type Database = {
           },
         ]
       }
+      direct_messages: {
+        Row: {
+          body: string
+          created_at: string
+          from_staff: boolean
+          id: string
+          kind: string
+          member_id: string
+          read_at: string | null
+          report_id: string | null
+          sender_id: string
+          sender_name: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          from_staff: boolean
+          id?: string
+          kind?: string
+          member_id: string
+          read_at?: string | null
+          report_id?: string | null
+          sender_id: string
+          sender_name: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          from_staff?: boolean
+          id?: string
+          kind?: string
+          member_id?: string
+          read_at?: string | null
+          report_id?: string | null
+          sender_id?: string
+          sender_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "direct_messages_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "direct_messages_report_id_fkey"
+            columns: ["report_id"]
+            isOneToOne: false
+            referencedRelation: "reports"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dispute_evidence_links: {
         Row: {
           created_at: string
@@ -2628,6 +2683,7 @@ export type Database = {
         Args: { _reason: string; _user_id: string }
         Returns: undefined
       }
+      admin_direct_threads: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_flagged_messages: { Args: { _page?: number }; Returns: Json }
       admin_identity_verification_queue: {
         Args: { _page?: number }
@@ -3766,6 +3822,11 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      direct_message_unread: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      direct_thread: { Args: { _member_id?: string }; Returns: Json }
       dismiss_pro_upsell: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -3933,6 +3994,10 @@ export type Database = {
       }
       mark_all_worker_notifications_read: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      mark_direct_messages_read: {
+        Args: { _member_id?: string }
         Returns: undefined
       }
       mark_quote_notification_read: {
@@ -4583,6 +4648,32 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      send_direct_message: {
+        Args: {
+          _body: string
+          _kind?: string
+          _member_id: string
+          _report_id?: string
+        }
+        Returns: {
+          body: string
+          created_at: string
+          from_staff: boolean
+          id: string
+          kind: string
+          member_id: string
+          read_at: string | null
+          report_id: string | null
+          sender_id: string
+          sender_name: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "direct_messages"
           isOneToOne: true
           isSetofReturn: false
         }
