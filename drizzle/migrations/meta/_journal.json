@@ -519,6 +519,13 @@
       "when": 1796309516861,
       "tag": "0073_urgent_tag_pay_first_posts_decline_revision_rounds",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796311565291,
+      "tag": "0074_worker_parity_disputes_client_profile_message_alerts",
+      "breakpoints": true
     }
   ]
 }

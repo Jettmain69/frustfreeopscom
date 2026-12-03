@@ -41,6 +41,8 @@ import { clientOnboardingStep } from "@/lib/reputation";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ProjectAgreements } from "@/components/tasks/ProjectAgreements";
 import { ReportUserButton } from "@/components/app/ReportUserButton";
+import { ClientProfileButton } from "@/components/app/ClientProfileButton";
+import { WorkerDisputeButton } from "@/components/tasks/WorkerDisputeButton";
 import { DisputeEvidenceLinks } from "@/components/tasks/DisputeEvidenceLinks";
 import { LINK_SHARING_REMINDER, isSecureLink } from "@/lib/links";
 import { ClientSlotsEditor, ScheduledCallsPanel, WorkerScheduledBoard } from "@/components/tasks/ScheduledWorkflow";
@@ -458,6 +460,12 @@ const Dashboard = () => {
     setReviewComment("");
   };
 
+  /** Opens the task's workspace on its full brief instead of the chat. */
+  const openTaskDetails = (task: Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">) => {
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.set("panel", "details"); return next; }, { replace: true });
+    setChatTask(task);
+  };
+
   const openFile = async (path: string) => {
     const { data, error } = await supabase.storage.from("submission-files").createSignedUrl(path, 300);
     if (error || !data) { toast({ variant: "destructive", title: "File could not be opened" }); return; }
@@ -675,7 +683,7 @@ const Dashboard = () => {
           {conversationError && <p role="alert" className="mt-3 text-sm text-destructive">{conversationError}</p>}
           <div className="mt-3 divide-y divide-border">{conversations.map(task => <div key={task.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0"><p className="break-words text-sm font-medium">{task.title}</p><TaskStatusBadge className="mt-1" status={task.status} /></div>
-            <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
+            <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}>Task details</Button><Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button></div>
           </div>)}</div>
         </section>}
 
@@ -716,6 +724,10 @@ const Dashboard = () => {
                       <Badge variant="outline">{task.category}</Badge>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-3"><TaskStatusBadge status={task.status} /><p className="text-sm font-semibold tabular-nums">{money(task.price)}</p></div>
+                    <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>
+                    {task.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{task.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</div>}
+                    <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />{task.deadline ? `Deadline ${formatDate(task.deadline)}` : "No deadline"}</p>
+                    <div className="mt-3 flex flex-wrap gap-2"><ClientProfileButton clientId={task.client_id} taskId={task.id} /><WorkerDisputeButton taskId={task.id} taskTitle={task.title} onDone={() => void loadTasks()} /></div>
                     {task.revision_note && (
                       <p className="mt-2 rounded-md border border-border bg-muted/40 p-3 text-sm"><span className="font-medium">Revision requested:</span> {task.revision_note}</p>
                     )}
@@ -723,6 +735,7 @@ const Dashboard = () => {
                   <div className="flex flex-wrap items-center gap-4 sm:justify-end">
                     {task.lock_expires_at && <Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} />}
                     {!task.revision_note && <Button size="sm" variant="ghost" onClick={() => setDeclineTask(task)}>Decline</Button>}
+                    <Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}>Task details</Button>
                     <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
                     <Button size="sm" onClick={() => { setSubmitError(""); setSubmitTask(task); }}>
                       <Send aria-hidden="true" /> Submit Work
@@ -776,7 +789,7 @@ const Dashboard = () => {
         {role === "worker" && user && <div className="mt-8 border-t border-border pt-8"><WorkerReputation workerId={user.id} own /></div>}
           </TabsContent>
         </Tabs>
-        {approvalTask && <CompletionApproval taskId={approvalTask.id} title={approvalTask.title} onClose={() => setApprovalTask(null)} onDone={() => { setApprovalTask(null); void loadTasks(); }} />}
+        {approvalTask && <CompletionApproval taskId={approvalTask.id} title={approvalTask.title} workerId={approvalTask.locked_by} clientId={user.id} onClose={() => setApprovalTask(null)} onApproved={() => void loadTasks()} />}
       </section>
 
       <Dialog open={interestTask !== null} onOpenChange={open => { if (!open && !lockingTaskId) setInterestTask(null); }}>

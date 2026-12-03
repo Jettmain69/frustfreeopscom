@@ -8,6 +8,7 @@ import { revisionNeedsMe, revisionTabVisible } from "@/lib/revisions";
 import { RevisionRounds, useRevisionRounds } from "./RevisionRounds";
 import { TaskAftercare } from "./TaskAftercare";
 import { TaskChat } from "./TaskChat";
+import { TaskDetails } from "./TaskDetails";
 
 type WorkspaceTask = { id: string; status: string; client_id: string; locked_by: string | null };
 
@@ -22,7 +23,7 @@ function WorkStartedNotice({ taskId }: { taskId: string }) {
   </div>;
 }
 
-/** A task's conversation, plus a separate Revision Round tab once the work has been approved. */
+/** A task's conversation and full brief (?panel=details), plus a separate Revision Round tab once the work has been approved. */
 export function TaskWorkspaceTabs({ task, userId, onChanged }: { task: WorkspaceTask; userId: string; onChanged?: () => void }) {
   const [params, setParams] = useSearchParams();
   const rounds = useRevisionRounds(task.id);
@@ -36,16 +37,18 @@ export function TaskWorkspaceTabs({ task, userId, onChanged }: { task: Workspace
     <TaskAftercare taskId={task.id} userId={userId} onChanged={onChanged} />
     <TaskChat taskId={task.id} canSend={canSend} />
   </div>;
-  if (!revisionTabVisible(task.status, rounds.data?.length ?? 0)) return messages;
-
-  const tab = params.get("panel") === "revision" ? "revision" : "messages";
-  const setTab = (value: string) => setParams(prev => { const next = new URLSearchParams(prev); if (value === "revision") next.set("panel", "revision"); else next.delete("panel"); return next; }, { replace: true });
+  const showRevision = revisionTabVisible(task.status, rounds.data?.length ?? 0);
+  const panel = params.get("panel");
+  const tab = panel === "details" || (panel === "revision" && showRevision) ? panel : "messages";
+  const setTab = (value: string) => setParams(prev => { const next = new URLSearchParams(prev); if (value === "messages") next.delete("panel"); else next.set("panel", value); return next; }, { replace: true });
   return <Tabs value={tab} onValueChange={setTab}>
     <TabsList>
       <TabsTrigger value="messages">Messages</TabsTrigger>
-      <TabsTrigger value="revision">Revision Round{revisionNeedsMe(rounds.data ?? [], isClient) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>
+      <TabsTrigger value="details">Task details</TabsTrigger>
+      {showRevision && <TabsTrigger value="revision">Revision Round{revisionNeedsMe(rounds.data ?? [], isClient) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>}
     </TabsList>
     <TabsContent value="messages" className="mt-4">{messages}</TabsContent>
-    <TabsContent value="revision" className="mt-4"><RevisionRounds taskId={task.id} taskStatus={task.status} isClient={isClient} onChanged={onChanged} /></TabsContent>
+    <TabsContent value="details" className="mt-4"><TaskDetails taskId={task.id} userId={userId} onChanged={onChanged} /></TabsContent>
+    {showRevision && <TabsContent value="revision" className="mt-4"><RevisionRounds taskId={task.id} taskStatus={task.status} isClient={isClient} onChanged={onChanged} /></TabsContent>}
   </Tabs>;
 }

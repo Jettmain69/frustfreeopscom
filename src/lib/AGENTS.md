@@ -20,3 +20,7 @@
 - Revision rounds are revision_rounds rows moved only by request/respond/close_revision_round (approved tasks, one open round per task); they never change task status or money. The tab is TaskWorkspaceTabs (?panel=revision), with rules in revisions.ts.
 - The one-time work-started notice and revision_requested alerts come from the notify_task_collaboration trigger on tasks, so every lock path is covered; the chat shows the notice until its notification is read.
 - A worker leaves an assignment through worker_decline_task (only before any submission) or respond_task_agreement(false); both reopen the task and notify the other side.
+- Worker disputes go through worker_raise_dispute (assigned worker, locked/submitted only, reason required; workerCanDispute mirrors it); the stamp_dispute_raiser and notify_dispute_opened triggers record tasks.dispute_raised_by and alert the other side on every dispute path.
+- Chat alerts come from the notify_task_message trigger on task_messages (one new_message row per recipient and task, refreshed per message), so both message RPCs are covered and bodies never quote the message.
+- Workers read a client through client_public_profile (assignment/agreement or staff only, listing fields, never email/phone); the task brief is TaskDetails in TaskWorkspaceTabs (?panel=details), read under tasks RLS.
+- CompletionApproval stays open after approval and shows worker_rating_summary, refetched when the client rates there.

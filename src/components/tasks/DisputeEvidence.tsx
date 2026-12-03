@@ -14,6 +14,7 @@ import { ExtraCharges } from './TaskAftercare';
 import { useAuth } from '@/contexts/auth-context';
 import { actionLabels, allocationFor, money, timestamp } from '@/lib/disputes';
 import type { AdminTask, ResolutionAction } from '@/lib/disputes';
+import { disputeRaisedByLabel } from '@/lib/disputes';
 import { toast } from '@/hooks/use-toast';
 
 type Evidence = {
@@ -78,7 +79,7 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
       </dl>
       {task.support_alerted_at && <p className="mt-4 inline-flex rounded-md border border-destructive/50 bg-destructive/10 px-2 py-1 text-xs font-semibold text-destructive">Support alerted: all admins tagged {timestamp(task.support_alerted_at)}</p>}
       {task.dispute_deadline && <p className="mt-2 text-xs text-muted-foreground">Dispute window {task.delivered_final_at ? 'forfeited (marked final)' : `until ${timestamp(task.dispute_deadline)}`}</p>}
-      {(task.status === 'disputed' || task.status === 'resolved' || task.dispute_reason) && <div className="mt-4 border-l-2 border-destructive pl-3"><h4 className="text-sm font-semibold">Client’s dispute reason</h4><p className="mt-1 whitespace-pre-wrap break-words text-sm">{task.dispute_reason || 'No reason provided.'}</p></div>}
+      {(task.status === 'disputed' || task.status === 'resolved' || task.dispute_reason) && <div className="mt-4 border-l-2 border-destructive pl-3"><h4 className="text-sm font-semibold">{disputeRaisedByLabel(task)}</h4><p className="mt-1 whitespace-pre-wrap break-words text-sm">{task.dispute_reason || 'No reason provided.'}</p></div>}
       {task.revision_note && <p className="mt-3 whitespace-pre-wrap text-sm">Revision note: {task.revision_note}</p>}
       {task.pricing_review_comment && <p className="mt-3 whitespace-pre-wrap break-words text-sm">Pricing review comment: {task.pricing_review_comment}</p>}
     </section>

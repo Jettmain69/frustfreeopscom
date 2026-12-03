@@ -15,3 +15,16 @@ export function allocationFor(price: number, action: ResolutionAction, worker: s
   if (!Number.isSafeInteger(w) || !Number.isSafeInteger(c) || w + c !== Math.round(price * 100)) return null;
   return { worker: w / 100, client: c / 100 };
 }
+
+/** Mirrors worker_raise_dispute(): a worker may dispute their assignment while it is in progress or awaiting review. */
+export const WORKER_DISPUTE_MIN_REASON = 10;
+export const workerCanDispute = (status: string) => status === 'locked' || status === 'submitted';
+export function workerDisputeReasonError(reason: string) {
+  const length = reason.trim().length;
+  if (length < WORKER_DISPUTE_MIN_REASON) return `Explain what went wrong (at least ${WORKER_DISPUTE_MIN_REASON} characters).`;
+  if (length > 2000) return 'Keep the reason under 2000 characters.';
+  return null;
+}
+/** Who opened the dispute, for the team's view. Older disputes carry no record and were all raised by clients. */
+export const disputeRaisedByLabel = (task: { dispute_raised_by?: string | null; locked_by: string | null }) =>
+  task.dispute_raised_by && task.dispute_raised_by === task.locked_by ? 'Worker’s dispute reason' : 'Client’s dispute reason';

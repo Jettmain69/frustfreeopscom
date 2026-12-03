@@ -28,3 +28,6 @@ export const CLIENT_RATING_QUESTIONS: RatingQuestion[] = [
 ];
 /** Factor names to show for a rating: a worker's rating of a client uses the client questions. */
 export const ratingLabelsFor = (ratedBy: 'client' | 'worker'): { key: FactorKey; label: string }[] => ratedBy === 'worker' ? CLIENT_RATING_QUESTIONS : [...RATING_FACTORS];
+
+/** "Based on 1 rating" / "Based on 4 ratings" / "Not rated yet", for the approval confirmation. */
+export const ratingSummaryText = (count: number) => count <= 0 ? 'Not rated yet' : `Based on ${count} ${count === 1 ? 'rating' : 'ratings'}`;
