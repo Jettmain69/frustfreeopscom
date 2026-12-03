@@ -72,6 +72,36 @@ export type TaskFilterValues = {
   /** Extra worker tools. */
   search?: string;
   dueWithinDays?: "any" | "3" | "7";
+  /** A PRICE_BANDS key; anything else means every price. */
+  priceBand?: string;
+  /** Deadline date range picked on the calendar, as local "yyyy-MM-dd" days (both ends included). */
+  dueFrom?: string;
+  dueTo?: string;
+};
+
+/**
+ * Price ranges offered in task searches and quotation briefs. A price belongs to exactly one band:
+ * each band starts just above `over` and runs up to and including `upTo`. The keys are stored on quote_requests.budget_band.
+ */
+export const PRICE_BANDS = [
+  { key: "5-200", range: "$5 – $200", tier: "Normal", over: null, upTo: 200 },
+  { key: "201-800", range: "$201 – $800", tier: "Normal", over: 200, upTo: 800 },
+  { key: "800-1200", range: "$800 – $1,200", tier: "Normal", over: 800, upTo: 1200 },
+  { key: "1200-5000", range: "$1,200 – $5,000", tier: "Advanced", over: 1200, upTo: 5000 },
+  { key: "5000-10000", range: "$5,000 – $10,000", tier: "Elite Projects — Teams Onboarding", over: 5000, upTo: 10000 },
+  { key: "10000-plus", range: "$10,000+", tier: "Elite Projects — Teams Onboarding", over: 10000, upTo: null },
+] as const;
+export type PriceBand = (typeof PRICE_BANDS)[number];
+export const priceBandByKey = (key: string | null | undefined): PriceBand | undefined => PRICE_BANDS.find(band => band.key === key);
+export const priceInBand = (price: number, band: PriceBand): boolean => (band.over === null || price > band.over) && (band.upTo === null || price <= band.upTo);
+/** "$201 – $800 · Normal" */
+export const priceBandLabel = (band: PriceBand): string => `${band.range} · ${band.tier}`;
+
+/** Start (or end) of a local "yyyy-MM-dd" day in milliseconds; null when it is not a date. */
+const dayEdge = (day: string | undefined, end: boolean): number | null => {
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const time = new Date(`${day}T${end ? "23:59:59.999" : "00:00:00"}`).getTime();
+  return Number.isNaN(time) ? null : time;
 };
 
 type FilterableTask = {
@@ -95,7 +125,7 @@ export type TaskSort = (typeof TASK_SORTS)[number]["value"];
 
 /** Without full access a worker keeps only category and price filters (see workerHasFullAccess). */
 export const workerFilters = (filters: TaskFilterValues, isPro: boolean): TaskFilterValues =>
-  isPro ? filters : { category: filters.category, minPrice: filters.minPrice, maxPrice: filters.maxPrice };
+  isPro ? filters : { category: filters.category, minPrice: filters.minPrice, maxPrice: filters.maxPrice, priceBand: filters.priceBand };
 
 export const sortTasks = <T extends FilterableTask>(tasks: T[], sort: TaskSort): T[] => {
   if (sort === "default") return tasks;
@@ -121,6 +151,8 @@ export const filterTasks = <T extends FilterableTask>(tasks: T[], filters: TaskF
   const maxPrice = optionalFilterNumber(filters.maxPrice);
   const words = (filters.search ?? "").toLowerCase().split(/\s+/).filter(Boolean);
   const dueBy = filters.dueWithinDays && filters.dueWithinDays !== "any" ? now + Number(filters.dueWithinDays) * 86_400_000 : null;
+  const band = priceBandByKey(filters.priceBand);
+  const [rangeStart, rangeEnd] = [dayEdge(filters.dueFrom, false), dayEdge(filters.dueTo, true)];
 
   return tasks.filter((task) => {
     const matchesCategory = filters.category === "all" || task.category === filters.category;
@@ -129,7 +161,10 @@ export const filterTasks = <T extends FilterableTask>(tasks: T[], filters: TaskF
     const text = `${task.title ?? ""} ${task.description ?? ""} ${task.category} ${(task.tags ?? []).join(" ")}`.toLowerCase();
     const matchesSearch = words.every(word => text.includes(word));
     const matchesDue = dueBy === null || (!!task.deadline && new Date(task.deadline).getTime() <= dueBy);
-    return matchesCategory && matchesMinimum && matchesMaximum && matchesSearch && matchesDue;
+    const matchesBand = !band || priceInBand(task.price, band);
+    const due = task.deadline ? new Date(task.deadline).getTime() : null;
+    const matchesRange = (rangeStart === null && rangeEnd === null) || (due !== null && (rangeStart === null || due >= rangeStart) && (rangeEnd === null || due <= rangeEnd));
+    return matchesCategory && matchesMinimum && matchesMaximum && matchesSearch && matchesDue && matchesBand && matchesRange;
   });
 };
 

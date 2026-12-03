@@ -7,13 +7,13 @@ import { timestamp } from '@/lib/disputes';
 import { useNotifications } from '@/hooks/use-notifications';
 
 /** The notification rows, with Mark all read and Clear all always on show for clients and workers alike. With onOpenTask the task actions open the chat in place; otherwise onGoToTasks leads to the tasks page. */
-export function NotificationsList({ onOpenTask, onGoToTasks }: { onOpenTask?: (taskId: string) => Promise<void> | void; onGoToTasks?: () => void }) {
-  const { notifications, reminders, unread, failed, loading, markRead, markReminderRead, markAllRead, clearAll } = useNotifications();
+export function NotificationsList({ onOpenTask, onGoToTasks, onNavigate }: { onOpenTask?: (taskId: string) => Promise<void> | void; onGoToTasks?: () => void; onNavigate?: () => void }) {
+  const { notifications, reminders, quoteNotifications, unread, failed, loading, markRead, markQuoteRead, markReminderRead, markAllRead, clearAll } = useNotifications();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const read = async (id: string) => setError(await markRead(id) ? '' : 'Notification could not be marked as read.');
   const all = async (action: () => Promise<boolean>, failure: string) => { setBusy(true); setError(await action() ? '' : failure); setBusy(false); };
-  const count = notifications.length + reminders.length;
+  const count = notifications.length + reminders.length + quoteNotifications.length;
   return <div className="divide-y divide-border">
     <div className="flex flex-wrap justify-end gap-2 pb-3">
       <Button size="sm" variant="outline" disabled={busy || unread === 0} onClick={() => void all(markAllRead, 'Notifications could not be marked as read.')}><CheckCheck className="h-4 w-4" aria-hidden="true" />Mark all read</Button>
@@ -21,7 +21,14 @@ export function NotificationsList({ onOpenTask, onGoToTasks }: { onOpenTask?: (t
     </div>
     {(failed || error) && <p role="alert" className="py-2 text-sm text-destructive">{error || 'Notifications could not be loaded.'}</p>}
     {reminders.map(r => <article key={r.id} className="flex flex-wrap justify-between gap-3 py-4"><div className="min-w-0"><p className="text-sm font-semibold">Payout verification{!r.read_at && <Badge variant="outline" className="ml-2">New</Badge>}</p><p className="mt-1 text-sm text-muted-foreground">{r.body}</p><time className="mt-1 block text-xs text-muted-foreground" dateTime={r.created_at}>{timestamp(r.created_at)}</time></div><div className="flex items-center gap-2"><Button size="sm" variant="outline" asChild><Link to="/payout-setup">Verify now</Link></Button>{!r.read_at && <Button size="icon" variant="ghost" title="Mark as read" aria-label="Mark payout verification reminder as read" onClick={() => void markReminderRead(r.id)}><Check className="h-4 w-4" /></Button>}</div></article>)}
-    {!loading && !failed && !notifications.length && !reminders.length && <p className="py-4 text-sm text-muted-foreground">No notifications yet.</p>}
+    {quoteNotifications.map(n => <article key={n.id} className="flex flex-wrap justify-between gap-3 py-4">
+      <div className="min-w-0"><p className="break-words text-sm font-semibold">{n.title}<Badge variant="secondary" className="ml-2">Quotation</Badge>{!n.read_at && <Badge variant="outline" className="ml-2">New</Badge>}</p><p className="mt-1 text-sm text-muted-foreground">{n.body}</p><time className="mt-1 block text-xs text-muted-foreground" dateTime={n.created_at}>{timestamp(n.created_at)}</time></div>
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="outline" asChild><Link to={`/quotes?request=${n.quote_request_id}&worker=${n.worker_id}`} onClick={onNavigate}>Open quotation</Link></Button>
+        {!n.read_at && <Button size="icon" variant="ghost" title="Mark as read" aria-label={`Mark ${n.title} as read`} onClick={() => void markQuoteRead(n.id).then(ok => setError(ok ? '' : 'Notification could not be marked as read.'))}><Check className="h-4 w-4" /></Button>}
+      </div>
+    </article>)}
+    {!loading && !failed && !notifications.length && !reminders.length && !quoteNotifications.length && <p className="py-4 text-sm text-muted-foreground">No notifications yet.</p>}
     {notifications.map(n => <article key={n.id} className="flex flex-wrap justify-between gap-3 py-4">
       <div className="min-w-0"><p className="break-words text-sm font-semibold">{n.title}{!n.read_at && <Badge variant="outline" className="ml-2">New</Badge>}</p><p className="mt-1 text-sm text-muted-foreground">{n.body}</p><time className="mt-1 block text-xs text-muted-foreground" dateTime={n.created_at}>{timestamp(n.created_at)}</time></div>
       <div className="flex items-center gap-2">

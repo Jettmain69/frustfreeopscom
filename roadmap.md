@@ -95,7 +95,7 @@
 - [x] Replace the retired introductory price with regular Client Pro at $97/month.
 - [x] Show BETA49 ($49/month for 3 months, then $97/month) on the home page for 30 days; 9 tests pass and desktop/mobile plus automatic expiry/reload verified.
 - [ ] Verify Whop coupon billing — BETA49 was configured by the owner; no real discounted payment has been made.
-- [ ] Follow-up requested: build favourite workers, task recommendations and one-click rehire; keep Soon tags until that follow-up.
+- [ ] Follow-up requested: task recommendations and one-click rehire; keep Soon tags until that follow-up (favourite workers are built).
 
 - [x] No team approval: a posted task goes live once the client pays; every client reviews an interested worker's profile and accepts or declines; rule tests pass.
 - [x] Profile pictures for clients and workers; Support and role switch only in the account/profile menu; Meet the Team on the home page (photos pending from the owner).
@@ -113,3 +113,5 @@
 - [ ] Verify a real paid post going live, a lock showing the one-time message, a worker decline and a full revision round with live client and worker accounts — needs a card payment and a second verified account.
 - [x] Worker/Client parity: full task details and client profile for assigned workers, Report Client on that profile, worker Raise a Dispute, Mark all read / Clear all always shown, in-app alert for every chat message, worker's rating on the approval confirmation; rule tests pass and the worker screens were opened signed in.
 - [ ] Verify a real worker dispute, a real chat-message alert and a real approval showing the updated rating — needs a live task with a second verified account; none was created or changed in the check.
+- [x] Favorites (heart on worker cards and profiles, Favorites section in the client dashboard); price-range filter with Normal / Advanced / Elite bands and a calendar deadline range on task searches; Request Quotation brief, Featured tag for Pro on Home, Quotations screen with two-way conversations and notifications; rule tests pass and the screens were opened signed in.
+- [ ] Verify a real quotation request, a real worker response and its notification with live client and worker accounts — no real request was sent in the check (it would be shown to every member and can only be closed, not deleted).

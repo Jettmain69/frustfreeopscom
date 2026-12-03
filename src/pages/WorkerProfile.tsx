@@ -7,7 +7,7 @@ import { AppLayout } from "@/components/app/AppLayout";
 import { Badge } from "@/components/ui/badge";
 import { TaskStatusBadge } from "@/components/tasks/TaskStatusBadge";
 import { money } from "@/lib/currency";
-import { PresenceDot } from "./Workers";
+import { FavoriteWorkerButton, PresenceDot } from "@/components/app/WorkerCard";
 import { WorkerReputation } from "@/components/app/WorkerReputation";
 import { ReportUserButton } from "@/components/app/ReportUserButton";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -35,7 +35,7 @@ const WorkerProfile = () => {
             <span className="text-sm"><strong>{completed}</strong> tasks completed</span>
             {data.verified && <Badge className="gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Identity verified</Badge>}
             {data.years_experience != null && <span className="text-sm"><strong>{data.years_experience}</strong> {data.years_experience === 1 ? "year" : "years"} of experience</span>}
-            <span className="ml-auto"><ReportUserButton userId={data.user_id} userName={data.name} targetRole="worker" /></span>
+            <span className="ml-auto flex flex-wrap items-center gap-2"><FavoriteWorkerButton workerId={data.user_id} name={data.name} withLabel /><ReportUserButton userId={data.user_id} userName={data.name} targetRole="worker" /></span>
           </div>
           <section className="mt-5 rounded-lg border border-border bg-card p-5" aria-labelledby="about-worker">
             <h2 id="about-worker" className="text-lg font-semibold">About</h2>

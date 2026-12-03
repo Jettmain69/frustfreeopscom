@@ -52,6 +52,10 @@ import { highValueBlocked, HIGH_VALUE_COMING_SOON, pricingTier, protectionFee, S
 import { useHighValueEnabled } from "@/hooks/use-feature-flags";
 import { HighValueComingSoon } from "@/components/tasks/ComingSoon";
 import { workerHasFullAccess } from "@/lib/plans";
+import { DateRangePicker } from "@/components/ui/date-picker";
+import { PriceBandSelect } from "@/components/tasks/PriceBandSelect";
+import { RequestQuotationButton } from "@/components/tasks/RequestQuotationButton";
+import { FavoriteWorkers } from "@/components/app/WorkerCard";
 
 type Task = Tables<"tasks">;
 type Submission = Tables<"submissions">;
@@ -69,7 +73,7 @@ type TaskFormState = {
 
 const TASK_DRAFT_KEY = "ffo-task-draft";
 const emptyTaskForm: TaskFormState = { title: "", description: "", category: "", fixed_price: "", deadline: "", tags: [], project_protection: false, urgent: false };
-const emptyFilters: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "", search: "", dueWithinDays: "any" };
+const emptyFilters: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "", search: "", dueWithinDays: "any", priceBand: "", dueFrom: "", dueTo: "" };
 
 const formatDate = (value: string | null) => {
   if (!value) return null;
@@ -258,7 +262,7 @@ const Dashboard = () => {
 
   const proPlan = workerHasFullAccess(profile?.plan);
   const filteredTasks = sortTasks(filterTasks(tasks, workerFilters(filters, proPlan)), proPlan ? sort : "default");
-  const filtersActive = filters.category !== "all" || filters.minPrice !== "" || filters.maxPrice !== "" || (proPlan && (!!filters.search?.trim() || filters.dueWithinDays !== "any"));
+  const filtersActive = filters.category !== "all" || !!filters.priceBand || (proPlan && (!!filters.search?.trim() || !!filters.dueFrom || !!filters.dueTo));
 
   if (authLoading) {
     return (
@@ -502,7 +506,7 @@ const Dashboard = () => {
   // Clients see their open (live) tasks first; workers see the filtered open feed.
   const visibleTasks = isClient ? [...tasks].sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open')) : filteredTasks;
   const requestedTab = searchParams.get('tab');
-  const workspaceTab = requestedTab === 'activity' || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
+  const workspaceTab = requestedTab === 'activity' || (requestedTab === 'favorites' && isClient) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
   const activityCount = negotiations.filter(n => n.status === 'active').length + (isClient ? tasks.filter(t => t.status === 'submitted').length : myLocked.length + myApproved.filter(t => !ratedTaskIds.has(t.id)).length);
 
   return (
@@ -519,9 +523,12 @@ const Dashboard = () => {
             </p>
           </div>
           {isClient && (
-            <Button disabled={!postingAllowed} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}>
-              <Plus aria-hidden="true" /> Post a task
-            </Button>
+            <div className="flex flex-wrap gap-3">
+              <Button disabled={!postingAllowed} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}>
+                <Plus aria-hidden="true" /> Post a task
+              </Button>
+              <RequestQuotationButton disabled={!postingAllowed} />
+            </div>
           )}
         </div>
 
@@ -530,14 +537,15 @@ const Dashboard = () => {
         {isClient && !isPro && <div className="mt-6"><HomeProPromotion /></div>}
         <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div>{isClient && <Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>}<p className={isClient ? "mt-2 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>{isClient ? 'Unlimited task posts' : 'Every open task, with search, filters and sorting'}</p></div>{isClient && !isPro && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
         <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
-          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">{isClient ? 'My Tasks' : 'Open Tasks'}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && isPro && <TabsTrigger value="workers">Browse Rated Workers</TabsTrigger>}</TabsList>
+          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">{isClient ? 'My Tasks' : 'Open Tasks'}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers">Browse Rated Workers</TabsTrigger>}</TabsList>
+          {isClient && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value="tasks">
         {activityCount > 0 && <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{activityCount} {activityCount === 1 ? 'item needs' : 'items need'} your attention.</span><Button size="sm" variant="outline" onClick={() => setWorkspaceTab('activity')}>{isClient ? 'Open Activity' : 'Open My Work'}</Button></AlertDescription></Alert>}
         {isClient && <PaymentDue tasks={tasks} onChanged={() => void loadTasks()} />}
         {!isClient && (
           <div className="mt-6 rounded-lg border border-border bg-card p-4 sm:p-5">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
               <div className="space-y-2">
                 <Label htmlFor="filter-category">Category</Label>
                 <Select value={filters.category} onValueChange={(value) => setFilters({ ...filters, category: value as TaskFilterValues["category"] })}>
@@ -551,12 +559,8 @@ const Dashboard = () => {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="filter-min-price">Minimum price</Label>
-                <CurrencyInput id="filter-min-price" min="0" placeholder="No minimum" value={filters.minPrice} onChange={(event) => setFilters({ ...filters, minPrice: event.target.value })} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="filter-max-price">Maximum price</Label>
-                <CurrencyInput id="filter-max-price" min="0" placeholder="No maximum" value={filters.maxPrice} onChange={(event) => setFilters({ ...filters, maxPrice: event.target.value })} />
+                <Label htmlFor="filter-price-band">Price range</Label>
+                <PriceBandSelect id="filter-price-band" value={filters.priceBand ?? ""} onChange={(priceBand) => setFilters({ ...filters, priceBand })} />
               </div>
               <Button variant="outline" onClick={() => setFilters(emptyFilters)} disabled={!filtersActive}>Clear filters</Button>
             </div>
@@ -567,11 +571,8 @@ const Dashboard = () => {
                   <Input id="filter-search" placeholder="Title, description or tag" value={filters.search ?? ""} onChange={(event) => setFilters({ ...filters, search: event.target.value })} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="filter-due">Deadline</Label>
-                  <Select value={filters.dueWithinDays ?? "any"} onValueChange={(value) => setFilters({ ...filters, dueWithinDays: value as TaskFilterValues["dueWithinDays"] })}>
-                    <SelectTrigger id="filter-due" aria-label="Filter by deadline"><SelectValue /></SelectTrigger>
-                    <SelectContent><SelectItem value="any">Any deadline</SelectItem><SelectItem value="3">Due within 3 days</SelectItem><SelectItem value="7">Due within 7 days</SelectItem></SelectContent>
-                  </Select>
+                  <Label htmlFor="filter-due">Deadline between</Label>
+                  <DateRangePicker id="filter-due" from={filters.dueFrom ?? ""} to={filters.dueTo ?? ""} onChange={(dueFrom, dueTo) => setFilters({ ...filters, dueFrom, dueTo })} placeholder="Any deadline" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="filter-sort">Sort by</Label>

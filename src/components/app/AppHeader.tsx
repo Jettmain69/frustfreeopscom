@@ -2,7 +2,7 @@ import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
 import { useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, BookOpen, LogOut, Menu, Repeat, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
+import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, FileText, Heart, BookOpen, LogOut, Menu, Repeat, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -17,7 +17,7 @@ import { useNotificationToasts } from "@/hooks/use-notification-toasts";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
-const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", fast: "Dashtask", wallet: "Wallet", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
+const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", quotes: "Quotations", fast: "Dashtask", wallet: "Wallet", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
 
 function useLinks() {
   const { role, teamRole } = useAuth();
@@ -25,6 +25,7 @@ function useLinks() {
     { to: "/home", label: "Home", icon: Home },
     { to: "/dashboard", label: "Tasks", icon: LayoutDashboard },
     { to: "/workers", label: "Workers", icon: Users },
+    { to: "/quotes", label: "Quotations", icon: FileText },
     { to: "/fast", label: "Dashtask", icon: Zap },
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }] : []),
     { to: "/suggestions", label: "Suggestions", icon: LightbulbIcon },
@@ -102,7 +103,7 @@ function ProfileRail() {
   const verified = role === "worker" ? profile.whop_verification_status === "approved" || profile.identity_verification_status === "verified" : true;
   const complete = role === "client" ? Boolean(profile.business_name && profile.typical_needs) : Boolean(profile.bio);
   const quick = role === "client"
-    ? [{ to: "/dashboard", label: "Post a Task", icon: PlusCircle }, { to: "/workers", label: "Find workers", icon: Users }]
+    ? [{ to: "/dashboard", label: "Post a Task", icon: PlusCircle }, { to: "/workers", label: "Find workers", icon: Users }, { to: "/dashboard?tab=favorites", label: "Favorites", icon: Heart }, { to: "/quotes", label: "Quotations", icon: FileText }]
     : [{ to: "/fast", label: "Browse Dashtask", icon: Zap }, { to: "/payout-setup", label: "Payout Status", icon: Wallet }, { to: "/home", label: "Open tasks", icon: Briefcase }];
   const Pill = ({ ok, yes, no }: { ok: boolean; yes: string; no: string }) => (
     <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium", ok ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{ok ? <BadgeCheck className="h-3.5 w-3.5" /> : <CircleAlert className="h-3.5 w-3.5" />}{ok ? yes : no}</span>
@@ -146,8 +147,8 @@ export function AppHeader() {
       </Sheet>
       <Sheet open={notificationsOpen} onOpenChange={setNotificationsOpen}>
         <SheetContent side="right" className="flex w-full flex-col sm:max-w-md">
-          <SheetHeader><SheetTitle>Notifications</SheetTitle><SheetDescription>Updates about your tasks, calls and payouts.</SheetDescription></SheetHeader>
-          <div className="-mr-2 flex-1 overflow-y-auto pr-2">{notificationsOpen && <NotificationsList onGoToTasks={() => { setNotificationsOpen(false); navigate("/dashboard"); }} />}</div>
+          <SheetHeader><SheetTitle>Notifications</SheetTitle><SheetDescription>Updates about your tasks, quotations, calls and payouts.</SheetDescription></SheetHeader>
+          <div className="-mr-2 flex-1 overflow-y-auto pr-2">{notificationsOpen && <NotificationsList onNavigate={() => setNotificationsOpen(false)} onGoToTasks={() => { setNotificationsOpen(false); navigate("/dashboard"); }} />}</div>
         </SheetContent>
       </Sheet>
       <nav aria-label="Breadcrumb" className="container px-6 pt-6 text-sm text-muted-foreground">

@@ -11,7 +11,8 @@ import { groupByCategory, postedAgo, searchSuggestions } from "@/lib/explorer";
 import { TASK_CATEGORIES, TASK_SORTS, URGENT_TAG, filterTasks, sortTasks, type TaskFilterValues, type TaskSort } from "@/lib/tasks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CurrencyInput } from "@/components/ui/currency-input";
+import { DateRangePicker } from "@/components/ui/date-picker";
+import { PriceBandSelect } from "@/components/tasks/PriceBandSelect";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -96,14 +97,18 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   const filters: TaskFilterValues = {
     search: q,
     category: (TASK_CATEGORIES as readonly string[]).includes(params.get("category") ?? "") ? (params.get("category") as TaskFilterValues["category"]) : "all",
-    minPrice: params.get("min") ?? "",
-    maxPrice: params.get("max") ?? "",
-    dueWithinDays: params.get("due") === "3" || params.get("due") === "7" ? (params.get("due") as "3" | "7") : "any",
+    minPrice: "",
+    maxPrice: "",
+    priceBand: params.get("band") ?? "",
+    dueFrom: params.get("from") ?? "",
+    dueTo: params.get("to") ?? "",
   };
   const sort: TaskSort = SORTS.some(option => option.value === params.get("sort")) ? (params.get("sort") as TaskSort) : "newest";
   const setParam = (key: string, value: string, empty = "") => setParams(prev => { const next = new URLSearchParams(prev); if (!value || value === empty) next.delete(key); else next.set(key, value); return next; }, { replace: true });
-  const filtersActive = ["q", "category", "min", "max", "due", "sort"].some(key => params.has(key));
-  const clearAll = () => setParams(prev => { const next = new URLSearchParams(prev); ["q", "category", "min", "max", "due", "sort"].forEach(key => next.delete(key)); return next; }, { replace: true });
+  const FILTER_KEYS = ["q", "category", "band", "from", "to", "sort"];
+  const filtersActive = FILTER_KEYS.some(key => params.has(key));
+  const clearAll = () => setParams(prev => { const next = new URLSearchParams(prev); FILTER_KEYS.forEach(key => next.delete(key)); return next; }, { replace: true });
+  const setDeadlineRange = (from: string, to: string) => setParams(prev => { const next = new URLSearchParams(prev); if (from) next.set("from", from); else next.delete("from"); if (to) next.set("to", to); else next.delete("to"); return next; }, { replace: true });
 
   const all = data ?? [];
   const shown = sortTasks(filterTasks(all, filters), sort);
@@ -133,13 +138,11 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
       <span className="text-xs text-muted-foreground">Suggested:</span>
       {suggestions.map(word => <button key={word} type="button" onClick={() => setParam("q", word)} className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{word}</button>)}
     </div>}
-    <div className="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+    <div className="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
       <div className="space-y-2"><Label htmlFor="explore-category">Category</Label>
         <Select value={filters.category} onValueChange={v => setParam("category", v, "all")}><SelectTrigger id="explore-category"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All categories</SelectItem>{TASK_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></div>
-      <div className="space-y-2"><Label htmlFor="explore-min">Minimum price</Label><CurrencyInput id="explore-min" min="0" placeholder="No minimum" value={filters.minPrice} onChange={e => setParam("min", e.target.value)} /></div>
-      <div className="space-y-2"><Label htmlFor="explore-max">Maximum price</Label><CurrencyInput id="explore-max" min="0" placeholder="No maximum" value={filters.maxPrice} onChange={e => setParam("max", e.target.value)} /></div>
-      <div className="space-y-2"><Label htmlFor="explore-due">Deadline</Label>
-        <Select value={filters.dueWithinDays} onValueChange={v => setParam("due", v, "any")}><SelectTrigger id="explore-due"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="any">Any deadline</SelectItem><SelectItem value="3">Due within 3 days</SelectItem><SelectItem value="7">Due within 7 days</SelectItem></SelectContent></Select></div>
+      <div className="space-y-2"><Label htmlFor="explore-band">Price range</Label><PriceBandSelect id="explore-band" value={filters.priceBand ?? ""} onChange={v => setParam("band", v)} /></div>
+      <div className="space-y-2"><Label htmlFor="explore-due">Deadline between</Label><DateRangePicker id="explore-due" from={filters.dueFrom ?? ""} to={filters.dueTo ?? ""} onChange={setDeadlineRange} placeholder="Any deadline" /></div>
       <div className="space-y-2"><Label htmlFor="explore-sort">Sort by</Label>
         <Select value={sort} onValueChange={v => setParam("sort", v, "newest")}><SelectTrigger id="explore-sort"><SelectValue /></SelectTrigger><SelectContent>{SORTS.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent></Select></div>
     </div>

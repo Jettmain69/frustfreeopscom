@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
+import { FavoriteWorkerButton } from '@/components/app/WorkerCard';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 type Worker = { user_id: string; name: string; rating_avg: number; verified: boolean; work_categories: string[]; skills: string[] };
 export function BrowseRatedWorkers({ tasks, onSelected }: { tasks: Tables<'tasks'>[]; onSelected: (task: Tables<'tasks'>) => Promise<void> }) {
@@ -47,7 +48,7 @@ export function BrowseRatedWorkers({ tasks, onSelected }: { tasks: Tables<'tasks
     {!available.length && <p className="text-sm text-muted-foreground">No approved, open tasks available for assignment.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {loading ? <p role="status" className="py-8 text-muted-foreground">Loading rated workers…</p> : !error && !workers.length ? <p className="py-8 text-muted-foreground">No verified workers at this rating. Lower the minimum to see more.</p> : <div className="grid gap-4 md:grid-cols-2">{workers.map(w => <article key={w.user_id} className="min-w-0 rounded-lg border border-border bg-card p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3"><h3 className="break-words font-semibold">{w.name}</h3><Badge variant="outline"><Star className="mr-1 h-3 w-3 text-primary" />{Number(w.rating_avg).toFixed(1)}</Badge></div>
+      <div className="flex flex-wrap items-start justify-between gap-3"><h3 className="break-words font-semibold">{w.name}</h3><div className="flex items-center gap-2"><Badge variant="outline"><Star className="mr-1 h-3 w-3 text-primary" />{Number(w.rating_avg).toFixed(1)}</Badge><FavoriteWorkerButton workerId={w.user_id} name={w.name} /></div></div>
       {w.verified && <Badge className="mt-3"><ShieldCheck className="mr-1 h-3 w-3" />Identity verified</Badge>}
       <div className="mt-4 flex min-h-8 flex-wrap gap-2">{[...new Set([...w.work_categories, ...w.skills])].map(tag => <Badge key={tag} variant="outline" className="max-w-full whitespace-normal break-words">{tag}</Badge>)}</div>
       <Button className="mt-5" size="sm" disabled={!selectedId || busy !== null} onClick={() => void selectWorker(w.user_id)}>{busy === w.user_id ? <LoaderCircle className="animate-spin" /> : <Check />}Select {w.name}</Button>

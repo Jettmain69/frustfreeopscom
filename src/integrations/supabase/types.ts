@@ -200,6 +200,40 @@ export type Database = {
           },
         ]
       }
+      favorite_workers: {
+        Row: {
+          client_id: string
+          created_at: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          worker_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "favorite_workers_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "favorite_workers_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       hidden_tasks: {
         Row: {
           created_at: string
@@ -758,6 +792,193 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      quote_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          quote_request_id: string
+          quoted_amount: number | null
+          sender_id: string
+          sender_name: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          quote_request_id: string
+          quoted_amount?: number | null
+          sender_id: string
+          sender_name: string
+          worker_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          quote_request_id?: string
+          quoted_amount?: number | null
+          sender_id?: string
+          sender_name?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_messages_quote_request_id_fkey"
+            columns: ["quote_request_id"]
+            isOneToOne: false
+            referencedRelation: "quote_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "quote_messages_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      quote_notifications: {
+        Row: {
+          body: string
+          cleared_at: string | null
+          created_at: string
+          id: string
+          kind: string
+          quote_request_id: string
+          read_at: string | null
+          title: string
+          user_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          cleared_at?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          quote_request_id: string
+          read_at?: string | null
+          title: string
+          user_id: string
+          worker_id: string
+        }
+        Update: {
+          body?: string
+          cleared_at?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          quote_request_id?: string
+          read_at?: string | null
+          title?: string
+          user_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_notifications_quote_request_id_fkey"
+            columns: ["quote_request_id"]
+            isOneToOne: false
+            referencedRelation: "quote_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "quote_notifications_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      quote_requests: {
+        Row: {
+          brief: string
+          budget_band: string | null
+          category: string
+          client_id: string
+          closed_at: string | null
+          created_at: string
+          deliverables: string
+          featured: boolean
+          goals: string
+          id: string
+          reference_url: string | null
+          requirements: string | null
+          start_date: string | null
+          status: string
+          tags: string[]
+          target_date: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          brief: string
+          budget_band?: string | null
+          category: string
+          client_id: string
+          closed_at?: string | null
+          created_at?: string
+          deliverables: string
+          featured?: boolean
+          goals: string
+          id?: string
+          reference_url?: string | null
+          requirements?: string | null
+          start_date?: string | null
+          status?: string
+          tags?: string[]
+          target_date?: string | null
+          title: string
+        }
+        Update: {
+          brief?: string
+          budget_band?: string | null
+          category?: string
+          client_id?: string
+          closed_at?: string | null
+          created_at?: string
+          deliverables?: string
+          featured?: boolean
+          goals?: string
+          id?: string
+          reference_url?: string | null
+          requirements?: string | null
+          start_date?: string | null
+          status?: string
+          tags?: string[]
+          target_date?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_requests_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       ratings: {
         Row: {
@@ -2654,6 +2875,34 @@ export type Database = {
       }
       client_plan_usage: { Args: Record<PropertyKey, never>; Returns: Json }
       client_public_profile: { Args: { _client_id: string }; Returns: Json }
+      close_quote_request: {
+        Args: { _quote_id: string }
+        Returns: {
+          brief: string
+          budget_band: string | null
+          category: string
+          client_id: string
+          closed_at: string | null
+          created_at: string
+          deliverables: string
+          featured: boolean
+          goals: string
+          id: string
+          reference_url: string | null
+          requirements: string | null
+          start_date: string | null
+          status: string
+          tags: string[]
+          target_date: string | null
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "quote_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       close_revision_round: {
         Args: { _approve: boolean; _note?: string; _round_id: string }
         Returns: {
@@ -2866,6 +3115,46 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_quote_request: {
+        Args: {
+          _brief: string
+          _budget_band?: string
+          _category: string
+          _deliverables: string
+          _goals: string
+          _reference_url?: string
+          _requirements?: string
+          _start_date?: string
+          _tags?: string[]
+          _target_date?: string
+          _title: string
+        }
+        Returns: {
+          brief: string
+          budget_band: string | null
+          category: string
+          client_id: string
+          closed_at: string | null
+          created_at: string
+          deliverables: string
+          featured: boolean
+          goals: string
+          id: string
+          reference_url: string | null
+          requirements: string | null
+          start_date: string | null
+          status: string
+          tags: string[]
+          target_date: string | null
+          title: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "quote_requests"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -3217,6 +3506,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      mark_quote_notification_read: {
+        Args: { _id: string }
+        Returns: undefined
+      }
       mark_task_delivered_final: {
         Args: { _task_id: string }
         Returns: {
@@ -3470,6 +3763,7 @@ export type Database = {
         }
       }
       public_worker_rating: { Args: { _worker_id: string }; Returns: number }
+      quote_center: { Args: Record<PropertyKey, never>; Returns: Json }
       rating_is_visible: {
         Args: { _created_at: string; _status: string }
         Returns: boolean
@@ -3839,6 +4133,30 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      send_quote_message: {
+        Args: {
+          _amount?: number
+          _body: string
+          _quote_id: string
+          _worker_id: string
+        }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          quote_request_id: string
+          quoted_amount: number | null
+          sender_id: string
+          sender_name: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "quote_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       send_task_message: {
         Args: { _body: string; _task_id: string }
         Returns: {
@@ -3879,6 +4197,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_favorite_worker: {
+        Args: { _favorite: boolean; _worker_id: string }
+        Returns: boolean
       }
       set_payout_preference: {
         Args: { _preference: string }
