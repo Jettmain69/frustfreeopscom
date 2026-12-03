@@ -10,11 +10,9 @@ const TIERS = [...new Set(PRICE_BANDS.map(band => band.tier))];
 export function PriceBandSelect({ id, value, onChange, anyLabel = "Any price" }: { id?: string; value: string; onChange: (key: string) => void; anyLabel?: string }) {
   const { profile, role } = useAuth();
   if (!canUsePriceBands(profile?.plan)) return (
-    <div>
-      <div id={id} role="group" aria-label="Price range, available on Pro" className="flex h-10 w-full cursor-not-allowed items-center gap-2 rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground">
-        <Lock className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">Pro only</span>
-      </div>
-      {role === "client" && <p className="mt-1 text-xs text-muted-foreground"><Link to="/settings#plan" className="font-medium text-primary hover:underline">View Pro options</Link></p>}
+    <div id={id} role="group" aria-label="Price range, available on Pro" className="flex h-10 w-full items-center gap-2 rounded-md border border-input bg-muted px-3 text-sm text-muted-foreground">
+      <Lock className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">Pro only</span>
+      {role === "client" && <Link to="/settings#plan" className="ml-auto shrink-0 text-xs font-medium text-primary hover:underline">View Pro</Link>}
     </div>
   );
   return (
