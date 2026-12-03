@@ -7,15 +7,16 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 
 const sections = [
   { id: "posting", icon: FilePlus2, title: "How posting works", intro: "For clients: from idea to a live task in a few minutes.", items: [
-    { q: "How do I post a task?", a: ["Open Tasks, choose Post a Task, and add a title, a clear description, a category, your fixed price in US dollars and a deadline.", "The clearer the description, the faster a suitable worker shows interest. Say exactly what you expect to receive and in what format."] },
-    { q: "When does my task go live?", a: ["As soon as your payment is confirmed. There is no team review or approval step in between.", "Until you pay, the task stays private: workers cannot see it and you can cancel it at no charge."] },
-    { q: "Where do workers see my task?", a: ["On Home, the shared explorer every worker browses, with your title, description, price, deadline, posting time and a \"Project funded\" label. It also appears in your own Tasks list."] },
+    { q: "How do I post a task?", a: ["Open Tasks, choose Post a Task, and add a title, a clear description, a category, your fixed price in US dollars and a deadline. Then choose Pay Now to pay securely through Whop.", "The clearer the description, the faster a suitable worker shows interest. Say exactly what you expect to receive and in what format."] },
+    { q: "When does my task go live?", a: ["As soon as your payment is confirmed. There is no team review or approval step in between.", "The task is created only once you have paid. If you leave the payment page without paying, nothing is posted and nothing is charged."] },
+    { q: "Where do workers see my task?", a: ["On Home, the shared explorer every worker browses, with your title, description, price, deadline, posting time and a \"Project funded\" label. It also appears in your own Tasks list.", "Urgent tasks are the exception: a task with a deadline under 24 hours from posting, or one you tag Urgent/TaskDash yourself, is listed only in Dashtask and never on Home."] },
     { q: "Can I change a task after posting?", a: ["You can edit the title, description and deadline until the task goes live. The price is fixed once the task is posted."] },
   ] },
   { id: "applying", icon: Handshake, title: "How applying and locking works", intro: "For workers: how you get a task, and what happens once it is yours.", items: [
     { q: "How do I apply for a task?", a: ["Browse Home, open a task that fits your skills and choose I'm Interested. You will be asked to confirm you can complete it as described and on time.", "You need to be verified before you can show interest. Not for you? Choose Not Interested to hide a task from your list."] },
     { q: "How does the client choose a worker?", a: ["The client sees your profile: picture, bio, skills, experience, past work and ratings. They then accept or decline. A complete profile makes a real difference."] },
     { q: "What does \"locked\" mean?", a: ["When the client accepts you, the task is locked to you. No other worker can take it, the work timer starts and the task chat opens.", "Deliver before the timer or the deadline ends, whichever comes first. You will get reminders as the time runs down."] },
+    { q: "Can I decline a task?", a: ["Yes. You can decline a direct invitation or agreement, and you can decline a task that is assigned to you as long as you have not submitted work for it. The task goes back to open for other workers and the client is told."] },
     { q: "How do I hand in my work?", a: ["Open the task and choose Submit Work. Add notes and either a secure link (https) or an uploaded file. The client is notified straight away."] },
   ] },
   { id: "payments", icon: CreditCard, title: "Payments and payouts", intro: "What clients pay, what workers earn, and how money moves.", items: [
@@ -26,12 +27,13 @@ const sections = [
   ] },
   { id: "disputes", icon: Scale, title: "Disputes", intro: "What to do when the work or the review does not go as expected.", items: [
     { q: "What can a client do with submitted work?", a: ["Approve it, ask for a revision with a note explaining what to change, or open a dispute if the work does not match the task."] },
+    { q: "What is a Revision Round?", a: ["Once work has been submitted and approved, the task gets a Revision Round tab, separate from the chat. The client asks for a revision there, the worker responds, and the client approves or declines the result.", "Both sides are notified at every step and see the same status in that tab."] },
     { q: "How long do I have to raise a dispute?", a: ["After approving work, the client has 48 hours to raise a dispute about that task. After that the task is final."] },
     { q: "How is a dispute decided?", a: ["Both sides can add evidence as secure links. Our team reviews the task, the messages and the evidence, then records a final decision on how the task price is split between client and worker.", "Keep all communication in the task chat. It is the record our team relies on."] },
     { q: "Someone is behaving badly. What should I do?", a: ["Use Report on that member's profile or task. Reports are private and reviewed by our team, and accounts that break the rules can lose access."] },
   ] },
   { id: "cancellation", icon: Undo2, title: "Cancellation policy", intro: "When a task can be cancelled and what is refunded.", items: [
-    { q: "Can I cancel a task I have not paid for?", a: ["Yes, at no charge. It was never shown to workers, so there is nothing to refund."] },
+    { q: "Can I cancel a task I have not paid for?", a: ["A task is only created once you pay, so closing the payment page posts nothing and costs nothing. An older task still waiting for payment can be cancelled at no charge."] },
     { q: "Can I cancel a paid task?", a: ["Yes, while it is open and no worker has been accepted or is waiting for your decision. A 5% service fee is deducted and the rest of the task price is refunded."] },
     { q: "What is Project Protection?", a: ["An optional add-on that costs 3% of the task price. With it, cancelling refunds the full task price, and you can still cancel after a worker has been accepted. The 3% protection fee itself is not refundable."] },
     { q: "How do refunds arrive?", a: ["Refunds are sent automatically to the payment method you used. Your bank or card provider decides how long it takes to appear."] },

@@ -512,6 +512,13 @@
       "when": 1796308742941,
       "tag": "0072_admin_ban_instant_ratings_no_qualification",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796309516861,
+      "tag": "0073_urgent_tag_pay_first_posts_decline_revision_rounds",
+      "breakpoints": true
     }
   ]
 }

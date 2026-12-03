@@ -24,11 +24,44 @@ export const taskFormSchema = z.object({
   fixed_price: optionalBudget,
   deadline: z.string().min(1, "Choose a deadline."),
   tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+  urgent: z.boolean().default(false),
   project_protection: z.boolean().default(false),
 }).transform(({ fixed_price, ...rest }) => {
   const fixed = fixed_price !== null && fixed_price < FIXED_PRICE_LIMIT ? fixed_price : null;
   return { ...rest, fixed_price, min_price: fixed, max_price: fixed };
 });
+
+/** Shown on tasks that live only in Dashtask. */
+export const URGENT_TAG = "Urgent/TaskDash";
+/** Mirrors fast_task_window() in the database. */
+export const URGENT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** Form value ("2026-12-04" or "2026-12-04T15:30") to an ISO time; a date alone means noon. Null when it is not a date. */
+export const deadlineToIso = (value: string): string | null => {
+  if (!value) return null;
+  const date = new Date(value.includes("T") ? value : `${value}T12:00:00`);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+};
+
+/** ISO time to the value a date-and-time input expects, in the visitor's own time zone. */
+export const toDeadlineInput = (iso: string | null | undefined): string => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+/** A deadline under 24 hours from posting makes a task urgent (mirrors task_is_urgent() in the database). */
+export const isUrgentDeadline = (deadline: string | null | undefined, postedAt: number = Date.now()): boolean => {
+  if (!deadline) return false;
+  const due = new Date(deadline).getTime();
+  return Number.isFinite(due) && due - postedAt < URGENT_WINDOW_MS;
+};
+
+/** Urgent when the client tagged it, or its deadline was under 24 hours from posting. */
+export const isUrgentTask = (task: { urgent?: boolean | null; deadline?: string | null; created_at?: string | null }): boolean =>
+  Boolean(task.urgent) || (!!task.created_at && isUrgentDeadline(task.deadline, new Date(task.created_at).getTime()));
 
 export const approvedPriceInRange = (price: number, min: number, max: number) => Number.isFinite(price) && price >= min && price <= max && Math.abs(price * 100 - Math.round(price * 100)) < 1e-8;
 

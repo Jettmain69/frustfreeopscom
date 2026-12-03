@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
     const total = Math.round((Number(task.approved_price) + Number(task.platform_fee ?? 0) + Number(task.protection_fee ?? 0)) * 100) / 100
     const apiVersion = '2026-11-25'
     const payload = {
-      account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(task.title).slice(0, 60)}`, force_create_new_plan: true },
+      account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(task.title).slice(0, 24)}`, force_create_new_plan: true },
       metadata: { kind: 'task', task_id: task.id, user_id: userId },
       redirect_url: `${allowedOrigin(parsed.data.app_origin)}/dashboard?paid=${task.id}`,
     }

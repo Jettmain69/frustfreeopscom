@@ -20,10 +20,10 @@ export function ProjectAgreements({ userId, refreshKey, onChanged }: { userId: s
   }, [userId]);
   useEffect(() => { void load(); }, [load, refreshKey]);
   useEffect(() => { const id = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 10000); return () => window.clearInterval(id); }, [load]);
-  const respond = async (agree: boolean) => {
-    if (!open) return;
+  const respond = async (agree: boolean, target: Agreement | null = open) => {
+    if (!target) return;
     setBusy(true);
-    const { data, error } = await supabase.rpc("respond_task_agreement", { _agreement_id: open.id, _agree: agree });
+    const { data, error } = await supabase.rpc("respond_task_agreement", { _agreement_id: target.id, _agree: agree });
     setBusy(false);
     if (error) { toast({ variant: "destructive", title: "Could not save your response", description: error.message }); return; }
     toast({ title: !agree ? "Agreement declined" : data?.status === "accepted" ? "Agreement complete" : "You agreed", description: !agree ? "The task is available again." : data?.status === "accepted" ? "The task is locked and the work timer has started." : "Waiting for the other party." });
@@ -36,7 +36,10 @@ export function ProjectAgreements({ userId, refreshKey, onChanged }: { userId: s
     <p className="mt-1 text-sm text-muted-foreground">The task starts once both of you agree.</p>
     <div className="mt-4 grid gap-3">{items.map(a => <article key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
       <div className="min-w-0"><p className="break-words font-medium">{a.title}</p><p className="mt-1 text-sm text-muted-foreground">{money(a.price)} · {mine(a) ? "You agreed — waiting for the other party" : "Your agreement is needed"}</p></div>
-      <Button size="sm" variant={mine(a) ? "outline" : "default"} onClick={() => setOpen(a)}><FileSignature />Review agreement</Button>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (window.confirm(`Decline "${a.title}"? The task goes back to open for other workers.`)) void respond(false, a); }}>Decline</Button>
+        <Button size="sm" variant={mine(a) ? "outline" : "default"} onClick={() => setOpen(a)}><FileSignature />Review agreement</Button>
+      </div>
     </article>)}</div>
     <Dialog open={open !== null} onOpenChange={o => { if (!o && !busy) setOpen(null); }}>
       <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">

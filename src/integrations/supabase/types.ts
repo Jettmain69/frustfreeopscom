@@ -339,6 +339,76 @@ export type Database = {
           },
         ]
       }
+      pending_task_posts: {
+        Row: {
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string
+          description: string
+          id: string
+          paid_at: string | null
+          payment_reference: string | null
+          platform_fee: number
+          price: number
+          status: string
+          tags: string[]
+          task_id: string | null
+          title: string
+          urgent: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          client_id: string
+          created_at?: string
+          deadline: string
+          description: string
+          id?: string
+          paid_at?: string | null
+          payment_reference?: string | null
+          platform_fee: number
+          price: number
+          status?: string
+          tags?: string[]
+          task_id?: string | null
+          title: string
+          urgent?: boolean
+        }
+        Update: {
+          category?: string
+          client_id?: string
+          created_at?: string
+          deadline?: string
+          description?: string
+          id?: string
+          paid_at?: string | null
+          payment_reference?: string | null
+          platform_fee?: number
+          price?: number
+          status?: string
+          tags?: string[]
+          task_id?: string | null
+          title?: string
+          urgent?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pending_task_posts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "pending_task_posts_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       platform_config: {
         Row: {
           description: string | null
@@ -821,6 +891,74 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tasks"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      revision_rounds: {
+        Row: {
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          decision_note: string | null
+          id: string
+          request_note: string
+          responded_at: string | null
+          response_note: string | null
+          response_url: string | null
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string | null
+          id?: string
+          request_note: string
+          responded_at?: string | null
+          response_note?: string | null
+          response_url?: string | null
+          status?: string
+          task_id: string
+          worker_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decision_note?: string | null
+          id?: string
+          request_note?: string
+          responded_at?: string | null
+          response_note?: string | null
+          response_url?: string | null
+          status?: string
+          task_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "revision_rounds_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "revision_rounds_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "revision_rounds_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -1555,6 +1693,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -1605,6 +1744,7 @@ export type Database = {
           taken_down_by?: string | null
           taken_down_reason?: string | null
           title: string
+          urgent?: boolean
           worker_revision_proposal?: string | null
           worker_revision_proposed_at?: string | null
           would_rehire?: boolean | null
@@ -1654,6 +1794,7 @@ export type Database = {
           taken_down_by?: string | null
           taken_down_reason?: string | null
           title?: string
+          urgent?: boolean
           worker_revision_proposal?: string | null
           worker_revision_proposed_at?: string | null
           would_rehire?: boolean | null
@@ -1960,6 +2101,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -2079,6 +2221,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -2173,6 +2316,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -2272,6 +2416,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -2362,6 +2507,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -2420,6 +2566,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -2483,6 +2630,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -2495,6 +2643,29 @@ export type Database = {
         }
       }
       client_plan_usage: { Args: Record<PropertyKey, never>; Returns: Json }
+      close_revision_round: {
+        Args: { _approve: boolean; _note?: string; _round_id: string }
+        Returns: {
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          decision_note: string | null
+          id: string
+          request_note: string
+          responded_at: string | null
+          response_note: string | null
+          response_url: string | null
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "revision_rounds"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       confirm_payment_method_internal: {
         Args: { _on_file: boolean; _user_id: string }
         Returns: undefined
@@ -2550,6 +2721,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -2613,6 +2785,66 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      create_paid_task_internal: {
+        Args: { _amount: number; _post_id: string; _reference: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_reason: string | null
+          finalized_price: number | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          refund_status: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -2729,6 +2961,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -2787,6 +3020,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -2890,6 +3124,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -2948,6 +3183,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -3010,6 +3246,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -3179,6 +3416,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -3241,6 +3479,29 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      request_revision_round: {
+        Args: { _note: string; _task_id: string }
+        Returns: {
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          decision_note: string | null
+          id: string
+          request_note: string
+          responded_at: string | null
+          response_note: string | null
+          response_url: string | null
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "revision_rounds"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       request_task_refund: {
         Args: { _task_id: string }
         Returns: {
@@ -3285,6 +3546,29 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "payout_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      respond_revision_round: {
+        Args: { _note: string; _round_id: string; _url?: string }
+        Returns: {
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          decision_note: string | null
+          id: string
+          request_note: string
+          responded_at: string | null
+          response_note: string | null
+          response_url: string | null
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "revision_rounds"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -3364,6 +3648,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -3440,6 +3725,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -3498,6 +3784,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -3622,6 +3909,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -3653,6 +3941,40 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "task_negotiations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      start_task_post: {
+        Args: {
+          _category: string
+          _deadline: string
+          _description: string
+          _price: number
+          _tags?: string[]
+          _title: string
+          _urgent?: boolean
+        }
+        Returns: {
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string
+          description: string
+          id: string
+          paid_at: string | null
+          payment_reference: string | null
+          platform_fee: number
+          price: number
+          status: string
+          tags: string[]
+          task_id: string | null
+          title: string
+          urgent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pending_task_posts"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -3755,6 +4077,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -3824,6 +4147,7 @@ export type Database = {
           taken_down_by: string | null
           taken_down_reason: string | null
           title: string
+          urgent: boolean
           worker_revision_proposal: string | null
           worker_revision_proposed_at: string | null
           would_rehire: boolean | null
@@ -3872,6 +4196,10 @@ export type Database = {
       }
       task_amount_due: { Args: { _task_id: string }; Returns: number }
       task_conversations: { Args: Record<PropertyKey, never>; Returns: Json }
+      task_is_urgent: {
+        Args: { _deadline: string; _posted: string; _urgent: boolean }
+        Returns: boolean
+      }
       task_marketplace_fee: { Args: { _price: number }; Returns: number }
       task_protection_fee: {
         Args: { _price: number; _protected: boolean }
@@ -3887,6 +4215,65 @@ export type Database = {
           user_id: string
           verified: boolean
         }[]
+      }
+      worker_decline_task: {
+        Args: { _task_id: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          cancellation_fee: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_reason: string | null
+          finalized_price: number | null
+          flagged_for_admin: boolean
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          refund_status: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          urgent: boolean
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       worker_directory: { Args: { _sort?: string }; Returns: Json }
       worker_payout_verified: { Args: { _user_id: string }; Returns: boolean }

@@ -2,7 +2,7 @@ import { AppLayout } from "@/components/app/AppLayout";
 import { TaskBoard } from "@/components/app/TaskBoard";
 
 const FastTasks = () => (
-  <AppLayout eyebrow="Dashtask (Fast)" title="Urgent Tasks" description="Tasks whose deadline is within 24 hours of being posted.">
+  <AppLayout eyebrow="Dashtask (Fast)" title="Urgent Tasks" description="Tasks with a deadline under 24 hours from posting, and tasks the client tagged Urgent/TaskDash. They are listed only here, never on Home.">
     <TaskBoard fast />
   </AppLayout>
 );

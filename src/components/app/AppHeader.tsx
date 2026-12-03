@@ -17,7 +17,7 @@ import { useNotificationToasts } from "@/hooks/use-notification-toasts";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
-const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", fast: "Fast Tasks", wallet: "Wallet", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
+const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", fast: "Dashtask", wallet: "Wallet", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
 
 function useLinks() {
   const { role, teamRole } = useAuth();
@@ -25,7 +25,7 @@ function useLinks() {
     { to: "/home", label: "Home", icon: Home },
     { to: "/dashboard", label: "Tasks", icon: LayoutDashboard },
     { to: "/workers", label: "Workers", icon: Users },
-    { to: "/fast", label: "Fast Tasks", icon: Zap },
+    { to: "/fast", label: "Dashtask", icon: Zap },
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }] : []),
     { to: "/suggestions", label: "Suggestions", icon: LightbulbIcon },
     { to: "/guide", label: "FAQ & Guide", icon: BookOpen },
@@ -103,7 +103,7 @@ function ProfileRail() {
   const complete = role === "client" ? Boolean(profile.business_name && profile.typical_needs) : Boolean(profile.bio);
   const quick = role === "client"
     ? [{ to: "/dashboard", label: "Post a Task", icon: PlusCircle }, { to: "/workers", label: "Find workers", icon: Users }]
-    : [{ to: "/fast", label: "Browse Fast Tasks", icon: Zap }, { to: "/payout-setup", label: "Payout Status", icon: Wallet }, { to: "/home", label: "Open tasks", icon: Briefcase }];
+    : [{ to: "/fast", label: "Browse Dashtask", icon: Zap }, { to: "/payout-setup", label: "Payout Status", icon: Wallet }, { to: "/home", label: "Open tasks", icon: Briefcase }];
   const Pill = ({ ok, yes, no }: { ok: boolean; yes: string; no: string }) => (
     <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium", ok ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{ok ? <BadgeCheck className="h-3.5 w-3.5" /> : <CircleAlert className="h-3.5 w-3.5" />}{ok ? yes : no}</span>
   );

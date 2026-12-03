@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardList, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, LogOut, Plus, ShieldCheck, Star, Search } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -17,15 +17,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { TASK_CATEGORIES, filterTasks, formatCountdown, taskFormSchema } from "@/lib/tasks";
+import { TASK_CATEGORIES, URGENT_TAG, deadlineToIso, filterTasks, formatCountdown, isUrgentDeadline, isUrgentTask, taskFormSchema, toDeadlineInput } from "@/lib/tasks";
+import { startWhopCheckout } from "@/lib/checkout";
 import type { TaskCategory, TaskFilterValues, TaskSort } from "@/lib/tasks";
 import { TASK_SORTS, sortTasks, workerFilters } from "@/lib/tasks";
 import { toast } from "@/hooks/use-toast";
 import { RatingForm } from "@/components/tasks/RatingForm";
 import { HomeProPromotion } from "@/components/HomeProPromotion";
 import { CompletionApproval } from '@/components/tasks/CompletionApproval';
-import { TaskChat } from "@/components/tasks/TaskChat";
-import { TaskAftercare } from "@/components/tasks/TaskAftercare";
+import { TaskWorkspaceTabs } from "@/components/tasks/TaskWorkspaceTabs";
 import { NegotiationPanel } from "@/components/tasks/NegotiationPanel";
 import { canExpressInterest, type Negotiation } from "@/lib/negotiations";
 import { isHighValue, type PlanConfig, type WorkerFeed, type ClientUsage } from '@/lib/plans';
@@ -62,10 +62,11 @@ type TaskFormState = {
   deadline: string;
   tags: string[];
   project_protection: boolean;
+  urgent: boolean;
 };
 
 const TASK_DRAFT_KEY = "ffo-task-draft";
-const emptyTaskForm: TaskFormState = { title: "", description: "", category: "", fixed_price: "", deadline: "", tags: [], project_protection: false };
+const emptyTaskForm: TaskFormState = { title: "", description: "", category: "", fixed_price: "", deadline: "", tags: [], project_protection: false, urgent: false };
 const emptyFilters: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "", search: "", dueWithinDays: "any" };
 
 const formatDate = (value: string | null) => {
@@ -125,6 +126,12 @@ const Dashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const setWorkspaceTab = (tab: string) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (tab === 'tasks') next.delete('tab'); else next.set('tab', tab); return next; }, { replace: true });
   const selectedNegotiation = negotiations.find(n => n.id === selectedNegotiationId);
+  // Back from Whop after paying for a new task: the task appears as soon as the payment is confirmed.
+  useEffect(() => {
+    if (!searchParams.has('posted')) return;
+    toast({ title: "Thanks — payment sent", description: "Your task is created and goes live as soon as the payment is confirmed. This usually takes a few seconds." });
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('posted'); return next; }, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   const loadNegotiations = useCallback(async () => {
     const { data, error } = await supabase.rpc('negotiation_conversations');
@@ -138,6 +145,8 @@ const Dashboard = () => {
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitFile, setSubmitFile] = useState<File | null>(null);
+  const [declineTask, setDeclineTask] = useState<Task | null>(null);
+  const [declining, setDeclining] = useState(false);
   const [submissionsByTask, setSubmissionsByTask] = useState<Record<string, Submission>>({});
   const [reviewing, setReviewing] = useState<{ task: Task; action: "revision" | "dispute" } | null>(null);
   const [reviewComment, setReviewComment] = useState("");
@@ -277,8 +286,26 @@ const Dashboard = () => {
 
     if (highValueBlocked(result.data.max_price, highValueEnabled)) { setFormError(HIGH_VALUE_COMING_SOON); return; }
 
+    const deadlineIso = deadlineToIso(result.data.deadline);
+    if (!deadlineIso) { setFormError("Choose a valid deadline."); return; }
     setFormError("");
     setSavingTask(true);
+    // A new fixed-price task is paid first: the task itself is created only when Whop confirms the payment.
+    if (!editingTask && result.data.max_price !== null) {
+      const { data: post, error: postError } = await supabase.rpc("start_task_post", {
+        _title: result.data.title,
+        _description: result.data.description,
+        _category: result.data.category,
+        _price: result.data.max_price,
+        _deadline: deadlineIso,
+        _tags: form.tags,
+        _urgent: form.urgent,
+      });
+      if (postError || !post) { setSavingTask(false); setFormError(postError?.message ?? "Your task could not be saved. Try again."); return; }
+      try { window.location.assign(await startWhopCheckout({ kind: "task_post", postId: post.id })); }
+      catch (e) { setSavingTask(false); setFormError(e instanceof Error ? e.message : "Payment is not available right now. Try again."); }
+      return;
+    }
     const { error } = await supabase.rpc("submit_task_placement", {
       _task_id: editingTask?.id,
       _title: result.data.title,
@@ -286,7 +313,7 @@ const Dashboard = () => {
       _category: result.data.category,
       _min_price: result.data.min_price,
       _max_price: result.data.max_price,
-      _deadline: new Date(`${result.data.deadline}T12:00:00`).toISOString(),
+      _deadline: deadlineIso,
       _tags: form.tags,
       _project_protection: highValueEnabled && result.data.project_protection,
     });
@@ -334,6 +361,17 @@ const Dashboard = () => {
     const { data, error } = await supabase.from('tasks').select('*').eq('id', taskId).maybeSingle();
     if (error || !data) { toast({ variant: 'destructive', title: 'Task is no longer assigned to you' }); return; }
     setChatTask(data);
+  };
+
+  const handleDeclineTask = async () => {
+    if (!declineTask || declining) return;
+    setDeclining(true);
+    const { error } = await supabase.rpc("worker_decline_task", { _task_id: declineTask.id });
+    setDeclining(false);
+    if (error) { toast({ variant: "destructive", title: "Could not decline this task", description: error.message }); return; }
+    setDeclineTask(null);
+    toast({ title: "Task declined", description: "It is open to other workers again and the client has been told." });
+    await loadTasks();
   };
 
   const handleSubmitWork = async (event: FormEvent<HTMLFormElement>) => {
@@ -449,6 +487,10 @@ const Dashboard = () => {
   }
   const isPro = profile.plan === 'pro';
   const postingAllowed = clientOnboardingStep(profile) === "done";
+  // New fixed-price tasks go straight to payment; only scheduled (call-first) projects and returned tasks still submit without paying.
+  const formPrice = form.fixed_price.trim() === "" ? null : Number(form.fixed_price);
+  const payFirst = !editingTask && (!highValueEnabled || pricingTier(formPrice !== null && Number.isFinite(formPrice) ? formPrice : null) === "standard");
+  const autoUrgent = isUrgentDeadline(deadlineToIso(form.deadline));
   // Clients see their open (live) tasks first; workers see the filtered open feed.
   const visibleTasks = isClient ? [...tasks].sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open')) : filteredTasks;
   const requestedTab = searchParams.get('tab');
@@ -465,7 +507,7 @@ const Dashboard = () => {
             <p className="mb-3 text-xs font-semibold uppercase text-primary">{isClient ? "Client workspace" : "Worker workspace"}</p>
             <h1 className="text-3xl sm:text-4xl">{isClient ? "My Tasks" : "Browse Tasks"}</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-              {isClient ? "Keep your posted work and deadlines together." : "Explore open tasks posted by clients, newest first."}
+              {isClient ? "Keep your posted work and deadlines together." : "Explore open tasks posted by clients, newest first. Urgent tasks are listed only in Dashtask."}
             </p>
           </div>
           {isClient && (
@@ -562,6 +604,7 @@ const Dashboard = () => {
                     <h2 className="break-words text-lg font-semibold">{task.title}</h2>
                     <TaskStatusBadge status={task.status} />
                     {planConfig && isHighValue(task.approved_price, planConfig) && <Badge variant="outline">High-value</Badge>}
+                    {isUrgentTask(task) && <Badge className="gap-1"><Zap className="h-3 w-3" aria-hidden="true" />{URGENT_TAG}</Badge>}
                     <Badge variant="outline">{task.category}</Badge>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>
@@ -590,7 +633,7 @@ const Dashboard = () => {
                   <p className="mt-1 break-words text-xl font-semibold tabular-nums">{task.min_price !== null && task.max_price !== null && task.approved_price === null ? (task.min_price === task.max_price ? money(task.max_price) : `${money(task.min_price)} – ${money(task.max_price)}`) : task.approved_price === null && task.status === "scheduling_open" ? "Set after call" : money(task.approved_price ?? task.price)}</p>
                   {isClient && task.approved_price !== null && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))}{task.project_protection ? ` · Protection ${money(protectionFee(task.approved_price, true))}` : ""} · Total {money(task.approved_price + marketplaceFee(task.approved_price) + protectionFee(task.approved_price, task.project_protection))}</p>}
                   {isClient && <TaskClientActions task={task} onChanged={() => void loadTasks()} />}
-                  {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ title: task.title, description: task.description, category: task.category as TaskCategory, fixed_price: String(task.max_price ?? ""), deadline: task.deadline?.slice(0,10) ?? "", tags: task.tags, project_protection: task.project_protection }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
+                  {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ title: task.title, description: task.description, category: task.category as TaskCategory, fixed_price: String(task.max_price ?? ""), deadline: toDeadlineInput(task.deadline), tags: task.tags, project_protection: task.project_protection, urgent: task.urgent }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
                   {isClient && task.locked_by && <Button className="mt-4" size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>}
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
                   {isClient && task.locked_by && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
@@ -679,6 +722,7 @@ const Dashboard = () => {
                   </div>
                   <div className="flex flex-wrap items-center gap-4 sm:justify-end">
                     {task.lock_expires_at && <Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} />}
+                    {!task.revision_note && <Button size="sm" variant="ghost" onClick={() => setDeclineTask(task)}>Decline</Button>}
                     <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
                     <Button size="sm" onClick={() => { setSubmitError(""); setSubmitTask(task); }}>
                       <Send aria-hidden="true" /> Submit Work
@@ -751,15 +795,14 @@ const Dashboard = () => {
       <Dialog open={chatTask !== null} onOpenChange={open => { if (!open) setChatTask(null); }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
           <DialogHeader><DialogTitle>{chatTask?.title}</DialogTitle><DialogDescription>{chatTask ? formatStatus(chatTask.status) : "Task conversation"}</DialogDescription></DialogHeader>
-          {chatTask && <TaskAftercare taskId={chatTask.id} userId={user.id} onChanged={() => void loadTasks()} />}
-          {chatTask && <TaskChat taskId={chatTask.id} canSend={chatTask.locked_by !== null && ["locked", "submitted", "approved", "disputed", "resolved"].includes(chatTask.status) && (user.id === chatTask.client_id || user.id === chatTask.locked_by)} />}
+          {chatTask && <TaskWorkspaceTabs task={chatTask} userId={user.id} onChanged={() => void loadTasks()} />}
         </DialogContent>
       </Dialog>
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{editingTask ? "Edit and resubmit task" : "Post a task"}</DialogTitle>
-            <DialogDescription>{highValueEnabled ? <>Share the task details and your fixed USD price. Tasks under {money(SCHEDULED_TIER_THRESHOLD)} get a quick approval; larger or open budgets start with a scheduled call.</> : <>Share the task details and your fixed USD price, under {money(SCHEDULED_TIER_THRESHOLD)}. An admin approves it, then you pay and it goes live.</>}</DialogDescription>
+            <DialogDescription>{editingTask ? "Update the task details and send it again." : highValueEnabled ? <>Share the task details and your fixed USD price. Tasks under {money(SCHEDULED_TIER_THRESHOLD)} are paid now and go live straight away; larger or open budgets start with a scheduled call.</> : <>Share the task details and your fixed USD price, under {money(SCHEDULED_TIER_THRESHOLD)}. Pay now and your task goes live as soon as the payment is confirmed.</>}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateTask} className="space-y-4">
             {formError && <Alert variant="destructive"><AlertDescription>{formError}</AlertDescription></Alert>}
@@ -787,24 +830,35 @@ const Dashboard = () => {
             <TaskTagsInput value={form.tags} onChange={tags => setForm({ ...form, tags })} />
             <div className="space-y-2"><Label htmlFor="task-fixed-price">Fixed price (USD)</Label><CurrencyInput id="task-fixed-price" min="0.01" value={form.fixed_price} onChange={e => setForm({ ...form, fixed_price: e.target.value })} /></div>
             {!highValueEnabled && form.fixed_price.trim() !== "" && highValueBlocked(Number.isFinite(Number(form.fixed_price)) ? Number(form.fixed_price) : null, false) && <HighValueComingSoon />}
-            <p className="text-xs text-muted-foreground" aria-live="polite">{(() => { const v = form.fixed_price.trim() === "" ? null : Number(form.fixed_price); if (!highValueEnabled) return pricingTier(Number.isFinite(v) ? v : null) === "standard" ? "Standard task: an admin approves or rejects your price, then you pay and it goes live." : `Enter a fixed price under ${money(SCHEDULED_TIER_THRESHOLD)}.`; return pricingTier(Number.isFinite(v) ? v : null) === "standard" ? "Standard task: an admin approves or rejects your price, then you pay and it goes live." : "Over $399 or left empty: you offer call times, agree the final budget with a worker after the call, then pay."; })()}</p>
+            <p className="text-xs text-muted-foreground" aria-live="polite">{(() => { const v = form.fixed_price.trim() === "" ? null : Number(form.fixed_price); const standard = pricingTier(Number.isFinite(v) ? v : null) === "standard"; if (standard) return "Standard task: you pay now and it goes live as soon as the payment is confirmed. No approval wait."; return highValueEnabled ? "Over $399 or left empty: you offer call times, agree the final budget with a worker after the call, then pay." : `Enter a fixed price under ${money(SCHEDULED_TIER_THRESHOLD)}.`; })()}</p>
             {highValueEnabled && <div className="flex items-start gap-3 rounded-md border border-border p-3">
               <Checkbox id="task-protection" checked={form.project_protection} onCheckedChange={v => setForm({ ...form, project_protection: v === true })} />
               <div className="space-y-1"><Label htmlFor="task-protection">Add Project Protection (+3%)</Label><p className="text-xs text-muted-foreground">Adds 3% of the final price at checkout. If you cancel before a worker is assigned, you get the full task price back instead of paying a 5% service fee.</p></div>
             </div>}
             <div className="space-y-2">
               <Label htmlFor="task-deadline">Deadline</Label>
-              <Input id="task-deadline" type="date" value={form.deadline} onChange={(event) => setForm({ ...form, deadline: event.target.value })} required />
+              <Input id="task-deadline" type="datetime-local" min={toDeadlineInput(new Date().toISOString())} value={form.deadline} onChange={(event) => setForm({ ...form, deadline: event.target.value })} required />
             </div>
-            {!editingTask && !profile.payment_method_on_file && <p className="text-sm text-muted-foreground">Add a payment method to post this task. Your card is saved securely through Whop and is not charged now; your details here are kept.</p>}
+            {!editingTask && <div className="flex items-start gap-3 rounded-md border border-border p-3">
+              <Checkbox id="task-urgent" checked={autoUrgent || form.urgent} disabled={autoUrgent} onCheckedChange={v => setForm({ ...form, urgent: v === true })} />
+              <div className="space-y-1"><Label htmlFor="task-urgent">Tag as {URGENT_TAG}</Label><p className="text-xs text-muted-foreground" aria-live="polite">{autoUrgent ? "This deadline is under 24 hours away, so the task is tagged automatically and listed only in Dashtask." : "Urgent tasks are listed only in Dashtask, not on Home. A deadline under 24 hours away is tagged automatically."}</p></div>
+            </div>}
+            {payFirst && formPrice !== null && Number.isFinite(formPrice) && formPrice > 0 && formPrice < SCHEDULED_TIER_THRESHOLD && <p className="rounded-md bg-muted/50 p-3 text-sm">You pay <span className="font-semibold tabular-nums">{money(formPrice + marketplaceFee(formPrice))}</span> now: {money(formPrice)} task price plus {money(marketplaceFee(formPrice))} service fee. The task is created and goes live once the payment is confirmed.</p>}
+            {!payFirst && !editingTask && !profile.payment_method_on_file && <p className="text-sm text-muted-foreground">Add a payment method to post this task. Your card is saved securely through Whop and is not charged now; your details here are kept.</p>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} disabled={savingTask}>Cancel</Button>
-              {!editingTask && !profile.payment_method_on_file ? <AuthorizePaymentMethodButton onBeforeRedirect={() => sessionStorage.setItem(TASK_DRAFT_KEY, JSON.stringify(form))} /> : <Button type="submit" disabled={savingTask}>
-                {savingTask && <LoaderCircle className="animate-spin" aria-hidden="true" />}
-                {savingTask ? "Submitting…" : editingTask ? "Resubmit for review" : "Post task"}
+              {!payFirst && !editingTask && !profile.payment_method_on_file ? <AuthorizePaymentMethodButton onBeforeRedirect={() => sessionStorage.setItem(TASK_DRAFT_KEY, JSON.stringify(form))} /> : <Button type="submit" disabled={savingTask}>
+                {savingTask ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : payFirst && <CreditCard aria-hidden="true" />}
+                {savingTask ? (payFirst ? "Opening payment…" : "Submitting…") : payFirst ? "Pay Now" : editingTask ? "Resubmit for review" : "Post task"}
               </Button>}
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={declineTask !== null} onOpenChange={open => { if (!open && !declining) setDeclineTask(null); }}>
+        <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
+          <DialogHeader><DialogTitle>Decline this task?</DialogTitle><DialogDescription>"{declineTask?.title}" goes back to the open list for other workers, and the client is told. You can't undo this.</DialogDescription></DialogHeader>
+          <DialogFooter><Button variant="outline" disabled={declining} onClick={() => setDeclineTask(null)}>Keep task</Button><Button variant="destructive" disabled={declining} onClick={() => void handleDeclineTask()}>{declining ? "Declining…" : "Decline task"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
       <Dialog open={submitTask !== null} onOpenChange={(open) => { if (!open) setSubmitTask(null); }}>
@@ -820,9 +874,9 @@ const Dashboard = () => {
               <Textarea id="submit-text" rows={4} maxLength={5000} value={submitText} onChange={(e) => setSubmitText(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="submit-url">Link to your work</Label>
+              <Label htmlFor="submit-url">Secure link to your work (https://)</Label>
               <Input id="submit-url" type="url" placeholder="https://…" value={submitUrl} onChange={(e) => setSubmitUrl(e.target.value)} />
-              <p className="text-xs text-muted-foreground">Any secure link works (Google Drive, Dropbox, Figma, GitHub and so on). {LINK_SHARING_REMINDER}.</p>
+              <p className="text-xs text-muted-foreground">Any link that starts with https:// works (Google Drive, Dropbox, Figma, GitHub, your own site and so on). {LINK_SHARING_REMINDER}.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="submit-file">Or upload a file (up to 20 MB)</Label>

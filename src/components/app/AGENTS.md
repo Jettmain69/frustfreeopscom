@@ -1,7 +1,7 @@
 - Use WorkerOnboardingGate with shared auth: unverified workers go to payout setup, while staff go to Admin without fabricating verification or bypassing financial eligibility.
 - Client onboarding requires profile completion only; worker eligibility is authoritative Whop payout approval, never a return-URL flag.
 - AppHeader renders the fixed left sidebar, 2xl right profile rail, mobile sheet and breadcrumbs; .workspace-theme pads for them so pages keep their own containers.
-- Clients need profiles.payment_method_on_file (set only by whop-webhook setup events or admin_set_payment_method) to post tasks or add/book call slots; DB triggers enforce it.
+- Clients need profiles.payment_method_on_file (set only by whop-webhook setup events or admin_set_payment_method) to post call-first projects or add/book call slots; DB triggers enforce it. Pay-first fixed-price tasks need no saved card.
 - Staff (any teamRole) bypass the worker payout gate on workspace routes; money actions stay server-protected.
 - ThemeToggle drives next-themes (class, system default); dark tokens live in `.dark` and `.dark .workspace-theme`.
 - Notifications come from one shared useNotifications query (sidebar badge, slide-out panel, dashboard list) so reads and marks stay in sync without duplicate polling.

@@ -25,8 +25,8 @@ export function NotificationsList({ onOpenTask, onGoToTasks }: { onOpenTask?: (t
     {notifications.map(n => <article key={n.id} className="flex flex-wrap justify-between gap-3 py-4">
       <div className="min-w-0"><p className="break-words text-sm font-semibold">{n.title}{!n.read_at && <Badge variant="outline" className="ml-2">New</Badge>}</p><p className="mt-1 text-sm text-muted-foreground">{n.body}</p><time className="mt-1 block text-xs text-muted-foreground" dateTime={n.created_at}>{timestamp(n.created_at)}</time></div>
       <div className="flex items-center gap-2">
-        {onOpenTask && ['premium_selected', 'direct_selected', 'worker_assigned'].includes(n.kind) && <Button size="sm" variant="outline" onClick={() => void onOpenTask(n.task_id)}>Open task chat</Button>}
-        {onOpenTask && n.kind.startsWith('deadline_') && <Button size="sm" variant="outline" onClick={() => void onOpenTask(n.task_id)}>Open task</Button>}
+        {onOpenTask && ['premium_selected', 'direct_selected', 'worker_assigned', 'work_started'].includes(n.kind) && <Button size="sm" variant="outline" onClick={() => void onOpenTask(n.task_id)}>Open task chat</Button>}
+        {onOpenTask && (n.kind.startsWith('deadline_') || n.kind.startsWith('revision_')) && <Button size="sm" variant="outline" onClick={() => void onOpenTask(n.task_id)}>Open task</Button>}
         {!onOpenTask && onGoToTasks && <Button size="sm" variant="outline" onClick={onGoToTasks}>Go to tasks</Button>}
         {!n.read_at && <Button size="icon" variant="ghost" title="Mark as read" aria-label={`Mark ${n.title} as read`} onClick={() => void read(n.id)}><Check className="h-4 w-4" /></Button>}
       </div>

@@ -1,5 +1,5 @@
 - Public reputation uses server-calculated five-factor averages and time-aware publication checks, not cached profile averages, so the 48-hour delay needs no recurring job.- Worker interest never expires and never auto-assigns: every client reviews the worker and accepts or declines (decide_task_negotiation); only a paid task locks.
-- Standard tasks skip admin pricing review: submit_task_for_pricing fixes price and fees and sets payment_due; the confirmed Whop payment alone opens the task. Unpaid payment_due tasks cancel free (client_cancel_task).
+- New fixed-price tasks are pay-first: start_task_post saves a pending_task_posts row, whop-checkout kind task_post charges price plus fee, and only the webhook's create_paid_task_internal inserts the task (already open and paid, idempotent per post); a paid insert needs no card on file. submit_task_for_pricing/payment_due remain only for returned and older tasks, which still cancel free (client_cancel_task).
 - Profile pictures live in the private profile-avatars bucket under <user_id>/avatar-<ts>.<ext>; profiles.avatar_url holds the path, written only by set_profile_avatar, storage reads are owner-only, so other members' pictures are signed by the avatar-links function (only paths currently set on a profile); never widen the bucket read policy.
 - submit_task_work notifies the client; dashboard polling reloads submissions with task status.
 - Call meeting links live on scheduled_calls.meeting_link, written only by set_call_meeting_link (participants, https only); reject_call_worker clears it so the next booking starts empty.
@@ -15,3 +15,8 @@
 - A worker's rating of a client reuses the five factor columns with CLIENT_RATING_QUESTIONS; ratingLabelsFor picks the labels, so averages and review rules are unchanged.
 - The Client Free vs Pro table reads CLIENT_PLAN_COMPARISON, and PLAN_OUTLINE's client plans are derived from it.
 - Terms of Service text lives only in TERMS_SECTIONS (terms.ts), rendered by TermsText for both the popup and /terms; Guide page figures (fees, 48h dispute window, 5% cancellation, 3% protection) must match the DB functions.
+
+- Urgency lives in task_is_urgent() (the client's tasks.urgent tag, or a deadline under fast_task_window() from posting; isUrgentTask mirrors it): open_task_board(_fast) lists urgent tasks only in Dashtask, and Home plus worker_task_feed leave them out.
+- Revision rounds are revision_rounds rows moved only by request/respond/close_revision_round (approved tasks, one open round per task); they never change task status or money. The tab is TaskWorkspaceTabs (?panel=revision), with rules in revisions.ts.
+- The one-time work-started notice and revision_requested alerts come from the notify_task_collaboration trigger on tasks, so every lock path is covered; the chat shows the notice until its notification is read.
+- A worker leaves an assignment through worker_decline_task (only before any submission) or respond_task_agreement(false); both reopen the task and notify the other side.

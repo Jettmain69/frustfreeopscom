@@ -6,6 +6,7 @@ import { z } from 'npm:zod@3'
 const PRO_PLAN_ID = 'plan_qDwTYc6bkczpv'
 const Body = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('task'), task_id: z.string().uuid(), app_origin: z.string().url().optional() }),
+  z.object({ kind: z.literal('task_post'), post_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('pro'), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('payment_method'), app_origin: z.string().url().optional() }),
 ])
@@ -37,7 +38,17 @@ Deno.serve(async (req) => {
       if (task.status !== 'payment_due') return json({ error: 'This task is not awaiting payment.' }, 409)
       const total = Math.round((Number(task.approved_price) + Number(task.platform_fee ?? 0) + Number(task.protection_fee ?? 0)) * 100) / 100
       apiVersion = '2026-11-25'
-      payload = { account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(task.title).slice(0, 60)}`, force_create_new_plan: true }, metadata: { kind: 'task', task_id: task.id, user_id: userId }, redirect_url: `${origin}/dashboard?paid=${task.id}` }
+      payload = { account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(task.title).slice(0, 24)}`, force_create_new_plan: true }, metadata: { kind: 'task', task_id: task.id, user_id: userId }, redirect_url: `${origin}/dashboard?paid=${task.id}` }
+    } else if (parsed.data.kind === 'task_post') {
+      // Pay first: the task itself is created by the webhook only once this payment succeeds.
+      const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+      const { data: post, error } = await admin.from('pending_task_posts').select('id, client_id, status, price, platform_fee, title').eq('id', parsed.data.post_id).maybeSingle()
+      if (error) throw error
+      if (!post || post.client_id !== userId) return json({ error: 'Task not found' }, 404)
+      if (post.status !== 'awaiting_payment') return json({ error: 'This task has already been paid for.' }, 409)
+      const total = Math.round((Number(post.price) + Number(post.platform_fee)) * 100) / 100
+      apiVersion = '2026-11-25'
+      payload = { account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(post.title).slice(0, 24)}`, force_create_new_plan: true }, metadata: { kind: 'task_post', post_id: post.id, user_id: userId }, redirect_url: `${origin}/dashboard?posted=${post.id}` }
     } else if (parsed.data.kind === 'payment_method') {
       // Setup-mode checkout saves the client's card without charging it.
       payload = { company_id: companyId, mode: 'setup', currency: 'usd', metadata: { kind: 'payment_method', user_id: userId }, redirect_url: `${origin}/dashboard?payment_method=1` }
