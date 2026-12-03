@@ -28,6 +28,9 @@ export const quoteRequestSchema = z.object({
 export type QuoteRequestForm = z.input<typeof quoteRequestSchema>;
 export const emptyQuoteForm: QuoteRequestForm = { title: "", category: "" as QuoteRequestForm["category"], brief: "", goals: "", deliverables: "", requirements: "", budget_band: "", start_date: "", target_date: "", reference_url: "", tags: [] };
 
+/** Quotations are a Pro-only area for every role; mirrors quote_access() in the database. */
+export const canUseQuotations = (plan: string | null | undefined): boolean => plan === "pro";
+
 /** Pro clients' requests are tagged Featured (the database decides; this only previews it in the form). */
 export const quoteIsFeaturedFor = (plan: string | null | undefined): boolean => plan === "pro";
 

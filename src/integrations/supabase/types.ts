@@ -4204,6 +4204,7 @@ export type Database = {
         }
       }
       public_worker_rating: { Args: { _worker_id: string }; Returns: number }
+      quote_access: { Args: { _user_id: string }; Returns: boolean }
       quote_center: { Args: Record<PropertyKey, never>; Returns: Json }
       rating_is_visible: {
         Args: { _created_at: string; _status: string }

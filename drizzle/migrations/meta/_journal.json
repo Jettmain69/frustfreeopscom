@@ -540,6 +540,20 @@
       "when": 1796317156126,
       "tag": "0076_milestone_blueprints_module",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1796329185749,
+      "tag": "0077_quotations_pro_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1796329231871,
+      "tag": "0078_quotations_pro_only_all_roles",
+      "breakpoints": true
     }
   ]
 }

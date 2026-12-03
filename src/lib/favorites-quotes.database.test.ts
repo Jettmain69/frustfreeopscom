@@ -7,6 +7,8 @@ const proClient = '00000000-0000-4000-8000-000000000002';
 const worker = '00000000-0000-4000-8000-000000000003';
 const otherWorker = '00000000-0000-4000-8000-000000000004';
 const unverified = '00000000-0000-4000-8000-000000000005';
+const freeClient = '00000000-0000-4000-8000-000000000006';
+const freeWorker = '00000000-0000-4000-8000-000000000007';
 let db: PGlite;
 const as = (id: string) => db.query("SELECT set_config('app.user_id',$1,false)", [id]);
 const one = async <T,>(sql: string, params: unknown[] = []) => (await db.query<T>(sql, params)).rows[0];
@@ -44,13 +46,20 @@ describe('favorite workers and quotation requests', () => {
     `);
     await db.exec(readFileSync('drizzle/migrations/0075_favorites_quote_requests_quote_messages.sql', 'utf8'));
     await db.exec(`
+      CREATE FUNCTION public.active_role(_user_id uuid) RETURNS text LANGUAGE sql STABLE AS $$ SELECT role FROM public.user_roles WHERE user_id=_user_id LIMIT 1 $$;
+      CREATE FUNCTION public.worker_pro_required() RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT false $$;
+    `);
+    for (const file of ['0077_quotations_pro_only.sql', '0078_quotations_pro_only_all_roles.sql']) await db.exec(readFileSync(`drizzle/migrations/${file}`, 'utf8'));
+    await db.exec(`
       INSERT INTO public.profiles(user_id,name,plan,business_name,typical_needs,payout_ok) VALUES
-        ('${client}','Free Client','free','Acme','Design work',false),
+        ('${client}','Main Client','pro','Acme','Design work',false),
+        ('${freeClient}','Free Client','free','Initech','Admin work',false),
+        ('${freeWorker}','Fred Free','free',NULL,NULL,true),
         ('${proClient}','Pro Client','pro','Globex','Research work',false),
-        ('${worker}','Wendy Worker','free',NULL,NULL,true),
-        ('${otherWorker}','Oscar Worker','free',NULL,NULL,true),
-        ('${unverified}','Una Unverified','free',NULL,NULL,false);
-      INSERT INTO public.user_roles(user_id,role) VALUES ('${client}','client'),('${proClient}','client'),('${worker}','worker'),('${otherWorker}','worker'),('${unverified}','worker');
+        ('${worker}','Wendy Worker','pro',NULL,NULL,true),
+        ('${otherWorker}','Oscar Worker','pro',NULL,NULL,true),
+        ('${unverified}','Una Unverified','pro',NULL,NULL,false);
+      INSERT INTO public.user_roles(user_id,role) VALUES ('${client}','client'),('${proClient}','client'),('${worker}','worker'),('${otherWorker}','worker'),('${unverified}','worker'),('${freeClient}','client'),('${freeWorker}','worker');
     `);
   });
 
@@ -68,11 +77,25 @@ describe('favorite workers and quotation requests', () => {
     expect((await one<{ n: number }>('SELECT count(*)::int n FROM public.favorite_workers')).n).toBe(0);
   });
 
-  it('tags a quotation request Featured only for Pro clients', async () => {
-    await as(client);
-    expect((await createQuote()).featured).toBe(false);
+  it('keeps quotations for Pro members only, clients and workers alike', async () => {
+    await as(freeClient);
+    await expect(createQuote()).rejects.toThrow(/Pro plan/);
     await as(proClient);
-    expect((await createQuote('Market research study')).featured).toBe(true);
+    const quote = await createQuote('Market research study');
+    expect(quote.featured).toBe(true);
+    const center = async () => (await one<{ r: unknown[] }>('SELECT public.quote_center() r')).r;
+    expect((await center()).length).toBeGreaterThan(0);
+    for (const member of [freeClient, freeWorker]) { await as(member); expect(await center()).toEqual([]); }
+    await as(freeWorker);
+    await expect(send(quote.id, null, 'I can do it')).rejects.toThrow(/Pro plan/);
+    // A client who leaves Pro can no longer reply in a conversation.
+    await as(worker);
+    await send(quote.id, null, 'Happy to help.');
+    await db.query("UPDATE public.profiles SET plan='free' WHERE user_id=$1", [proClient]);
+    await as(proClient);
+    await expect(send(quote.id, worker, 'Thanks')).rejects.toThrow(/Pro plan/);
+    expect(await center()).toEqual([]);
+    await db.query("UPDATE public.profiles SET plan='pro' WHERE user_id=$1", [proClient]);
   });
 
   it('needs a client and a detailed brief', async () => {

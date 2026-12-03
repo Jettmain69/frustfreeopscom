@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, CalendarDays, ExternalLink, LoaderCircle, MessageSquare, Send, Sparkles } from "lucide-react";
+import { ArrowLeft, CalendarDays, ExternalLink, LoaderCircle, Lock, MessageSquare, Send, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
 import { useNotifications } from "@/hooks/use-notifications";
@@ -10,7 +10,7 @@ import { quoteCenterKey, useQuoteCenter } from "@/hooks/use-quotes";
 import { toast } from "@/hooks/use-toast";
 import { money } from "@/lib/currency";
 import { postedAgo } from "@/lib/explorer";
-import { QUOTE_LIMITS, parseQuoteAmount, type QuoteRequest } from "@/lib/quotes";
+import { QUOTE_LIMITS, canUseQuotations, parseQuoteAmount, type QuoteRequest } from "@/lib/quotes";
 import { priceBandByKey, priceBandLabel } from "@/lib/tasks";
 import { AppLayout } from "@/components/app/AppLayout";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -155,9 +155,9 @@ function QuoteDetail({ request, workerParam, onBack, onPickWorker }: { request: 
   );
 }
 
-/** Quotations: clients manage their requests and read responses; workers browse open requests and respond. */
+/** Quotations: Pro members only. Clients manage their requests and read responses; workers browse open requests and respond. */
 const Quotes = () => {
-  const { role } = useAuth();
+  const { role, profile } = useAuth();
   const [params, setParams] = useSearchParams();
   const { data, isLoading, error } = useQuoteCenter();
   const isClient = role === "client";
@@ -168,6 +168,16 @@ const Quotes = () => {
   const selected = requestId ? all.find(r => r.id === requestId) : undefined;
   const involved = (r: QuoteRequest) => r.mine || r.threads.length > 0;
   const shown = show === "mine" ? all.filter(involved) : all.filter(r => r.status === "open");
+  if (!canUseQuotations(profile?.plan)) return (
+    <AppLayout eyebrow="Quotations" title="Quotation Requests" description="Detailed briefs and workers' quotes, in one place.">
+      <section aria-labelledby="quotes-locked-heading" className="mx-auto max-w-xl rounded-lg border border-primary/30 bg-primary/5 p-8 text-center">
+        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><Lock className="h-6 w-6" aria-hidden="true" /></span>
+        <h2 id="quotes-locked-heading" className="mt-4 text-xl font-semibold">Quotations are for Pro members</h2>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">{isClient ? "Upgrade to Pro to send a detailed brief and receive quotes from workers." : "Quotation requests open to workers on Pro. Worker Pro is not available yet, so there is nothing to do here for now."}</p>
+        {isClient && <Button asChild className="mt-6"><Link to="/settings#plan">View Pro options</Link></Button>}
+      </section>
+    </AppLayout>
+  );
   return (
     <AppLayout eyebrow="Quotations" title="Quotation Requests" description={isClient ? "Send a detailed brief, then read and answer workers' quotes in one place." : "Read clients' briefs and respond with your approach and your quote."} aside={isClient ? <RequestQuotationButton variant="default" /> : undefined}>
       {isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading quotation requests" />

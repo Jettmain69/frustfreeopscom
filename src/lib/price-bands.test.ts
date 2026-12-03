@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRICE_BANDS, canUsePriceBands, planFilters, filterTasks, priceBandByKey, priceInBand, type TaskFilterValues } from "./tasks";
-import { featuredForHome, parseQuoteAmount, quoteIsFeaturedFor, quoteRequestSchema, type QuoteRequest } from "./quotes";
+import { canUseQuotations, featuredForHome, parseQuoteAmount, quoteIsFeaturedFor, quoteRequestSchema, type QuoteRequest } from "./quotes";
 
 const base: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "" };
 const task = (price: number, deadline: string | null = null) => ({ category: "Design", price, deadline });
@@ -69,6 +69,8 @@ describe("quotation requests", () => {
     expect(quoteRequestSchema.safeParse({ ...brief, target_date: "2000-01-01" }).success).toBe(false);
   });
   it("tags only Pro clients' requests Featured", () => {
+    expect(canUseQuotations("pro")).toBe(true);
+    for (const plan of ["free", null, undefined, ""]) expect(canUseQuotations(plan)).toBe(false);
     expect(quoteIsFeaturedFor("pro")).toBe(true);
     expect(quoteIsFeaturedFor("free")).toBe(false);
     expect(quoteIsFeaturedFor(null)).toBe(false);
