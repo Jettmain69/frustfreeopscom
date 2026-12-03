@@ -58,6 +58,151 @@ export type Database = {
         }
         Relationships: []
       }
+      blueprint_generation_runs: {
+        Row: {
+          ai_model: string | null
+          confidence: number | null
+          config_version: string | null
+          created_at: string
+          finished_at: string | null
+          id: string
+          input_hash: string | null
+          outcome: string
+          output_hash: string | null
+          prompt_version: string | null
+          reasons: NonNullable<Json>
+          requested_by: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_model?: string | null
+          confidence?: number | null
+          config_version?: string | null
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          input_hash?: string | null
+          outcome?: string
+          output_hash?: string | null
+          prompt_version?: string | null
+          reasons?: NonNullable<Json>
+          requested_by: string
+          task_id: string
+        }
+        Update: {
+          ai_model?: string | null
+          confidence?: number | null
+          config_version?: string | null
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          input_hash?: string | null
+          outcome?: string
+          output_hash?: string | null
+          prompt_version?: string | null
+          reasons?: NonNullable<Json>
+          requested_by?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blueprint_generation_runs_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      blueprint_milestones: {
+        Row: {
+          acceptance_criteria: NonNullable<Json>
+          allocation_cents: number
+          blueprint_id: string
+          client_id: string
+          created_at: string
+          depends_on: NonNullable<Json>
+          description: string
+          estimated_hours: number
+          evidence_requirements: NonNullable<Json>
+          expected_output: string
+          id: string
+          revision_rounds_used: number
+          sequence: number
+          status: string
+          target_date: string | null
+          task_id: string
+          title: string
+          verified_at: string | null
+          work_package_ids: NonNullable<Json>
+          work_value: number
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acceptance_criteria: NonNullable<Json>
+          allocation_cents: number
+          blueprint_id: string
+          client_id: string
+          created_at?: string
+          depends_on?: NonNullable<Json>
+          description: string
+          estimated_hours: number
+          evidence_requirements?: NonNullable<Json>
+          expected_output: string
+          id?: string
+          revision_rounds_used?: number
+          sequence: number
+          status?: string
+          target_date?: string | null
+          task_id: string
+          title: string
+          verified_at?: string | null
+          work_package_ids?: NonNullable<Json>
+          work_value: number
+          worker_id: string
+        }
+        Update: {
+          acceptance_criteria?: NonNullable<Json>
+          allocation_cents?: number
+          blueprint_id?: string
+          client_id?: string
+          created_at?: string
+          depends_on?: NonNullable<Json>
+          description?: string
+          estimated_hours?: number
+          evidence_requirements?: NonNullable<Json>
+          expected_output?: string
+          id?: string
+          revision_rounds_used?: number
+          sequence?: number
+          status?: string
+          target_date?: string | null
+          task_id?: string
+          title?: string
+          verified_at?: string | null
+          work_package_ids?: NonNullable<Json>
+          work_value?: number
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blueprint_milestones_blueprint_id_fkey"
+            columns: ["blueprint_id"]
+            isOneToOne: false
+            referencedRelation: "project_blueprints"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "blueprint_milestones_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       dispute_evidence_links: {
         Row: {
           created_at: string
@@ -310,6 +455,120 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      milestone_reviews: {
+        Row: {
+          client_id: string
+          created_at: string
+          decision: string
+          feedback: string | null
+          id: string
+          milestone_id: string
+          revision_round: number
+          submission_id: string
+          task_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          created_at?: string
+          decision: string
+          feedback?: string | null
+          id?: string
+          milestone_id: string
+          revision_round?: number
+          submission_id: string
+          task_id: string
+          worker_id: string
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          decision?: string
+          feedback?: string | null
+          id?: string
+          milestone_id?: string
+          revision_round?: number
+          submission_id?: string
+          task_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "milestone_reviews_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: false
+            referencedRelation: "blueprint_milestones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "milestone_reviews_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: true
+            referencedRelation: "milestone_submissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "milestone_reviews_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      milestone_submissions: {
+        Row: {
+          client_id: string
+          evidence_url: string | null
+          id: string
+          milestone_id: string
+          note: string
+          submitted_at: string
+          task_id: string
+          version: number
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          evidence_url?: string | null
+          id?: string
+          milestone_id: string
+          note: string
+          submitted_at?: string
+          task_id: string
+          version: number
+          worker_id: string
+        }
+        Update: {
+          client_id?: string
+          evidence_url?: string | null
+          id?: string
+          milestone_id?: string
+          note?: string
+          submitted_at?: string
+          task_id?: string
+          version?: number
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "milestone_submissions_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: false
+            referencedRelation: "blueprint_milestones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "milestone_submissions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -676,6 +935,102 @@ export type Database = {
           years_experience?: number | null
         }
         Relationships: []
+      }
+      project_blueprints: {
+        Row: {
+          agreed_at: string | null
+          ai_model: string
+          analysis: NonNullable<Json>
+          blueprint_hash: string
+          budget_cents: number
+          client_confirmed_at: string | null
+          client_confirmed_hash: string | null
+          client_id: string
+          confidence: number
+          config_version: string
+          created_at: string
+          currency: string
+          deadline: string | null
+          id: string
+          input_hash: string
+          prompt_version: string
+          status: string
+          task_id: string
+          timezone: string
+          total_hours: number
+          version: number
+          work_packages: NonNullable<Json>
+          worker_accepted_at: string | null
+          worker_accepted_hash: string | null
+          worker_id: string
+          workload_ratio: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          agreed_at?: string | null
+          ai_model: string
+          analysis?: NonNullable<Json>
+          blueprint_hash: string
+          budget_cents: number
+          client_confirmed_at?: string | null
+          client_confirmed_hash?: string | null
+          client_id: string
+          confidence: number
+          config_version: string
+          created_at?: string
+          currency?: string
+          deadline?: string | null
+          id?: string
+          input_hash: string
+          prompt_version: string
+          status?: string
+          task_id: string
+          timezone?: string
+          total_hours: number
+          version: number
+          work_packages: NonNullable<Json>
+          worker_accepted_at?: string | null
+          worker_accepted_hash?: string | null
+          worker_id: string
+          workload_ratio?: number | null
+        }
+        Update: {
+          agreed_at?: string | null
+          ai_model?: string
+          analysis?: NonNullable<Json>
+          blueprint_hash?: string
+          budget_cents?: number
+          client_confirmed_at?: string | null
+          client_confirmed_hash?: string | null
+          client_id?: string
+          confidence?: number
+          config_version?: string
+          created_at?: string
+          currency?: string
+          deadline?: string | null
+          id?: string
+          input_hash?: string
+          prompt_version?: string
+          status?: string
+          task_id?: string
+          timezone?: string
+          total_hours?: number
+          version?: number
+          work_packages?: NonNullable<Json>
+          worker_accepted_at?: string | null
+          worker_accepted_hash?: string | null
+          worker_id?: string
+          workload_ratio?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_blueprints_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       qualification_reviews: {
         Row: {
@@ -2926,6 +3281,80 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      confirm_blueprint: {
+        Args: { _blueprint_id: string }
+        Returns: {
+          agreed_at: string | null
+          ai_model: string
+          analysis: NonNullable<Json>
+          blueprint_hash: string
+          budget_cents: number
+          client_confirmed_at: string | null
+          client_confirmed_hash: string | null
+          client_id: string
+          confidence: number
+          config_version: string
+          created_at: string
+          currency: string
+          deadline: string | null
+          id: string
+          input_hash: string
+          prompt_version: string
+          status: string
+          task_id: string
+          timezone: string
+          total_hours: number
+          version: number
+          work_packages: NonNullable<Json>
+          worker_accepted_at: string | null
+          worker_accepted_hash: string | null
+          worker_id: string
+          workload_ratio: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "project_blueprints"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      confirm_blueprint_internal: {
+        Args: { _blueprint_id: string; _uid: string }
+        Returns: {
+          agreed_at: string | null
+          ai_model: string
+          analysis: NonNullable<Json>
+          blueprint_hash: string
+          budget_cents: number
+          client_confirmed_at: string | null
+          client_confirmed_hash: string | null
+          client_id: string
+          confidence: number
+          config_version: string
+          created_at: string
+          currency: string
+          deadline: string | null
+          id: string
+          input_hash: string
+          prompt_version: string
+          status: string
+          task_id: string
+          timezone: string
+          total_hours: number
+          version: number
+          work_packages: NonNullable<Json>
+          worker_accepted_at: string | null
+          worker_accepted_hash: string | null
+          worker_id: string
+          workload_ratio: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "project_blueprints"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       confirm_payment_method_internal: {
         Args: { _on_file: boolean; _user_id: string }
         Returns: undefined
@@ -3579,6 +4008,18 @@ export type Database = {
         Returns: undefined
       }
       message_contact_flags: { Args: { _body: string }; Returns: string[] }
+      milestone_eligible: { Args: { _price: number }; Returns: boolean }
+      milestone_max_price: { Args: Record<PropertyKey, never>; Returns: number }
+      milestone_notify: {
+        Args: { _body: string; _kind: string; _task: string; _user: string }
+        Returns: undefined
+      }
+      milestone_revision_limit: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      milestone_task_worker: { Args: { _task_id: string }; Returns: string }
+      milestone_valuation: { Args: { _task_id: string }; Returns: Json }
       my_scheduled_calls: { Args: Record<PropertyKey, never>; Returns: Json }
       my_track_record: { Args: Record<PropertyKey, never>; Returns: Json }
       negotiation_conversations: {
@@ -3911,6 +4352,38 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "task_agreements"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      review_milestone: {
+        Args: { _feedback: string; _milestone_id: string; _verify: boolean }
+        Returns: {
+          acceptance_criteria: NonNullable<Json>
+          allocation_cents: number
+          blueprint_id: string
+          client_id: string
+          created_at: string
+          depends_on: NonNullable<Json>
+          description: string
+          estimated_hours: number
+          evidence_requirements: NonNullable<Json>
+          expected_output: string
+          id: string
+          revision_rounds_used: number
+          sequence: number
+          status: string
+          target_date: string | null
+          task_id: string
+          title: string
+          verified_at: string | null
+          work_package_ids: NonNullable<Json>
+          work_value: number
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "blueprint_milestones"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -4348,6 +4821,43 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      store_blueprint_internal: {
+        Args: { _blueprint: Json; _task_id: string }
+        Returns: {
+          agreed_at: string | null
+          ai_model: string
+          analysis: NonNullable<Json>
+          blueprint_hash: string
+          budget_cents: number
+          client_confirmed_at: string | null
+          client_confirmed_hash: string | null
+          client_id: string
+          confidence: number
+          config_version: string
+          created_at: string
+          currency: string
+          deadline: string | null
+          id: string
+          input_hash: string
+          prompt_version: string
+          status: string
+          task_id: string
+          timezone: string
+          total_hours: number
+          version: number
+          work_packages: NonNullable<Json>
+          worker_accepted_at: string | null
+          worker_accepted_hash: string | null
+          worker_id: string
+          workload_ratio: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "project_blueprints"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       submit_identity_verification: {
         Args: { _file_path: string; _note?: string }
         Returns: {
@@ -4364,6 +4874,38 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "identity_verification_submissions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      submit_milestone: {
+        Args: { _milestone_id: string; _note: string; _url: string }
+        Returns: {
+          acceptance_criteria: NonNullable<Json>
+          allocation_cents: number
+          blueprint_id: string
+          client_id: string
+          created_at: string
+          depends_on: NonNullable<Json>
+          description: string
+          estimated_hours: number
+          evidence_requirements: NonNullable<Json>
+          expected_output: string
+          id: string
+          revision_rounds_used: number
+          sequence: number
+          status: string
+          target_date: string | null
+          task_id: string
+          title: string
+          verified_at: string | null
+          work_package_ids: NonNullable<Json>
+          work_value: number
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "blueprint_milestones"
           isOneToOne: true
           isSetofReturn: false
         }

@@ -1,3 +1,4 @@
+import { MilestoneValuation } from '@/components/milestones/MilestoneValuation';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { FileText, LoaderCircle } from 'lucide-react';
@@ -87,6 +88,7 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
     {!data && !error && <p role="status" className="flex gap-2 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Loading evidence…</p>}
     {data && <>
       <DisputeEvidenceLinks taskId={task.id} canAdd={false} />
+      <MilestoneValuation taskId={task.id} />
       <section><h3 className="font-semibold">Worker submissions ({data.submissions.length})</h3>
         {!data.submissions.length && <p className="mt-2 text-sm text-muted-foreground">No work submitted.</p>}
         {data.submissions.map(sub => <article key={sub.id} className="mt-3 space-y-2 border-l-2 border-border pl-3 text-sm">

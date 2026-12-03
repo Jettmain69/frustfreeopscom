@@ -533,6 +533,13 @@
       "when": 1796312392979,
       "tag": "0075_favorites_quote_requests_quote_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1796317156126,
+      "tag": "0076_milestone_blueprints_module",
+      "breakpoints": true
     }
   ]
 }

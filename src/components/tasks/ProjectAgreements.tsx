@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { toast } from "@/hooks/use-toast";
 import { money } from "@/lib/currency";
+import { MilestonePlan } from "@/components/milestones/MilestonePlan";
 
 type Agreement = Tables<"task_agreements">;
 
@@ -14,6 +15,7 @@ export function ProjectAgreements({ userId, refreshKey, onChanged }: { userId: s
   const [items, setItems] = useState<Agreement[]>([]);
   const [open, setOpen] = useState<Agreement | null>(null);
   const [busy, setBusy] = useState(false);
+  const [planBusy, setPlanBusy] = useState(false);
   const load = useCallback(async () => {
     const { data } = await supabase.from("task_agreements").select("*").eq("status", "pending").or(`client_id.eq.${userId},worker_id.eq.${userId}`).order("created_at", { ascending: false });
     setItems(data ?? []);
@@ -54,7 +56,8 @@ export function ProjectAgreements({ userId, refreshKey, onChanged }: { userId: s
             <div><dt className="text-xs uppercase text-muted-foreground">Worker</dt><dd className="mt-1">{open.worker_name}{open.worker_agreed_at && " · Agreed"}</dd></div>
           </div>
         </dl>}
-        <DialogFooter><Button variant="outline" disabled={busy} onClick={() => void respond(false)}>Decline</Button>{open && !mine(open) && <Button disabled={busy} onClick={() => void respond(true)}>{busy ? "Saving…" : "I Agree"}</Button>}</DialogFooter>
+        {open && <MilestonePlan key={open.id} taskId={open.task_id} price={Number(open.price)} onBusyChange={setPlanBusy} />}
+        <DialogFooter><Button variant="outline" disabled={busy} onClick={() => void respond(false)}>Decline</Button>{open && !mine(open) && <Button disabled={busy || planBusy} onClick={() => void respond(true)}>{busy ? "Saving…" : planBusy ? "Preparing plan…" : "I Agree"}</Button>}</DialogFooter>
       </DialogContent>
     </Dialog>
   </section>;

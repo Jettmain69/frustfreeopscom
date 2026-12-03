@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNotifications } from "@/hooks/use-notifications";
 import { revisionNeedsMe, revisionTabVisible } from "@/lib/revisions";
+import { useBlueprint } from "@/hooks/use-blueprint";
+import { milestoneEligible } from "@/lib/milestones";
+import { MilestoneProgress } from "@/components/milestones/MilestoneProgress";
 import { RevisionRounds, useRevisionRounds } from "./RevisionRounds";
 import { TaskAftercare } from "./TaskAftercare";
 import { TaskChat } from "./TaskChat";
@@ -38,17 +41,22 @@ export function TaskWorkspaceTabs({ task, userId, onChanged }: { task: Workspace
     <TaskChat taskId={task.id} canSend={canSend} />
   </div>;
   const showRevision = revisionTabVisible(task.status, rounds.data?.length ?? 0);
+  // Milestones are an add-on: the tab appears only when the task has a plan, or can still get one.
+  const plan = useBlueprint(task.id);
+  const showMilestones = Boolean(plan.data?.blueprint) || (task.status === "locked" && plan.data?.price != null && milestoneEligible(plan.data.price));
   const panel = params.get("panel");
-  const tab = panel === "details" || (panel === "revision" && showRevision) ? panel : "messages";
+  const tab = panel === "details" || (panel === "revision" && showRevision) || (panel === "milestones" && showMilestones) ? panel : "messages";
   const setTab = (value: string) => setParams(prev => { const next = new URLSearchParams(prev); if (value === "messages") next.delete("panel"); else next.set("panel", value); return next; }, { replace: true });
   return <Tabs value={tab} onValueChange={setTab}>
     <TabsList>
       <TabsTrigger value="messages">Messages</TabsTrigger>
       <TabsTrigger value="details">Task details</TabsTrigger>
+      {showMilestones && <TabsTrigger value="milestones">Milestones</TabsTrigger>}
       {showRevision && <TabsTrigger value="revision">Revision Round{revisionNeedsMe(rounds.data ?? [], isClient) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>}
     </TabsList>
     <TabsContent value="messages" className="mt-4">{messages}</TabsContent>
     <TabsContent value="details" className="mt-4"><TaskDetails taskId={task.id} userId={userId} onChanged={onChanged} /></TabsContent>
+    {showMilestones && <TabsContent value="milestones" className="mt-4"><MilestoneProgress taskId={task.id} taskStatus={task.status} userId={userId} clientId={task.client_id} /></TabsContent>}
     {showRevision && <TabsContent value="revision" className="mt-4"><RevisionRounds taskId={task.id} taskStatus={task.status} isClient={isClient} onChanged={onChanged} /></TabsContent>}
   </Tabs>;
 }

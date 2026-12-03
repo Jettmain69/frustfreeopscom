@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { CreditCard, FilePlus2, Handshake, Scale, Undo2 } from "lucide-react";
+import { CreditCard, FilePlus2, Handshake, Scale, Undo2, ListChecks } from "lucide-react";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { SEO } from "@/components/SEO";
@@ -24,6 +24,12 @@ const sections = [
     { q: "What are the service fees?", a: ["Each side pays its own fee, based on the task price: under $20, 10% with a $1 minimum; $20 to under $100, 8%; $100 to under $500, 6%; $500 and above, 5%.", "The client's fee is added to the task price. The worker's fee is deducted from the task price when the work is approved."] },
     { q: "When does the worker get paid?", a: ["When the client approves the submitted work, the earnings are added to the worker's Wallet automatically."] },
     { q: "How do withdrawals work?", a: ["Workers withdraw from the Wallet to the payout method they set up during payout verification. The minimum withdrawal is $10, and payouts are sent automatically without a manual approval step."] },
+  ] },
+  { id: "milestones", icon: ListChecks, title: "Milestones", intro: "Checkpoints for tasks under $399, so both sides can see progress.", items: [
+    { q: "What is a milestone plan?", a: ["For tasks under $399, once a worker is chosen, the Project Agreement shows a milestone plan prepared automatically from the task details. It splits the work into checkpoints, each with estimated hours, a target date, a share of the task price and acceptance criteria.", "Agreeing to the Project Agreement also confirms that exact plan. If the task details are too unclear for a reliable plan, the task simply continues without milestones."] },
+    { q: "Can we edit the milestones?", a: ["No. Neither the client nor the worker can change, add, remove or reorder milestones. The plan both of you confirmed is kept permanently as the record of what was agreed."] },
+    { q: "Do milestones release payments?", a: ["No. Milestones are progress checkpoints only. The full task payment is settled after final completion, exactly as for any other task. The value shown on each milestone is there for transparency and to help our team value the work if a dispute happens."] },
+    { q: "How do milestone submissions and reviews work?", a: ["The worker opens the task's Milestones tab, describes what was completed and can add a secure link as evidence. The client then verifies the milestone or asks for a revision with feedback tied to the acceptance criteria.", "Each milestone includes two revision rounds. Using them up never forces the client to accept: if the criteria are still not met, raise a dispute. The final work is still handed in with Submit Work."] },
   ] },
   { id: "disputes", icon: Scale, title: "Disputes", intro: "What to do when the work or the review does not go as expected.", items: [
     { q: "What can a client do with submitted work?", a: ["Approve it, ask for a revision with a note explaining what to change, or open a dispute if the work does not match the task."] },
