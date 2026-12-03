@@ -6,6 +6,9 @@ import { whopPayoutSetup } from "@/lib/payouts";
 import { needsSecondStep } from "@/lib/two-factor";
 import { TwoFactorChallenge } from "@/components/app/TwoFactorChallenge";
 import { AccessRevoked } from "@/components/app/AccessRevoked";
+import { TermsGate, WelcomeDialog } from "@/components/app/TermsGate";
+import { needsTermsAcceptance } from "@/lib/terms";
+import { useLocation } from "react-router-dom";
 import { AuthContext } from "./auth-context";
 import type { AppRole, Profile, TeamRole } from "./auth-context";
 
@@ -17,6 +20,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [teamRole, setTeamRole] = useState<TeamRole | null>(null);
   const [loading, setLoading] = useState(true);
   const [secondStepPending, setSecondStepPending] = useState(false);
+  const [welcome, setWelcome] = useState(false);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     let active = true;
@@ -116,5 +121,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Accounts with 2-step sign-in see only the code prompt until they pass it.
   // A revoked account sees only the notice; the database separately refuses its new tasks, interest, work, messages and withdrawals.
-  return <AuthContext.Provider value={value}>{user && !loading && profile?.access_revoked ? <AccessRevoked /> : user && !loading && secondStepPending ? <TwoFactorChallenge onVerified={() => setSecondStepPending(false)} /> : children}</AuthContext.Provider>;
+  // An account that has not accepted the terms sees only the terms; the password-reset page stays reachable so a recovery link still works.
+  const ready = Boolean(user) && !loading;
+  const acceptTerms = async () => { await refreshProfile(); setWelcome(true); };
+  const screen = ready && profile?.access_revoked ? <AccessRevoked />
+    : ready && secondStepPending ? <TwoFactorChallenge onVerified={() => setSecondStepPending(false)} />
+    : ready && needsTermsAcceptance(profile) && pathname !== "/reset-password" ? <TermsGate onAccepted={acceptTerms} />
+    : <>{children}{user && welcome && <WelcomeDialog role={role} onClose={() => setWelcome(false)} />}</>;
+  return <AuthContext.Provider value={value}>{screen}</AuthContext.Provider>;
 };

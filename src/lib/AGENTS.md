@@ -14,3 +14,4 @@
 - Work and evidence links accept any https URL: isSecureLink (links.ts) mirrors is_secure_link(); a submission needs a link or an uploaded file.
 - A worker's rating of a client reuses the five factor columns with CLIENT_RATING_QUESTIONS; ratingLabelsFor picks the labels, so averages and review rules are unchanged.
 - The Client Free vs Pro table reads CLIENT_PLAN_COMPARISON, and PLAN_OUTLINE's client plans are derived from it.
+- Terms of Service text lives only in TERMS_SECTIONS (terms.ts), rendered by TermsText for both the popup and /terms; Guide page figures (fees, 48h dispute window, 5% cancellation, 3% protection) must match the DB functions.

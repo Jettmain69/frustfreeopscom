@@ -20,6 +20,7 @@ const Wallet = lazy(() => import("./pages/Wallet"));
 const AccountSettings = lazy(() => import("./pages/AccountSettings"));
 const PayoutSetup = lazy(() => import("./pages/PayoutSetup"));
 const Legal = lazy(() => import("./pages/Legal"));
+const Guide = lazy(() => import("./pages/Guide"));
 const Home = lazy(() => import("./pages/Home"));
 const Workers = lazy(() => import("./pages/Workers"));
 const WorkerProfile = lazy(() => import("./pages/WorkerProfile"));
@@ -65,6 +66,8 @@ const App = () => (
               <Route path="/support" element={<Support />} />
               <Route path="/payout-setup" element={<PayoutSetup />} />
               <Route path="/payout-setup/complete" element={<PayoutSetup />} />
+              <Route path="/guide" element={<Guide />} />
+              <Route path="/faq" element={<Navigate to="/guide" replace />} />
               <Route path="/terms" element={<Legal />} />
               <Route path="/privacy" element={<Legal />} />
               <Route path="*" element={<NotFound />} />

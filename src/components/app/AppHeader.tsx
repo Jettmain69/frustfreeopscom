@@ -2,7 +2,7 @@ import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
 import { useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, LogOut, Menu, Repeat, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
+import { Bell, Briefcase, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, BookOpen, LogOut, Menu, Repeat, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -28,6 +28,7 @@ function useLinks() {
     { to: "/fast", label: "Fast Tasks", icon: Zap },
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }] : []),
     { to: "/suggestions", label: "Suggestions", icon: LightbulbIcon },
+    { to: "/guide", label: "FAQ & Guide", icon: BookOpen },
     ...(teamRole ? [{ to: "/admin", label: "Admin", icon: Shield }] : []),
   ];
 }

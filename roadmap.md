@@ -103,3 +103,6 @@
 - [x] Home is the explorer feed (full task details, poster, posted time, funded label, keyword suggestions, filters, sorting); Coming Soon moved to Home by role; Tasks tab shows the task list first.
 - [x] PDF updates: Home category rows with Not Interested, Coming Soon top right, email login link, any secure link or file upload, cross-role reports with optional description, Revoke Access, notification popups with Mark all read / Clear all, five client rating questions, Client Free vs Pro table, BETA49 banner on the client dashboard only, Meet the Team on About.
 - [ ] Verify a real emailed login link, a worker's Not Interested, and revoking a real member — needs the user's inbox, a worker account and a disposable member.
+- [x] Mandatory Terms of Service popup at sign-in (Accept / Decline signs out with a notice), one-time role welcome, acceptance time stored per account, and the FAQ & Guide page in the main navigation.
+- [ ] Replace the draft Terms of Service text with the owner's draft PDF — the PDF did not arrive with the answer; waiting for the upload.
+- [ ] Verify Accept → welcome message and Decline → sign-out notice with a real account — a test member cannot be created (signup requires consent details) and pressing either button as the owner would record his acceptance or sign him out everywhere.

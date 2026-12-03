@@ -2,23 +2,24 @@ import { Link, useLocation } from "react-router-dom";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { SEO } from "@/components/SEO";
+import { TermsText } from "@/components/TermsText";
 
 const Legal = () => {
   const privacy = useLocation().pathname === "/privacy";
   const title = privacy ? "Privacy Policy" : "Terms of Service";
   return (
     <div className="workspace-theme min-h-screen bg-background text-foreground">
-      <SEO title={`${title} | FrustFreeOps`} description={`${title} for the FrustFreeOps task marketplace. Full content is coming soon.`} path={privacy ? "/privacy" : "/terms"} />
+      <SEO title={`${title} | FrustFreeOps`} description={privacy ? "Privacy Policy for the FrustFreeOps task marketplace. Full content is coming soon." : "Terms of Service for the FrustFreeOps task marketplace: accounts, tasks, payments, disputes and cancellations."} path={privacy ? "/privacy" : "/terms"} />
       <Header />
       <main className="container px-6 pb-20 pt-32">
         <article className="mx-auto max-w-3xl break-words">
           <p className="mb-3 text-sm font-medium text-muted-foreground">FrustFreeOps</p>
           <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
           <div className="mt-8 space-y-8 text-base leading-8 text-muted-foreground">
-            <section className="space-y-3">
+            {privacy ? <section className="space-y-3">
               <h2 className="text-xl font-semibold text-foreground">Content coming soon</h2>
               <p>This is a placeholder page. The full {title.toLowerCase()} will be added here.</p>
-            </section>
+            </section> : <TermsText />}
             {privacy && <>
               <section className="space-y-3">
                 <h2 className="text-xl font-semibold text-foreground">Account and marketplace information</h2>

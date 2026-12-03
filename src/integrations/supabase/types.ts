@@ -464,6 +464,7 @@ export type Database = {
           pro_upsell_last_shown_at: string | null
           rating_avg: number
           skills: string[]
+          terms_accepted_at: string | null
           typical_needs: string | null
           user_id: string
           verification_status: Database["public"]["Enums"]["verification_status"]
@@ -505,6 +506,7 @@ export type Database = {
           pro_upsell_last_shown_at?: string | null
           rating_avg?: number
           skills?: string[]
+          terms_accepted_at?: string | null
           typical_needs?: string | null
           user_id: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
@@ -545,6 +547,7 @@ export type Database = {
           pro_upsell_last_shown_at?: string | null
           rating_avg?: number
           skills?: string[]
+          terms_accepted_at?: string | null
           typical_needs?: string | null
           user_id?: string
           verification_status?: Database["public"]["Enums"]["verification_status"]
@@ -1866,6 +1869,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_terms: { Args: Record<PropertyKey, never>; Returns: string }
       active_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]

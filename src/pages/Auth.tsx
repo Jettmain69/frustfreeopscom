@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import type { FormEvent } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, BriefcaseBusiness, Check, LoaderCircle, UserRound } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -40,7 +40,9 @@ const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
+  // A member who declined the terms lands here signed out, with the reason.
+  const notice = (useLocation().state as { notice?: string } | null)?.notice;
+  const [errorMessage, setErrorMessage] = useState(notice ?? "");
   const [successMessage, setSuccessMessage] = useState("");
   // Live countdown while the sign-in service makes the user wait before another reset email.
   const [resetWaitUntil, setResetWaitUntil] = useState(0);
