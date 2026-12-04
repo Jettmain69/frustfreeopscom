@@ -17,3 +17,19 @@ export function useHighValueEnabled() {
   });
   return data === true;
 }
+
+/** Any member-readable platform switch (platform_config). Reads as off until the server says otherwise. */
+export function usePlatformFlag(key: "high_value_tasks_enabled" | "dto_waitlist_open") {
+  const { user } = useAuth();
+  const { data } = useQuery({
+    queryKey: ["platform-flag", key, user?.id],
+    enabled: Boolean(user),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("platform_config").select("enabled").eq("key", key).maybeSingle();
+      if (error) throw error;
+      return data?.enabled === true;
+    },
+  });
+  return data === true;
+}

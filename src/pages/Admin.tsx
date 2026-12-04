@@ -4,7 +4,8 @@ import { ActivityLog } from '@/components/admin/ActivityLog';
 import { AppHeader } from '@/components/app/AppHeader';
 import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import { LoaderCircle, ChevronDown, ChevronUp, RefreshCw, Users, Scale, Flag, History, DollarSign, ListChecks, Wallet, LifeBuoy } from 'lucide-react';
+import { LoaderCircle, ChevronDown, ChevronUp, RefreshCw, Users, Scale, Flag, History, DollarSign, ListChecks, Wallet, LifeBuoy, DoorOpen } from 'lucide-react';
+import { AdminWaitlist } from '@/components/admin/AdminWaitlist';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
@@ -89,6 +90,7 @@ const SECTIONS = [
   { id: 'tasks', label: 'Tasks', icon: ListChecks },
   { id: 'payouts', label: 'Payouts', icon: Wallet },
   { id: 'support', label: 'Support', icon: LifeBuoy },
+  { id: 'waitlist', label: 'Waitlist', icon: DoorOpen },
 ] as const;
 
 /** Views inside one admin section; the open one is kept in the URL (?view=) so it survives a reload. */
@@ -158,6 +160,7 @@ export default function Admin() {
       { id: 'pricing', label: 'Pricing review', content: <PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /> },
     ]} />,
     payouts: <AdminPayouts />,
+    waitlist: <AdminWaitlist />,
     support: <div><div className="flex justify-end"><Link to="/admin/suggestions" className="text-sm font-medium text-primary hover:underline">View Suggestion Box →</Link></div><SupportTickets /></div>,
   };
 

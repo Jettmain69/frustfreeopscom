@@ -5,7 +5,6 @@ type TaskStatus = Tables<"tasks">["status"];
 /** Budgets under this amount use the standard pricing-review flow; at or above it (or no budget) a scheduled call sets the price. */
 export const SCHEDULED_TIER_THRESHOLD = 400;
 export const PROTECTION_RATE = 0.03;
-export const UNPROTECTED_CANCELLATION_RATE = 0.05;
 
 export const HIGH_VALUE_COMING_SOON = "High-value scheduled projects are launching soon. Standard tasks are live now.";
 /** True when a budget would send the task into the scheduled flow while that flow is switched off. */
@@ -19,10 +18,17 @@ const cents = (value: number) => Math.round(value * 100) / 100;
 
 export const protectionFee = (price: number, isProtected: boolean) => (isProtected ? cents(price * PROTECTION_RATE) : 0);
 
-/** Refund on client cancellation of a funded, unassigned task. The protection fee itself is never refunded. */
-export const cancellationRefund = (price: number, isProtected: boolean) => {
-  const fee = isProtected ? 0 : cents(price * UNPROTECTED_CANCELLATION_RATE);
-  return { fee, refund: cents(price - fee) };
+/** What task_cancellation_quote() returns: the server decides every cancellation amount. */
+export type CancellationQuote = {
+  allowed: boolean; reason?: string; stage?: "unpaid" | "before_assignment" | "after_assignment";
+  base?: number; rate?: number; fee?: number; worker_pay?: number; worker_fee?: number; refund?: number; protected?: boolean; platform_fee_refund?: number;
+};
+
+/** Mirrors cancellation_fee_rate(): once a worker is assigned the fee is 3%, 4% or 5% by thirds of the time from assignment to the deadline. */
+export const cancellationFeeRate = (assignedAt: Date | null, deadline: Date | null, at: Date) => {
+  if (!assignedAt || !deadline || deadline <= assignedAt || at >= deadline) return 0.05;
+  const passed = (at.getTime() - assignedAt.getTime()) / (deadline.getTime() - assignedAt.getTime());
+  return passed < 1 / 3 ? 0.03 : passed < 2 / 3 ? 0.04 : 0.05;
 };
 
 export const EDITABLE_STATUSES: TaskStatus[] = ["pending_price_review", "needs_client_revision", "payment_due", "scheduling_open"];
@@ -31,11 +37,11 @@ export const LIVE_STATUSES: TaskStatus[] = ["open", "agreement_pending", "locked
 export const isLive = (status: TaskStatus) => LIVE_STATUSES.includes(status);
 export const LIVE_EDIT_MESSAGE = "This task is already live. Use the task chat to discuss any changes with your worker.";
 
-export const canClientCancel = (task: Pick<Tables<"tasks">, "status" | "paid_at" | "locked_by" | "active_negotiation_id">) =>
-  (task.status === "open" && task.paid_at !== null && !task.locked_by && !task.active_negotiation_id)
+/** Cancel is offered until the final work is delivered: free before a worker is assigned, with a fee afterwards. */
+export const canClientCancel = (task: Pick<Tables<"tasks">, "status" | "paid_at" | "locked_by">) =>
   // A task that is not paid for is not live yet and can be withdrawn at no charge.
-  || (task.status === "payment_due" && task.paid_at === null && !task.locked_by)
-  || (task.status === "locked" && task.paid_at !== null && Boolean((task as { project_protection?: boolean }).project_protection));
+  (task.status === "payment_due" && task.paid_at === null && !task.locked_by)
+  || (task.paid_at !== null && (task.status === "open" || task.status === "agreement_pending" || task.status === "locked"));
 
 export const localTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 

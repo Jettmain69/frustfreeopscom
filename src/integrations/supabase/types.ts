@@ -355,6 +355,43 @@ export type Database = {
           },
         ]
       }
+      dto_waitlist: {
+        Row: {
+          can_work_on: string
+          created_at: string
+          email: string
+          experience: string
+          id: string
+          intro: string
+          phone: string
+          phone_country_code: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          can_work_on: string
+          created_at?: string
+          email: string
+          experience: string
+          id?: string
+          intro: string
+          phone: string
+          phone_country_code: string
+          user_id: string
+        }
+        Update: {
+          can_work_on?: string
+          created_at?: string
+          email?: string
+          experience?: string
+          id?: string
+          intro?: string
+          phone?: string
+          phone_country_code?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       earnings_ledger: {
         Row: {
           amount: number
@@ -713,6 +750,7 @@ export type Database = {
           payment_reference: string | null
           platform_fee: number
           price: number
+          reopen_request_id: string | null
           status: string
           tags: string[]
           task_id: string | null
@@ -735,6 +773,7 @@ export type Database = {
           payment_reference?: string | null
           platform_fee: number
           price: number
+          reopen_request_id?: string | null
           status?: string
           tags?: string[]
           task_id?: string | null
@@ -756,6 +795,7 @@ export type Database = {
           payment_reference?: string | null
           platform_fee?: number
           price?: number
+          reopen_request_id?: string | null
           status?: string
           tags?: string[]
           task_id?: string | null
@@ -2206,6 +2246,45 @@ export type Database = {
           },
         ]
       }
+      task_recordings: {
+        Row: {
+          created_at: string
+          id: string
+          label: string | null
+          party: string
+          task_id: string
+          url: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          label?: string | null
+          party: string
+          task_id: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string | null
+          party?: string
+          task_id?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_recordings_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_refunds: {
         Row: {
           amount: number
@@ -2267,6 +2346,119 @@ export type Database = {
           },
         ]
       }
+      task_reopen_offers: {
+        Row: {
+          amount: number
+          client_id: string
+          created_at: string
+          id: string
+          note: string | null
+          proposed_by: string
+          request_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          client_id: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          proposed_by: string
+          request_id: string
+          worker_id: string
+        }
+        Update: {
+          amount?: number
+          client_id?: string
+          created_at?: string
+          id?: string
+          note?: string | null
+          proposed_by?: string
+          request_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_reopen_offers_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "task_reopen_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_reopen_requests: {
+        Row: {
+          amount: number | null
+          amount_by: string | null
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          declined_by: string | null
+          id: string
+          new_task_id: string | null
+          post_id: string | null
+          scope: string
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          amount_by?: string | null
+          client_id: string
+          created_at?: string
+          decided_at?: string | null
+          declined_by?: string | null
+          id?: string
+          new_task_id?: string | null
+          post_id?: string | null
+          scope: string
+          status?: string
+          task_id: string
+          worker_id: string
+        }
+        Update: {
+          amount?: number | null
+          amount_by?: string | null
+          client_id?: string
+          created_at?: string
+          decided_at?: string | null
+          declined_by?: string | null
+          id?: string
+          new_task_id?: string | null
+          post_id?: string | null
+          scope?: string
+          status?: string
+          task_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_reopen_requests_new_task_id_fkey"
+            columns: ["new_task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_reopen_requests_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "pending_task_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_reopen_requests_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_time_slots: {
         Row: {
           created_at: string
@@ -2305,6 +2497,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -2357,6 +2551,8 @@ export type Database = {
           active_negotiation_id?: string | null
           approved_price?: number | null
           cancellation_fee?: number | null
+          cancellation_fee_rate?: number | null
+          cancellation_worker_amount?: number | null
           cancelled_at?: string | null
           category: string
           client_id: string
@@ -2408,6 +2604,8 @@ export type Database = {
           active_negotiation_id?: string | null
           approved_price?: number | null
           cancellation_fee?: number | null
+          cancellation_fee_rate?: number | null
+          cancellation_worker_amount?: number | null
           cancelled_at?: string | null
           category?: string
           client_id?: string
@@ -2675,6 +2873,30 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_reopen_price: {
+        Args: { _request_id: string }
+        Returns: {
+          amount: number | null
+          amount_by: string | null
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          declined_by: string | null
+          id: string
+          new_task_id: string | null
+          post_id: string | null
+          scope: string
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_reopen_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       accept_terms: { Args: Record<PropertyKey, never>; Returns: string }
       active_role: {
         Args: { _user_id: string }
@@ -2697,6 +2919,24 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      add_task_recording: {
+        Args: { _label?: string; _task_id: string; _url: string }
+        Returns: {
+          created_at: string
+          id: string
+          label: string | null
+          party: string
+          task_id: string
+          url: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_recordings"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_activity_list: {
         Args: { _action_type?: string; _admin_id?: string; _page?: number }
         Returns: Json
@@ -2706,6 +2946,7 @@ export type Database = {
         Returns: undefined
       }
       admin_direct_threads: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_dto_waitlist: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_flagged_messages: { Args: { _page?: number }; Returns: Json }
       admin_identity_verification_queue: {
         Args: { _page?: number }
@@ -2717,6 +2958,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -2838,6 +3081,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -2934,6 +3179,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -3035,6 +3282,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -3120,6 +3369,11 @@ export type Database = {
       }
       can_read_negotiation: { Args: { _id: string }; Returns: boolean }
       can_read_task_thread: { Args: { _task_id: string }; Returns: boolean }
+      cancellation_fee_rate: {
+        Args: { _assigned_at: string; _at: string; _deadline: string }
+        Returns: number
+      }
+      cancellation_terms_internal: { Args: { _task_id: string }; Returns: Json }
       claim_pro_upsell: { Args: Record<PropertyKey, never>; Returns: boolean }
       clear_all_worker_notifications: {
         Args: Record<PropertyKey, never>
@@ -3131,6 +3385,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -3191,6 +3447,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -3256,6 +3514,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -3451,6 +3711,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -3516,6 +3778,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -3576,6 +3840,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -3734,6 +4000,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -3794,6 +4062,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -3848,6 +4118,30 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      decline_task_reopen: {
+        Args: { _request_id: string }
+        Returns: {
+          amount: number | null
+          amount_by: string | null
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          declined_by: string | null
+          id: string
+          new_task_id: string | null
+          post_id: string | null
+          scope: string
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_reopen_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       direct_message_unread: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -3898,12 +4192,41 @@ export type Database = {
       is_drive_link: { Args: { _url: string }; Returns: boolean }
       is_secure_link: { Args: { _url: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      join_dto_waitlist: {
+        Args: {
+          _can_work_on: string
+          _country_code: string
+          _email: string
+          _experience: string
+          _intro: string
+          _phone: string
+        }
+        Returns: {
+          can_work_on: string
+          created_at: string
+          email: string
+          experience: string
+          id: string
+          intro: string
+          phone: string
+          phone_country_code: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dto_waitlist"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       lock_task: {
         Args: { _task_id: string }
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -3964,6 +4287,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -4036,6 +4361,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -4213,12 +4540,38 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      propose_reopen_price: {
+        Args: { _amount: number; _note?: string; _request_id: string }
+        Returns: {
+          amount: number | null
+          amount_by: string | null
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          declined_by: string | null
+          id: string
+          new_task_id: string | null
+          post_id: string | null
+          scope: string
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_reopen_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       propose_revision_round: {
         Args: { _note: string; _task_id: string }
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -4376,6 +4729,30 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      request_task_reopen: {
+        Args: { _scope: string; _task_id: string }
+        Returns: {
+          amount: number | null
+          amount_by: string | null
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          declined_by: string | null
+          id: string
+          new_task_id: string | null
+          post_id: string | null
+          scope: string
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_reopen_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       request_withdrawal: {
         Args: { _amount: number }
         Returns: {
@@ -4501,6 +4878,7 @@ export type Database = {
           payment_reference: string | null
           platform_fee: number
           price: number
+          reopen_request_id: string | null
           status: string
           tags: string[]
           task_id: string | null
@@ -4520,6 +4898,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -4598,6 +4978,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -4658,6 +5040,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -4838,6 +5222,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -4896,6 +5282,37 @@ export type Database = {
         Args: { _slots: Json; _task_id: string }
         Returns: number
       }
+      start_reopen_post: {
+        Args: { _deadline: string; _request_id: string }
+        Returns: {
+          blueprint: Json | null
+          blueprint_reasons: NonNullable<Json>
+          blueprint_reviewed_at: string | null
+          blueprint_status: string
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string
+          description: string
+          id: string
+          paid_at: string | null
+          payment_reference: string | null
+          platform_fee: number
+          price: number
+          reopen_request_id: string | null
+          status: string
+          tags: string[]
+          task_id: string | null
+          title: string
+          urgent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pending_task_posts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       start_task_negotiation: {
         Args: { _task_id: string }
         Returns: {
@@ -4941,6 +5358,7 @@ export type Database = {
           payment_reference: string | null
           platform_fee: number
           price: number
+          reopen_request_id: string | null
           status: string
           tags: string[]
           task_id: string | null
@@ -5031,6 +5449,7 @@ export type Database = {
           payment_reference: string | null
           platform_fee: number
           price: number
+          reopen_request_id: string | null
           status: string
           tags: string[]
           task_id: string | null
@@ -5110,6 +5529,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -5181,6 +5602,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -5271,6 +5694,7 @@ export type Database = {
         Returns: undefined
       }
       task_amount_due: { Args: { _task_id: string }; Returns: number }
+      task_cancellation_quote: { Args: { _task_id: string }; Returns: Json }
       task_conversations: { Args: Record<PropertyKey, never>; Returns: Json }
       task_is_urgent: {
         Args: { _deadline: string; _posted: string; _urgent: boolean }
@@ -5299,6 +5723,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string
@@ -5366,6 +5792,8 @@ export type Database = {
           active_negotiation_id: string | null
           approved_price: number | null
           cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
           cancelled_at: string | null
           category: string
           client_id: string

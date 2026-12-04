@@ -22,6 +22,7 @@ type Evidence = {
   submissions: (Tables<'submissions'> & { worker_name: string | null })[];
   messages: Tables<'task_messages'>[];
   resolution: Tables<'dispute_resolutions'> | null;
+  recordings?: Tables<'task_recordings'>[];
   events: Tables<'task_events'>[];
 };
 
@@ -97,6 +98,10 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
           {sub.deliverable_url && (/^https?:\/\//i.test(sub.deliverable_url) ? <a className="block break-all text-primary underline" href={sub.deliverable_url} target="_blank" rel="noopener noreferrer">{sub.deliverable_url}</a> : <p className="break-all">{sub.deliverable_url}</p>)}
           {sub.deliverable_file_path && <Button variant="outline" size="sm" onClick={() => { if (sub.deliverable_file_path) void openFile(sub.deliverable_file_path); }}><FileText className="h-4 w-4" />Open submitted file</Button>}
         </article>)}
+      </section>
+      <section><h3 className="font-semibold">Meeting recordings ({data.recordings?.length ?? 0})</h3>
+        {!data.recordings?.length ? <p className="mt-2 text-sm text-muted-foreground">No recording links were added to this task.</p>
+          : <ul className="mt-2 space-y-2 text-sm">{data.recordings.map(r => <li key={r.id}><span className="text-muted-foreground">{r.label || 'Meeting recording'} · added by the {r.party} · {timestamp(r.created_at)}</span>{/^https:\/\//i.test(r.url) && <a className="block break-all text-primary underline" href={r.url} target="_blank" rel="noopener noreferrer">{r.url}</a>}</li>)}</ul>}
       </section>
       <section><h3 className="font-semibold">Task conversation ({data.messages.length})</h3><TaskChat taskId={task.id} canSend={task.status === 'disputed'} /></section>
       {user && (task.status === 'resolved' || task.status === 'approved') && <ExtraCharges task={task} userId={user.id} canPropose />}

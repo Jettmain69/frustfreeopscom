@@ -105,7 +105,7 @@ export const TERMS_SECTIONS: { title: string; items: TermsItem[] }[] = [
         "text": "Platform status note: as of this version, only Standard tasks (under $400) are active. High-Value scheduled tasks ($400+), Project Protection, and the associated fees described below are not yet enabled and will take effect only once announced on the Platform."
       },
       {
-        "text": "Tasks under $400 (\"Standard\"): A Client may cancel a task only before a Worker locks it, subject to a 5% service fee deducted from the refund. Cancellation is not available once a task is locked.",
+        "text": "Tasks under $400 (\"Standard\"): A Client may cancel a task at no charge at any time before a Worker is assigned, including after Workers have expressed interest; the task price and the platform fee paid at posting are refunded. Once a Worker is assigned, the Client may still cancel until the final work is delivered, subject to a cancellation fee of 3% to 5% of the task price depending on how much of the time to the deadline has passed. If the Worker has completed milestones, their value under the milestone plan is paid to the Worker, less the Worker's platform commission, and the remainder is refunded.",
         "bullet": true
       },
       {

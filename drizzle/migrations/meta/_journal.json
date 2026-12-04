@@ -575,6 +575,27 @@
       "when": 1796420531659,
       "tag": "0081_milestone_plan_at_posting",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1796422770893,
+      "tag": "0082_cancellation_fee_structure",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1796422881475,
+      "tag": "0083_recordings_reopen_dto_waitlist",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1796422922369,
+      "tag": "0084_free_cancellation_refunds_platform_fee",
+      "breakpoints": true
     }
   ]
 }
