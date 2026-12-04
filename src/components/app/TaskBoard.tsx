@@ -159,10 +159,13 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   </div>;
 
   if (isLoading) return <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading tasks" />;
-  if (error) return <>{controls}<p role="alert" className="text-sm text-destructive">Tasks could not be loaded. Please refresh.</p></>;
+  // Home keeps its category rows even when the list cannot be read (for example a worker who still has to finish payout verification).
+  const loadProblem = error ? (/payout verification/i.test((error as { message?: string }).message ?? "") ? "Complete payout verification to see open tasks here." : "Tasks could not be loaded. Please refresh.") : "";
+  if (error && fast) return <>{controls}<p role="alert" className="text-sm text-destructive">{loadProblem}</p></>;
   if (!all.length && fast) return <>{controls}<p className={emptyBox}>No urgent tasks are open right now.</p></>;
   // Home always lists its fixed categories, so an empty marketplace still shows each row with its own note.
-  if (!shown.length && (fast || filtersActive)) return <>{controls}<p className={emptyBox}>No tasks match your search and filters.</p></>;
+  if (!shown.length && fast) return <>{controls}<p className={emptyBox}>No tasks match your search and filters.</p></>;
+  const noMatches = !loadProblem && !shown.length && filtersActive;
   const workerActions = (t: BoardTask) => role === "worker" && (t.awaiting_decision
     ? <p className="text-sm font-medium text-muted-foreground">Client is reviewing a worker</p>
     : <div className="flex flex-wrap gap-2">
@@ -179,6 +182,8 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   const funded = (t: BoardTask) => t.is_funded && <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Project funded</Badge>;
   const due = (t: BoardTask) => <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />{t.deadline ? `Due ${fullDate(t.deadline)}` : "No deadline"}</p>;
   return (<>{controls}
+    {loadProblem && <p role="alert" className="mb-6 text-sm text-destructive">{loadProblem}</p>}
+    {noMatches && <p className="mb-6 text-sm text-muted-foreground">No tasks match your search and filters.</p>}
     <div className="space-y-10">
       {(fast ? groupByCategory(shown, TASK_CATEGORIES) : homeRows(shown)).map(row => <TaskRow key={row.category} category={row.category} count={row.tasks.length} empty={HOME_EMPTY_ROW}>
         {row.tasks.map(t => (

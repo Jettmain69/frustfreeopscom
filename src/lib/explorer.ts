@@ -50,7 +50,7 @@ export const groupByCategory = <T extends { category: string }>(tasks: T[], orde
 
 /** The categories Home always lists, in this order, even when they have no tasks. */
 export const HOME_CATEGORIES = ["Data Entry", "Social Media", "Video Editing", "Research", "Design"] as const;
-export const HOME_EMPTY_ROW = "Currently no posts related to this category. Browse other categories if interested.";
+export const HOME_EMPTY_ROW = "No tasks yet";
 
 /** Home rows: every fixed category in order (empty ones included), then any other category that has tasks. A task sits in a fixed row when its category or one of its tags names it. */
 export const homeRows = <T extends { category: string; tags?: string[] | null }>(tasks: T[], fixed: readonly string[] = HOME_CATEGORIES): { category: string; tasks: T[] }[] => {
