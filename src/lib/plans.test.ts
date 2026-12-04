@@ -15,10 +15,11 @@ import { workerHasFullAccess } from './plans';
 import { proBenefits, PRO_CHECKOUT_URL } from './pro-upsell';
 import { readFileSync } from 'node:fs';
 it('uses the supplied Whop plan for the public link and account-tagged checkout', () => {
-  expect(PRO_CHECKOUT_URL).toBe('https://whop.com/checkout/plan_qDwTYc6bkczpv');
+  expect(PRO_CHECKOUT_URL).toBe('https://sandbox.whop.com/frustfreeops/ffo-pro-subscription/');
   const source = readFileSync(new URL('../../supabase/functions/whop-checkout/index.ts', import.meta.url), 'utf8');
   const planId = source.match(/const PRO_PLAN_ID = '([^']+)'/)?.[1];
-  expect(planId).toBe('plan_qDwTYc6bkczpv');
+  expect(planId).toBe('plan_EP0pNyPMr0RBI');
+  expect(source).toContain("variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }");
 });
 it('gives every worker the full task board while Worker Pro is paused', () => {
   expect(workerHasFullAccess('pro')).toBe(true);

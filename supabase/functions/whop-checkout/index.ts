@@ -3,7 +3,8 @@ import { WHOP_API_BASE } from '../_shared/whop-env.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 
-const PRO_PLAN_ID = 'plan_qDwTYc6bkczpv'
+// Plan of the owner's Whop page whop.com/frustfreeops/ffo-pro-subscription (src/lib/pro-upsell.ts links to it).
+const PRO_PLAN_ID = 'plan_EP0pNyPMr0RBI'
 const Body = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('task'), task_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('task_post'), post_id: z.string().uuid(), app_origin: z.string().url().optional() }),
@@ -53,7 +54,7 @@ Deno.serve(async (req) => {
       // Setup-mode checkout saves the client's card without charging it.
       payload = { company_id: companyId, mode: 'setup', currency: 'usd', metadata: { kind: 'payment_method', user_id: userId }, redirect_url: `${origin}/dashboard?payment_method=1` }
     } else {
-      payload = { plan_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
+      payload = { variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
     }
     const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}) }, body: JSON.stringify(payload) })
     const text = await res.text()
