@@ -1,3 +1,5 @@
+import { TaskPublicPlan } from "@/components/milestones/TaskPublicPlan";
+import { PostPlanReview } from "@/components/milestones/PostPlanReview";
 import { useCallback, useEffect, useState } from "react";
 import { ProTag } from "@/components/ProTag";
 import type { FormEvent } from "react";
@@ -308,8 +310,10 @@ const Dashboard = () => {
         _urgent: form.urgent,
       });
       if (postError || !post) { setSavingTask(false); setFormError(postError?.message ?? "Your task could not be saved. Try again."); return; }
-      try { window.location.assign(await startWhopCheckout({ kind: "task_post", postId: post.id })); }
-      catch (e) { setSavingTask(false); setFormError(e instanceof Error ? e.message : "Payment is not available right now. Try again."); }
+      // Next step: the milestone plan is prepared from these details and reviewed before payment (PostPlanReview).
+      setSavingTask(false);
+      setCreateOpen(false);
+      setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('post', post.id); return next; }, { replace: true });
       return;
     }
     const { error } = await supabase.rpc("submit_task_placement", {
@@ -792,6 +796,7 @@ const Dashboard = () => {
       <Dialog open={interestTask !== null} onOpenChange={open => { if (!open && !lockingTaskId) setInterestTask(null); }}>
         <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
           <DialogHeader><DialogTitle>Confirm your interest</DialogTitle><DialogDescription>Are you 100% sure you can complete this task as described and deliver it within the deadline?</DialogDescription></DialogHeader>
+          {interestTask && <div className="max-h-[50vh] overflow-y-auto"><TaskPublicPlan taskId={interestTask.id} /></div>}
           <DialogFooter><Button variant="outline" disabled={lockingTaskId !== null} onClick={() => setInterestTask(null)}>No</Button><Button disabled={lockingTaskId !== null} onClick={() => { if (interestTask) void handleInterest(interestTask.id); }}>{lockingTaskId ? 'Starting…' : 'Yes'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
@@ -840,7 +845,7 @@ const Dashboard = () => {
             <TaskTagsInput value={form.tags} onChange={tags => setForm({ ...form, tags })} />
             <div className="space-y-2"><Label htmlFor="task-fixed-price">Fixed price (USD)</Label><CurrencyInput id="task-fixed-price" min="0.01" value={form.fixed_price} onChange={e => setForm({ ...form, fixed_price: e.target.value })} /></div>
             {!highValueEnabled && form.fixed_price.trim() !== "" && highValueBlocked(Number.isFinite(Number(form.fixed_price)) ? Number(form.fixed_price) : null, false) && <HighValueComingSoon />}
-            <p className="text-xs text-muted-foreground" aria-live="polite">{(() => { const v = form.fixed_price.trim() === "" ? null : Number(form.fixed_price); const standard = pricingTier(Number.isFinite(v) ? v : null) === "standard"; if (standard) return "Standard task: you pay now and it goes live as soon as the payment is confirmed. No approval wait."; return highValueEnabled ? "Over $399 or left empty: you offer call times, agree the final budget with a worker after the call, then pay." : `Enter a fixed price under ${money(SCHEDULED_TIER_THRESHOLD)}.`; })()}</p>
+            <p className="text-xs text-muted-foreground" aria-live="polite">{(() => { const v = form.fixed_price.trim() === "" ? null : Number(form.fixed_price); const standard = pricingTier(Number.isFinite(v) ? v : null) === "standard"; if (standard) return "Next you review the milestone plan prepared from these details, then pay. The task goes live as soon as the payment is confirmed."; return highValueEnabled ? "Over $399 or left empty: you offer call times, agree the final budget with a worker after the call, then pay." : `Enter a fixed price under ${money(SCHEDULED_TIER_THRESHOLD)}.`; })()}</p>
             {highValueEnabled && <div className="flex items-start gap-3 rounded-md border border-border p-3">
               <Checkbox id="task-protection" checked={form.project_protection} onCheckedChange={v => setForm({ ...form, project_protection: v === true })} />
               <div className="space-y-1"><Label htmlFor="task-protection">Add Project Protection (+3%)</Label><p className="text-xs text-muted-foreground">Adds 3% of the final price at checkout. If you cancel before a worker is assigned, you get the full task price back instead of paying a 5% service fee.</p></div>
@@ -859,12 +864,15 @@ const Dashboard = () => {
               <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} disabled={savingTask}>Cancel</Button>
               {!payFirst && !editingTask && !profile.payment_method_on_file ? <AuthorizePaymentMethodButton onBeforeRedirect={() => sessionStorage.setItem(TASK_DRAFT_KEY, JSON.stringify(form))} /> : <Button type="submit" disabled={savingTask}>
                 {savingTask ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : payFirst && <CreditCard aria-hidden="true" />}
-                {savingTask ? (payFirst ? "Opening payment…" : "Submitting…") : payFirst ? "Pay Now" : editingTask ? "Resubmit for review" : "Post task"}
+                {savingTask ? (payFirst ? "Saving…" : "Submitting…") : payFirst ? "Continue to milestones" : editingTask ? "Resubmit for review" : "Post task"}
               </Button>}
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+      <PostPlanReview postId={isClient ? searchParams.get('post') : null}
+        onClose={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('post'); return next; }, { replace: true })}
+        onEdit={() => { setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('post'); return next; }, { replace: true }); setFormError(""); setCreateOpen(true); }} />
       <Dialog open={declineTask !== null} onOpenChange={open => { if (!open && !declining) setDeclineTask(null); }}>
         <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
           <DialogHeader><DialogTitle>Decline this task?</DialogTitle><DialogDescription>"{declineTask?.title}" goes back to the open list for other workers, and the client is told. You can't undo this.</DialogDescription></DialogHeader>

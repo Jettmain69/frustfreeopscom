@@ -40,3 +40,43 @@ export function useGenerateBlueprint(taskId: string) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: blueprintKey(taskId) }),
   });
 }
+
+export const postPlanKey = (postId: string) => ["post-plan", postId];
+
+/** The unpaid task post with the milestone plan prepared for it. Only its own client can read it. */
+export function usePostPlan(postId: string, poll = false) {
+  return useQuery({
+    queryKey: postPlanKey(postId),
+    refetchInterval: poll ? 4_000 : false,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("pending_task_posts").select("id, title, price, platform_fee, status, blueprint, blueprint_status, blueprint_reasons").eq("id", postId).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+}
+
+/** Prepares the plan for an unpaid post. Safe to call twice: a saved plan or a recorded answer is returned as is. */
+export function useGeneratePostPlan(postId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<GenerateResult> => {
+      const { data, error } = await supabase.functions.invoke("generate-blueprint", { body: { post_id: postId, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } });
+      if (error || !data?.status) return { status: "failed", reasons: ["The plan could not be prepared right now. Please try again."] };
+      return data as GenerateResult;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: postPlanKey(postId) }),
+  });
+}
+
+/** The milestone plan of an open task, readable by any signed-in member before applying. Null when the task has none. */
+export function useTaskPublicPlan(taskId: string) {
+  return useQuery({
+    queryKey: ["task-public-plan", taskId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("task_public_plan", { _task_id: taskId });
+      if (error) throw error;
+      return data as unknown as import("@/lib/milestones").PlanOutline | null;
+    },
+  });
+}

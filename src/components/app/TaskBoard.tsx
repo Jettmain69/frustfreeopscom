@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, EyeOff, LoaderCircle, RefreshCw, Search, ShieldCheck, Zap } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, EyeOff, LoaderCircle, Milestone as MilestoneIcon, RefreshCw, Search, ShieldCheck, Zap } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
 import { toast } from "@/hooks/use-toast";
@@ -19,10 +19,11 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToastAction } from "@/components/ui/toast";
 import { UserAvatar } from "./UserAvatar";
+import { TaskPublicPlan } from "@/components/milestones/TaskPublicPlan";
 
 type BoardTask = {
   id: string; title: string; description: string; category: string; price: number; deadline: string | null; created_at: string; tags: string[] | null;
-  client_name: string; client_avatar_url: string | null; is_funded: boolean; awaiting_decision: boolean; urgent?: boolean;
+  client_name: string; client_avatar_url: string | null; is_funded: boolean; awaiting_decision: boolean; urgent?: boolean; has_plan?: boolean;
 };
 
 const SORTS = TASK_SORTS.filter(option => option.value !== "default");
@@ -189,6 +190,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
               <p className="mt-2 line-clamp-4 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{t.description}</p>
               <button type="button" onClick={() => setDetails(t)} className="mt-1 self-start text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">View full details</button>
               {!!t.tags?.length && <div className="mt-3 flex flex-wrap gap-2">{t.tags.slice(0, 4).map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div>}
+              {t.has_plan && <button type="button" onClick={() => setDetails(t)} className="mt-3 inline-flex items-center gap-1.5 self-start rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MilestoneIcon className="h-3.5 w-3.5" aria-hidden="true" />View milestones</button>}
               <div className="mt-auto space-y-3 pt-5">
                 <div className="space-y-1 border-t border-border pt-4"><p className="text-xl font-semibold text-primary">{money(t.price)}</p>{due(t)}</div>
                 {workerActions(t)}
@@ -205,6 +207,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
           <div className="flex flex-wrap items-center justify-between gap-3">{poster(details)}{funded(details)}</div>
           <p className="whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{details.description}</p>
           {!!details.tags?.length && <div className="flex flex-wrap gap-2">{details.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div>}
+          {details.has_plan && <TaskPublicPlan taskId={details.id} />}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
             <div className="space-y-1"><p className="text-xl font-semibold text-primary">{money(details.price)}</p>{due(details)}</div>
             {workerActions(details)}

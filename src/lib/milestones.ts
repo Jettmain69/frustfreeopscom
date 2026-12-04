@@ -9,6 +9,21 @@ export type Milestone = Tables<"blueprint_milestones">;
 export type MilestoneSubmission = Tables<"milestone_submissions">;
 export type MilestoneReview = Tables<"milestone_reviews">;
 export type Criterion = { id: string; text: string; source_quote: string };
+/** What a plan shows before it belongs to a worker: the saved plan on an unpaid post and the public view of an open task. */
+export type PlanMilestone = Pick<Milestone, "sequence" | "title" | "description" | "expected_output" | "estimated_hours" | "allocation_cents" | "target_date" | "acceptance_criteria" | "evidence_requirements" | "depends_on"> & { status?: string };
+export type PlanOutline = { version: number; total_hours: number; budget_cents: number; analysis: unknown; milestones: PlanMilestone[] };
+export type PostPlanStatus = "none" | "generated" | "needs_clarification" | "infeasible" | "failed";
+
+/**
+ * Owner's rule: a task that qualifies for milestones can be paid for only once its plan exists; an unclear brief or an
+ * impossible deadline must be fixed first. whop-checkout enforces the same on the server.
+ */
+export const canPayForPost = (post: { price: number; hasPlan: boolean }) => !milestoneEligible(post.price) || post.hasPlan;
+export const POST_PLAN_PROBLEM: Record<string, string> = {
+  needs_clarification: "The task details are not clear enough for a reliable milestone plan.",
+  infeasible: "This work cannot be scheduled before the deadline you chose.",
+  failed: "The milestone plan could not be prepared right now.",
+};
 
 /** Mirrors milestone_revision_limit(): revision rounds included per milestone. */
 export const MILESTONE_REVISION_LIMIT = 2;

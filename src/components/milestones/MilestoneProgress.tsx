@@ -78,7 +78,7 @@ export function MilestoneProgress({ taskId, taskStatus, userId, clientId }: { ta
   return <div className="space-y-4">
     <PlanSummary blueprint={blueprint} count={milestones.length} />
     {blueprint.status === "proposed" ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/40 bg-primary/10 p-3 text-sm">
-      <p>{mine ? "You confirmed this plan. Waiting for the other party." : "Both of you must confirm this plan before milestones can be submitted."}</p>
+      <p>{!blueprint.worker_id ? "Workers can read this plan on your task. Milestones become active once you accept a worker and they agree." : mine ? "You confirmed this plan. Waiting for the other party." : "Both of you must confirm this plan before milestones can be submitted."}</p>
       {!mine && <Button size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate(blueprint.id)}>Confirm plan</Button>}
     </div> : <p className="text-sm font-medium tabular-nums">{verified} of {milestones.length} milestones verified · agreed by both parties{blueprint.agreed_at ? ` on ${stamp(blueprint.agreed_at)}` : ""}</p>}
     <div className="grid gap-3">{milestones.map(m => {

@@ -69,10 +69,11 @@ export type Database = {
           input_hash: string | null
           outcome: string
           output_hash: string | null
+          post_id: string | null
           prompt_version: string | null
           reasons: NonNullable<Json>
           requested_by: string
-          task_id: string
+          task_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -85,10 +86,11 @@ export type Database = {
           input_hash?: string | null
           outcome?: string
           output_hash?: string | null
+          post_id?: string | null
           prompt_version?: string | null
           reasons?: NonNullable<Json>
           requested_by: string
-          task_id: string
+          task_id?: string | null
         }
         Update: {
           ai_model?: string | null
@@ -100,12 +102,20 @@ export type Database = {
           input_hash?: string | null
           outcome?: string
           output_hash?: string | null
+          post_id?: string | null
           prompt_version?: string | null
           reasons?: NonNullable<Json>
           requested_by?: string
-          task_id?: string
+          task_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "blueprint_generation_runs_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "pending_task_posts"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "blueprint_generation_runs_task_id_fkey"
             columns: ["task_id"]
@@ -137,7 +147,7 @@ export type Database = {
           verified_at: string | null
           work_package_ids: NonNullable<Json>
           work_value: number
-          worker_id: string
+          worker_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -161,7 +171,7 @@ export type Database = {
           verified_at?: string | null
           work_package_ids?: NonNullable<Json>
           work_value: number
-          worker_id: string
+          worker_id?: string | null
         }
         Update: {
           acceptance_criteria?: NonNullable<Json>
@@ -184,7 +194,7 @@ export type Database = {
           verified_at?: string | null
           work_package_ids?: NonNullable<Json>
           work_value?: number
-          worker_id?: string
+          worker_id?: string | null
         }
         Relationships: [
           {
@@ -689,6 +699,10 @@ export type Database = {
       }
       pending_task_posts: {
         Row: {
+          blueprint: Json | null
+          blueprint_reasons: NonNullable<Json>
+          blueprint_reviewed_at: string | null
+          blueprint_status: string
           category: string
           client_id: string
           created_at: string
@@ -707,6 +721,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          blueprint?: Json | null
+          blueprint_reasons?: NonNullable<Json>
+          blueprint_reviewed_at?: string | null
+          blueprint_status?: string
           category: string
           client_id: string
           created_at?: string
@@ -724,6 +742,10 @@ export type Database = {
           urgent?: boolean
         }
         Update: {
+          blueprint?: Json | null
+          blueprint_reasons?: NonNullable<Json>
+          blueprint_reviewed_at?: string | null
+          blueprint_status?: string
           category?: string
           client_id?: string
           created_at?: string
@@ -1017,7 +1039,7 @@ export type Database = {
           work_packages: NonNullable<Json>
           worker_accepted_at: string | null
           worker_accepted_hash: string | null
-          worker_id: string
+          worker_id: string | null
           workload_ratio: number | null
         }
         ComputedFields: never
@@ -1046,7 +1068,7 @@ export type Database = {
           work_packages: NonNullable<Json>
           worker_accepted_at?: string | null
           worker_accepted_hash?: string | null
-          worker_id: string
+          worker_id?: string | null
           workload_ratio?: number | null
         }
         Update: {
@@ -1074,7 +1096,7 @@ export type Database = {
           work_packages?: NonNullable<Json>
           worker_accepted_at?: string | null
           worker_accepted_hash?: string | null
-          worker_id?: string
+          worker_id?: string | null
           workload_ratio?: number | null
         }
         Relationships: [
@@ -3067,6 +3089,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      attach_post_blueprint_internal: {
+        Args: { _post_id: string; _task_id: string }
+        Returns: string
+      }
       book_task_call: {
         Args: { _slot_id: string }
         Returns: {
@@ -3364,7 +3390,7 @@ export type Database = {
           work_packages: NonNullable<Json>
           worker_accepted_at: string | null
           worker_accepted_hash: string | null
-          worker_id: string
+          worker_id: string | null
           workload_ratio: number | null
         }
         SetofOptions: {
@@ -3401,7 +3427,7 @@ export type Database = {
           work_packages: NonNullable<Json>
           worker_accepted_at: string | null
           worker_accepted_hash: string | null
-          worker_id: string
+          worker_id: string | null
           workload_ratio: number | null
         }
         SetofOptions: {
@@ -4275,6 +4301,10 @@ export type Database = {
         Args: { _created_at: string; _status: string }
         Returns: boolean
       }
+      reissue_open_blueprint_internal: {
+        Args: { _task_id: string }
+        Returns: string
+      }
       reject_call_worker: {
         Args: { _call_id: string }
         Returns: {
@@ -4445,11 +4475,41 @@ export type Database = {
           verified_at: string | null
           work_package_ids: NonNullable<Json>
           work_value: number
-          worker_id: string
+          worker_id: string | null
         }
         SetofOptions: {
           from: "*"
           to: "blueprint_milestones"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      review_post_blueprint: {
+        Args: { _post_id: string }
+        Returns: {
+          blueprint: Json | null
+          blueprint_reasons: NonNullable<Json>
+          blueprint_reviewed_at: string | null
+          blueprint_status: string
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string
+          description: string
+          id: string
+          paid_at: string | null
+          payment_reference: string | null
+          platform_fee: number
+          price: number
+          status: string
+          tags: string[]
+          task_id: string | null
+          title: string
+          urgent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pending_task_posts"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -4867,6 +4927,10 @@ export type Database = {
           _urgent?: boolean
         }
         Returns: {
+          blueprint: Json | null
+          blueprint_reasons: NonNullable<Json>
+          blueprint_reviewed_at: string | null
+          blueprint_status: string
           category: string
           client_id: string
           created_at: string
@@ -4940,12 +5004,42 @@ export type Database = {
           work_packages: NonNullable<Json>
           worker_accepted_at: string | null
           worker_accepted_hash: string | null
-          worker_id: string
+          worker_id: string | null
           workload_ratio: number | null
         }
         SetofOptions: {
           from: "*"
           to: "project_blueprints"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      store_post_blueprint_internal: {
+        Args: { _blueprint: Json; _post_id: string }
+        Returns: {
+          blueprint: Json | null
+          blueprint_reasons: NonNullable<Json>
+          blueprint_reviewed_at: string | null
+          blueprint_status: string
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string
+          description: string
+          id: string
+          paid_at: string | null
+          payment_reference: string | null
+          platform_fee: number
+          price: number
+          status: string
+          tags: string[]
+          task_id: string | null
+          title: string
+          urgent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pending_task_posts"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -4993,7 +5087,7 @@ export type Database = {
           verified_at: string | null
           work_package_ids: NonNullable<Json>
           work_value: number
-          worker_id: string
+          worker_id: string | null
         }
         SetofOptions: {
           from: "*"
@@ -5187,6 +5281,7 @@ export type Database = {
         Args: { _price: number; _protected: boolean }
         Returns: number
       }
+      task_public_plan: { Args: { _task_id: string }; Returns: Json }
       touch_last_seen: { Args: Record<PropertyKey, never>; Returns: undefined }
       whop_mode: { Args: Record<PropertyKey, never>; Returns: string }
       worker_badges: {

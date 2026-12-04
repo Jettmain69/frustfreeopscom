@@ -43,10 +43,13 @@ Deno.serve(async (req) => {
     } else if (parsed.data.kind === 'task_post') {
       // Pay first: the task itself is created by the webhook only once this payment succeeds.
       const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-      const { data: post, error } = await admin.from('pending_task_posts').select('id, client_id, status, price, platform_fee, title').eq('id', parsed.data.post_id).maybeSingle()
+      const { data: post, error } = await admin.from('pending_task_posts').select('id, client_id, status, price, platform_fee, title, blueprint_status, blueprint_reviewed_at').eq('id', parsed.data.post_id).maybeSingle()
       if (error) throw error
       if (!post || post.client_id !== userId) return json({ error: 'Task not found' }, 404)
       if (post.status !== 'awaiting_payment') return json({ error: 'This task has already been paid for.' }, 409)
+      // Owner's rule: a task that qualifies for milestones is paid only after its plan exists and the client reviewed it.
+      const { data: needsPlan } = await admin.rpc('milestone_eligible', { _price: post.price })
+      if (needsPlan && (post.blueprint_status !== 'generated' || !post.blueprint_reviewed_at)) return json({ error: 'Review the milestone plan before paying. If no plan could be prepared, edit the task details first.' }, 409)
       const total = Math.round((Number(post.price) + Number(post.platform_fee)) * 100) / 100
       apiVersion = '2026-11-25'
       payload = { account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(post.title).slice(0, 24)}`, force_create_new_plan: true }, metadata: { kind: 'task_post', post_id: post.id, user_id: userId }, redirect_url: `${origin}/dashboard?posted=${post.id}` }
