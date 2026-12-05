@@ -103,9 +103,9 @@ function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void;
     <div className="flex h-full flex-col gap-6 p-4">
       <Link to="/home" onClick={onNavigate} aria-label="FrustFreeOps Home" className="px-2 pt-3"><span className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-7" /><SantaHat className="-left-[2px] -top-[10px] h-[18px] w-[21px]" /></span></Link>
       <FestiveBells />
-      <div className="flex flex-1 flex-col overflow-y-auto"><div className="my-auto"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div></div>
+      <div className="flex flex-1 flex-col overflow-y-auto"><div className="glass-panel my-auto rounded-2xl p-2"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div></div>
       <ThemeToggle />
-      <AccountMenu />
+      <div className="glass-panel glass-shine rounded-2xl p-1"><AccountMenu /></div>
     </div>
   );
 }
@@ -154,7 +154,7 @@ export function AppHeader() {
   const parts = pathname.split("/").filter(Boolean);
   return (
     <>
-      <aside className="panel-gradient fixed inset-y-0 left-0 z-40 hidden w-60 shadow-sm lg:block"><SidebarBody onNotifications={() => setNotificationsOpen(true)} /></aside>
+      <aside className="panel-gradient glass-rail-left fixed inset-y-0 left-0 z-40 hidden w-60 shadow-sm lg:block"><SidebarBody onNotifications={() => setNotificationsOpen(true)} /></aside>
       <ProfileRail />
       <FestiveSnow />
       <div className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-background/90 px-4 backdrop-blur lg:hidden">
@@ -162,7 +162,7 @@ export function AppHeader() {
         <Link to="/home" aria-label="FrustFreeOps Home" className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-6" /><SantaHat className="-left-[2px] -top-[9px] h-[15px] w-[18px]" /></Link>
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="panel-gradient w-64 p-0"><SheetTitle className="sr-only">Navigation</SheetTitle><SidebarBody onNavigate={() => setOpen(false)} onNotifications={() => setNotificationsOpen(true)} /></SheetContent>
+        <SheetContent side="left" className="panel-gradient glass-rail-left w-64 p-0"><SheetTitle className="sr-only">Navigation</SheetTitle><SidebarBody onNavigate={() => setOpen(false)} onNotifications={() => setNotificationsOpen(true)} /></SheetContent>
       </Sheet>
       <Sheet open={notificationsOpen} onOpenChange={setNotificationsOpen}>
         <SheetContent side="right" className="flex w-full flex-col sm:max-w-md">
