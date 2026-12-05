@@ -126,3 +126,4 @@
 - [ ] "Grammatical mistake after submitting review" — the exact notification was not identified; wording of the rating messages was tidied, waiting on the owner's screenshot or text.
 
 - [x] Remove Home from the client menu (8 sections left); client lands on Tasks; Coming Soon box stays in Tasks.
+- [x] Match middle workspace to the glass panels; remove the left categories' enclosing box without changing hover animation.

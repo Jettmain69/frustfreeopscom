@@ -42,3 +42,4 @@
 - Standard tasks: fixed price min=max, no admin review, live once paid (src/lib/AGENTS.md).
 
 - Live refresh is a data-free doorbell: the ring_users trigger broadcasts to private topics user:<id> and board, use-live-updates.ts refreshes queries and fires LIVE_EVENT; a new table whose changes must show instantly needs a ring_users trigger, and polling stays as the fallback.
+- Workspace glass uses shared CSS tokens scoped to AppHeader's breadcrumb and page-content cards; public pages and navigation controls remain unaffected.

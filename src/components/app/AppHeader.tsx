@@ -103,7 +103,7 @@ function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void;
     <div className="flex h-full flex-col gap-6 p-4">
       <Link to="/home" onClick={onNavigate} aria-label="FrustFreeOps Home" className="px-2 pt-3"><span className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-7" /><SantaHat className="-left-[2px] -top-[10px] h-[18px] w-[21px]" /></span></Link>
       <FestiveBells />
-      <div className="flex flex-1 flex-col overflow-y-auto"><div className="glass-panel my-auto rounded-2xl p-2"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div></div>
+      <div className="flex flex-1 flex-col overflow-y-auto"><div className="my-auto p-2"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div></div>
       <ThemeToggle />
       <div className="glass-panel glass-shine rounded-2xl p-1"><AccountMenu /></div>
     </div>
