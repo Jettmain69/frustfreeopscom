@@ -20,3 +20,4 @@
 - The Messages nav badge and new-message popup share useDirectUnread; the sidebar logo links to /home, never the public site.
 - "Coming Soon" boxes and "Soon" tags use .soon-glow (index.css).
 - The left panel and signed-in canvas use .panel-gradient / .app-gradient (tokens --panel-gradient / --app-gradient with dark values); keep them matte so Pro/Soon glows stay the brightest thing on screen.
+- Left-menu row states are the .nav-item / .nav-active classes (tokens --nav-foreground, --nav-active*, index.css); do not put Tailwind text/hover colour utilities on those rows, they would override the selected-row contrast.

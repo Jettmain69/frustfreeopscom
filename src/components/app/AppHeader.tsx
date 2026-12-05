@@ -42,7 +42,7 @@ function useLinks() {
 }
 
 /** The section name grows a little while its row is hovered or focused, without moving its neighbours. */
-const GROW = "inline-block origin-left transition-transform duration-150 group-hover:scale-[1.15] group-focus-visible:scale-[1.15] motion-reduce:transition-none";
+const GROW = "inline-block origin-left transition-transform duration-150 group-hover:scale-110 group-focus-visible:scale-110 motion-reduce:transition-none";
 
 function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {
   const links = useLinks();
@@ -50,11 +50,11 @@ function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onN
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
       {links.map(l => (
-        <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn("group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors", isActive ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
+        <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn("nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors", isActive && "nav-active")}>
           <l.icon className="h-4 w-4 shrink-0" /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className="ml-auto" aria-label={`${l.count} unread`}>{l.count > 99 ? "99+" : l.count}</Badge>}
         </NavLink>
       ))}
-      <button type="button" onClick={() => { onNavigate?.(); onNotifications(); }} className="group flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+      <button type="button" onClick={() => { onNavigate?.(); onNotifications(); }} className="nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors">
         <Bell className="h-4 w-4 shrink-0" /><span className="flex-1"><span className={GROW}>Notifications</span></span>{unread > 0 && <Badge aria-label={`${unread} unread`}>{unread > 99 ? "99+" : unread}</Badge>}
       </button>
     </nav>
