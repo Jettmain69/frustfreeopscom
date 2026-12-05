@@ -8,7 +8,7 @@ const Legal = () => {
   const privacy = useLocation().pathname === "/privacy";
   const title = privacy ? "Privacy Policy" : "Terms of Service";
   return (
-    <div className="workspace-theme min-h-screen bg-background text-foreground">
+    <div className="public-theme min-h-screen bg-background text-foreground">
       <SEO title={`${title} | FrustFreeOps`} description={privacy ? "Privacy Policy for the FrustFreeOps task marketplace. Full content is coming soon." : "Terms of Service for the FrustFreeOps task marketplace: accounts, tasks, payments, disputes and cancellations."} path={privacy ? "/privacy" : "/terms"} />
       <Header />
       <main className="container px-6 pb-20 pt-32">

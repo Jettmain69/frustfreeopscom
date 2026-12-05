@@ -42,14 +42,14 @@ export const Header = () => {
     : location.pathname === href;
 
   return (
-    <header className="workspace-theme fixed inset-x-0 top-0 z-50 border-b border-border bg-card text-foreground">
+    <header className="public-theme public-header fixed inset-x-0 top-0 z-50 border-b text-foreground">
       <div className="container px-4 sm:px-6">
         <div className="flex h-16 items-center justify-between gap-4">
           <Link to="/#hero" aria-label="FrustFreeOps home" onClick={() => onNavigate("/#hero")} className="shrink-0">
-            <img src={logoFull} alt="FrustFreeOps" className="h-6 brightness-0 invert sm:h-7" />
+            <img src={logoFull} alt="FrustFreeOps" className="h-6 brightness-0 dark:invert sm:h-7" />
           </Link>
-          <nav aria-label="Main navigation" className="hidden items-center gap-6 md:flex">
-            {navLinks.map(link => <Link key={link.label} to={link.href} onClick={() => onNavigate(link.href)} aria-current={active(link.href) ? "page" : undefined} className={`border-b-2 py-1 text-sm transition-colors ${active(link.href) ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{link.label}</Link>)}
+          <nav aria-label="Main navigation" className="hidden items-center gap-2 md:flex">
+            {navLinks.map(link => <Link key={link.label} to={link.href} onClick={() => onNavigate(link.href)} aria-current={active(link.href) ? "page" : undefined} className="public-nav-link px-3 py-2 text-sm font-medium">{link.label}</Link>)}
           </nav>
           <div className="hidden items-center gap-2 md:flex">
             <Button asChild size="sm" variant="outline"><Link to={user ? "/dashboard" : "/auth"}>{user ? "Dashboard" : "Sign in"}</Link></Button>
@@ -59,7 +59,7 @@ export const Header = () => {
           <Button variant="ghost" size="icon" className="md:hidden" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</Button>
         </div>
         {menuOpen && <nav id="mobile-navigation" aria-label="Mobile navigation" className="flex flex-col gap-3 border-t border-border py-4 md:hidden">
-          {navLinks.map(link => <Link key={link.label} to={link.href} onClick={() => onNavigate(link.href)} className="py-2 text-sm text-muted-foreground hover:text-foreground">{link.label}</Link>)}
+          {navLinks.map(link => <Link key={link.label} to={link.href} onClick={() => onNavigate(link.href)} aria-current={active(link.href) ? "page" : undefined} className="public-nav-link px-3 py-2 text-sm font-medium">{link.label}</Link>)}
           <Button asChild variant="outline"><Link to={user ? "/dashboard" : "/auth"}>{user ? "Dashboard" : "Sign in"}</Link></Button>
           <Button asChild><Link to="/auth?mode=signup&role=client">Post a Task</Link></Button>
           <Button asChild variant="outline"><Link to="/auth?mode=signup&role=worker">Find Work</Link></Button>

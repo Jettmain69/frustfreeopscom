@@ -66,7 +66,7 @@
     --sidebar-ring: 252 85% 60%;
   }
 
-  .workspace-theme, .glass-rail-left {
+  .workspace-theme, .glass-rail-left, .public-theme {
     --workspace-glass-surface: linear-gradient(145deg, hsl(var(--card) / 0.74), hsl(var(--card) / 0.46));
     /* Left menu states: readable resting text, and a selected row whose text never blends into its background. */
     --nav-foreground: 222 30% 26%;
@@ -135,7 +135,7 @@
     --sidebar-ring: 252 90% 66%;
   }
 
-  .dark .workspace-theme, .dark .glass-rail-left {
+  .dark .workspace-theme, .dark .glass-rail-left, .dark .public-theme {
     --panel-gradient: linear-gradient(180deg, hsl(252 30% 24%) 0%, hsl(232 24% 18%) 45%, hsl(222 30% 20%) 100%);
     --app-gradient: linear-gradient(135deg, hsl(248 24% 20%) 0%, hsl(230 24% 16%) 50%, hsl(218 28% 18%) 100%);
     --workspace-glass-surface: linear-gradient(145deg, hsl(228 38% 30% / 0.66), hsl(234 32% 24% / 0.5));
@@ -318,6 +318,54 @@
   .nav-item:hover, .nav-item:focus-visible { background: hsl(var(--primary) / 0.16); color: hsl(var(--foreground)); }
   .nav-item.nav-active, .nav-item.nav-active:hover { background: var(--nav-active); color: hsl(var(--nav-active-foreground)); box-shadow: var(--nav-active-shadow); }
   .nav-active > :is(.pro-tag, [aria-label$="unread"]) { border: 1px solid hsl(0 0% 100% / 0.7); }
+
+  /* Public pages reuse workspace tones without inheriting desktop rail spacing. */
+  main.public-theme, div.public-theme {
+    background: var(--workspace-glass-canvas);
+    background-attachment: fixed;
+  }
+  .public-header {
+    background: var(--workspace-glass-surface);
+    border-color: var(--workspace-glass-edge);
+    box-shadow: var(--workspace-glass-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+  }
+  .public-theme > section, .public-theme > footer {
+    border-color: transparent;
+  }
+  .public-theme > section.bg-muted\/40, .public-footer {
+    background: linear-gradient(180deg, transparent, hsl(var(--card) / 0.24) 28%, hsl(var(--card) / 0.24) 72%, transparent);
+  }
+  .public-theme section .border.bg-card {
+    background: var(--workspace-glass-surface);
+    border-color: var(--workspace-glass-edge);
+    border-radius: 1rem;
+    box-shadow: var(--workspace-glass-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    transition: border-color 200ms ease, box-shadow 200ms ease;
+  }
+  .public-theme section .border.bg-card:hover {
+    border-color: hsl(var(--primary) / 0.4);
+  }
+  .public-nav-link {
+    border-radius: var(--radius);
+    color: hsl(var(--nav-foreground));
+    transition: background 200ms ease, color 200ms ease, box-shadow 200ms ease;
+  }
+  .public-nav-link:hover, .public-nav-link:focus-visible {
+    background: hsl(var(--primary) / 0.16);
+    color: hsl(var(--foreground));
+  }
+  .public-nav-link[aria-current="page"] {
+    background: var(--nav-active);
+    color: hsl(var(--nav-active-foreground));
+    box-shadow: var(--nav-active-shadow);
+  }
+  .public-theme :is(header, footer) .border-t {
+    border-color: hsl(var(--border) / 0.35);
+  }
 }
 
 @layer base {

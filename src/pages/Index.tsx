@@ -28,7 +28,7 @@ const popularCategories = [
 ];
 
 const Index = () => (
-  <main className="min-h-screen bg-background text-foreground">
+  <main className="public-theme min-h-screen bg-background text-foreground">
     <SEO title="FrustFreeOps | Post a Task. Get It Done Fast." description="FrustFreeOps is a task marketplace for quick paid work where clients post paid tasks and available workers lock and complete them to earn money, without monthly retainers or a hiring process." path="/" />
     <Header />
     <section id="hero" className="container scroll-mt-16 px-6 pb-16 pt-28 lg:pb-20 lg:pt-32">

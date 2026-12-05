@@ -2,10 +2,10 @@ import { Link } from "react-router-dom";
 import logoFull from "@/assets/logo-full.svg";
 
 export const Footer = () => (
-  <footer className="workspace-theme border-t border-border bg-card text-foreground">
+  <footer className="public-theme public-footer border-t border-border text-foreground">
     <div className="container px-6 py-10">
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-        <div><Link to="/#hero" aria-label="FrustFreeOps home"><img src={logoFull} alt="FrustFreeOps" className="h-6 brightness-0 invert" /></Link><p className="mt-3 text-sm text-muted-foreground">Quick tasks. Flexible work. No monthly retainers.</p></div>
+        <div><Link to="/#hero" aria-label="FrustFreeOps home"><img src={logoFull} alt="FrustFreeOps" className="h-6 brightness-0 dark:invert" /></Link><p className="mt-3 text-sm text-muted-foreground">Quick tasks. Flexible work. No monthly retainers.</p></div>
         <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-muted-foreground">
           <Link to="/#how-it-works" className="hover:text-foreground">How it works</Link>
           <Link to="/about" className="hover:text-foreground">About</Link>

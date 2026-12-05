@@ -8,7 +8,7 @@ import { TeamSection } from "@/components/landing/TeamSection";
 import founderPhoto from "@/assets/sukesh-founder-portrait.jpg.asset.json";
 
 const About = () => (
-  <main className="min-h-screen bg-background text-foreground">
+  <main className="public-theme min-h-screen bg-background text-foreground">
     <SEO title="About FrustFreeOps | Quick Tasks, Flexible Work" description="FrustFreeOps connects people who need tasks done quickly with available workers who lock and complete paid tasks to earn money." path="/about" />
     <Header />
     <section className="container px-6 pb-14 pt-28">
