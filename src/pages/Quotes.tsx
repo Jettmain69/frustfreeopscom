@@ -276,7 +276,7 @@ const Quotes = () => {
         <ProTag className="mt-4" />
         <h2 id="quotes-locked-heading" className="mt-3 text-xl font-semibold">Quotations are for Pro members</h2>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{isClient ? "Upgrade to Pro to send a detailed brief and receive quotes from workers." : "Quotation requests open to workers on Pro. Worker Pro is not available yet, so there is nothing to do here for now."}</p>
-        {isClient && <Button asChild className="mt-6"><Link to="/settings#plan">View Pro options</Link></Button>}
+        {isClient && <Button asChild className="mt-6"><Link to="/upgrade">View Pro options</Link></Button>}
       </section>
     </AppLayout>
   );

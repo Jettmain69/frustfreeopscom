@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TrackRecord } from "@/components/app/TrackRecord";
+import { ClientCompletionTracker } from "@/components/app/ProfileCompletion";
 
 const countryName = (code?: string | null) => { if (!code) return null; try { return new Intl.DisplayNames(undefined, { type: "region" }).of(code) ?? code; } catch { return code; } };
 const Row = ({ label, value }: { label: string; value?: string | null }) => value ? <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2 text-sm"><dt className="text-muted-foreground">{label}</dt><dd className="min-w-0 break-words text-right font-medium">{value}</dd></div> : null;
@@ -33,10 +34,13 @@ export function ProfileDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         <Row label="Country" value={countryName(profile.country)} />
         <Row label="Member since" value={new Date(profile.created_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })} />
         {role === "client" && <Row label="Business" value={profile.business_name} />}
-        {role === "client" && <Row label="Typical needs" value={profile.typical_needs} />}
+        {role === "client" && <Row label="Industry" value={profile.industry} />}
+        {role === "client" && <Row label="Business description" value={profile.business_description} />}
+        {role === "client" && <Row label="Typical outsourcing requirements" value={profile.typical_needs} />}
         {role === "worker" && <Row label="Experience" value={profile.years_experience != null ? `${profile.years_experience} year${profile.years_experience === 1 ? "" : "s"}` : null} />}
         {role === "worker" && <Row label="Portfolio" value={profile.portfolio_url} />}
       </dl>
+      {role === "client" && <ClientCompletionTracker profile={profile} editTo="/settings#client-profile" onNavigate={() => onOpenChange(false)} />}
       {role === "worker" && profile.bio && <div><h3 className="text-sm font-semibold">About</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{profile.bio}</p></div>}
       {role === "worker" && profile.skills?.length > 0 && <div><h3 className="text-sm font-semibold">Skills</h3><div className="mt-2 flex flex-wrap gap-2">{profile.skills.map(s => <Badge key={s} variant="secondary">{s}</Badge>)}</div></div>}
       {open && <div className="[&>section]:mt-0 [&>section]:border-b-0"><TrackRecord /></div>}

@@ -631,6 +631,13 @@
       "when": 1796468339315,
       "tag": "0089_quote_offer_price_cap_and_status",
       "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1796472573747,
+      "tag": "0090_client_profile_completion_two_step_approval",
+      "breakpoints": true
     }
   ]
 }

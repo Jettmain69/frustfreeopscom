@@ -2,7 +2,7 @@ import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
 import { useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Briefcase, DoorOpen, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
+import { Bell, Briefcase, DoorOpen, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, Sparkles, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -12,6 +12,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import logoFull from "@/assets/logo-full.svg";
 import { cn } from "@/lib/utils";
 import { ProTag } from "@/components/ProTag";
+import { CompletionRing } from "@/components/app/ProfileCompletion";
+import { clientProfileCompletion } from "@/lib/client-profile";
 import { Badge } from "@/components/ui/badge";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useDirectMessageAlerts, useDirectUnread } from "@/hooks/use-direct-messages";
@@ -20,13 +22,13 @@ import { useNotificationToasts } from "@/hooks/use-notification-toasts";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
-const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", quotes: "Quotations", messages: "Messages", fast: "Dashtask", wallet: "Wallet", dto: "DTO", waitlist: "Waitlist", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
+const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", quotes: "Quotations", messages: "Messages", fast: "Dashtask", wallet: "Wallet", dto: "DTO", waitlist: "Waitlist", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", upgrade: "Upgrade to Pro", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
 
 function useLinks() {
   const { role, teamRole } = useAuth();
   const { data: unreadMessages = 0 } = useDirectUnread();
   return [
-    { to: "/home", label: "Home", icon: Home },
+    ...(role === "client" ? [] : [{ to: "/home", label: "Home", icon: Home }]),
     { to: "/dashboard", label: "Tasks", icon: LayoutDashboard },
     { to: "/workers", label: "Workers", icon: Users },
     { to: "/quotes", label: "Quotations", icon: FileText, pro: true },
@@ -76,6 +78,7 @@ function AccountMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
         <UserAvatar name={profile?.name} path={profile?.avatar_url} className="h-9 w-9" fallbackClassName="text-sm" />
+        {role === "client" && <CompletionRing percent={clientProfileCompletion(profile).percent} className="h-8 w-8" />}
         <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{profile?.name}</span><span className="block truncate text-xs capitalize text-muted-foreground">{teamRole ? "Admin" : role ?? "Member"}</span></span>
         <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
       </DropdownMenuTrigger>
@@ -84,6 +87,7 @@ function AccountMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => setProfileOpen(true)}><User />Profile</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigate("/settings")}><Settings />Settings</DropdownMenuItem>
+        {role === "client" && <DropdownMenuItem onSelect={() => navigate("/upgrade")}><Sparkles />Upgrade to Pro</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => navigate("/support")}><LifeBuoy />Support</DropdownMenuItem>
         {roleSwitch.role && <DropdownMenuItem disabled={roleSwitch.busy} onSelect={() => void roleSwitch.run()}><Repeat />{roleSwitch.label}</DropdownMenuItem>}
         <DropdownMenuSeparator />
@@ -109,7 +113,8 @@ function ProfileRail() {
   const { profile, role, teamRole } = useAuth();
   if (!profile) return null;
   const verified = role === "worker" ? profile.whop_verification_status === "approved" || profile.identity_verification_status === "verified" : true;
-  const complete = role === "client" ? Boolean(profile.business_name && profile.typical_needs) : Boolean(profile.bio);
+  const complete = Boolean(profile.bio);
+  const percent = clientProfileCompletion(profile).percent;
   const quick = role === "client"
     ? [{ to: "/dashboard", label: "Post a Task", icon: PlusCircle }, { to: "/workers", label: "Find workers", icon: Users }, { to: "/dashboard?tab=favorites", label: "Favorites", icon: Heart }]
     : [{ to: "/fast", label: "Browse Dashtask", icon: Zap }, { to: "/payout-setup", label: "Payout Status", icon: Wallet }, { to: "/home", label: "Open tasks", icon: Briefcase }];
@@ -124,7 +129,9 @@ function ProfileRail() {
         <p className="text-xs capitalize text-muted-foreground">{teamRole ? `Admin · ${role ?? ""}` : role}{profile.plan === "pro" ? " · Pro" : ""}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {role === "worker" && <Pill ok={verified} yes="Verified" no="Not verified" />}
-          <Pill ok={complete} yes="Profile complete" no="Profile incomplete" />
+          {role === "client"
+            ? <Link to="/settings#client-profile" className="inline-flex items-center gap-2 rounded-full bg-muted px-2 py-1 text-xs font-medium hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><CompletionRing percent={percent} className="h-8 w-8" /><span className="pr-1.5">{percent === 100 ? "Profile complete" : "Complete your profile"}</span></Link>
+            : <Pill ok={complete} yes="Profile complete" no="Profile incomplete" />}
         </div>
       </div>
       <div className="mt-4 rounded-2xl bg-card p-3 shadow-sm">

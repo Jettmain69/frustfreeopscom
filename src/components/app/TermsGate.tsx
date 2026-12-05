@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { TermsText } from "@/components/TermsText";
-import { TERMS_DECLINED_MESSAGE, welcomeMessageFor } from "@/lib/terms";
+import { TERMS_DECLINED_MESSAGE, WELCOME } from "@/lib/terms";
 
 /** Shown instead of the app until the member accepts; nothing behind it loads. */
 export function TermsGate({ onAccepted }: { onAccepted: () => Promise<void> }) {
@@ -44,15 +44,16 @@ export function TermsGate({ onAccepted }: { onAccepted: () => Promise<void> }) {
 }
 
 /** One-time welcome, shown right after the terms are accepted. */
-export function WelcomeDialog({ role, onClose }: { role: string | null; onClose: () => void }) {
+export function WelcomeDialog({ onClose }: { role?: string | null; onClose: () => void }) {
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent className="workspace-theme border-border bg-card text-card-foreground">
       <DialogHeader>
         <span className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><PartyPopper className="h-5 w-5" aria-hidden="true" /></span>
-        <DialogTitle>Welcome to FFO</DialogTitle>
-        <DialogDescription className="text-base leading-7">{welcomeMessageFor(role)}</DialogDescription>
+        <DialogTitle className="text-2xl">{WELCOME.title}</DialogTitle>
+        <DialogDescription className="text-base font-medium text-primary">{WELCOME.tagline}</DialogDescription>
       </DialogHeader>
-      <DialogFooter><Button onClick={onClose}>{role === "worker" ? "Start exploring" : "Explore the platform"}</Button></DialogFooter>
+      <div className="space-y-3 text-sm leading-6 text-muted-foreground">{WELCOME.paragraphs.map(p => <p key={p}>{p}</p>)}</div>
+      <DialogFooter><Button onClick={onClose}>Get started</Button></DialogFooter>
     </DialogContent>
   </Dialog>;
 }

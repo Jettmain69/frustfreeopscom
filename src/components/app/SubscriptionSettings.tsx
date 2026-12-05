@@ -8,9 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { PRO_PRICE_LABEL } from "@/lib/plans";
-import { ClientPlanComparison } from "@/components/PlansOutline";
-import { ProUpgradeButton } from "@/components/ProUpgradeButton";
-import { proBenefits, PRO_CHECKOUT_URL } from "@/lib/pro-upsell";
+import { Link } from "react-router-dom";
+import { proBenefits } from "@/lib/pro-upsell";
 
 type Subscription = { plan: "free" | "pro"; billed: boolean; status?: string; cancel_at_period_end?: boolean; period_end?: string | null };
 const day = (v?: string | null) => v ? new Date(v).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : null;
@@ -37,7 +36,7 @@ export function SubscriptionSettings() {
   const until = day(data?.period_end);
   const status = !pro ? "No active subscription" : isLoading ? "Checking…" : error ? "Active" : !data?.billed ? "Active · complimentary" : ending ? "Cancelled · ends soon" : data.status === "past_due" ? "Payment overdue" : data.status === "trialing" ? "Trial" : "Active";
 
-  return <section id="plan" className="mt-8 border-y border-border py-6" aria-labelledby="plan-heading">
+  return <section id="plan" className="mt-8 scroll-mt-20 border-y border-border py-6" aria-labelledby="plan-heading">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="plan-heading" className="text-xl font-semibold">Subscription</h2><Badge variant={pro ? "default" : "outline"}>{pro ? "Pro" : "Free"}</Badge></div>
     <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
       <div className="rounded-md border border-border p-4"><dt className="text-xs text-muted-foreground">Current plan</dt><dd className="mt-1 font-semibold">{pro ? "Pro" : "Free"}</dd></div>
@@ -45,8 +44,7 @@ export function SubscriptionSettings() {
       <div className="rounded-md border border-border p-4"><dt className="text-xs text-muted-foreground">{ending ? "Pro ends on" : "Next payment"}</dt><dd className="mt-1 font-semibold">{pro && data?.billed && until ? until : "–"}</dd></div>
     </dl>
     {!pro && role && !proBenefits(role).length && <p className="mt-4 text-sm text-muted-foreground">Everything workers can use today is included on the Free plan.</p>}
-    {!pro && (!role || proBenefits(role).length > 0) && <div className="mt-4 space-y-3 text-sm text-muted-foreground"><p>Client Pro is {PRO_PRICE_LABEL}.</p><ProUpgradeButton />{!PRO_CHECKOUT_URL && <p>Subscription checkout is not available yet.</p>}</div>}
-    {role === "client" && <div className="mt-8"><h3 className="text-lg font-semibold">Compare Free and Pro</h3><ClientPlanComparison className="mt-4" /></div>}
+    {!pro && (!role || proBenefits(role).length > 0) && <div className="mt-4 space-y-3 text-sm text-muted-foreground"><p>Client Pro is {PRO_PRICE_LABEL}. The Free and Pro comparison and the Go Pro button are in Upgrade to Pro.</p><Button asChild><Link to="/upgrade">Upgrade to Pro</Link></Button></div>}
     {pro && error && <p role="alert" className="mt-4 text-sm text-destructive">{(error as Error).message}</p>}
     {pro && data && !data.billed && <p className="mt-4 text-sm text-muted-foreground">Your Pro access is complimentary. Nothing is being charged, so there is nothing to cancel.</p>}
     {pro && data?.billed && ending && <p className="mt-4 text-sm text-muted-foreground">Your subscription is cancelled and will not renew. You keep Pro{until ? ` until ${until}` : " until the end of the period you paid for"}, then your account moves to the Free plan.</p>}

@@ -50,7 +50,7 @@ function ApplicantProfile({ negotiation: n }: { negotiation: Negotiation }) {
   </section>;
 }
 
-export function NegotiationPanel({ negotiation: n, userId, onChanged }: { negotiation: Negotiation; userId: string; onChanged: () => Promise<void> }) {
+export function NegotiationPanel({ negotiation: n, userId, onChanged, onAccepted }: { negotiation: Negotiation; userId: string; onChanged: () => Promise<void>; onAccepted?: (taskId: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const isClient = n.client_id === userId;
@@ -59,6 +59,7 @@ export function NegotiationPanel({ negotiation: n, userId, onChanged }: { negoti
     const result = await supabase.rpc('decide_task_negotiation', { _negotiation_id: n.id, _accept: accept });
     if (result.error) setError(result.error.message);
     await onChanged(); setBusy(false);
+    if (!result.error && accept) onAccepted?.(n.task_id);
   };
   return <div className="space-y-5">
     {isClient && <ApplicantProfile negotiation={n} />}

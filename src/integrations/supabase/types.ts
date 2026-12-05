@@ -941,11 +941,13 @@ export type Database = {
           banned_by: string | null
           banned_reason: string | null
           bio: string | null
+          business_description: string | null
           business_name: string | null
           country: string | null
           created_at: string
           email: string
           identity_verification_status: string
+          industry: string | null
           last_seen_at: string | null
           name: string
           other_tasks: string | null
@@ -986,11 +988,13 @@ export type Database = {
           banned_by?: string | null
           banned_reason?: string | null
           bio?: string | null
+          business_description?: string | null
           business_name?: string | null
           country?: string | null
           created_at?: string
           email: string
           identity_verification_status?: string
+          industry?: string | null
           last_seen_at?: string | null
           name: string
           other_tasks?: string | null
@@ -1030,11 +1034,13 @@ export type Database = {
           banned_by?: string | null
           banned_reason?: string | null
           bio?: string | null
+          business_description?: string | null
           business_name?: string | null
           country?: string | null
           created_at?: string
           email?: string
           identity_verification_status?: string
+          industry?: string | null
           last_seen_at?: string | null
           name?: string
           other_tasks?: string | null
@@ -2631,6 +2637,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2685,6 +2692,7 @@ export type Database = {
           protection_fee?: number | null
           refund_amount?: number | null
           refund_status?: string | null
+          rehire_comment?: string | null
           revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           support_alerted_at?: string | null
@@ -2738,6 +2746,7 @@ export type Database = {
           protection_fee?: number | null
           refund_amount?: number | null
           refund_status?: string | null
+          rehire_comment?: string | null
           revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           support_alerted_at?: string | null
@@ -3093,6 +3102,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3216,6 +3226,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3314,6 +3325,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3375,6 +3387,10 @@ export type Database = {
         }
         Returns: Json
       }
+      answer_rehire_question: {
+        Args: { _comment?: string; _task_id: string; _would_rehire: boolean }
+        Returns: undefined
+      }
       approve_task_completion: {
         Args: { _task_id: string; _would_rehire: boolean }
         Returns: {
@@ -3417,6 +3433,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3520,6 +3537,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3582,6 +3600,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3649,6 +3668,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3847,6 +3867,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3914,6 +3935,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3976,6 +3998,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -4159,6 +4182,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -4221,6 +4245,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -4385,6 +4410,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -4447,6 +4473,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -4521,6 +4548,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -4731,6 +4759,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5091,6 +5120,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5113,6 +5143,15 @@ export type Database = {
       }
       save_client_profile: {
         Args: { _business_name: string; _typical_needs: string }
+        Returns: undefined
+      }
+      save_client_profile_details: {
+        Args: {
+          _business_description: string
+          _business_name: string
+          _industry: string
+          _typical_needs: string
+        }
         Returns: undefined
       }
       save_professional_profile: {
@@ -5171,6 +5210,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5233,6 +5273,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5415,6 +5456,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5784,6 +5826,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5857,6 +5900,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5978,6 +6022,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -6047,6 +6092,7 @@ export type Database = {
           protection_fee: number | null
           refund_amount: number | null
           refund_status: string | null
+          rehire_comment: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null

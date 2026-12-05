@@ -247,13 +247,16 @@ export const TERMS_SECTIONS: { title: string; items: TermsItem[] }[] = [
 
 export const TERMS_DECLINED_MESSAGE = "You were signed out because you declined the Terms of Service. You must accept them to use FrustFreeOps — sign in again whenever you are ready.";
 
-const WELCOME = {
-  client: "Welcome to FFO — save on monthly retainers, no job security to provide to anyone, just get your tasks done by outsourcing to freelancers in time. Please explore the platform to get familiar.",
-  worker: "Welcome to FFO — freedom to work from anywhere, anytime, and earn with no monthly job stress.",
-};
-
-/** The welcome shown once, right after a member accepts the terms. */
-export const welcomeMessageFor = (role: string | null | undefined) => (role === "worker" ? WELCOME.worker : WELCOME.client);
+/** The welcome shown once, right after a member accepts the terms. The owner's exact wording, the same for every role. */
+export const WELCOME = {
+  title: "Welcome to FrustFreeOps!",
+  tagline: "Your next move starts here.",
+  paragraphs: [
+    "FrustFreeOps connects clients with skilled independent workers to get things done efficiently, without the overhead of traditional hiring or long-term commitments.",
+    "Whether you're here to outsource a task or find opportunities to showcase your skills, FFO gives you the flexibility to work on your terms.",
+    "Explore the platform, discover its possibilities, and get started!",
+  ],
+} as const;
 
 /** A signed-in account sees the terms popup until its acceptance time is stored. */
 export const needsTermsAcceptance = (profile: { terms_accepted_at?: string | null } | null | undefined) => Boolean(profile) && !profile?.terms_accepted_at;

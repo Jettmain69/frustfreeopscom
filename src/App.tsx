@@ -30,6 +30,7 @@ const FastTasks = lazy(() => import("./pages/FastTasks"));
 const Suggestions = lazy(() => import("./pages/Suggestions"));
 const AdminSuggestions = lazy(() => import("./pages/Suggestions").then(m => ({ default: m.AdminSuggestions })));
 const Dto = lazy(() => import("./pages/Dto"));
+const UpgradePro = lazy(() => import("./pages/UpgradePro"));
 const Support = lazy(() => import("./pages/Support"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -64,6 +65,7 @@ const App = () => (
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/wallet" element={<Wallet />} />
               <Route path="/dto" element={<Dto />} />
+              <Route path="/upgrade" element={<UpgradePro />} />
               </Route>
               <Route path="/admin/suggestions" element={<AdminSuggestions />} />
               <Route path="/admin" element={<Admin />} />

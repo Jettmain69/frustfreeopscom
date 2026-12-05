@@ -38,7 +38,7 @@ export function HomeProPromotion() {
           <p className="mt-1 text-xs text-muted-foreground">Offer ends January 1, 2027 at 10:19 UTC. Regular price: $97/month.</p>
         </div>
       </div>
-      <Button asChild className="shrink-0"><Link to="/settings#plan">Get Client Pro <ArrowRight className="h-4 w-4" /></Link></Button>
+      <Button asChild className="shrink-0"><Link to="/upgrade">Get Client Pro <ArrowRight className="h-4 w-4" /></Link></Button>
     </div>
   </section>;
 }

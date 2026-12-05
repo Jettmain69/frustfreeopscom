@@ -2,7 +2,7 @@ import { TrackRecord } from "@/components/app/TrackRecord";
 import { SubscriptionSettings } from "@/components/app/SubscriptionSettings";
 import { TwoFactorSettings } from "@/components/app/TwoFactorSettings";
 import { AppHeader } from '@/components/app/AppHeader';
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { Button } from '@/components/ui/button';
@@ -10,9 +10,15 @@ import { Badge } from '@/components/ui/badge';
 import { workerPayoutVerified } from '@/lib/payouts';
 import { ProfessionalProfileForm } from '@/components/app/ProfessionalProfileForm';
 import { AvatarUpload } from '@/components/app/UserAvatar';
+import { ClientProfileForm } from '@/components/app/ClientProfileForm';
+import { useEffect } from 'react';
 
 export default function AccountSettings() {
   const { user, profile, role, loading } = useAuth();
+  const { hash } = useLocation();
+  const ready = !loading && Boolean(profile);
+  // Links such as /settings#client-profile land on their section once the page has rendered.
+  useEffect(() => { if (ready && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' }); }, [ready, hash]);
   if (loading) return <main className="workspace-theme flex min-h-screen items-center justify-center bg-background"><LoaderCircle className="animate-spin text-primary" aria-label="Loading account settings" /></main>;
   if (!user) return <Navigate to="/auth" replace />;
   const verified = workerPayoutVerified(profile);
@@ -20,6 +26,7 @@ export default function AccountSettings() {
     <Button asChild variant="ghost" size="sm"><Link to="/dashboard"><ArrowLeft />Dashboard</Link></Button>
     <h1 className="mt-6 text-3xl">Account settings</h1>
     <section className="mt-8 border-y border-border py-6" aria-labelledby="picture-heading"><h2 id="picture-heading" className="text-xl font-semibold">Profile picture</h2><p className="mt-1 text-sm text-muted-foreground">{role === 'worker' ? 'Clients see this picture when they review your interest in a task.' : 'Shown on your account across the workspace.'}</p><AvatarUpload className="mt-4" /></section>
+    {role === 'client' && profile && <ClientProfileForm key={profile.user_id} />}
     <TrackRecord />
     <SubscriptionSettings />
     <TwoFactorSettings />

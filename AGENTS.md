@@ -36,7 +36,7 @@
 - Task payment/Pro: posting sets platform_fee; only the signed whop-webhook (service role) or admin_mark_task_paid opens tasks or sets Pro; take-down is an admin RPC to taken_down, never deletion.
 - Signed-in screens share AppHeader; board/directory/profile RPCs expose listing fields only and reapply Free-plan limits.
 - Fast window lives only in fast_task_window(); last_seen_at via throttled touch_last_seen().
-- Client onboarding (verify→profile→post) enforced by require_client_kyc + Dashboard gate.
+- Client profile completion is display-only: fields and weights live in client-profile.ts, saved via save_client_profile_details; it never gates posting and excludes identity verification (owner's rule).
 - Tiers: generated pricing_tier (<$400 standard); scheduled = slots→call→budget confirm→create-dynamic-checkout. All assignments pass agreement_pending (both agree to lock). Cancel/refunds are records only.
 - Https links enforced by is_secure_link() in submit_task_work/add_dispute_evidence; reports insert under self-RLS, admin-read; worker bio/portfolio via save_professional_profile; rated-worker min rating is server-side (paginated).
 - Standard tasks: fixed price min=max, no admin review, live once paid (src/lib/AGENTS.md).

@@ -38,9 +38,7 @@ import { BrowseRatedWorkers } from '@/components/tasks/BrowseRatedWorkers';
 import { PaymentDue } from "@/components/tasks/PaymentDue";
 import { workerPayoutVerified } from "@/lib/payouts";
 import { AppHeader } from "@/components/app/AppHeader";
-import { ClientOnboarding } from "@/components/app/ClientOnboarding";
 import { WorkerReputation } from "@/components/app/WorkerReputation";
-import { clientOnboardingStep } from "@/lib/reputation";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ProjectAgreements } from "@/components/tasks/ProjectAgreements";
 import { ReportUserButton } from "@/components/app/ReportUserButton";
@@ -53,9 +51,11 @@ import { TaskClientActions } from "@/components/tasks/TaskClientActions";
 import { AuthorizePaymentMethodButton } from "@/components/app/AuthorizePaymentMethod";
 import { highValueBlocked, HIGH_VALUE_COMING_SOON, pricingTier, protectionFee, SCHEDULED_TIER_THRESHOLD } from "@/lib/task-lifecycle";
 import { useHighValueEnabled } from "@/hooks/use-feature-flags";
-import { HighValueComingSoon } from "@/components/tasks/ComingSoon";
+import { ComingSoonRoadmap, HighValueComingSoon } from "@/components/tasks/ComingSoon";
+import { suggestTags } from "@/lib/tag-suggestions";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { workerHasFullAccess } from "@/lib/plans";
-import { DateRangePicker } from "@/components/ui/date-picker";
+import { DateRangePicker, DateTimePicker } from "@/components/ui/date-picker";
 import { PriceBandSelect } from "@/components/tasks/PriceBandSelect";
 import { FavoriteWorkers } from "@/components/app/WorkerCard";
 
@@ -118,6 +118,8 @@ const Dashboard = () => {
     void refreshProfile?.();
   }, [refreshProfile]);
   const [formError, setFormError] = useState("");
+  const [confirmCancelPost, setConfirmCancelPost] = useState(false);
+  const [focusTaskId, setFocusTaskId] = useState<string | null>(null);
   const [savingTask, setSavingTask] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [filters, setFilters] = useState<TaskFilterValues>(emptyFilters);
@@ -140,6 +142,18 @@ const Dashboard = () => {
     toast({ title: "Thanks — payment sent", description: "Your task is created and goes live as soon as the payment is confirmed. This usually takes a few seconds." });
     setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('posted'); return next; }, { replace: true });
   }, [searchParams, setSearchParams]);
+
+  // "Post a task" on Home opens the form here.
+  useEffect(() => {
+    if (!searchParams.has('new') || role !== 'client') return;
+    setEditingTask(null); setFormError(""); setCreateOpen(true);
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('new'); return next; }, { replace: true });
+  }, [searchParams, setSearchParams, role]);
+  // After accepting a worker the client lands on that task in My Tasks.
+  useEffect(() => {
+    if (!focusTaskId) return;
+    document.getElementById(`task-${focusTaskId}`)?.scrollIntoView({ block: 'center' });
+  }, [focusTaskId, tasks]);
 
   const loadNegotiations = useCallback(async () => {
     const { data, error } = await supabase.rpc('negotiation_conversations');
@@ -493,22 +507,17 @@ const Dashboard = () => {
   }
 
   const isClient = role === "client";
-  if (isClient && clientOnboardingStep(profile) !== "done") {
-    return (
-      <main className="workspace-theme min-h-screen bg-background text-foreground">
-        <AppHeader />
-        <section className="container px-6 pb-16 pt-10"><ClientOnboarding /></section>
-      </main>
-    );
-  }
   const isPro = profile.plan === 'pro';
-  const postingAllowed = clientOnboardingStep(profile) === "done";
+  // Posting never depends on profile completion (owner's rule).
+  const postingAllowed = true;
+  const formDirty = Boolean(form.title.trim() || form.description.trim() || form.category || form.fixed_price.trim() || form.deadline || form.tags.length);
+  const closeTaskForm = () => { if (!editingTask && formDirty) setConfirmCancelPost(true); else setCreateOpen(false); };
   // New fixed-price tasks go straight to payment; only scheduled (call-first) projects and returned tasks still submit without paying.
   const formPrice = form.fixed_price.trim() === "" ? null : Number(form.fixed_price);
   const payFirst = !editingTask && (!highValueEnabled || pricingTier(formPrice !== null && Number.isFinite(formPrice) ? formPrice : null) === "standard");
   const autoUrgent = isUrgentDeadline(deadlineToIso(form.deadline));
   // Clients see their open (live) tasks first; workers see the filtered open feed.
-  const visibleTasks = isClient ? [...tasks].sort((a, b) => Number(b.status === 'open') - Number(a.status === 'open')) : filteredTasks;
+  const visibleTasks = isClient ? [...tasks].sort((a, b) => Number(b.id === focusTaskId) - Number(a.id === focusTaskId) || Number(b.status === 'open') - Number(a.status === 'open')) : filteredTasks;
   const requestedTab = searchParams.get('tab');
   const workspaceTab = requestedTab === 'activity' || (requestedTab === 'favorites' && isClient) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
   const activityCount = negotiations.filter(n => n.status === 'active').length + (isClient ? tasks.filter(t => t.status === 'submitted').length : myLocked.length + myApproved.filter(t => !ratedTaskIds.has(t.id)).length);
@@ -536,7 +545,8 @@ const Dashboard = () => {
         </div>
 
         {isClient && !isPro && <div className="mt-6"><HomeProPromotion /></div>}
-        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div>{isClient && <Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>}<p className={isClient ? "mt-2 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>{isClient ? 'Unlimited task posts' : 'Every open task, with search, filters and sorting'}</p></div>{isClient && !isPro && <Button asChild variant="outline"><Link to="/settings#plan">View Pro options</Link></Button>}</section>
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 border-y border-border py-5"><div>{isClient && <Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>}<p className={isClient ? "mt-2 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>{isClient ? 'Unlimited task posts' : 'Every open task, with search, filters and sorting'}</p></div>{isClient && !isPro && <Button asChild variant="outline"><Link to="/upgrade">View Pro options</Link></Button>}</section>
+        {isClient && <div className="mt-6"><ComingSoonRoadmap highValueEnabled={highValueEnabled} role="client" /></div>}
         <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
           <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">{isClient ? 'My Tasks' : 'Open Tasks'}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
           {isClient && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
@@ -608,7 +618,7 @@ const Dashboard = () => {
         ) : visibleTasks.length ? (
           <div className="mt-4 grid gap-4">
             {visibleTasks.map((task) => (
-              <article key={task.id} className="grid min-w-0 gap-5 rounded-lg border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-start sm:p-6">
+              <article key={task.id} id={`task-${task.id}`} className={`grid min-w-0 scroll-mt-24 gap-5 rounded-lg border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-start sm:p-6 ${task.id === focusTaskId ? "border-primary ring-2 ring-primary/30" : "border-border"}`}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="break-words text-lg font-semibold">{task.title}</h2>
@@ -643,11 +653,11 @@ const Dashboard = () => {
                   {isClient && task.approved_price !== null && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))}{task.project_protection ? ` · Protection ${money(protectionFee(task.approved_price, true))}` : ""} · Total {money(task.approved_price + marketplaceFee(task.approved_price) + protectionFee(task.approved_price, task.project_protection))}</p>}
                   {isClient && <TaskClientActions task={task} onChanged={() => void loadTasks()} />}
                   {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ title: task.title, description: task.description, category: task.category as TaskCategory, fixed_price: String(task.max_price ?? ""), deadline: toDeadlineInput(task.deadline), tags: task.tags, project_protection: task.project_protection, urgent: task.urgent }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
-                  {isClient && task.locked_by && <Button className="mt-4" size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>}
+                  {isClient && task.locked_by && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}>Task details</Button><Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button></div>}
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
                   {isClient && task.locked_by && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
                   {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" targetRole="client" taskId={task.id} /></div>}
-                  {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
+                  {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><p className="text-xs text-muted-foreground">Work timer</p><Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {task.active_negotiation_id && <p className="mt-4 text-sm font-medium text-primary">Awaiting client decision</p>}
                   {!isClient && !workerQualified && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48">Complete automated payout verification to start taking tasks.</p>}
@@ -803,7 +813,7 @@ const Dashboard = () => {
       <Dialog open={selectedNegotiationId !== null} onOpenChange={open => { if (!open) setSelectedNegotiationId(null); }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
           <DialogHeader><DialogTitle>{selectedNegotiation?.title ?? 'Worker interest'}</DialogTitle><DialogDescription>{isClient ? 'Review this worker, then accept or decline.' : 'Your request and conversation with the client.'}</DialogDescription></DialogHeader>
-          {selectedNegotiation && <NegotiationPanel negotiation={selectedNegotiation} userId={user.id} onChanged={loadTasks} />}
+          {selectedNegotiation && <NegotiationPanel negotiation={selectedNegotiation} userId={user.id} onChanged={loadTasks} onAccepted={taskId => { setSelectedNegotiationId(null); setFocusTaskId(taskId); setWorkspaceTab('tasks'); toast({ title: "Worker accepted", description: "The task is locked to them and the work timer has started." }); }} />}
         </DialogContent>
       </Dialog>
 
@@ -813,7 +823,7 @@ const Dashboard = () => {
           {chatTask && <TaskWorkspaceTabs task={chatTask} userId={user.id} onChanged={() => void loadTasks()} />}
         </DialogContent>
       </Dialog>
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <Dialog open={createOpen} onOpenChange={open => { if (open) setCreateOpen(true); else closeTaskForm(); }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{editingTask ? "Edit and resubmit task" : "Post a task"}</DialogTitle>
@@ -842,7 +852,7 @@ const Dashboard = () => {
                 </Select>
               </div>
             </div>
-            <TaskTagsInput value={form.tags} onChange={tags => setForm({ ...form, tags })} />
+            <TaskTagsInput value={form.tags} onChange={tags => setForm({ ...form, tags })} suggestions={suggestTags(form, form.tags)} />
             <div className="space-y-2"><Label htmlFor="task-fixed-price">Fixed price (USD)</Label><CurrencyInput id="task-fixed-price" min="0.01" value={form.fixed_price} onChange={e => setForm({ ...form, fixed_price: e.target.value })} /></div>
             {!highValueEnabled && form.fixed_price.trim() !== "" && highValueBlocked(Number.isFinite(Number(form.fixed_price)) ? Number(form.fixed_price) : null, false) && <HighValueComingSoon />}
             <p className="text-xs text-muted-foreground" aria-live="polite">{(() => { const v = form.fixed_price.trim() === "" ? null : Number(form.fixed_price); const standard = pricingTier(Number.isFinite(v) ? v : null) === "standard"; if (standard) return "Next you review the milestone plan prepared from these details, then pay. The task goes live as soon as the payment is confirmed."; return highValueEnabled ? "Over $399 or left empty: you offer call times, agree the final budget with a worker after the call, then pay." : `Enter a fixed price under ${money(SCHEDULED_TIER_THRESHOLD)}.`; })()}</p>
@@ -852,7 +862,7 @@ const Dashboard = () => {
             </div>}
             <div className="space-y-2">
               <Label htmlFor="task-deadline">Deadline</Label>
-              <Input id="task-deadline" type="datetime-local" min={toDeadlineInput(new Date().toISOString())} value={form.deadline} onChange={(event) => setForm({ ...form, deadline: event.target.value })} required />
+              <DateTimePicker id="task-deadline" value={form.deadline} minDate={new Date()} onChange={deadline => setForm({ ...form, deadline })} />
             </div>
             {!editingTask && <div className="flex items-start gap-3 rounded-md border border-border p-3">
               <Checkbox id="task-urgent" checked={autoUrgent || form.urgent} disabled={autoUrgent} onCheckedChange={v => setForm({ ...form, urgent: v === true })} />
@@ -861,15 +871,21 @@ const Dashboard = () => {
             {payFirst && formPrice !== null && Number.isFinite(formPrice) && formPrice > 0 && formPrice < SCHEDULED_TIER_THRESHOLD && <p className="rounded-md bg-muted/50 p-3 text-sm">You pay <span className="font-semibold tabular-nums">{money(formPrice + marketplaceFee(formPrice))}</span> now: {money(formPrice)} task price plus {money(marketplaceFee(formPrice))} service fee. The task is created and goes live once the payment is confirmed.</p>}
             {!payFirst && !editingTask && !profile.payment_method_on_file && <p className="text-sm text-muted-foreground">Add a payment method to post this task. Your card is saved securely through Whop and is not charged now; your details here are kept.</p>}
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)} disabled={savingTask}>Cancel</Button>
+              <Button type="button" variant="outline" onClick={closeTaskForm} disabled={savingTask}>Cancel</Button>
               {!payFirst && !editingTask && !profile.payment_method_on_file ? <AuthorizePaymentMethodButton onBeforeRedirect={() => sessionStorage.setItem(TASK_DRAFT_KEY, JSON.stringify(form))} /> : <Button type="submit" disabled={savingTask}>
                 {savingTask ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : payFirst && <CreditCard aria-hidden="true" />}
-                {savingTask ? (payFirst ? "Saving…" : "Submitting…") : payFirst ? "Continue to milestones" : editingTask ? "Resubmit for review" : "Post task"}
+                {savingTask ? (payFirst ? "Saving…" : "Submitting…") : payFirst ? "Proceed with milestones" : editingTask ? "Resubmit for review" : "Post task"}
               </Button>}
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+      <AlertDialog open={confirmCancelPost} onOpenChange={setConfirmCancelPost}>
+        <AlertDialogContent className="workspace-theme border-border bg-card text-card-foreground">
+          <AlertDialogHeader><AlertDialogTitle>Cancel this task?</AlertDialogTitle><AlertDialogDescription>The details you entered and the milestone plan will be discarded. Nothing has been charged and nothing was posted.</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Keep editing</AlertDialogCancel><AlertDialogAction onClick={() => { setForm(emptyTaskForm); setFormError(""); setCreateOpen(false); }}>Yes, cancel task</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <PostPlanReview postId={isClient ? searchParams.get('post') : null}
         onClose={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('post'); return next; }, { replace: true })}
         onEdit={() => { setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('post'); return next; }, { replace: true }); setFormError(""); setCreateOpen(true); }} />

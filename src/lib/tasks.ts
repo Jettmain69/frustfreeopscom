@@ -8,6 +8,7 @@ export const TASK_CATEGORIES = [
   "Design",
   "Customer Support",
   "Content",
+  "Web Development / Software",
   "Other",
 ] as const;
 

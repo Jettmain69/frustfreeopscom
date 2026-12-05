@@ -7,8 +7,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { supabase } from "@/integrations/supabase/client";
 import { ReportUserButton } from "@/components/app/ReportUserButton";
 import { UserAvatar } from "@/components/app/UserAvatar";
+import { CompletionRing } from "@/components/app/ProfileCompletion";
+import { clientProfileCompletion } from "@/lib/client-profile";
 
-type ClientProfile = { user_id: string; name: string; avatar_url: string | null; country: string | null; joined_at: string; business_name: string | null; typical_needs: string | null; verified: boolean; tasks_posted: number; tasks_completed: number; rating_avg: number | null; rating_count: number };
+type ClientProfile = { user_id: string; name: string; avatar_url: string | null; country: string | null; joined_at: string; business_name: string | null; industry?: string | null; business_description?: string | null; typical_needs: string | null; verified: boolean; tasks_posted: number; tasks_completed: number; rating_avg: number | null; rating_count: number };
 
 const countryName = (code?: string | null) => { if (!code) return null; try { return new Intl.DisplayNames(undefined, { type: "region" }).of(code) ?? code; } catch { return code; } };
 const Row = ({ label, value }: { label: string; value?: string | null }) => <div className="flex flex-wrap justify-between gap-3 py-2.5 text-sm"><dt className="text-muted-foreground">{label}</dt><dd className="max-w-[65%] break-words text-right font-medium">{value || "Not added"}</dd></div>;
@@ -30,6 +32,7 @@ export function ClientProfileButton({ clientId, taskId, size = "sm" }: { clientI
           : <>
             <div className="flex flex-wrap items-center gap-4">
               <UserAvatar name={data.name} path={data.avatar_url} className="h-16 w-16" fallbackClassName="text-lg" />
+              <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><CompletionRing percent={clientProfileCompletion(data).percent} />Profile completion</span>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="gap-1"><Star className="h-3 w-3 fill-primary text-primary" aria-hidden="true" />{data.rating_count > 0 && data.rating_avg !== null ? `${Number(data.rating_avg).toFixed(1)} from ${data.rating_count} worker ${data.rating_count === 1 ? "rating" : "ratings"}` : "No ratings yet"}</Badge>
                 {data.verified && <Badge className="gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Identity verified</Badge>}
@@ -37,7 +40,9 @@ export function ClientProfileButton({ clientId, taskId, size = "sm" }: { clientI
             </div>
             <dl className="divide-y divide-border border-y border-border">
               <Row label="Business" value={data.business_name} />
-              <Row label="Typical needs" value={data.typical_needs} />
+              <Row label="Industry" value={data.industry} />
+              <Row label="Business description" value={data.business_description} />
+              <Row label="Typical outsourcing requirements" value={data.typical_needs} />
               <Row label="Country" value={countryName(data.country)} />
               <Row label="Member since" value={new Date(data.joined_at).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })} />
               <Row label="Tasks posted" value={String(data.tasks_posted)} />

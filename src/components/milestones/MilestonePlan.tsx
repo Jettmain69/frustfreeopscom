@@ -17,8 +17,8 @@ export function MilestoneCard({ milestone, showStatus, children }: { milestone: 
     </div>
     <p className="mt-1 text-xs text-muted-foreground tabular-nums">Value {money(milestoneDisplayDollars(milestone.allocation_cents), 0)}</p>
     {milestone.description && <p className="mt-2 whitespace-pre-wrap break-words">{milestone.description}</p>}
-    <p className="mt-2 break-words"><span className="text-muted-foreground">To upload: </span>{milestone.expected_output}</p>
-    {criteria.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5">{criteria.map(c => <li key={c.id ?? c.text} className="break-words">{c.text}</li>)}</ul>}
+    <p className="mt-3 text-xs font-semibold uppercase text-muted-foreground">Milestone deliverables</p>
+    <ul className="mt-1 list-disc space-y-1 pl-5"><li className="break-words">{milestone.expected_output}</li>{criteria.map(c => <li key={c.id ?? c.text} className="break-words">{c.text}</li>)}</ul>
     {children}
   </article>;
 }

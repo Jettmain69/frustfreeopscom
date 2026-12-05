@@ -103,7 +103,7 @@ export function WorkerScheduledBoard({ canBook, isPro, onBooked }: { canBook: bo
   if (!isPro) return <section className="mt-8 rounded-lg border border-primary/30 bg-primary/5 p-5" aria-labelledby="scheduled-locked-heading">
     <h2 id="scheduled-locked-heading" className="text-lg font-semibold">High-value projects ($400 and above)</h2>
     <p className="mt-1 text-sm text-muted-foreground">{lockedCount > 0 ? `${lockedCount} ${lockedCount === 1 ? "project is" : "projects are"} open right now. ` : ""}Projects of $400 or more are shown to Pro workers, who can book the client call and agree the budget.</p>
-    <Button asChild size="sm" className="mt-3"><Link to="/settings#plan">View Pro options</Link></Button>
+    <Button asChild size="sm" className="mt-3"><Link to="/upgrade">View Pro options</Link></Button>
   </section>;
   if (!tasks.length) return null;
   const zone = localTimeZone();

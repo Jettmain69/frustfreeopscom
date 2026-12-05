@@ -121,3 +121,8 @@
 - [x] Quotations: workers click "I am interested" and send a quote; client accepts one (rest rejected) or rejects; accepted quote is paid and starts a task with that worker.
 - [x] Re-open: client sends scope, price and deadline; either side re-prices any time; accept/reject; paid task locks to the worker.
 - [ ] Check the new quote and re-open screens signed in as a Pro client and a Pro worker — no test accounts available; rules covered by tests and a dry run.
+- [x] Owner's list of 5 Dec: new welcome wording, client profile completion (ring, tracker, public profile), no Home section for clients, Managed Hiring box on Tasks, Web Development category, tag suggestions, Done on the date picker, cancel confirmation, "Milestone deliverables", accept → My Tasks, two approval pop-ups, Upgrade to Pro section.
+- [ ] Check with real accounts: accept an interested worker (lands on the locked task), approve work through both pop-ups, the welcome popup for a new member, and the client profile as seen by a worker — needs a live task with a second account.
+- [ ] "Grammatical mistake after submitting review" — the exact notification was not identified; wording of the rating messages was tidied, waiting on the owner's screenshot or text.
+
+- [x] Remove Home from the client menu (8 sections left); client lands on Tasks; Coming Soon box stays in Tasks.
