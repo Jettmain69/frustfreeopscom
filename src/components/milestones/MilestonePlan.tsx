@@ -10,20 +10,17 @@ const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat(undefined, { 
 
 /** One milestone exactly as generated. There is no edit control anywhere: plans change only through a new version. */
 export function MilestoneCard({ milestone, showStatus, children }: { milestone: PlanMilestone; showStatus?: boolean; children?: ReactNode }) {
-  const criteria = asList<Criterion>(milestone.acceptance_criteria);
-  const evidence = asList<string>(milestone.evidence_requirements);
-  const after = asList<number>(milestone.depends_on);
+  // Plans made before phases listed several checks; a phase has one, equal to its hand-over, so it is not repeated.
+  const criteria = asList<Criterion>(milestone.acceptance_criteria).filter(c => c.text !== milestone.expected_output);
   return <article className="rounded-lg border border-border bg-background/40 p-4 text-sm">
     <div className="flex flex-wrap items-start justify-between gap-2">
-      <h4 className="min-w-0 break-words font-semibold">{milestone.sequence}. {milestone.title}</h4>
+      <h4 className="min-w-0 break-words font-semibold">Phase {milestone.sequence}: {milestone.title}</h4>
       {showStatus && milestone.status && <Badge variant={milestone.status === "verified" ? "default" : "secondary"}>{MILESTONE_STATUS_LABEL[milestone.status] ?? milestone.status}</Badge>}
     </div>
-    <p className="mt-1 text-xs text-muted-foreground tabular-nums">About {Number(milestone.estimated_hours)} h · Target {day(milestone.target_date)} · Value {money(milestone.allocation_cents / 100)}{after.length > 0 && ` · After milestone ${after.join(", ")}`}</p>
-    <p className="mt-2 whitespace-pre-wrap break-words">{milestone.description}</p>
-    <p className="mt-2 break-words"><span className="text-muted-foreground">Expected result: </span>{milestone.expected_output}</p>
-    <p className="mt-3 text-xs font-medium uppercase text-muted-foreground">Acceptance criteria</p>
-    <ul className="mt-1 list-disc space-y-1 pl-5">{criteria.map(c => <li key={c.id ?? c.text} className="break-words">{c.text}</li>)}</ul>
-    {evidence.length > 0 && <><p className="mt-3 text-xs font-medium uppercase text-muted-foreground">Evidence to submit</p><ul className="mt-1 list-disc space-y-1 pl-5">{evidence.map(e => <li key={e} className="break-words">{e}</li>)}</ul></>}
+    <p className="mt-1 text-xs text-muted-foreground tabular-nums">Due {day(milestone.target_date)} · Value {money(milestone.allocation_cents / 100)}</p>
+    {milestone.description && <p className="mt-2 whitespace-pre-wrap break-words">{milestone.description}</p>}
+    <p className="mt-2 break-words"><span className="text-muted-foreground">To upload: </span>{milestone.expected_output}</p>
+    {criteria.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5">{criteria.map(c => <li key={c.id ?? c.text} className="break-words">{c.text}</li>)}</ul>}
     {children}
   </article>;
 }
@@ -31,7 +28,7 @@ export function MilestoneCard({ milestone, showStatus, children }: { milestone: 
 export function PlanSummary({ blueprint, count }: { blueprint: Pick<PlanOutline, "version" | "total_hours" | "budget_cents" | "analysis">; count: number }) {
   const caution = Boolean((blueprint.analysis as { caution?: boolean } | null)?.caution);
   return <div className="space-y-2 text-sm">
-    <p className="text-muted-foreground tabular-nums">Version {blueprint.version} · {count} {count === 1 ? "milestone" : "milestones"} · about {Number(blueprint.total_hours)} hours · {money(blueprint.budget_cents / 100)} in total</p>
+    <p className="text-muted-foreground tabular-nums">{count} {count === 1 ? "phase" : "phases"} · {money(blueprint.budget_cents / 100)} in total</p>
     <p className="rounded-md border border-border bg-muted/40 p-3">{MILESTONE_PAYMENT_NOTE} The plan was prepared automatically from the task details and cannot be edited by either side.</p>
     {caution && <p role="note" className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3">Some task details were unclear, so read this plan carefully before you agree.</p>}
   </div>;

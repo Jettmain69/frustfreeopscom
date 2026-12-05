@@ -625,6 +625,7 @@ export type Database = {
       milestone_submissions: {
         Row: {
           client_id: string
+          evidence_file_path: string | null
           evidence_url: string | null
           id: string
           milestone_id: string
@@ -637,6 +638,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           client_id: string
+          evidence_file_path?: string | null
           evidence_url?: string | null
           id?: string
           milestone_id: string
@@ -648,6 +650,7 @@ export type Database = {
         }
         Update: {
           client_id?: string
+          evidence_file_path?: string | null
           evidence_url?: string | null
           id?: string
           milestone_id?: string
@@ -5484,7 +5487,12 @@ export type Database = {
         }
       }
       submit_milestone: {
-        Args: { _milestone_id: string; _note: string; _url: string }
+        Args: {
+          _file_path?: string
+          _milestone_id: string
+          _note: string
+          _url: string
+        }
         Returns: {
           acceptance_criteria: NonNullable<Json>
           allocation_cents: number

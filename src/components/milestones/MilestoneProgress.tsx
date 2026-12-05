@@ -9,24 +9,36 @@ import { blueprintKey, useBlueprint, useGenerateBlueprint } from "@/hooks/use-bl
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { LINK_SHARING_REMINDER, isSecureLink } from "@/lib/links";
-import { MILESTONE_REVISION_LIMIT, canRequestMilestoneRevision, canReviewMilestone, canSubmitMilestone, milestoneEligible, type Milestone } from "@/lib/milestones";
+import { MILESTONE_REVISION_LIMIT, PHASE_FILE_MAX_BYTES, canRequestMilestoneRevision, canReviewMilestone, canSubmitMilestone, isFinalPhase, milestoneEligible, phaseUploadReady, type Milestone } from "@/lib/milestones";
 import { MilestoneCard, PlanSummary } from "./MilestonePlan";
 
 const stamp = (iso: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 
-function SubmitForm({ milestone, onDone }: { milestone: Milestone; onDone: () => void }) {
+function SubmitForm({ milestone, final, onDone }: { milestone: Milestone; final: boolean; onDone: () => void }) {
   const [note, setNote] = useState("");
   const [url, setUrl] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const send = useMutation({
-    mutationFn: async () => { const { error } = await supabase.rpc("submit_milestone", { _milestone_id: milestone.id, _note: note, _url: url.trim() || null }); if (error) throw error; },
-    onSuccess: () => { setNote(""); setUrl(""); toast({ title: "Milestone submitted", description: "The client has been notified." }); onDone(); },
-    onError: (e: Error) => toast({ variant: "destructive", title: "Could not submit", description: e.message }),
+    mutationFn: async () => {
+      let path: string | null = null;
+      if (file) {
+        path = `${milestone.task_id}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const { error: uploadError } = await supabase.storage.from("submission-files").upload(path, file);
+        if (uploadError) throw new Error("Your file could not be uploaded. Try again.");
+      }
+      const { error } = await supabase.rpc("submit_milestone", { _milestone_id: milestone.id, _note: note, _url: url.trim() || null, _file_path: path });
+      if (error) throw error;
+    },
+    onSuccess: () => { setNote(""); setUrl(""); setFile(null); toast({ title: final ? "Project sent for review" : "Phase uploaded", description: final ? "The client has been asked to review and approve the whole project." : "The client has been notified. You can keep working on the next phase." }); onDone(); },
+    onError: (e: Error) => toast({ variant: "destructive", title: "Could not upload", description: e.message }),
   });
   const linkBad = url.trim() !== "" && !isSecureLink(url);
+  const tooBig = !!file && file.size > PHASE_FILE_MAX_BYTES;
   return <form className="mt-4 space-y-3 border-t border-border pt-3" onSubmit={e => { e.preventDefault(); send.mutate(); }}>
-    <div><Label htmlFor={`note-${milestone.id}`}>What you completed</Label><Textarea id={`note-${milestone.id}`} className="mt-1" rows={3} maxLength={4000} value={note} onChange={e => setNote(e.target.value)} placeholder="Describe the work against the acceptance criteria" /></div>
-    <div><Label htmlFor={`url-${milestone.id}`}>Evidence link (optional)</Label><Input id={`url-${milestone.id}`} className="mt-1" type="url" placeholder="https://…" value={url} onChange={e => setUrl(e.target.value)} aria-invalid={linkBad} /><p className="mt-1 text-xs text-muted-foreground">{linkBad ? "The link must start with https://" : LINK_SHARING_REMINDER}</p></div>
-    <Button type="submit" size="sm" disabled={send.isPending || note.trim().length < 10 || linkBad}>{send.isPending ? "Submitting…" : milestone.status === "revision_requested" ? "Submit revision" : "Submit milestone"}</Button>
+    <div><Label htmlFor={`url-${milestone.id}`}>Link to your work</Label><Input id={`url-${milestone.id}`} className="mt-1" type="url" placeholder="https://…" value={url} onChange={e => setUrl(e.target.value)} aria-invalid={linkBad} /><p className="mt-1 text-xs text-muted-foreground">{linkBad ? "The link must start with https://" : LINK_SHARING_REMINDER}</p></div>
+    <div><Label htmlFor={`file-${milestone.id}`}>Or upload a file</Label><Input id={`file-${milestone.id}`} key={file ? "picked" : "empty"} className="mt-1" type="file" onChange={e => setFile(e.target.files?.[0] ?? null)} aria-invalid={tooBig} /><p className="mt-1 text-xs text-muted-foreground">{tooBig ? "Files must be 20 MB or smaller." : "One file, up to 20 MB. Add a link or a file, or both."}</p></div>
+    <div><Label htmlFor={`note-${milestone.id}`}>Note (optional)</Label><Textarea id={`note-${milestone.id}`} className="mt-1" rows={2} maxLength={4000} value={note} onChange={e => setNote(e.target.value)} placeholder="Anything the client should know about this phase" /></div>
+    <Button type="submit" size="sm" disabled={send.isPending || !phaseUploadReady(url, !!file) || linkBad || tooBig}>{send.isPending ? "Uploading…" : final && milestone.status === "pending" ? "Upload final phase and send for review" : milestone.status === "revision_requested" ? "Upload revision" : "Upload phase"}</Button>
   </form>;
 }
 
@@ -39,12 +51,12 @@ function ReviewForm({ milestone, taskStatus, onDone }: { milestone: Milestone; t
   });
   const canRevise = canRequestMilestoneRevision(milestone, taskStatus);
   return <div className="mt-4 space-y-3 border-t border-border pt-3">
-    <div><Label htmlFor={`fb-${milestone.id}`}>Feedback</Label><Textarea id={`fb-${milestone.id}`} className="mt-1" rows={3} maxLength={4000} value={feedback} onChange={e => setFeedback(e.target.value)} placeholder="Refer to the acceptance criteria. New requirements are not part of this plan." /></div>
+    <div><Label htmlFor={`fb-${milestone.id}`}>Feedback</Label><Textarea id={`fb-${milestone.id}`} className="mt-1" rows={3} maxLength={4000} value={feedback} onChange={e => setFeedback(e.target.value)} placeholder="Optional. Reviewing a phase is not required: the worker keeps working and you approve the whole project at the end." /></div>
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" disabled={review.isPending} onClick={() => review.mutate(true)}>Verify milestone</Button>
+      <Button size="sm" disabled={review.isPending} onClick={() => review.mutate(true)}>Mark phase as checked</Button>
       <Button size="sm" variant="outline" disabled={review.isPending || !canRevise || feedback.trim().length < 10} onClick={() => review.mutate(false)}>Request revision</Button>
     </div>
-    <p className="text-xs text-muted-foreground">{canRevise ? `${MILESTONE_REVISION_LIMIT - milestone.revision_rounds_used} of ${MILESTONE_REVISION_LIMIT} revision rounds left. A revision needs at least 10 characters of feedback.` : "Both included revision rounds are used. You can verify the milestone, or raise a dispute if the criteria are still not met."}</p>
+    <p className="text-xs text-muted-foreground">{canRevise ? `${MILESTONE_REVISION_LIMIT - milestone.revision_rounds_used} of ${MILESTONE_REVISION_LIMIT} revision rounds left. A revision needs at least 10 characters of feedback.` : "Both included revision rounds are used. You can mark the phase as checked, or raise a dispute."}</p>
   </div>;
 }
 
@@ -54,6 +66,11 @@ export function MilestoneProgress({ taskId, taskStatus, userId, clientId }: { ta
   const generate = useGenerateBlueprint(taskId);
   const query = useBlueprint(taskId, generate.data?.status === "in_progress");
   const refresh = () => queryClient.invalidateQueries({ queryKey: blueprintKey(taskId) });
+  const openFile = async (path: string) => {
+    const { data, error } = await supabase.storage.from("submission-files").createSignedUrl(path, 300);
+    if (error || !data) { toast({ variant: "destructive", title: "File could not be opened" }); return; }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  };
   const confirm = useMutation({
     mutationFn: async (id: string) => { const { error } = await supabase.rpc("confirm_blueprint", { _blueprint_id: id }); if (error) throw error; },
     onSuccess: () => { toast({ title: "Plan confirmed" }); void refresh(); },
@@ -68,32 +85,34 @@ export function MilestoneProgress({ taskId, taskStatus, userId, clientId }: { ta
     const working = generate.isPending || result?.status === "in_progress";
     if (price === null || !milestoneEligible(price) || taskStatus !== "locked") return <p className="text-sm text-muted-foreground">This task has no milestone plan.</p>;
     return <div className="space-y-3 text-sm">
-      <p className="text-muted-foreground">This task has no milestone plan yet. A plan splits the work into checkpoints with acceptance criteria; both of you confirm it before it is used.</p>
+      <p className="text-muted-foreground">This task has no milestone plan yet. A plan splits the work into a few phases; both of you confirm it before it is used.</p>
       {result && !working && result.status !== "generated" && <ul className="list-disc space-y-1 rounded-md border border-border bg-muted/40 p-3 pl-8">{(result.reasons ?? ["The plan is not available right now."]).map(r => <li key={r}>{r}</li>)}</ul>}
       <Button size="sm" disabled={working} onClick={() => generate.mutate()}>{working ? "Preparing the plan…" : "Prepare milestone plan"}</Button>
     </div>;
   }
   const mine = isClient ? blueprint.client_confirmed_at : blueprint.worker_accepted_at;
-  const verified = milestones.filter(m => m.status === "verified").length;
+  const uploaded = milestones.filter(m => m.status !== "pending").length;
   return <div className="space-y-4">
     <PlanSummary blueprint={blueprint} count={milestones.length} />
     {blueprint.status === "proposed" ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/40 bg-primary/10 p-3 text-sm">
-      <p>{!blueprint.worker_id ? "Workers can read this plan on your task. Milestones become active once you accept a worker and they agree." : mine ? "You confirmed this plan. Waiting for the other party." : "Both of you must confirm this plan before milestones can be submitted."}</p>
+      <p>{!blueprint.worker_id ? "Workers can read this plan on your task. Milestones become active once you accept a worker and they agree." : mine ? "You confirmed this plan. Waiting for the other party." : "Both of you must confirm this plan before phases can be uploaded."}</p>
       {!mine && <Button size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate(blueprint.id)}>Confirm plan</Button>}
-    </div> : <p className="text-sm font-medium tabular-nums">{verified} of {milestones.length} milestones verified · agreed by both parties{blueprint.agreed_at ? ` on ${stamp(blueprint.agreed_at)}` : ""}</p>}
+    </div> : <p className="text-sm font-medium tabular-nums">{uploaded} of {milestones.length} phases uploaded · agreed by both parties{blueprint.agreed_at ? ` on ${stamp(blueprint.agreed_at)}` : ""}</p>}
     <div className="grid gap-3">{milestones.map(m => {
       const history = submissions.filter(s => s.milestone_id === m.id);
       return <MilestoneCard key={m.id} milestone={m} showStatus>
         {history.length > 0 && <ol className="mt-4 space-y-3 border-t border-border pt-3">{history.map(s => {
           const review = reviews.find(r => r.submission_id === s.id);
           return <li key={s.id} className="border-l-2 border-border pl-3">
-            <p className="text-xs text-muted-foreground">Submission {s.version} · {stamp(s.submitted_at)}</p>
-            <p className="mt-1 whitespace-pre-wrap break-words">{s.note}</p>
+            <p className="text-xs text-muted-foreground">Upload {s.version} · {stamp(s.submitted_at)}</p>
+            {s.note && <p className="mt-1 whitespace-pre-wrap break-words">{s.note}</p>}
             {s.evidence_url && <a className="mt-1 block break-all text-primary underline" href={s.evidence_url} target="_blank" rel="noopener noreferrer">{s.evidence_url}</a>}
+            {s.evidence_file_path && <Button className="mt-1 h-auto p-0" variant="link" size="sm" onClick={() => void openFile(s.evidence_file_path!)}>Open uploaded file</Button>}
             {review && <p className="mt-2 whitespace-pre-wrap break-words text-muted-foreground">{review.decision === "verified" ? "Verified" : `Revision ${review.revision_round} requested`} · {stamp(review.created_at)}{review.feedback ? ` — ${review.feedback}` : ""}</p>}
           </li>;
         })}</ol>}
-        {!isClient && canSubmitMilestone(m, blueprint.status, taskStatus) && <SubmitForm milestone={m} onDone={() => void refresh()} />}
+        {!isClient && canSubmitMilestone(m, blueprint.status, taskStatus, milestones) && <SubmitForm milestone={m} final={isFinalPhase(m, milestones)} onDone={() => void refresh()} />}
+        {!isClient && blueprint.status === "agreed" && m.status === "pending" && !canSubmitMilestone(m, blueprint.status, taskStatus, milestones) && taskStatus === "locked" && <p className="mt-3 text-xs text-muted-foreground">Opens once the earlier phase is uploaded.</p>}
         {isClient && canReviewMilestone(m, taskStatus) && <ReviewForm milestone={m} taskStatus={taskStatus} onDone={() => void refresh()} />}
       </MilestoneCard>;
     })}</div>

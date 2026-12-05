@@ -4,10 +4,10 @@ import { z } from 'npm:zod@3'
 import { GatewayError, streamResponse } from 'npm:@lovable.dev/ai-gateway@0.1.21'
 import type {} from '../_shared/ai-gateway/models.d.ts'
 import { INSTRUCTIONS, PROMPT_VERSION, SCHEMA } from '../_shared/milestone-prompt.ts'
-import { MILESTONE_CONFIG, buildBlueprint, canonicalJson, milestoneEligible, targetMilestoneCount, type AiProposal } from '../_shared/milestone-engine.ts'
+import { MILESTONE_CONFIG, buildBlueprint, canonicalJson, milestoneEligible, type AiProposal } from '../_shared/milestone-engine.ts'
 
-// Milestone plan generator. The AI proposes work packages, grouping and criteria; the shared engine
-// calculates hours, allocations and dates; store_blueprint_internal re-checks and saves an immutable version.
+// Milestone plan generator. The AI proposes a few broad phases; the shared engine
+// calculates allocations and due dates; store_blueprint_internal re-checks and saves an immutable version.
 // It never touches task status or money, so the agreement and payment flows work without it.
 // Two subjects: an unpaid task post (post_id, the client reviews the plan before paying) or, as a fallback, a task
 // that reached the agreement stage without a plan (task_id).
@@ -18,11 +18,10 @@ const CLIENT_DAILY_POST_RUNS = 20
 
 const Body = z.object({ task_id: z.string().uuid().optional(), post_id: z.string().uuid().optional(), timezone: z.string().min(1).max(64).optional() })
   .refine(b => Boolean(b.task_id) !== Boolean(b.post_id), { message: 'Send either task_id or post_id', path: ['task_id'] })
-const score = z.number().min(0).max(1)
 const Proposal = z.object({
-  work_packages: z.array(z.object({ id: z.string().min(1).max(20), title: z.string().min(1).max(160), description: z.string().max(600), output: z.string().max(400), base_hours: z.number().positive().max(400), complexity: score, skill: score, uncertainty: score, importance: score, depends_on: z.array(z.string().max(20)).max(20), milestone: z.number().int().min(1).max(40) })).min(1).max(40),
-  milestones: z.array(z.object({ index: z.number().int().min(1).max(40), title: z.string().min(1).max(160), description: z.string().min(1).max(800), expected_output: z.string().min(1).max(600), acceptance_criteria: z.array(z.object({ text: z.string().min(1).max(400), source_quote: z.string().max(400) })).min(1).max(8), evidence_requirements: z.array(z.string().min(1).max(300)).max(6) })).min(1).max(12),
-  confidence: z.object({ requirement_clarity: score, effort_confidence: score, scope_completeness: score, deliverable_verifiability: score }),
+  phases: z.array(z.object({ title: z.string().min(1).max(160), description: z.string().max(600), expected_output: z.string().min(1).max(600), effort: z.number().positive().max(100) })).min(1).max(20),
+  total_hours: z.number().positive().max(2000),
+  clarity: z.number().min(0).max(1),
   clarifications: z.array(z.string().max(300)).max(5),
 })
 
@@ -115,7 +114,7 @@ Deno.serve(async (req) => {
       await keepOutcome(result.outcome, shown)
       return json({ status: result.outcome, reasons: shown, confidence: result.confidence })
     }
-    const content = { [subject.column]: subject.id, deadline: input.deadline, currency: 'USD', target_milestones: targetMilestoneCount(result.blueprint.total_hours), ...result.blueprint, ai_model: AI_MODEL, prompt_version: PROMPT_VERSION, config_version: MILESTONE_CONFIG.version, input_hash: inputHash }
+    const content = { [subject.column]: subject.id, deadline: input.deadline, currency: 'USD', target_milestones: result.blueprint.milestones.length, ...result.blueprint, ai_model: AI_MODEL, prompt_version: PROMPT_VERSION, config_version: MILESTONE_CONFIG.version, input_hash: inputHash }
     const blueprintHash = await sha256(canonicalJson(content))
     const stored = { ...content, blueprint_hash: blueprintHash }
     const { data: saved, error: saveError } = post_id

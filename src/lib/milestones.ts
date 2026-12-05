@@ -27,13 +27,22 @@ export const POST_PLAN_PROBLEM: Record<string, string> = {
 
 /** Mirrors milestone_revision_limit(): revision rounds included per milestone. */
 export const MILESTONE_REVISION_LIMIT = 2;
-export const MILESTONE_PAYMENT_NOTE = "Milestones are progress checkpoints. They do not release payments — the full task payment is settled only after final completion.";
+export const MILESTONE_PAYMENT_NOTE = "The work is split into phases. The worker uploads a link or a file at the end of each phase and keeps working; the final phase sends the whole project for the client's review. Phases do not release payments — the full task payment is settled only after final approval.";
 
-export const MILESTONE_STATUS_LABEL: Record<string, string> = { pending: "Not started", submitted: "Waiting for review", revision_requested: "Revision requested", verified: "Verified" };
+export const MILESTONE_STATUS_LABEL: Record<string, string> = { pending: "Not started", submitted: "Uploaded", revision_requested: "Revision requested", verified: "Verified" };
 
 const IN_PROGRESS = ["locked", "submitted"];
-/** The worker can submit a milestone that is pending or sent back, once both sides confirmed the plan. */
-export const canSubmitMilestone = (m: Pick<Milestone, "status">, blueprintStatus: string, taskStatus: string) => blueprintStatus === "agreed" && IN_PROGRESS.includes(taskStatus) && (m.status === "pending" || m.status === "revision_requested");
+/**
+ * Owner's rule: phases are uploaded in order. The worker can upload a phase that is pending or sent back once both sides
+ * confirmed the plan and every earlier phase has its upload. Mirrors submit_milestone().
+ */
+export const canSubmitMilestone = (m: Pick<Milestone, "status" | "sequence">, blueprintStatus: string, taskStatus: string, all: Pick<Milestone, "status" | "sequence">[] = []) =>
+  blueprintStatus === "agreed" && IN_PROGRESS.includes(taskStatus) && (m.status === "pending" || m.status === "revision_requested") && !all.some(e => e.sequence < m.sequence && e.status === "pending");
+/** Uploading the last phase sends the whole project to the client's review. */
+export const isFinalPhase = (m: Pick<Milestone, "sequence">, all: Pick<Milestone, "sequence">[]) => all.every(e => e.sequence <= m.sequence);
+/** A phase upload needs a link or a file; the note is optional. Mirrors submit_milestone(). */
+export const phaseUploadReady = (url: string, hasFile: boolean) => url.trim() !== "" || hasFile;
+export const PHASE_FILE_MAX_BYTES = 20 * 1024 * 1024;
 /** The client reviews only a waiting submission. */
 export const canReviewMilestone = (m: Pick<Milestone, "status">, taskStatus: string) => IN_PROGRESS.includes(taskStatus) && m.status === "submitted";
 /** Running out of revision rounds never forces acceptance: the client can still verify or raise a dispute. */
