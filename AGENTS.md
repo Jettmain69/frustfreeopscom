@@ -43,3 +43,4 @@
 
 - Live refresh is a data-free doorbell: the ring_users trigger broadcasts to private topics user:<id> and board, use-live-updates.ts refreshes queries and fires LIVE_EVENT; a new table whose changes must show instantly needs a ring_users trigger, and polling stays as the fallback.
 - Workspace and public-theme share glass tokens; public pages avoid rail spacing, and desktop rails feather backgrounds only so content stays crisp.
+- Clear the task panel query on dialog close, not effect cleanup; search-param setters change with navigation and would reset selected tabs.

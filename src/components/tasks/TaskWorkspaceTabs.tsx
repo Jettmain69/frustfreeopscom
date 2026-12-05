@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,9 +34,6 @@ export function TaskWorkspaceTabs({ task, userId, onChanged }: { task: Workspace
   const rounds = useRevisionRounds(task.id);
   const isClient = userId === task.client_id;
   const canSend = task.locked_by !== null && ["locked", "submitted", "approved", "disputed", "resolved"].includes(task.status) && (isClient || userId === task.locked_by);
-  // Leaving the task forgets which tab was open.
-  useEffect(() => () => setParams(prev => { if (!prev.has("panel")) return prev; const next = new URLSearchParams(prev); next.delete("panel"); return next; }, { replace: true }), [setParams]);
-
   const messages = <div className="space-y-4">
     <WorkStartedNotice taskId={task.id} />
     <TaskAftercare taskId={task.id} userId={userId} onChanged={onChanged} />

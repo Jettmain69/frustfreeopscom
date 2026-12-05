@@ -820,7 +820,12 @@ const Dashboard = () => {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={chatTask !== null} onOpenChange={open => { if (!open) setChatTask(null); }}>
+      <Dialog open={chatTask !== null} onOpenChange={open => {
+        if (open) return;
+        setChatTask(null);
+        // Clear the task panel only on close, never when a tab changes.
+        setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("panel"); return next; }, { replace: true });
+      }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
           <DialogHeader><DialogTitle>{chatTask?.title}</DialogTitle><DialogDescription>{chatTask ? formatStatus(chatTask.status) : "Task conversation"}</DialogDescription></DialogHeader>
           {chatTask && <TaskWorkspaceTabs task={chatTask} userId={user.id} onChanged={() => void loadTasks()} />}
