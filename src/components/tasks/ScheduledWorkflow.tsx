@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLiveReload } from "@/hooks/use-live-updates";
 import { CalendarClock, Check, Plus, Trash2, Video } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -137,6 +138,7 @@ export function ScheduledCallsPanel({ userId, refreshKey, onChanged }: { userId:
   }, []);
   useEffect(() => { void load(); }, [load, refreshKey]);
   useEffect(() => { const id = window.setInterval(() => { setNow(Date.now()); if (document.visibilityState === "visible") void load(); }, 15000); return () => window.clearInterval(id); }, [load]);
+  useLiveReload(() => void load());
   const propose = async (callId: string) => {
     const raw = (amounts[callId] ?? "").trim();
     if (!/^\d+(\.\d{1,2})?$/.test(raw) || Number(raw) <= 0) { toast({ variant: "destructive", title: "Enter a positive USD amount" }); return; }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useLiveReload } from "@/hooks/use-live-updates";
 import { FileSignature } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,6 +23,7 @@ export function ProjectAgreements({ userId, refreshKey, onChanged }: { userId: s
   }, [userId]);
   useEffect(() => { void load(); }, [load, refreshKey]);
   useEffect(() => { const id = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 10000); return () => window.clearInterval(id); }, [load]);
+  useLiveReload(() => void load());
   const respond = async (agree: boolean, target: Agreement | null = open) => {
     if (!target) return;
     setBusy(true);

@@ -40,3 +40,5 @@
 - Tiers: generated pricing_tier (<$400 standard); scheduled = slots→call→budget confirm→create-dynamic-checkout. All assignments pass agreement_pending (both agree to lock). Cancel/refunds are records only.
 - Https links enforced by is_secure_link() in submit_task_work/add_dispute_evidence; reports insert under self-RLS, admin-read; worker bio/portfolio via save_professional_profile; rated-worker min rating is server-side (paginated).
 - Standard tasks: fixed price min=max, no admin review, live once paid (src/lib/AGENTS.md).
+
+- Live refresh is a data-free doorbell: the ring_users trigger broadcasts to private topics user:<id> and board, use-live-updates.ts refreshes queries and fires LIVE_EVENT; a new table whose changes must show instantly needs a ring_users trigger, and polling stays as the fallback.

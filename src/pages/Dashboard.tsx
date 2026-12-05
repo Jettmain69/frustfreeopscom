@@ -1,4 +1,5 @@
 import { TaskPublicPlan } from "@/components/milestones/TaskPublicPlan";
+import { LIVE_EVENT } from "@/hooks/use-live-updates";
 import { PostPlanReview } from "@/components/milestones/PostPlanReview";
 import { useCallback, useEffect, useState } from "react";
 import { ProTag } from "@/components/ProTag";
@@ -260,7 +261,7 @@ const Dashboard = () => {
 
   useEffect(() => {
     if (!user || !role) return;
-    const timer = window.setInterval(() => {
+    const refreshLive = () => {
       if (document.visibilityState !== 'visible') return;
       void loadNegotiations();
       if (role === 'client') {
@@ -272,8 +273,10 @@ const Dashboard = () => {
       if (role === 'worker') {
         void supabase.from('tasks').select('*').eq('status', 'locked').eq('locked_by', user.id).order('lock_expires_at', { ascending: true }).then(({ data, error }) => { if (!error) setMyLocked(data ?? []); });
       }
-    }, 5000);
-    return () => window.clearInterval(timer);
+    };
+    const timer = window.setInterval(refreshLive, 5000);
+    window.addEventListener(LIVE_EVENT, refreshLive);
+    return () => { window.clearInterval(timer); window.removeEventListener(LIVE_EVENT, refreshLive); };
   }, [user, role, loadNegotiations, loadSubmissions]);
 
   const proPlan = workerHasFullAccess(profile?.plan);

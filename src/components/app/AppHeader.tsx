@@ -2,7 +2,7 @@ import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
 import { useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Briefcase, DoorOpen, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, Sparkles, User, Users, Wallet, Zap, PlusCircle, BadgeCheck, CircleAlert } from "lucide-react";
+import { Bell, Briefcase, DoorOpen, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, Sparkles, User, Users, Wallet, Zap, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useDirectMessageAlerts, useDirectUnread } from "@/hooks/use-direct-messages";
 import { FestiveBells, FestiveSnow, SantaHat } from "@/components/app/Festive";
+import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { useNotificationToasts } from "@/hooks/use-notification-toasts";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -87,7 +88,7 @@ function AccountMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => setProfileOpen(true)}><User />Profile</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigate("/settings")}><Settings />Settings</DropdownMenuItem>
-        {role === "client" && <DropdownMenuItem onSelect={() => navigate("/upgrade")}><Sparkles />Upgrade to Pro</DropdownMenuItem>}
+        {role === "client" && <DropdownMenuItem className="2xl:hidden" onSelect={() => navigate("/upgrade")}><Sparkles />Upgrade to Pro</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => navigate("/support")}><LifeBuoy />Support</DropdownMenuItem>
         {roleSwitch.role && <DropdownMenuItem disabled={roleSwitch.busy} onSelect={() => void roleSwitch.run()}><Repeat />{roleSwitch.label}</DropdownMenuItem>}
         <DropdownMenuSeparator />
@@ -116,14 +117,14 @@ function ProfileRail() {
   const complete = Boolean(profile.bio);
   const percent = clientProfileCompletion(profile).percent;
   const quick = role === "client"
-    ? [{ to: "/dashboard", label: "Post a Task", icon: PlusCircle }, { to: "/workers", label: "Find workers", icon: Users }, { to: "/dashboard?tab=favorites", label: "Favorites", icon: Heart }]
+    ? [{ to: "/dashboard?tab=favorites", label: "Favorites", icon: Heart }, { to: "/upgrade", label: "Upgrade to Pro", icon: Sparkles, pro: true }]
     : [{ to: "/fast", label: "Browse Dashtask", icon: Zap }, { to: "/payout-setup", label: "Payout Status", icon: Wallet }, { to: "/home", label: "Open tasks", icon: Briefcase }];
   const Pill = ({ ok, yes, no }: { ok: boolean; yes: string; no: string }) => (
     <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium", ok ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{ok ? <BadgeCheck className="h-3.5 w-3.5" /> : <CircleAlert className="h-3.5 w-3.5" />}{ok ? yes : no}</span>
   );
   return (
-    <aside aria-label="Your profile" className="fixed inset-y-0 right-0 z-30 hidden w-72 overflow-y-auto p-6 2xl:block">
-      <div className="rounded-2xl bg-card p-5 text-center shadow-md">
+    <aside aria-label="Your profile" className="glass-rail fixed inset-y-0 right-0 z-30 hidden w-72 overflow-y-auto p-6 2xl:block">
+      <div className="glass-panel glass-shine rounded-2xl p-5 text-center">
         <UserAvatar name={profile.name} path={profile.avatar_url} className="mx-auto h-16 w-16" fallbackClassName="text-lg" />
         <p className="mt-3 truncate font-semibold">{profile.name}</p>
         <p className="text-xs capitalize text-muted-foreground">{teamRole ? `Admin · ${role ?? ""}` : role}{profile.plan === "pro" ? " · Pro" : ""}</p>
@@ -134,9 +135,9 @@ function ProfileRail() {
             : <Pill ok={complete} yes="Profile complete" no="Profile incomplete" />}
         </div>
       </div>
-      <div className="mt-4 rounded-2xl bg-card p-3 shadow-sm">
+      <div className="glass-panel mt-4 rounded-2xl p-3">
         <p className="px-2 pb-2 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Quick links</p>
-        {quick.map(q => <Link key={q.label} to={q.to} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium hover:bg-muted"><q.icon className="h-4 w-4 text-primary" />{q.label}</Link>)}
+        {quick.map(q => <Link key={q.label} to={q.to} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium hover:bg-primary/10"><q.icon className="h-4 w-4 text-primary" />{q.label}{"pro" in q && q.pro && <ProTag className="ml-auto" />}</Link>)}
       </div>
     </aside>
   );
@@ -145,6 +146,7 @@ function ProfileRail() {
 export function AppHeader() {
   const [open, setOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  useLiveUpdates();
   useNotificationToasts();
   useDirectMessageAlerts();
   const navigate = useNavigate();

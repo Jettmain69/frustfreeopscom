@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLiveReload } from "@/hooks/use-live-updates";
 import type { FormEvent } from 'react';
 import { Send, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -42,6 +43,7 @@ export function TaskChat({ taskId, canSend, negotiationId }: { taskId: string; c
     setLoading(false);
   }, [taskId, negotiationId]);
   useEffect(() => { void load(); const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 10000); return () => window.clearInterval(timer); }, [load]);
+  useLiveReload(() => void load());
   const send = async (event: FormEvent) => {
     event.preventDefault(); if (!body.trim() || !user || busy || !canSend) return;
     setBusy(true);

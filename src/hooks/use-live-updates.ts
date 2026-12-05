@@ -1,0 +1,52 @@
+import { useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/auth-context";
+
+/** Fired on window when the server says something this member can see has changed. */
+export const LIVE_EVENT = "ffo:live";
+/** Lists that do not change when a task or a message does; they are left alone on a ring. */
+const QUIET_KEYS = new Set(["avatar-url", "platform-flag", "admin-revenue", "worker-directory"]);
+
+/**
+ * Joins the member's private doorbell and the shared open-task bell (rung by the ring_users database trigger).
+ * A ring carries no data: it refreshes the lists on screen and tells screens that load their own data to reload.
+ * Mounted once, in AppHeader.
+ */
+export function useLiveUpdates() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    let timer: number | undefined;
+    // Several rings for one change (message + notification) collapse into one refresh.
+    const ring = () => {
+      if (timer !== undefined) return;
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        void queryClient.invalidateQueries({ predicate: q => !QUIET_KEYS.has(String(q.queryKey[0])) });
+        window.dispatchEvent(new Event(LIVE_EVENT));
+      }, 120);
+    };
+    const channels = [`user:${userId}`, "board"].map(topic => {
+      let joined = false;
+      return supabase.channel(topic, { config: { private: true } })
+        .on("broadcast", { event: "ring" }, ring)
+        // Rings sent while the connection was down are not replayed, so a reconnect refreshes once.
+        .subscribe(status => { if (status !== "SUBSCRIBED") return; if (joined) ring(); joined = true; });
+    });
+    return () => { window.clearTimeout(timer); channels.forEach(c => void supabase.removeChannel(c)); };
+  }, [userId, queryClient]);
+}
+
+/** For screens that load their own data: runs `reload` whenever a live ring arrives. */
+export function useLiveReload(reload: () => void) {
+  const latest = useRef(reload);
+  latest.current = reload;
+  useEffect(() => {
+    const run = () => { if (document.visibilityState === "visible") latest.current(); };
+    window.addEventListener(LIVE_EVENT, run);
+    return () => window.removeEventListener(LIVE_EVENT, run);
+  }, []);
+}
