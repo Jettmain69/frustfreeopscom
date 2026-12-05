@@ -4,9 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useBlueprint, useGenerateBlueprint } from "@/hooks/use-blueprint";
 import { money } from "@/lib/currency";
-import { MILESTONE_PAYMENT_NOTE, MILESTONE_STATUS_LABEL, asList, milestoneEligible, type Criterion, type PlanMilestone, type PlanOutline } from "@/lib/milestones";
-
-const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)) : "No date");
+import { MILESTONE_PAYMENT_NOTE, MILESTONE_STATUS_LABEL, asList, milestoneDisplayDollars, milestoneEligible, type Criterion, type PlanMilestone, type PlanOutline } from "@/lib/milestones";
 
 /** One milestone exactly as generated. There is no edit control anywhere: plans change only through a new version. */
 export function MilestoneCard({ milestone, showStatus, children }: { milestone: PlanMilestone; showStatus?: boolean; children?: ReactNode }) {
@@ -17,7 +15,7 @@ export function MilestoneCard({ milestone, showStatus, children }: { milestone: 
       <h4 className="min-w-0 break-words font-semibold">Phase {milestone.sequence}: {milestone.title}</h4>
       {showStatus && milestone.status && <Badge variant={milestone.status === "verified" ? "default" : "secondary"}>{MILESTONE_STATUS_LABEL[milestone.status] ?? milestone.status}</Badge>}
     </div>
-    <p className="mt-1 text-xs text-muted-foreground tabular-nums">Due {day(milestone.target_date)} · Value {money(milestone.allocation_cents / 100)}</p>
+    <p className="mt-1 text-xs text-muted-foreground tabular-nums">Value {money(milestoneDisplayDollars(milestone.allocation_cents), 0)}</p>
     {milestone.description && <p className="mt-2 whitespace-pre-wrap break-words">{milestone.description}</p>}
     <p className="mt-2 break-words"><span className="text-muted-foreground">To upload: </span>{milestone.expected_output}</p>
     {criteria.length > 0 && <ul className="mt-2 list-disc space-y-1 pl-5">{criteria.map(c => <li key={c.id ?? c.text} className="break-words">{c.text}</li>)}</ul>}

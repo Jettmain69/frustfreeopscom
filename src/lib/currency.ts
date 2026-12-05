@@ -5,4 +5,12 @@ const usdFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 2,
 });
 
-export const money = (value: number) => usdFormatter.format(Number(value));
+const wholeUsdFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
+
+export const money = (value: number, fractionDigits: 0 | 2 = 2) =>
+  (fractionDigits === 0 ? wholeUsdFormatter : usdFormatter).format(Number(value));

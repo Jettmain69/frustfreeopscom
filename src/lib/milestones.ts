@@ -25,6 +25,9 @@ export const POST_PLAN_PROBLEM: Record<string, string> = {
   failed: "The milestone plan could not be prepared right now.",
 };
 
+/** Whole-dollar phase reference value for display only; saved allocations and settlement stay exact. */
+export const milestoneDisplayDollars = (allocationCents: number) => Math.round(allocationCents / 100);
+
 /** Mirrors milestone_revision_limit(): revision rounds included per milestone. */
 export const MILESTONE_REVISION_LIMIT = 2;
 export const MILESTONE_PAYMENT_NOTE = "The work is split into phases. The worker uploads a link or a file at the end of each phase and keeps working; the final phase sends the whole project for the client's review. Phases do not release payments — the full task payment is settled only after final approval.";

@@ -3,6 +3,7 @@
 - Public marketplace pages share Header/Footer; legacy agency URLs redirect to marketplace entry points so old links cannot expose retired content.
 - Mark static route-overridable metadata with data-rh="true" and keep canonicals in SEO; Helmet can replace fallback tags without duplicate descriptions or social metadata.
 - Use the shared currency formatter, CurrencyInput, and TaskStatusBadge for marketplace amounts and task states; this keeps presentation consistent without changing stored values.
+- Milestone cards use a display-only rounded-dollar helper and the shared currency formatter's zero-decimal option; persisted allocations, payment calculations and staff valuation remain exact.
 - Store Client/Worker assignments in the protected `user_roles` table rather than profile records; role-driven data access must rely on server-enforced row policies.- Task state changes (lock, release expired locks, submit) go through SECURITY DEFINER RPCs, not direct UPDATEs; tasks have no UPDATE policy so rules stay server-enforced.
 - Expired locks are released when the worker feed loads and before each lock (no cron); avoids recurring database cost.
 - Client review (approve/revision/dispute) goes through the review_submission RPC; submission files live in the private submission-files bucket under <task_id>/ so storage policies can check task ownership.
