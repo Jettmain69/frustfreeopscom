@@ -118,3 +118,6 @@
 - [x] Milestone module: AI plan at the Project Agreement for tasks under $399, immutable versions, confirmation by both sides, Milestones tab (submit/verify/revision), dispute valuation for staff, guide topic; 19 rule tests pass and the generator was tried on sample briefs.
 - [ ] Verify milestones end to end with a real client and worker (plan in agreement → both agree → submit → verify) — no task is currently at the agreement or in-progress stage.
 - [ ] Milestones later phases: formal scope-change requests with new plan versions, client-entered estimated hours, file uploads as milestone evidence, review reminders/escalation, learning from completed projects.
+- [x] Quotations: workers click "I am interested" and send a quote; client accepts one (rest rejected) or rejects; accepted quote is paid and starts a task with that worker.
+- [x] Re-open: client sends scope, price and deadline; either side re-prices any time; accept/reject; paid task locks to the worker.
+- [ ] Check the new quote and re-open screens signed in as a Pro client and a Pro worker — no test accounts available; rules covered by tests and a dry run.

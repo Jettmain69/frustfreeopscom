@@ -603,6 +603,34 @@
       "when": 1796465657084,
       "tag": "0085_milestone_phase_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1796467946977,
+      "tag": "0086_quote_offers_accept_reject",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1796468006313,
+      "tag": "0087_reopen_client_price_open_negotiation",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1796468201113,
+      "tag": "0088_accepted_quote_pay_and_start",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1796468339315,
+      "tag": "0089_quote_offer_price_cap_and_status",
+      "breakpoints": true
     }
   ]
 }

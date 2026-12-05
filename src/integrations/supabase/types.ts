@@ -753,6 +753,7 @@ export type Database = {
           payment_reference: string | null
           platform_fee: number
           price: number
+          quote_offer_id: string | null
           reopen_request_id: string | null
           status: string
           tags: string[]
@@ -776,6 +777,7 @@ export type Database = {
           payment_reference?: string | null
           platform_fee: number
           price: number
+          quote_offer_id?: string | null
           reopen_request_id?: string | null
           status?: string
           tags?: string[]
@@ -798,6 +800,7 @@ export type Database = {
           payment_reference?: string | null
           platform_fee?: number
           price?: number
+          quote_offer_id?: string | null
           reopen_request_id?: string | null
           status?: string
           tags?: string[]
@@ -812,6 +815,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "pending_task_posts_quote_offer_id_fkey"
+            columns: ["quote_offer_id"]
+            isOneToOne: false
+            referencedRelation: "quote_offers"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "pending_task_posts_task_id_fkey"
@@ -1386,8 +1396,81 @@ export type Database = {
           },
         ]
       }
+      quote_offers: {
+        Row: {
+          amount: number
+          created_at: string
+          decided_at: string | null
+          details: string
+          id: string
+          post_id: string | null
+          quote_request_id: string
+          status: string
+          task_id: string | null
+          updated_at: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          decided_at?: string | null
+          details: string
+          id?: string
+          post_id?: string | null
+          quote_request_id: string
+          status?: string
+          task_id?: string | null
+          updated_at?: string
+          worker_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          decided_at?: string | null
+          details?: string
+          id?: string
+          post_id?: string | null
+          quote_request_id?: string
+          status?: string
+          task_id?: string | null
+          updated_at?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quote_offers_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "pending_task_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_offers_quote_request_id_fkey"
+            columns: ["quote_request_id"]
+            isOneToOne: false
+            referencedRelation: "quote_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_offers_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quote_offers_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       quote_requests: {
         Row: {
+          accepted_worker_id: string | null
           brief: string
           budget_band: string | null
           category: string
@@ -1408,6 +1491,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepted_worker_id?: string | null
           brief: string
           budget_band?: string | null
           category: string
@@ -1427,6 +1511,7 @@ export type Database = {
           title: string
         }
         Update: {
+          accepted_worker_id?: string | null
           brief?: string
           budget_band?: string | null
           category?: string
@@ -1446,6 +1531,13 @@ export type Database = {
           title?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "quote_requests_accepted_worker_id_fkey"
+            columns: ["accepted_worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
           {
             foreignKeyName: "quote_requests_client_id_fkey"
             columns: ["client_id"]
@@ -2397,6 +2489,7 @@ export type Database = {
           amount_by: string | null
           client_id: string
           created_at: string
+          deadline: string | null
           decided_at: string | null
           declined_by: string | null
           id: string
@@ -2413,6 +2506,7 @@ export type Database = {
           amount_by?: string | null
           client_id: string
           created_at?: string
+          deadline?: string | null
           decided_at?: string | null
           declined_by?: string | null
           id?: string
@@ -2428,6 +2522,7 @@ export type Database = {
           amount_by?: string | null
           client_id?: string
           created_at?: string
+          deadline?: string | null
           decided_at?: string | null
           declined_by?: string | null
           id?: string
@@ -2883,6 +2978,7 @@ export type Database = {
           amount_by: string | null
           client_id: string
           created_at: string
+          deadline: string | null
           decided_at: string | null
           declined_by: string | null
           id: string
@@ -3578,6 +3674,7 @@ export type Database = {
       close_quote_request: {
         Args: { _quote_id: string }
         Returns: {
+          accepted_worker_id: string | null
           brief: string
           budget_band: string | null
           category: string
@@ -3914,6 +4011,7 @@ export type Database = {
           _title: string
         }
         Returns: {
+          accepted_worker_id: string | null
           brief: string
           budget_band: string | null
           category: string
@@ -3993,6 +4091,28 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "task_extra_charges"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      decide_quote_offer: {
+        Args: { _accept: boolean; _offer_id: string }
+        Returns: {
+          amount: number
+          created_at: string
+          decided_at: string | null
+          details: string
+          id: string
+          post_id: string | null
+          quote_request_id: string
+          status: string
+          task_id: string | null
+          updated_at: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "quote_offers"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -4128,6 +4248,7 @@ export type Database = {
           amount_by: string | null
           client_id: string
           created_at: string
+          deadline: string | null
           decided_at: string | null
           declined_by: string | null
           id: string
@@ -4550,6 +4671,7 @@ export type Database = {
           amount_by: string | null
           client_id: string
           created_at: string
+          deadline: string | null
           decided_at: string | null
           declined_by: string | null
           id: string
@@ -4682,6 +4804,31 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      reject_reopen_price: {
+        Args: { _request_id: string }
+        Returns: {
+          amount: number | null
+          amount_by: string | null
+          client_id: string
+          created_at: string
+          deadline: string | null
+          decided_at: string | null
+          declined_by: string | null
+          id: string
+          new_task_id: string | null
+          post_id: string | null
+          scope: string
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_reopen_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       release_expired_locks: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -4733,12 +4880,18 @@ export type Database = {
         }
       }
       request_task_reopen: {
-        Args: { _scope: string; _task_id: string }
+        Args: {
+          _amount: number
+          _deadline: string
+          _scope: string
+          _task_id: string
+        }
         Returns: {
           amount: number | null
           amount_by: string | null
           client_id: string
           created_at: string
+          deadline: string | null
           decided_at: string | null
           declined_by: string | null
           id: string
@@ -4881,6 +5034,7 @@ export type Database = {
           payment_reference: string | null
           platform_fee: number
           price: number
+          quote_offer_id: string | null
           reopen_request_id: string | null
           status: string
           tags: string[]
@@ -5285,6 +5439,38 @@ export type Database = {
         Args: { _slots: Json; _task_id: string }
         Returns: number
       }
+      start_quote_post: {
+        Args: { _deadline: string; _offer_id: string }
+        Returns: {
+          blueprint: Json | null
+          blueprint_reasons: NonNullable<Json>
+          blueprint_reviewed_at: string | null
+          blueprint_status: string
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string
+          description: string
+          id: string
+          paid_at: string | null
+          payment_reference: string | null
+          platform_fee: number
+          price: number
+          quote_offer_id: string | null
+          reopen_request_id: string | null
+          status: string
+          tags: string[]
+          task_id: string | null
+          title: string
+          urgent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pending_task_posts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       start_reopen_post: {
         Args: { _deadline: string; _request_id: string }
         Returns: {
@@ -5302,6 +5488,7 @@ export type Database = {
           payment_reference: string | null
           platform_fee: number
           price: number
+          quote_offer_id: string | null
           reopen_request_id: string | null
           status: string
           tags: string[]
@@ -5361,6 +5548,7 @@ export type Database = {
           payment_reference: string | null
           platform_fee: number
           price: number
+          quote_offer_id: string | null
           reopen_request_id: string | null
           status: string
           tags: string[]
@@ -5452,6 +5640,7 @@ export type Database = {
           payment_reference: string | null
           platform_fee: number
           price: number
+          quote_offer_id: string | null
           reopen_request_id: string | null
           status: string
           tags: string[]
@@ -5519,6 +5708,28 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "blueprint_milestones"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      submit_quote_offer: {
+        Args: { _amount: number; _details: string; _quote_id: string }
+        Returns: {
+          amount: number
+          created_at: string
+          decided_at: string | null
+          details: string
+          id: string
+          post_id: string | null
+          quote_request_id: string
+          status: string
+          task_id: string | null
+          updated_at: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "quote_offers"
           isOneToOne: true
           isSetofReturn: false
         }

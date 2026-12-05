@@ -3,7 +3,7 @@ import { TASK_CATEGORIES, openPriceBand } from "./tasks";
 import { isSecureLink } from "./links";
 
 /** Limits mirror create_quote_request() and send_quote_message() in the database. */
-export const QUOTE_LIMITS = { titleMin: 5, titleMax: 140, briefMin: 100, briefMax: 8000, sectionMin: 20, sectionMax: 3000, messageMax: 5000, amountMax: 1_000_000 } as const;
+export const QUOTE_LIMITS = { titleMin: 5, titleMax: 140, briefMin: 100, briefMax: 8000, sectionMin: 20, sectionMax: 3000, messageMax: 5000, amountMax: 1_000_000, offerBelow: 400, detailsMin: 20, detailsMax: 5000 } as const;
 
 const day = z.string().refine(v => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Choose a date.");
 export const todayIso = (now: Date = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -43,7 +43,10 @@ export const parseQuoteAmount = (value: string): { ok: true; amount: number | nu
   return amount > 0 && amount <= QUOTE_LIMITS.amountMax ? { ok: true, amount } : { ok: false };
 };
 
-export type QuoteThread = { worker_id: string; worker_name: string; worker_avatar_url: string | null; last_message_at: string; message_count: number; latest_amount: number | null };
+export type QuoteThread = { worker_id: string; worker_name: string; worker_avatar_url: string | null; last_message_at: string; message_count: number; latest_amount: number | null;
+  /** The worker's formal quote, when they sent one; the client decides on it. */
+  offer_id: string | null; offer_status: "pending" | "accepted" | "rejected" | null; offer_amount: number | null; offer_details: string | null; offer_post_id?: string | null; offer_task_id?: string | null;
+};
 export type QuoteRequest = {
   id: string; title: string; category: string; brief: string; goals: string; deliverables: string; requirements: string | null;
   budget_band: string | null; start_date: string | null; target_date: string | null; reference_url: string | null; tags: string[];
@@ -52,3 +55,29 @@ export type QuoteRequest = {
 
 /** Home highlights only open, Featured requests from other clients. */
 export const featuredForHome = (requests: QuoteRequest[]): QuoteRequest[] => requests.filter(r => r.featured && r.status === "open");
+
+/** A worker's quote needs a price under $400 (larger projects are not open yet) and a short description; mirrors submit_quote_offer(). */
+export const quoteOfferError = (amount: string, details: string): string => {
+  const text = amount.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(text) || Number(text) <= 0) return "Enter your price in USD, such as 150 or 150.50.";
+  if (Number(text) >= QUOTE_LIMITS.offerBelow) return "Quotes must be under $400 for now.";
+  const length = details.trim().length;
+  if (length < QUOTE_LIMITS.detailsMin) return "Describe what your quote covers in at least 20 characters.";
+  if (length > QUOTE_LIMITS.detailsMax) return "Keep the details under 5,000 characters.";
+  return "";
+};
+
+/** A worker may send or update a quote while the request is open and the client has not decided on theirs. */
+export const canSendQuote = (request: Pick<QuoteRequest, "status" | "mine">, mine: Pick<QuoteThread, "offer_status"> | undefined): boolean =>
+  !request.mine && request.status === "open" && (!mine?.offer_status || mine.offer_status === "pending");
+
+/** The client decides only on a pending quote of their own open request. */
+export const canDecideQuote = (request: Pick<QuoteRequest, "status" | "mine">, thread: Pick<QuoteThread, "offer_status">): boolean =>
+  request.mine && request.status === "open" && thread.offer_status === "pending";
+
+/** How a worker's own quote stands, in one line. */
+export const quoteStatusLabel = (thread: Pick<QuoteThread, "offer_status"> | undefined): string =>
+  thread?.offer_status === "accepted" ? "Your quote was accepted"
+    : thread?.offer_status === "rejected" ? "Your quote was rejected"
+    : thread?.offer_status === "pending" ? "Quote sent · waiting for the client"
+    : "You responded · open conversation";

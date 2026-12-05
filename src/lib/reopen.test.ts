@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { canRequestReopen, reopenPriceError, reopenTabVisible, reopenTurn } from "./reopen";
+import { canRequestReopen, reopenNeedsMe, reopenPriceError, reopenRequestError, reopenTabVisible, reopenTurn } from "./reopen";
 
-const r = { client_id: "c", worker_id: "w", amount_by: null as string | null, status: "awaiting_worker" };
+const r = { client_id: "c", worker_id: "w", amount_by: null as string | null, amount: null as number | null, status: "awaiting_worker" };
+const scope = "x".repeat(100);
 
 describe("re-opening a finished task", () => {
   it("lets only the client ask, only on a finished task with no request in progress", () => {
@@ -11,19 +12,41 @@ describe("re-opening a finished task", () => {
     expect(canRequestReopen("approved", true, { status: "negotiating" })).toBe(false);
     expect(canRequestReopen("approved", true, { status: "declined" })).toBe(true);
   });
-  it("shows the worker the price box only after the client has asked", () => {
+  it("needs a detailed scope, a price under $400 and a deadline from the client", () => {
+    expect(reopenRequestError(scope, "120", "2027-01-10", "2027-01-01")).toBe("");
+    expect(reopenRequestError("too short", "120", "2027-01-10", "2027-01-01")).not.toBe("");
+    expect(reopenRequestError(scope, "", "2027-01-10", "2027-01-01")).not.toBe("");
+    expect(reopenRequestError(scope, "400", "2027-01-10", "2027-01-01")).not.toBe("");
+    expect(reopenRequestError(scope, "120", "", "2027-01-01")).not.toBe("");
+    expect(reopenRequestError(scope, "120", "2026-12-31", "2027-01-01")).not.toBe("");
+  });
+  it("shows the worker the tab only after the client has asked", () => {
     expect(reopenTabVisible("approved", false, 0)).toBe(false);
     expect(reopenTabVisible("approved", false, 1)).toBe(true);
-    expect(reopenTurn(r, "w")).toBe("price");
-    expect(reopenTurn(r, "c")).toBe("wait");
   });
-  it("gives the answer to whoever did not make the last offer, and payment to the client once agreed", () => {
-    const offer = { ...r, status: "negotiating", amount_by: "w" };
-    expect(reopenTurn(offer, "c")).toBe("answer");
-    expect(reopenTurn(offer, "w")).toBe("wait");
-    expect(reopenTurn({ ...offer, status: "agreed" }, "c")).toBe("pay");
-    expect(reopenTurn({ ...offer, status: "agreed" }, "w")).toBe("wait");
-    expect(reopenTurn({ ...offer, status: "declined" }, "c")).toBe("none");
+  it("lets the worker accept or reject the client's price, and the client the worker's", () => {
+    const fromClient = { ...r, status: "negotiating", amount: 80, amount_by: "c" };
+    expect(reopenTurn(fromClient, "w")).toBe("answer");
+    const fromWorker = { ...fromClient, amount: 120, amount_by: "w" };
+    expect(reopenTurn(fromWorker, "c")).toBe("answer");
+    expect(reopenNeedsMe(fromWorker, "c")).toBe(true);
+  });
+  it("keeps the price box open to both sides at any time until a price is accepted", () => {
+    const fromWorker = { ...r, status: "negotiating", amount: 120, amount_by: "w" };
+    // The side that made the price on the table can still change it.
+    expect(reopenTurn(fromWorker, "w")).toBe("price");
+    expect(reopenNeedsMe(fromWorker, "w")).toBe(false);
+    // After a rejection no price is on the table: both can send one.
+    const rejected = { ...r, status: "negotiating" };
+    expect(reopenTurn(rejected, "c")).toBe("price");
+    expect(reopenTurn(rejected, "w")).toBe("price");
+    expect(reopenNeedsMe(rejected, "w")).toBe(true);
+  });
+  it("gives payment to the client once a price is accepted, and closes when declined", () => {
+    const agreed = { ...r, status: "agreed", amount: 120, amount_by: "w" };
+    expect(reopenTurn(agreed, "c")).toBe("pay");
+    expect(reopenTurn(agreed, "w")).toBe("wait");
+    expect(reopenTurn({ ...agreed, status: "declined" }, "c")).toBe("none");
   });
   it("accepts only prices under $400", () => {
     expect(reopenPriceError("120")).toBe("");
