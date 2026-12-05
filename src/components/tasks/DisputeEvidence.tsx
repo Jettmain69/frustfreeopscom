@@ -11,6 +11,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { TaskChat } from './TaskChat';
 import { DisputeEvidenceLinks } from './DisputeEvidenceLinks';
+import { TaskTimeline } from './TaskTimeline';
 import { ExtraCharges } from './TaskAftercare';
 import { useAuth } from '@/contexts/auth-context';
 import { actionLabels, allocationFor, money, timestamp } from '@/lib/disputes';
@@ -89,6 +90,7 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
     {!data && !error && <p role="status" className="flex gap-2 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Loading evidence…</p>}
     {data && <>
       <DisputeEvidenceLinks taskId={task.id} canAdd={false} />
+      <TaskTimeline taskId={task.id} />
       <MilestoneValuation taskId={task.id} />
       <section><h3 className="font-semibold">Worker submissions ({data.submissions.length})</h3>
         {!data.submissions.length && <p className="mt-2 text-sm text-muted-foreground">No work submitted.</p>}

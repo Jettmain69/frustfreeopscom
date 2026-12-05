@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ProTag } from "@/components/ProTag";
 import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -21,7 +21,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { TASK_CATEGORIES, URGENT_TAG, deadlineToIso, filterTasks, formatCountdown, isUrgentDeadline, taskFormSchema, toDeadlineInput } from "@/lib/tasks";
+import { TASK_CATEGORIES, URGENT_TAG, autoApproveAt, deadlineToIso, filterTasks, formatCountdown, isUrgentDeadline, taskFormSchema, toDeadlineInput, workTimerEnd } from "@/lib/tasks";
+import { UPLOAD_LIMIT_LABEL, UPLOAD_TOO_BIG, uploadTooBig } from "@/lib/task-files";
+import { ClientPresenceLine, useClientPresence } from "@/components/app/ClientPresence";
 import { startWhopCheckout } from "@/lib/checkout";
 import type { TaskCategory, TaskFilterValues, TaskSort } from "@/lib/tasks";
 import { TASK_SORTS, sortTasks, workerFilters } from "@/lib/tasks";
@@ -31,7 +33,7 @@ import { HomeProPromotion } from "@/components/HomeProPromotion";
 import { CompletionApproval } from '@/components/tasks/CompletionApproval';
 import { TaskWorkspaceTabs } from "@/components/tasks/TaskWorkspaceTabs";
 import { NegotiationPanel } from "@/components/tasks/NegotiationPanel";
-import { canExpressInterest, type Negotiation } from "@/lib/negotiations";
+import { canExpressInterest, negotiationStatusLabel, type Negotiation } from "@/lib/negotiations";
 import { isHighValue, type PlanConfig, type WorkerFeed, type ClientUsage } from '@/lib/plans';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { TaskTagsInput } from "@/components/tasks/TaskTagsInput";
@@ -45,7 +47,7 @@ import { ProjectAgreements } from "@/components/tasks/ProjectAgreements";
 import { ReportUserButton } from "@/components/app/ReportUserButton";
 import { ClientProfileButton } from "@/components/app/ClientProfileButton";
 import { WorkerDisputeButton } from "@/components/tasks/WorkerDisputeButton";
-import { DisputeEvidenceLinks } from "@/components/tasks/DisputeEvidenceLinks";
+import { DisputeEvidenceLinks, addEvidenceFile } from "@/components/tasks/DisputeEvidenceLinks";
 import { LINK_SHARING_REMINDER, isSecureLink } from "@/lib/links";
 import { ClientSlotsEditor, ScheduledCallsPanel, WorkerScheduledBoard } from "@/components/tasks/ScheduledWorkflow";
 import { TaskClientActions } from "@/components/tasks/TaskClientActions";
@@ -82,6 +84,8 @@ const formatDate = (value: string | null) => {
   if (!value) return null;
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value));
 };
+
+const formatDateTime = (value: string | Date) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 
 const formatStatus = (value: Task["status"]) => value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -168,12 +172,12 @@ const Dashboard = () => {
   const [submitError, setSubmitError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitFile, setSubmitFile] = useState<File | null>(null);
-  const [declineTask, setDeclineTask] = useState<Task | null>(null);
-  const [declining, setDeclining] = useState(false);
+  const [mySubmitted, setMySubmitted] = useState<Task[]>([]);
   const [submissionsByTask, setSubmissionsByTask] = useState<Record<string, Submission>>({});
-  const [reviewing, setReviewing] = useState<{ task: Task; action: "revision" | "dispute" } | null>(null);
+  const [reviewing, setReviewing] = useState<{ task: Task; action: "revision" | "reject" | "dispute" } | null>(null);
   const [reviewComment, setReviewComment] = useState("");
   const [disputeEvidence, setDisputeEvidence] = useState("");
+  const [disputeFile, setDisputeFile] = useState<File | null>(null);
   const [reviewError, setReviewError] = useState("");
   const [reviewBusy, setReviewBusy] = useState<string | null>(null);
   const [approvalTask, setApprovalTask] = useState<Task | null>(null);
@@ -185,6 +189,8 @@ const Dashboard = () => {
   const [chatTask, setChatTask] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by"> | null>(null);
   const [conversationError, setConversationError] = useState("");
   const workerQualified = workerPayoutVerified(profile);
+  // Workers see when the client behind each task was last active.
+  const clientPresence = useClientPresence(role === "worker" ? [...tasks, ...myLocked, ...mySubmitted].map(t => t.id) : []).data ?? {};
 
   const loadSubmissions = useCallback(async (list: Task[]) => {
     const submittedIds = list.filter((t) => t.status === "submitted").map((t) => t.id);
@@ -203,9 +209,11 @@ const Dashboard = () => {
     setTasksError("");
 
     if (role === "worker") await supabase.rpc("release_expired_locks");
+    // Work the client has not reviewed within 24 hours is approved automatically (no scheduled job: it runs when either side opens the workspace).
+    await supabase.rpc("auto_approve_overdue_submissions");
 
     // Fetch everything for the screen at once instead of one request after another.
-    const [mainResult, usage, lockedRes, approvedRes, , threadRes, ratingsRes] = await Promise.all([
+    const [mainResult, usage, lockedRes, approvedRes, , threadRes, ratingsRes, submittedRes] = await Promise.all([
       role === 'client'
         ? supabase.from('tasks').select('*').eq('client_id', user.id).order('created_at', { ascending: false })
         : supabase.rpc('worker_task_feed'),
@@ -215,6 +223,7 @@ const Dashboard = () => {
       loadNegotiations(),
       supabase.rpc("task_conversations"),
       supabase.from("ratings").select("task_id").eq("rater_id", user.id),
+      role === 'worker' ? supabase.from("tasks").select("*").eq("status", "submitted").eq("locked_by", user.id).order("created_at", { ascending: false }) : Promise.resolve(null),
     ]);
 
     let data: Task[] | null = null;
@@ -225,6 +234,9 @@ const Dashboard = () => {
     } else {
       setMyLocked((lockedRes?.data as Task[] | null) ?? []);
       setMyApproved((approvedRes?.data as Task[] | null) ?? []);
+      const submitted = (submittedRes?.data as Task[] | null) ?? [];
+      setMySubmitted(submitted);
+      await loadSubmissions(submitted);
       if (!error) { const feed = mainResult.data as unknown as WorkerFeed; data = feed.tasks; setHiddenHighValueCount(feed.hidden_high_value_count); setPlanConfig(feed.config); }
     }
 
@@ -272,6 +284,7 @@ const Dashboard = () => {
       }
       if (role === 'worker') {
         void supabase.from('tasks').select('*').eq('status', 'locked').eq('locked_by', user.id).order('lock_expires_at', { ascending: true }).then(({ data, error }) => { if (!error) setMyLocked(data ?? []); });
+        void supabase.from('tasks').select('*').eq('status', 'submitted').eq('locked_by', user.id).order('created_at', { ascending: false }).then(async ({ data, error }) => { if (error) return; await loadSubmissions(data ?? []); setMySubmitted(data ?? []); });
       }
     };
     const timer = window.setInterval(refreshLive, 5000);
@@ -390,17 +403,6 @@ const Dashboard = () => {
     setChatTask(data);
   };
 
-  const handleDeclineTask = async () => {
-    if (!declineTask || declining) return;
-    setDeclining(true);
-    const { error } = await supabase.rpc("worker_decline_task", { _task_id: declineTask.id });
-    setDeclining(false);
-    if (error) { toast({ variant: "destructive", title: "Could not decline this task", description: error.message }); return; }
-    setDeclineTask(null);
-    toast({ title: "Task declined", description: "It is open to other workers again and the client has been told." });
-    await loadTasks();
-  };
-
   const handleSubmitWork = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!submitTask) return;
@@ -413,8 +415,8 @@ const Dashboard = () => {
       setSubmitError("Links must start with https://");
       return;
     }
-    if (submitFile && submitFile.size > 20 * 1024 * 1024) {
-      setSubmitError("Files must be 20 MB or smaller.");
+    if (submitFile && uploadTooBig(submitFile.size)) {
+      setSubmitError(UPLOAD_TOO_BIG);
       return;
     }
     setSubmitError("");
@@ -450,7 +452,7 @@ const Dashboard = () => {
     await loadTasks();
   };
 
-  const runReview = async (task: Task, action: "approve" | "revision" | "dispute", comment?: string) => {
+  const runReview = async (task: Task, action: "approve" | "revision" | "reject" | "dispute", comment?: string) => {
     setReviewBusy(task.id);
     const { error } = await supabase.rpc("review_submission", { _task_id: task.id, _action: action, _comment: comment ?? null });
     setReviewBusy(null);
@@ -458,6 +460,7 @@ const Dashboard = () => {
     const messages = {
       approve: ["Work approved", "Net earnings have been credited to the worker’s wallet."],
       revision: ["Revision requested", "The task is back with the worker."],
+      reject: ["Work rejected", "The task is back with the worker to redo. The payment stays held until you approve."],
       dispute: ["Dispute opened", "The task is flagged for admin review."],
     } as const;
     toast({ title: messages[action][0], description: messages[action][1] });
@@ -472,6 +475,11 @@ const Dashboard = () => {
       setReviewError("Explain what needs to change.");
       return;
     }
+    if (reviewing.action === "reject" && !reviewComment.trim()) {
+      setReviewError("Give the reason for rejecting this work.");
+      return;
+    }
+    if (reviewing.action === "dispute" && disputeFile && uploadTooBig(disputeFile.size)) { setReviewError(UPLOAD_TOO_BIG); return; }
     const evidence = disputeEvidence.trim();
     if (reviewing.action === "dispute" && evidence && !isSecureLink(evidence)) { setReviewError("Evidence must be a link that starts with https://"); return; }
     const error = await runReview(reviewing.task, reviewing.action, reviewComment.trim().slice(0, 2000));
@@ -479,6 +487,11 @@ const Dashboard = () => {
       const { error: evidenceError } = await supabase.rpc("add_dispute_evidence", { _task_id: reviewing.task.id, _url: evidence });
       if (evidenceError) toast({ title: "Dispute opened, but evidence wasn't saved", description: "Add it again from the task card.", variant: "destructive" });
       setDisputeEvidence("");
+    }
+    if (!error && reviewing.action === "dispute" && disputeFile) {
+      const fileFailed = await addEvidenceFile(reviewing.task.id, disputeFile);
+      if (fileFailed) toast({ title: "Dispute opened, but the file wasn't saved", description: "Attach it again from the task card.", variant: "destructive" });
+      setDisputeFile(null);
     }
     if (error) { setReviewError("This could not be saved. Refresh and try again."); return; }
     setReviewing(null);
@@ -660,11 +673,13 @@ const Dashboard = () => {
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
                   {isClient && task.locked_by && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
                   {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" targetRole="client" taskId={task.id} /></div>}
-                  {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><p className="text-xs text-muted-foreground">Work timer</p><Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
+                  {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><p className="text-xs text-muted-foreground">Work timer</p><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline) ?? task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
-                  {task.active_negotiation_id && <p className="mt-4 text-sm font-medium text-primary">Awaiting client decision</p>}
+                  {!isClient && negotiations.some(n => n.task_id === task.id && n.status === 'active') && <p className="mt-4 text-sm font-medium text-primary">Interest sent · awaiting client decision</p>}
+                  {!isClient && negotiations.some(n => n.task_id === task.id && n.status === 'declined') && <p className="mt-4 text-sm text-muted-foreground">The client declined your interest in this task</p>}
+                  {!isClient && <div className="mt-3 sm:flex sm:justify-end"><ClientPresenceLine row={clientPresence[task.id]} /></div>}
                   {!isClient && !workerQualified && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48">Complete automated payout verification to start taking tasks.</p>}
-                  {!isClient && workerQualified && canExpressInterest(task.active_negotiation_id, negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
+                  {!isClient && workerQualified && canExpressInterest(negotiations.some(n => n.task_id === task.id && n.status === 'active'), negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
                     <Button className="mt-4 w-full" size="sm" onClick={() => setInterestTask(task)} disabled={lockingTaskId !== null}>
                       <CheckCircle2 aria-hidden="true" />I'm Interested
                     </Button>
@@ -705,7 +720,7 @@ const Dashboard = () => {
           <h2 className="text-xl font-semibold">Worker interest</h2>
           {negotiationError && <p role="alert" className="mt-3 text-sm text-destructive">{negotiationError}</p>}
           <div className="mt-3 divide-y divide-border">{negotiations.map(n => <div key={n.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="min-w-0"><p className="break-words text-sm font-medium">{n.title}</p><p className="mt-1 text-xs text-muted-foreground">{isClient ? `${n.worker_name} · ` : ''}{n.status === 'active' ? (isClient ? 'Interested · Review profile, then accept or decline' : 'Awaiting client decision') : n.status === 'accepted' ? 'Worker assigned' : 'Worker declined'}</p></div>
+            <div className="min-w-0"><p className="break-words text-sm font-medium">{n.title}</p><p className="mt-1 text-xs text-muted-foreground">{isClient ? `${n.worker_name} · ` : ''}{negotiationStatusLabel(n.status, isClient)}</p></div>
             <Button size="sm" variant="outline" onClick={() => n.status === 'accepted' ? void openSelectedTaskChat(n.task_id) : setSelectedNegotiationId(n.id)}>{n.status === 'active' ? (isClient ? 'Review worker' : 'View request') : 'Messages'}</Button>
           </div>)}</div>
         </section>}
@@ -728,7 +743,7 @@ const Dashboard = () => {
         {!isClient && myLocked.length > 0 && (
           <div className="mt-8">
             <h2 className="text-xl font-semibold">My locked tasks</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Submit before the timer runs out, or the task goes back to the open feed.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Submit before the timer runs out, or the task goes back to the open feed. The timer shows the task deadline when it comes first.</p>
             <div className="mt-4 grid gap-4">
               {myLocked.map((task) => (
                 <article key={task.id} className="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-6">
@@ -742,13 +757,13 @@ const Dashboard = () => {
                     {task.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{task.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</div>}
                     <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />{task.deadline ? `Deadline ${formatDate(task.deadline)}` : "No deadline"}</p>
                     <div className="mt-3 flex flex-wrap gap-2"><ClientProfileButton clientId={task.client_id} taskId={task.id} /><WorkerDisputeButton taskId={task.id} taskTitle={task.title} onDone={() => void loadTasks()} /></div>
+                    <div className="mt-3"><ClientPresenceLine row={clientPresence[task.id]} /></div>
                     {task.revision_note && (
-                      <p className="mt-2 rounded-md border border-border bg-muted/40 p-3 text-sm"><span className="font-medium">Revision requested:</span> {task.revision_note}</p>
+                      <p className="mt-2 whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 p-3 text-sm"><span className="font-medium">{task.rejected_at ? "Work rejected — redo and submit again:" : "Revision requested:"}</span> {task.revision_note}</p>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-4 sm:justify-end">
-                    {task.lock_expires_at && <Countdown expiresAt={task.lock_expires_at} onExpire={() => void loadTasks()} />}
-                    {!task.revision_note && <Button size="sm" variant="ghost" onClick={() => setDeclineTask(task)}>Decline</Button>}
+                    {task.lock_expires_at && <Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline) ?? task.lock_expires_at} onExpire={() => void loadTasks()} />}
                     <Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}>Task details</Button>
                     <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
                     <Button size="sm" onClick={() => { setSubmitError(""); setSubmitTask(task); }}>
@@ -757,6 +772,27 @@ const Dashboard = () => {
                   </div>
                 </article>
               ))}
+            </div>
+          </div>
+        )}
+        {!isClient && mySubmitted.length > 0 && (
+          <div className="mt-8">
+            <h2 className="text-xl font-semibold">Submitted — awaiting client review</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Your work is delivered, so these tasks are no longer on a timer. If the client does not review within 24 hours, the work is approved automatically and you are paid.</p>
+            <div className="mt-4 grid gap-4">
+              {mySubmitted.map((task) => {
+                const sub = submissionsByTask[task.id];
+                return (
+                  <article key={task.id} className="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-6">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2"><h3 className="break-words font-semibold">{task.title}</h3><TaskStatusBadge status={task.status} /><span className="text-sm font-semibold tabular-nums">{money(task.price)}</span></div>
+                      {sub && <p className="mt-2 text-sm text-muted-foreground">Submitted {formatDateTime(sub.submitted_at)} · approved automatically on {formatDateTime(autoApproveAt(sub.submitted_at))} if the client does not review it first.</p>}
+                      <div className="mt-3"><ClientPresenceLine row={clientPresence[task.id]} /></div>
+                    </div>
+                    <div className="flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}>Task details</Button><Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button></div>
+                  </article>
+                );
+              })}
             </div>
           </div>
         )}
@@ -776,7 +812,8 @@ const Dashboard = () => {
                     </div>
                     {sub ? (
                       <div className="space-y-2 text-sm">
-                        <p className="text-xs text-muted-foreground">Submitted {formatDate(sub.submitted_at)}</p>
+                        <p className="text-xs text-muted-foreground">Submitted {formatDateTime(sub.submitted_at)}</p>
+                        <p className="rounded-md border border-primary/40 bg-primary/10 p-3 text-sm">Review by <span className="font-semibold">{formatDateTime(autoApproveAt(sub.submitted_at))}</span>. After that the work is approved automatically, the worker is paid, and no further revisions or disputes are possible.</p>
                         {sub.deliverable_text && <p className="whitespace-pre-wrap break-words">{sub.deliverable_text}</p>}
                         {sub.deliverable_url && /^https?:\/\//i.test(sub.deliverable_url) && (
                           <a href={sub.deliverable_url} target="_blank" rel="noopener noreferrer" className="block break-all text-primary underline">{sub.deliverable_url}</a>
@@ -791,6 +828,7 @@ const Dashboard = () => {
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" disabled={reviewBusy === task.id} onClick={() => setApprovalTask(task)}><CheckCircle2 aria-hidden="true" /> Approve</Button>
                       <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>
+                      <Button size="sm" variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "reject" }); }}><XCircle aria-hidden="true" /> Reject</Button>
                       <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
                       <Button size="sm" variant="ghost" onClick={() => setChatTask(task)}>{task.worker_revision_proposal ? "Worker proposes changes" : "Messages"}</Button>
                     </div>
@@ -897,12 +935,6 @@ const Dashboard = () => {
       <PostPlanReview postId={isClient ? searchParams.get('post') : null}
         onClose={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('post'); return next; }, { replace: true })}
         onEdit={() => { setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('post'); return next; }, { replace: true }); setFormError(""); setCreateOpen(true); }} />
-      <Dialog open={declineTask !== null} onOpenChange={open => { if (!open && !declining) setDeclineTask(null); }}>
-        <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
-          <DialogHeader><DialogTitle>Decline this task?</DialogTitle><DialogDescription>"{declineTask?.title}" goes back to the open list for other workers, and the client is told. You can't undo this.</DialogDescription></DialogHeader>
-          <DialogFooter><Button variant="outline" disabled={declining} onClick={() => setDeclineTask(null)}>Keep task</Button><Button variant="destructive" disabled={declining} onClick={() => void handleDeclineTask()}>{declining ? "Declining…" : "Decline task"}</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
       <Dialog open={submitTask !== null} onOpenChange={(open) => { if (!open) setSubmitTask(null); }}>
         <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-xl">
           <DialogHeader>
@@ -921,7 +953,7 @@ const Dashboard = () => {
               <p className="text-xs text-muted-foreground">Any link that starts with https:// works (Google Drive, Dropbox, Figma, GitHub, your own site and so on). {LINK_SHARING_REMINDER}.</p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="submit-file">Or upload a file (up to 20 MB)</Label>
+              <Label htmlFor="submit-file">Or upload a file (up to {UPLOAD_LIMIT_LABEL})</Label>
               <Input id="submit-file" type="file" onChange={(e) => setSubmitFile(e.target.files?.[0] ?? null)} />
             </div>
             <DialogFooter>
@@ -937,24 +969,27 @@ const Dashboard = () => {
       <Dialog open={reviewing !== null} onOpenChange={(open) => { if (!open) setReviewing(null); }}>
         <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{reviewing?.action === "revision" ? "Request a revision" : "Open a dispute"}</DialogTitle>
-            <DialogDescription>{reviewing?.action === "revision" ? "Explain what needs to change. The worker gets a fresh time window." : "Tell us what went wrong. An admin will review this task."}</DialogDescription>
+            <DialogTitle>{reviewing?.action === "revision" ? "Request a revision" : reviewing?.action === "reject" ? "Reject this work" : "Open a dispute"}</DialogTitle>
+            <DialogDescription>{reviewing?.action === "revision" ? "Explain what needs to change. The worker gets a fresh time window." : reviewing?.action === "reject" ? "Say why the work is not acceptable. The task goes back to the worker to redo with a fresh time window, and your payment stays held until you approve." : "Tell us what went wrong. An admin will review this task."}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleReviewSubmit} className="space-y-4">
             {reviewError && <Alert variant="destructive"><AlertDescription>{reviewError}</AlertDescription></Alert>}
             <div className="space-y-2">
-              <Label htmlFor="review-comment">{reviewing?.action === "revision" ? "What's needed" : "Reason (optional)"}</Label>
+              <Label htmlFor="review-comment">{reviewing?.action === "revision" ? "What's needed" : reviewing?.action === "reject" ? "Reason for rejecting" : "Reason (optional)"}</Label>
               <Textarea id="review-comment" rows={4} maxLength={2000} value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
             </div>
             {reviewing?.action === "dispute" && <div className="space-y-2">
               <Label htmlFor="dispute-evidence">Evidence link (optional)</Label>
               <Input id="dispute-evidence" type="url" placeholder="https://…" value={disputeEvidence} onChange={(e) => setDisputeEvidence(e.target.value)} />
               <p className="text-xs text-muted-foreground">{LINK_SHARING_REMINDER}.</p>
+              <Label htmlFor="dispute-evidence-file">Evidence file (optional)</Label>
+              <Input id="dispute-evidence-file" type="file" onChange={(e) => setDisputeFile(e.target.files?.[0] ?? null)} />
+              <p className="text-xs text-muted-foreground">A screenshot, photo or document, up to {UPLOAD_LIMIT_LABEL}. You can add more from the task card afterwards.</p>
             </div>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setReviewing(null)}>Cancel</Button>
-              <Button type="submit" variant={reviewing?.action === "dispute" ? "destructive" : "default"} disabled={reviewBusy !== null}>
-                {reviewing?.action === "revision" ? "Send back to worker" : "Open dispute"}
+              <Button type="submit" variant={reviewing?.action === "revision" ? "default" : "destructive"} disabled={reviewBusy !== null}>
+                {reviewing?.action === "revision" ? "Send back to worker" : reviewing?.action === "reject" ? "Reject and send back" : "Open dispute"}
               </Button>
             </DialogFooter>
           </form>

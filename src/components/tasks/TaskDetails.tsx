@@ -8,6 +8,8 @@ import { workerCanDispute } from "@/lib/disputes";
 import { DisputeEvidenceLinks } from "./DisputeEvidenceLinks";
 import { TaskStatusBadge } from "./TaskStatusBadge";
 import { WorkerDisputeButton } from "./WorkerDisputeButton";
+import { TaskTimeline } from "./TaskTimeline";
+import { ClientPresence } from "@/components/app/ClientPresence";
 
 /** The full task brief, readable by both sides for as long as they are on the task; workers also reach the client's profile and "Raise a Dispute" here. */
 export function TaskDetails({ taskId, userId, onChanged }: { taskId: string; userId: string; onChanged?: () => void }) {
@@ -23,6 +25,8 @@ export function TaskDetails({ taskId, userId, onChanged }: { taskId: string; use
     <p className="flex items-center gap-2 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />{task.deadline ? `Deadline ${new Date(task.deadline).toLocaleString()}` : "No deadline"} · Posted {new Date(task.created_at).toLocaleDateString()}</p>
     <div><h3 className="text-sm font-semibold">Description</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p></div>
     {task.tags.length > 0 && <div className="flex flex-wrap gap-2">{task.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</div>}
+    {isWorker && <ClientPresence taskId={task.id} />}
+    <div className="border-t border-border pt-4"><TaskTimeline taskId={task.id} /></div>
     {task.status === "disputed" && task.dispute_reason && <div className="border-l-2 border-destructive pl-3"><h3 className="text-sm font-semibold">Dispute reason</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm">{task.dispute_reason}</p></div>}
     {task.status === "disputed" && (isWorker || userId === task.client_id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
     {isWorker && <div className="flex flex-wrap gap-2 border-t border-border pt-4">

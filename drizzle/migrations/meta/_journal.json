@@ -645,6 +645,13 @@
       "when": 1796476046131,
       "tag": "0091_live_update_doorbell",
       "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1796501458400,
+      "tag": "0092_owner_list_6_dec",
+      "breakpoints": true
     }
   ]
 }

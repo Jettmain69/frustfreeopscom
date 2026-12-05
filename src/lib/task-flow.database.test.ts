@@ -107,25 +107,7 @@ describe('urgent tasks, pay-first posting, worker decline and revision rounds', 
     expect(await count("public.worker_notifications WHERE task_id=$1 AND kind='revision_requested' AND worker_id=$2", [task.id, worker])).toBe(1);
   });
 
-  it('lets the assigned worker decline, returning the task to open and telling the client', async () => {
-    const task = await paidTask();
-    await lock(task.id);
-    await as(other);
-    await expect(db.query('SELECT public.worker_decline_task($1)', [task.id])).rejects.toThrow('not assigned to you');
-    await as(worker);
-    const back = await one<Task>('SELECT * FROM public.worker_decline_task($1)', [task.id]);
-    expect(back.status).toBe('open');
-    expect(back.locked_by).toBeNull();
-    expect(await count("public.worker_notifications WHERE task_id=$1 AND kind='worker_declined' AND worker_id=$2", [task.id, client])).toBe(1);
-  });
-
-  it('does not let a worker decline after submitting work', async () => {
-    const task = await paidTask();
-    await lock(task.id);
-    await db.query('INSERT INTO public.submissions VALUES($1,$2)', [task.id, worker]);
-    await as(worker);
-    await expect(db.query('SELECT public.worker_decline_task($1)', [task.id])).rejects.toThrow('already submitted');
-  });
+  // Declining an accepted task was removed on 6 Dec 2026: see owner-list-dec6.database.test.ts.
 
   it('returns a declined invitation to open and notifies the client', async () => {
     const task = await paidTask();

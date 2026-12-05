@@ -21,8 +21,8 @@ describe('task interest rules', () => {
   });
   it('closes declined threads', () => expect(canMessageNegotiation({ ...n, status: 'declined' }, 'client')).toBe(false));
   it('allows one pending request per task and blocks a declined worker', () => {
-    expect(canExpressInterest('active', false)).toBe(false);
-    expect(canExpressInterest(null, false)).toBe(true);
-    expect(canExpressInterest(null, true)).toBe(false);
+    expect(canExpressInterest(true, false)).toBe(false);
+    expect(canExpressInterest(false, false)).toBe(true);
+    expect(canExpressInterest(false, true)).toBe(false);
   });
 });

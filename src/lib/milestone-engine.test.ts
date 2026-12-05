@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MILESTONE_CONFIG, allocateCents, buildBlueprint, canonicalJson, confidenceScore, milestoneEligible, phaseLimit, scheduleTargets, suggestedValuation, workloadLabel, workloadRatio, type AiProposal } from "../../supabase/functions/_shared/milestone-engine";
-import { canRequestMilestoneRevision, canReviewMilestone, canSubmitMilestone, isFinalPhase, phaseUploadReady } from "./milestones";
+import { canRequestMilestoneRevision, canReviewMilestone, canSubmitMilestone, isFinalPhase, phaseProgress, phaseUploadReady } from "./milestones";
 
 const NOW = Date.parse("2026-12-01T00:00:00Z");
 const DAY = 86_400_000;
@@ -124,7 +124,10 @@ describe("milestone actions", () => {
     expect(isFinalPhase(one[2], one)).toBe(true);
     expect(isFinalPhase(one[1], one)).toBe(false);
   });
-  it("needs a link or a file for a phase upload", () => {
+  it("needs a link or a file only for the final phase; earlier phases are just ticked complete", () => {
+    expect(phaseUploadReady("", false, false)).toBe(true);
+    expect(phaseProgress([{ status: "verified" }, { status: "submitted" }, { status: "revision_requested" }, { status: "pending" }])).toEqual({ done: 2, total: 4, percent: 50 });
+    expect(phaseProgress([])).toEqual({ done: 0, total: 0, percent: 0 });
     expect(phaseUploadReady("", false)).toBe(false);
     expect(phaseUploadReady("https://example.com/work", false)).toBe(true);
     expect(phaseUploadReady("  ", true)).toBe(true);

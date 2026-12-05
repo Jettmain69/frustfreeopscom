@@ -271,6 +271,8 @@ export type Database = {
       dispute_evidence_links: {
         Row: {
           created_at: string
+          file_name: string | null
+          file_path: string | null
           id: string
           party: string
           task_id: string
@@ -280,6 +282,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          file_name?: string | null
+          file_path?: string | null
           id?: string
           party: string
           task_id: string
@@ -288,6 +292,8 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          file_name?: string | null
+          file_path?: string | null
           id?: string
           party?: string
           task_id?: string
@@ -2238,6 +2244,8 @@ export type Database = {
       }
       task_messages: {
         Row: {
+          attachment_name: string | null
+          attachment_path: string | null
           body: string
           contact_flagged: boolean
           created_at: string
@@ -2250,6 +2258,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachment_name?: string | null
+          attachment_path?: string | null
           body: string
           contact_flagged?: boolean
           created_at?: string
@@ -2261,6 +2271,8 @@ export type Database = {
           task_id: string
         }
         Update: {
+          attachment_name?: string | null
+          attachment_path?: string | null
           body?: string
           contact_flagged?: boolean
           created_at?: string
@@ -2600,6 +2612,7 @@ export type Database = {
         Row: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -2638,6 +2651,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -2655,6 +2669,7 @@ export type Database = {
         Insert: {
           active_negotiation_id?: string | null
           approved_price?: number | null
+          auto_approved_at?: string | null
           cancellation_fee?: number | null
           cancellation_fee_rate?: number | null
           cancellation_worker_amount?: number | null
@@ -2693,6 +2708,7 @@ export type Database = {
           refund_amount?: number | null
           refund_status?: string | null
           rehire_comment?: string | null
+          rejected_at?: string | null
           revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           support_alerted_at?: string | null
@@ -2709,6 +2725,7 @@ export type Database = {
         Update: {
           active_negotiation_id?: string | null
           approved_price?: number | null
+          auto_approved_at?: string | null
           cancellation_fee?: number | null
           cancellation_fee_rate?: number | null
           cancellation_worker_amount?: number | null
@@ -2747,6 +2764,7 @@ export type Database = {
           refund_amount?: number | null
           refund_status?: string | null
           rehire_comment?: string | null
+          rejected_at?: string | null
           revision_note?: string | null
           status?: Database["public"]["Enums"]["task_status"]
           support_alerted_at?: string | null
@@ -3014,6 +3032,27 @@ export type Database = {
         Args: { _task_id: string; _url: string }
         Returns: {
           created_at: string
+          file_name: string | null
+          file_path: string | null
+          id: string
+          party: string
+          task_id: string
+          url: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dispute_evidence_links"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      add_dispute_evidence_file: {
+        Args: { _name: string; _path: string; _task_id: string }
+        Returns: {
+          created_at: string
+          file_name: string | null
+          file_path: string | null
           id: string
           party: string
           task_id: string
@@ -3065,6 +3104,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -3103,6 +3143,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3189,6 +3230,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -3227,6 +3269,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3288,6 +3331,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -3326,6 +3370,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3396,6 +3441,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -3434,6 +3480,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3457,6 +3504,10 @@ export type Database = {
       attach_post_blueprint_internal: {
         Args: { _post_id: string; _task_id: string }
         Returns: string
+      }
+      auto_approve_overdue_submissions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       book_task_call: {
         Args: { _slot_id: string }
@@ -3500,6 +3551,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -3538,6 +3590,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3563,6 +3616,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -3601,6 +3655,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3631,6 +3686,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -3669,6 +3725,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3830,6 +3887,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -3868,6 +3926,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3898,6 +3957,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -3936,6 +3996,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -3961,6 +4022,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -3999,6 +4061,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -4145,6 +4208,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -4183,6 +4247,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -4208,6 +4273,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -4246,6 +4312,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -4373,6 +4440,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -4411,6 +4479,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -4436,6 +4505,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -4474,6 +4544,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -4511,6 +4582,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -4549,6 +4621,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -4722,6 +4795,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -4760,6 +4834,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5083,6 +5158,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -5121,6 +5197,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5141,6 +5218,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      review_window: { Args: Record<PropertyKey, never>; Returns: string }
       save_client_profile: {
         Args: { _business_name: string; _typical_needs: string }
         Returns: undefined
@@ -5173,6 +5251,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -5211,6 +5290,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5236,6 +5316,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -5274,6 +5355,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5323,6 +5405,8 @@ export type Database = {
       send_negotiation_message: {
         Args: { _body: string; _negotiation_id: string }
         Returns: {
+          attachment_name: string | null
+          attachment_path: string | null
           body: string
           contact_flagged: boolean
           created_at: string
@@ -5364,9 +5448,33 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      send_task_attachment: {
+        Args: { _body?: string; _name: string; _path: string; _task_id: string }
+        Returns: {
+          attachment_name: string | null
+          attachment_path: string | null
+          body: string
+          contact_flagged: boolean
+          created_at: string
+          flag_reasons: string[]
+          id: string
+          negotiation_id: string | null
+          sender_id: string
+          sender_name: string
+          task_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       send_task_message: {
         Args: { _body: string; _task_id: string }
         Returns: {
+          attachment_name: string | null
+          attachment_path: string | null
           body: string
           contact_flagged: boolean
           created_at: string
@@ -5419,6 +5527,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -5457,6 +5566,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5789,6 +5899,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -5827,6 +5938,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5863,6 +5975,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -5901,6 +6014,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -5958,6 +6072,14 @@ export type Database = {
       }
       task_amount_due: { Args: { _task_id: string }; Returns: number }
       task_cancellation_quote: { Args: { _task_id: string }; Returns: Json }
+      task_client_presence: {
+        Args: { _task_ids: string[] }
+        Returns: {
+          client_name: string
+          last_seen_at: string
+          task_id: string
+        }[]
+      }
       task_conversations: { Args: Record<PropertyKey, never>; Returns: Json }
       task_is_urgent: {
         Args: { _deadline: string; _posted: string; _urgent: boolean }
@@ -5969,6 +6091,7 @@ export type Database = {
         Returns: number
       }
       task_public_plan: { Args: { _task_id: string }; Returns: Json }
+      task_timeline: { Args: { _task_id: string }; Returns: Json }
       touch_last_seen: { Args: Record<PropertyKey, never>; Returns: undefined }
       whop_mode: { Args: Record<PropertyKey, never>; Returns: string }
       worker_badges: {
@@ -5985,6 +6108,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -6023,6 +6147,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null
@@ -6055,6 +6180,7 @@ export type Database = {
         Returns: {
           active_negotiation_id: string | null
           approved_price: number | null
+          auto_approved_at: string | null
           cancellation_fee: number | null
           cancellation_fee_rate: number | null
           cancellation_worker_amount: number | null
@@ -6093,6 +6219,7 @@ export type Database = {
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
+          rejected_at: string | null
           revision_note: string | null
           status: Database["public"]["Enums"]["task_status"]
           support_alerted_at: string | null

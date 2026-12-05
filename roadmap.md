@@ -129,20 +129,21 @@
 - [x] Match middle workspace to the glass panels; remove the left categories' enclosing box without changing hover animation.
 
 Owner's list of 6 Dec 2026:
-- [ ] Logo readable in light mode (left panel).
-- [ ] Uploads up to 2 GB per file (storage ceiling); remove 20 MB checks.
-- [ ] File attachments in task chat (client and worker).
-- [ ] Task details: every revision counted and listed; submission timeline for both sides and staff.
-- [ ] Several workers can be interested in one task at once; decline shows without refresh.
-- [ ] Work timer shows the real deadline when it is sooner than the lock window.
-- [ ] Client "Reject" after submission: reason required, task returns to the worker, payment held.
-- [ ] Client active status on the worker's screens.
-- [ ] Auto-approve 24h after submission when the client has not reviewed; final, no revisions.
-- [ ] Extra charges can be proposed/decided while a requested revision is in progress.
-- [ ] No worker Decline after accepting a task.
-- [ ] Worker sees submitted tasks as "awaiting review", never overdue.
-- [ ] Dispute evidence: file attachments for client and worker.
-- [ ] Workers section removed for workers.
-- [ ] Set button on calendars.
-- [ ] Milestones tab replaced by Progress tab: progress bar + phase checkboxes; client notified in app.
+- [x] Logo readable in light mode (left panel).
+- [x] Uploads up to 2 GB per file (storage ceiling); remove 20 MB checks.
+- [x] File attachments in task chat (client and worker).
+- [x] Task details: every revision counted and listed; submission timeline for both sides and staff.
+- [x] Several workers can be interested in one task at once; decline shows without refresh.
+- [x] Work timer shows the real deadline when it is sooner than the lock window.
+- [x] Client "Reject" after submission: reason required, task returns to the worker, payment held.
+- [x] Client active status on the worker's screens.
+- [x] Auto-approve 24h after submission when the client has not reviewed; final, no revisions.
+- [x] Extra charges can be proposed/decided while a requested revision is in progress.
+- [x] No worker Decline after accepting a task.
+- [x] Worker sees submitted tasks as "awaiting review", never overdue.
+- [x] Dispute evidence: file attachments for client and worker.
+- [x] Workers section removed for workers.
+- [x] Set button on calendars.
+- [x] Milestones tab replaced by Progress tab: progress bar + phase checkboxes; client notified in app.
 - [ ] Email copy of phase notifications — waits on an email sending domain.
+- [ ] Check with two live accounts: two workers interested at once, chat file, dispute evidence file, Reject, ticking phases in the Progress tab, and a real 24-hour automatic approval — the owner's account has no assigned task, so these screens were not exercised; rules are covered by tests.

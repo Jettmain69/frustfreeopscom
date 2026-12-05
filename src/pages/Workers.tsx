@@ -1,4 +1,5 @@
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "@/contexts/auth-context";
 import { LoaderCircle } from "lucide-react";
 import { WorkerCard, useWorkerDirectory } from "@/components/app/WorkerCard";
 import { AppLayout } from "@/components/app/AppLayout";
@@ -7,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { TASK_CATEGORIES } from "@/lib/tasks";
 
 const Workers = () => {
+  const { role, teamRole } = useAuth();
   const [params, setParams] = useSearchParams();
   const sort = params.get("sort") === "completed" ? "completed" : "rating";
   const q = params.get("q") ?? "";
@@ -21,6 +23,8 @@ const Workers = () => {
     if (Number(w.rating_avg) < Number(minRating)) return false;
     return !term || [w.name, w.bio ?? "", ...tags].some(v => v.toLowerCase().includes(term));
   });
+  // Workers do not browse other workers (owner, 6 Dec 2026); staff keep the directory.
+  if (role === "worker" && !teamRole) return <Navigate to="/home" replace />;
   return (
     <AppLayout eyebrow="Directory" title="Workers" description="Browse worker profiles, ratings and completed tasks.">
       <div className="mb-5 flex flex-wrap items-center gap-3">

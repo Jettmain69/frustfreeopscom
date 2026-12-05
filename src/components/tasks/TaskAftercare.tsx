@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { money } from '@/lib/currency';
 import { canDispute, isPostDelivery } from '@/lib/aftercare';
+import { useLiveReload } from '@/hooks/use-live-updates';
 
 type Task = Tables<'tasks'>;
 type Charge = Tables<'task_extra_charges'>;
@@ -23,6 +24,7 @@ export function ExtraCharges({ task, userId, canPropose, onChanged }: { task: Ta
     setCharges(data ?? []);
   }, [task.id]);
   useEffect(() => { void load(); }, [load]);
+  useLiveReload(() => void load());
   const pending = charges.some(c => c.status === 'pending');
   const propose = async () => {
     setBusy(true); setError('');
@@ -72,6 +74,7 @@ export function TaskAftercare({ taskId, userId, onChanged }: { taskId: string; u
     setTask(data);
   }, [taskId]);
   useEffect(() => { void load(); }, [load]);
+  useLiveReload(() => void load());
   if (!task) return null;
   const isClient = userId === task.client_id;
   const isWorker = userId === task.locked_by;
@@ -83,6 +86,8 @@ export function TaskAftercare({ taskId, userId, onChanged }: { taskId: string; u
     setMode(null); setNote(''); await load(); onChanged?.();
   };
   const preApproval = task.status === 'locked' || task.status === 'submitted';
+  // Work the client sent back (revision or rejection): extra charges can be agreed before the worker continues.
+  const sentBack = task.status === 'locked' && !!task.revision_note;
   const now = Date.now();
   return <div className="space-y-3">
     {isPostDelivery(task, now) && <p className="rounded-md border border-primary/40 bg-primary/10 p-3 text-sm font-medium">Post-delivery collaboration (extra charges may apply)</p>}
@@ -99,14 +104,15 @@ export function TaskAftercare({ taskId, userId, onChanged }: { taskId: string; u
           <div className="flex flex-wrap gap-2"><Button size="sm" disabled={busy} onClick={() => void run(() => supabase.rpc('mark_task_delivered_final', { _task_id: task.id }))}>Mark as Used/Delivered Final</Button>
           <Button size="sm" variant="destructive" disabled={busy} onClick={() => setMode('dispute')}>Dispute</Button></div>
           <p className="text-xs text-muted-foreground">Marking as final gives up dispute rights for this task. The chat stays open.</p></>
-        : <p className="text-muted-foreground">{task.delivered_final_at ? 'Marked as used/delivered final. Dispute rights were forfeited.' : 'The dispute window has closed.'}</p>}
+        : <p className="text-muted-foreground">{task.auto_approved_at ? 'Approved automatically because the work was not reviewed within 24 hours. No further revisions or disputes are possible.' : task.delivered_final_at ? 'Marked as used/delivered final. Dispute rights were forfeited.' : 'The dispute window has closed.'}</p>}
     </div>}
     {mode && <div className="space-y-2">
       <Label htmlFor="aftercare-note">{mode === 'propose' ? 'What changes do you propose?' : 'Dispute reason (optional)'}</Label>
       <Textarea id="aftercare-note" maxLength={2000} value={note} onChange={e => setNote(e.target.value)} />
       <div className="flex gap-2"><Button size="sm" disabled={busy || (mode === 'propose' && !note.trim())} onClick={() => void run(() => mode === 'propose' ? supabase.rpc('propose_revision_round', { _task_id: task.id, _note: note }) : supabase.rpc('review_submission', { _task_id: task.id, _action: 'dispute', _comment: note }))}>{mode === 'propose' ? 'Send proposal' : 'Raise dispute'}</Button><Button size="sm" variant="ghost" onClick={() => setMode(null)}>Cancel</Button></div>
     </div>}
-    {(task.status === 'approved' || task.status === 'resolved') && <ExtraCharges task={task} userId={userId} canPropose={isWorker} onChanged={onChanged} />}
+    {sentBack && <div className="rounded-md border border-border bg-muted/40 p-3 text-sm"><p className="font-semibold">{task.rejected_at ? 'The client rejected the work' : 'The client asked for changes'}</p><p className="mt-1 whitespace-pre-wrap break-words">{task.revision_note}</p><p className="mt-2 text-xs text-muted-foreground">{isWorker ? 'If these changes go beyond the original task, propose an extra charge below before you start; the client approves or declines it, and you can send a new amount if it is declined. Changes within the original task carry no extra charge.' : 'If the worker proposes an extra charge for these changes, you approve or decline it here before the work continues.'}</p></div>}
+    {(task.status === 'approved' || task.status === 'resolved' || sentBack) && <ExtraCharges task={task} userId={userId} canPropose={isWorker} onChanged={onChanged} />}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </div>;
 }

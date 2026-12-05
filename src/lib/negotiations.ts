@@ -1,6 +1,6 @@
 export type Negotiation = {
   id: string; task_id: string; worker_id: string; client_id: string;
-  status: 'active' | 'accepted' | 'declined'; started_at: string;
+  status: 'active' | 'accepted' | 'declined' | 'closed'; started_at: string;
   title: string; description: string; deadline: string | null; price: number;
   task_status: string; locked_by: string | null; worker_name: string;
   /** Storage path of the worker's picture, if any. */
@@ -13,4 +13,6 @@ export const canMessageNegotiation = (n: Negotiation, userId: string) =>
   ((n.status === 'active' && n.task_status === 'open') ||
   (n.status === 'accepted' && n.locked_by === n.worker_id && ['locked', 'submitted', 'approved', 'disputed'].includes(n.task_status)));
 export const canDecideNegotiation = (n: Negotiation, userId: string) => n.status === 'active' && n.client_id === userId && n.task_status === 'open';
-export const canExpressInterest = (activeId: string | null, previouslyDeclined: boolean) => activeId === null && !previouslyDeclined;
+/** Other workers' interest never blocks a task: only the worker's own open request or an earlier decline does. Mirrors start_task_negotiation(). */
+export const canExpressInterest = (hasOwnOpenRequest: boolean, previouslyDeclined: boolean) => !hasOwnOpenRequest && !previouslyDeclined;
+export const negotiationStatusLabel = (status: Negotiation['status'], isClient: boolean) => status === 'active' ? (isClient ? 'Interested · Review profile, then accept or decline' : 'Awaiting client decision') : status === 'accepted' ? 'Worker assigned' : status === 'closed' ? 'Another worker was chosen' : 'Worker declined';

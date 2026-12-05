@@ -19,11 +19,12 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToastAction } from "@/components/ui/toast";
 import { UserAvatar } from "./UserAvatar";
+import { PresenceDot } from "./WorkerCard";
 import { TaskPublicPlan } from "@/components/milestones/TaskPublicPlan";
 
 type BoardTask = {
   id: string; title: string; description: string; category: string; price: number; deadline: string | null; created_at: string; tags: string[] | null;
-  client_name: string; client_avatar_url: string | null; is_funded: boolean; awaiting_decision: boolean; urgent?: boolean; has_plan?: boolean;
+  client_name: string; client_avatar_url: string | null; is_funded: boolean; awaiting_decision: boolean; declined?: boolean; client_last_seen_at?: string | null; urgent?: boolean; has_plan?: boolean;
 };
 
 const SORTS = TASK_SORTS.filter(option => option.value !== "default");
@@ -167,7 +168,8 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   if (!shown.length && fast) return <>{controls}<p className={emptyBox}>No tasks match your search and filters.</p></>;
   const noMatches = !loadProblem && !shown.length && filtersActive;
   const workerActions = (t: BoardTask) => role === "worker" && (t.awaiting_decision
-    ? <p className="text-sm font-medium text-muted-foreground">Client is reviewing a worker</p>
+    ? <p className="text-sm font-medium text-primary">Interest sent · awaiting the client's decision</p>
+    : t.declined ? <p className="text-sm font-medium text-muted-foreground">The client declined your interest in this task</p>
     : <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={() => { setDetails(null); setConfirming(t); }}><CheckCircle2 aria-hidden="true" />I'm Interested</Button>
         <Button size="sm" variant="outline" onClick={() => void hide(t)}><EyeOff aria-hidden="true" />Not Interested</Button>
@@ -177,6 +179,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
     <div className="min-w-0">
       <p className="truncate text-sm font-semibold">{t.client_name}</p>
       <p className="text-xs text-muted-foreground"><time dateTime={t.created_at} title={fullDate(t.created_at)}>{postedAgo(t.created_at)}</time></p>
+      {role === "worker" && <PresenceDot lastSeen={t.client_last_seen_at ?? null} />}
     </div>
   </div>;
   const funded = (t: BoardTask) => t.is_funded && <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Project funded</Badge>;

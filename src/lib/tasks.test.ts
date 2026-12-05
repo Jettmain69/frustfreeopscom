@@ -110,3 +110,14 @@ describe("Pro worker filters and sorting", () => {
     expect(filterTasks(list, workerFilters(filters, true), now)).toHaveLength(1);
   });
 });
+
+describe("work timer and review window", () => {
+  it("counts down to the task deadline when it comes before the lock window", async () => {
+    const { workTimerEnd, autoApproveAt } = await import("./tasks");
+    // Deadline in 1 hour, lock window of 24 hours: the timer shows the hour.
+    expect(workTimerEnd("2026-12-07T10:00:00Z", "2026-12-06T11:00:00Z")).toBe("2026-12-06T11:00:00Z");
+    expect(workTimerEnd("2026-12-06T12:00:00Z", "2026-12-10T10:00:00Z")).toBe("2026-12-06T12:00:00Z");
+    expect(workTimerEnd("2026-12-06T12:00:00Z", null)).toBe("2026-12-06T12:00:00Z");
+    expect(autoApproveAt("2026-12-06T10:00:00Z").toISOString()).toBe("2026-12-07T10:00:00.000Z");
+  });
+});

@@ -17,6 +17,7 @@ type WorkerProfileData = { user_id: string; name: string; rating_avg: number; la
 
 const WorkerProfile = () => {
   const { id } = useParams();
+  const { role: viewerRole, teamRole } = useAuth();
   const { data, isLoading, error } = useQuery({
     queryKey: ["worker-profile", id], enabled: !!id,
     queryFn: async () => { if (!id) throw new Error('Worker is required'); const { data, error } = await supabase.rpc("worker_public_profile", { _worker_id: id }); if (error) throw error; return data as unknown as WorkerProfileData; },
@@ -24,7 +25,7 @@ const WorkerProfile = () => {
   const completed = data?.history.filter(h => h.status === "approved" || h.status === "resolved").length ?? 0;
   return (
     <AppLayout eyebrow="Worker profile" title={data?.name ?? "Worker"}>
-      <Link to="/workers" className="text-sm text-primary hover:underline">← All workers</Link>
+      {(viewerRole !== "worker" || teamRole) && <Link to="/workers" className="text-sm text-primary hover:underline">← All workers</Link>}
       {isLoading ? <LoaderCircle className="mt-6 h-6 w-6 animate-spin text-primary" aria-label="Loading profile" />
         : error || !data ? <p role="alert" className="mt-6 text-sm text-destructive">This worker profile could not be found.</p>
         : <>

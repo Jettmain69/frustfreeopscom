@@ -187,3 +187,14 @@ export const formatCountdown = (msRemaining: number) => {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${h}:${pad(m)}:${pad(s)}`;
 };
+
+/** The work timer counts down to whichever comes first: the lock window or the task's own deadline. Mirrors sync_deadline_reminders(). */
+export const workTimerEnd = (lockExpiresAt: string | null, deadline: string | null): string | null => {
+  if (!lockExpiresAt) return deadline;
+  if (!deadline) return lockExpiresAt;
+  return new Date(deadline).getTime() < new Date(lockExpiresAt).getTime() ? deadline : lockExpiresAt;
+};
+
+/** Mirrors review_window(): submitted work the client has not reviewed for this long is approved automatically. */
+export const REVIEW_WINDOW_HOURS = 24;
+export const autoApproveAt = (submittedAt: string) => new Date(new Date(submittedAt).getTime() + REVIEW_WINDOW_HOURS * 3600_000);

@@ -69,9 +69,10 @@ export function NegotiationPanel({ negotiation: n, userId, onChanged, onAccepted
       {n.deadline && <p className="text-xs text-muted-foreground">Deadline: {new Date(n.deadline).toLocaleString()}</p>}
     </div>
     {n.status === 'active' && <p className="text-sm text-muted-foreground">{isClient
-      ? 'This worker wants your task. Accept to assign them and start their work timer, or decline to reopen it for other workers.'
+      ? 'This worker wants your task. Accept to assign them and start their work timer, or decline them. Other workers can still send their interest meanwhile.'
       : 'Waiting for the client to review your profile and accept or decline. There is no time limit.'}</p>}
     {n.status === 'declined' && <p className="text-sm text-muted-foreground">Worker declined · Conversation closed</p>}
+    {n.status === 'closed' && <p className="text-sm text-muted-foreground">Another worker was chosen for this task · Conversation closed</p>}
     {n.status === 'accepted' && <p className="text-sm font-medium text-primary">Worker accepted</p>}
     <TaskChat key={n.id} taskId={n.task_id} negotiationId={n.id} canSend={canMessageNegotiation(n, userId)} />
     {canDecideNegotiation(n, userId) && <div className="flex flex-wrap gap-3 border-t border-border pt-4">

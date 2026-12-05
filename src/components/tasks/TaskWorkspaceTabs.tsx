@@ -5,7 +5,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNotifications } from "@/hooks/use-notifications";
 import { revisionNeedsMe, revisionTabVisible } from "@/lib/revisions";
 import { useBlueprint } from "@/hooks/use-blueprint";
-import { milestoneEligible } from "@/lib/milestones";
+import { milestoneEligible, stageProgress } from "@/lib/milestones";
+import { Progress } from "@/components/ui/progress";
 import { MilestoneProgress } from "@/components/milestones/MilestoneProgress";
 import { RevisionRounds, useRevisionRounds } from "./RevisionRounds";
 import { TaskAftercare } from "./TaskAftercare";
@@ -28,7 +29,7 @@ function WorkStartedNotice({ taskId }: { taskId: string }) {
   </div>;
 }
 
-/** A task's conversation and full brief (?panel=details), plus a separate Revision Round tab once the work has been approved. */
+/** A task's conversation, full brief (?panel=details) and Progress (?panel=progress), plus a separate Revision Round tab once the work has been approved. */
 export function TaskWorkspaceTabs({ task, userId, onChanged }: { task: WorkspaceTask; userId: string; onChanged?: () => void }) {
   const [params, setParams] = useSearchParams();
   const rounds = useRevisionRounds(task.id);
@@ -37,7 +38,7 @@ export function TaskWorkspaceTabs({ task, userId, onChanged }: { task: Workspace
   const messages = <div className="space-y-4">
     <WorkStartedNotice taskId={task.id} />
     <TaskAftercare taskId={task.id} userId={userId} onChanged={onChanged} />
-    <TaskChat taskId={task.id} canSend={canSend} />
+    <TaskChat taskId={task.id} canSend={canSend} canAttach={canSend} />
   </div>;
   const showRevision = revisionTabVisible(task.status, rounds.data?.length ?? 0);
   // Milestones are an add-on: the tab appears only when the task has a plan, or can still get one.
@@ -47,21 +48,30 @@ export function TaskWorkspaceTabs({ task, userId, onChanged }: { task: Workspace
   const showRecordings = started && (isClient || userId === task.locked_by);
   const reopen = useReopenRequests(task.id);
   const showReopen = reopenTabVisible(task.status, isClient, reopen.data?.length ?? 0);
-  const panel = params.get("panel");
-  const tab = panel === "details" || (panel === "revision" && showRevision) || (panel === "milestones" && showMilestones) || (panel === "recordings" && showRecordings) || (panel === "reopen" && showReopen) ? panel : "messages";
+  // Progress is always available once work has started; with a phase plan it is the checklist, otherwise the task's stage.
+  const showProgress = showMilestones || started;
+  const requested = params.get("panel");
+  const panel = requested === "milestones" ? "progress" : requested;
+  const tab = panel === "details" || (panel === "revision" && showRevision) || (panel === "progress" && showProgress) || (panel === "recordings" && showRecordings) || (panel === "reopen" && showReopen) ? panel : "messages";
   const setTab = (value: string) => setParams(prev => { const next = new URLSearchParams(prev); if (value === "messages") next.delete("panel"); else next.set("panel", value); return next; }, { replace: true });
   return <Tabs value={tab} onValueChange={setTab}>
     <TabsList className="h-auto flex-wrap justify-start">
       <TabsTrigger value="messages">Messages</TabsTrigger>
       <TabsTrigger value="details">Task details</TabsTrigger>
-      {showMilestones && <TabsTrigger value="milestones">Milestones</TabsTrigger>}
+      {showProgress && <TabsTrigger value="progress">Progress</TabsTrigger>}
       {showRevision && <TabsTrigger value="revision">Revision Round{revisionNeedsMe(rounds.data ?? [], isClient) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>}
       {showRecordings && <TabsTrigger value="recordings">Recordings</TabsTrigger>}
       {showReopen && <TabsTrigger value="reopen">More updates{reopenNeedsMe(reopen.data?.[0], userId) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>}
     </TabsList>
     <TabsContent value="messages" className="mt-4">{messages}</TabsContent>
     <TabsContent value="details" className="mt-4"><TaskDetails taskId={task.id} userId={userId} onChanged={onChanged} /></TabsContent>
-    {showMilestones && <TabsContent value="milestones" className="mt-4"><MilestoneProgress taskId={task.id} taskStatus={task.status} userId={userId} clientId={task.client_id} /></TabsContent>}
+    {showProgress && <TabsContent value="progress" className="mt-4">{showMilestones
+      ? <MilestoneProgress taskId={task.id} taskStatus={task.status} userId={userId} clientId={task.client_id} />
+      : <div className="space-y-2 rounded-md border border-border p-4" aria-label="Task progress">
+          <div className="flex items-center justify-between gap-3 text-sm"><p className="font-semibold">Progress</p><p className="tabular-nums text-muted-foreground">{stageProgress(task.status)}%</p></div>
+          <Progress value={stageProgress(task.status)} aria-label={`${stageProgress(task.status)}% complete`} />
+          <p className="text-xs text-muted-foreground">{task.status === "locked" ? "The worker is working on this task." : task.status === "submitted" ? "The work is submitted and waiting for the client's review." : task.status === "disputed" ? "This task is in dispute and with our team." : "This task is complete."}</p>
+        </div>}</TabsContent>}
     {showRevision && <TabsContent value="revision" className="mt-4"><RevisionRounds taskId={task.id} taskStatus={task.status} isClient={isClient} onChanged={onChanged} /></TabsContent>}
     {showRecordings && <TabsContent value="recordings" className="mt-4"><TaskRecordings taskId={task.id} /></TabsContent>}
     {showReopen && <TabsContent value="reopen" className="mt-4"><TaskReopen taskId={task.id} taskStatus={task.status} userId={userId} isClient={isClient} /></TabsContent>}
