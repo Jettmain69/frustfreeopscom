@@ -13,17 +13,17 @@ export function useBlueprint(taskId: string, poll = false) {
     queryFn: async () => {
       const [{ data: blueprint, error }, { data: task }] = await Promise.all([
         supabase.from("project_blueprints").select("*").eq("task_id", taskId).in("status", ["proposed", "agreed"]).maybeSingle(),
-        supabase.from("tasks").select("price, status").eq("id", taskId).maybeSingle(),
+        supabase.from("tasks").select("price, status, pricing_type").eq("id", taskId).maybeSingle(),
       ]);
       if (error) throw error;
-      if (!blueprint) return { blueprint: null, milestones: [], submissions: [], reviews: [], price: task ? Number(task.price) : null };
+      if (!blueprint) return { blueprint: null, milestones: [], submissions: [], reviews: [], price: task && task.pricing_type !== "hourly" ? Number(task.price) : null };
       const [milestones, submissions, reviews] = await Promise.all([
         supabase.from("blueprint_milestones").select("*").eq("blueprint_id", blueprint.id).order("sequence"),
         supabase.from("milestone_submissions").select("*").eq("task_id", taskId).order("version"),
         supabase.from("milestone_reviews").select("*").eq("task_id", taskId).order("created_at"),
       ]);
       if (milestones.error) throw milestones.error;
-      return { blueprint, milestones: milestones.data ?? [], submissions: submissions.data ?? [], reviews: reviews.data ?? [], price: task ? Number(task.price) : null };
+      return { blueprint, milestones: milestones.data ?? [], submissions: submissions.data ?? [], reviews: reviews.data ?? [], price: task && task.pricing_type !== "hourly" ? Number(task.price) : null };
     },
   });
 }

@@ -213,6 +213,28 @@ export type Database = {
           },
         ]
       }
+      client_payment_methods: {
+        Row: {
+          updated_at: string
+          user_id: string
+          whop_member_id: string
+          whop_payment_method_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          updated_at?: string
+          user_id: string
+          whop_member_id: string
+          whop_payment_method_id: string
+        }
+        Update: {
+          updated_at?: string
+          user_id?: string
+          whop_member_id?: string
+          whop_payment_method_id?: string
+        }
+        Relationships: []
+      }
       direct_messages: {
         Row: {
           body: string
@@ -2628,6 +2650,39 @@ export type Database = {
           },
         ]
       }
+      task_time_entries: {
+        Row: {
+          ended_at: string | null
+          id: string
+          started_at: string
+          task_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ended_at?: string | null
+          id?: string
+          started_at?: string
+          task_id: string
+          worker_id: string
+        }
+        Update: {
+          ended_at?: string | null
+          id?: string
+          started_at?: string
+          task_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_time_entries_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_time_slots: {
         Row: {
           created_at: string
@@ -2681,11 +2736,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -2699,6 +2760,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -2738,11 +2800,17 @@ export type Database = {
           dispute_reason?: string | null
           finalized_price?: number | null
           flagged_for_admin?: boolean
+          hourly_charge_attempts?: number
+          hourly_charge_status?: string | null
+          hourly_rate?: number | null
+          hours_approved_at?: string | null
+          hours_worked?: number | null
           id?: string
           is_premium?: boolean
           lock_expires_at?: string | null
           locked_at?: string | null
           locked_by?: string | null
+          max_hours?: number | null
           max_price?: number | null
           min_price?: number | null
           paid_at?: string | null
@@ -2756,6 +2824,7 @@ export type Database = {
           pricing_reviewed_at?: string | null
           pricing_reviewed_by?: string | null
           pricing_tier?: never
+          pricing_type?: string
           project_protection?: boolean
           protection_fee?: number | null
           refund_amount?: number | null
@@ -2794,11 +2863,17 @@ export type Database = {
           dispute_reason?: string | null
           finalized_price?: number | null
           flagged_for_admin?: boolean
+          hourly_charge_attempts?: number
+          hourly_charge_status?: string | null
+          hourly_rate?: number | null
+          hours_approved_at?: string | null
+          hours_worked?: number | null
           id?: string
           is_premium?: boolean
           lock_expires_at?: string | null
           locked_at?: string | null
           locked_by?: string | null
+          max_hours?: number | null
           max_price?: number | null
           min_price?: number | null
           paid_at?: string | null
@@ -2812,6 +2887,7 @@ export type Database = {
           pricing_reviewed_at?: string | null
           pricing_reviewed_by?: string | null
           pricing_tier?: never
+          pricing_type?: string
           project_protection?: boolean
           protection_fee?: number | null
           refund_amount?: number | null
@@ -3177,11 +3253,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -3195,6 +3277,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -3303,11 +3386,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -3321,6 +3410,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -3404,11 +3494,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -3422,6 +3518,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -3493,6 +3590,78 @@ export type Database = {
         Args: { _comment?: string; _task_id: string; _would_rehire: boolean }
         Returns: undefined
       }
+      approve_hourly_hours: {
+        Args: { _task_id: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          auto_approved_at: string | null
+          cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_raised_by: string | null
+          dispute_reason: string | null
+          finalized_price: number | null
+          flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_hours: number | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          pricing_type: string
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          refund_status: string | null
+          rehire_comment: string | null
+          rejected_at: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          urgent: boolean
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       approve_task_completion: {
         Args: { _task_id: string; _would_rehire: boolean }
         Returns: {
@@ -3514,11 +3683,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -3532,6 +3707,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -3565,6 +3741,10 @@ export type Database = {
       auto_approve_overdue_submissions: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      begin_hourly_charge_internal: {
+        Args: { _client_id: string; _task_id: string }
+        Returns: Json
       }
       book_task_call: {
         Args: { _slot_id: string }
@@ -3624,11 +3804,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -3642,6 +3828,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -3689,11 +3876,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -3707,6 +3900,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -3759,11 +3953,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -3777,6 +3977,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -3960,11 +4161,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -3978,6 +4185,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -4030,11 +4238,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -4048,6 +4262,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -4095,11 +4310,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -4113,6 +4334,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -4281,11 +4503,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -4299,6 +4527,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -4346,11 +4575,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -4364,6 +4599,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -4425,6 +4661,10 @@ export type Database = {
         Returns: undefined
       }
       dispute_window: { Args: Record<PropertyKey, never>; Returns: string }
+      fail_hourly_charge_internal: {
+        Args: { _task_id: string }
+        Returns: undefined
+      }
       fast_task_window: { Args: Record<PropertyKey, never>; Returns: string }
       feature_enabled: { Args: { _key: string }; Returns: boolean }
       finish_task_refund_internal: {
@@ -4514,11 +4754,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -4532,6 +4778,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -4579,11 +4826,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -4597,6 +4850,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -4656,11 +4910,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -4674,6 +4934,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -4787,6 +5048,87 @@ export type Database = {
       payout_reminder_period: { Args: { _date: string }; Returns: string }
       plan_config: { Args: Record<PropertyKey, never>; Returns: Json }
       plan_month: { Args: Record<PropertyKey, never>; Returns: string }
+      post_hourly_task: {
+        Args: {
+          _category: string
+          _deadline: string
+          _description: string
+          _max_hours: number
+          _rate: number
+          _tags?: string[]
+          _title: string
+          _urgent?: boolean
+        }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          auto_approved_at: string | null
+          cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_raised_by: string | null
+          dispute_reason: string | null
+          finalized_price: number | null
+          flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_hours: number | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          pricing_type: string
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          refund_status: string | null
+          rehire_comment: string | null
+          rejected_at: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          urgent: boolean
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       premium_task_workers: {
         Args: { _task_id: string }
         Returns: {
@@ -4869,11 +5211,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -4887,6 +5235,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -4998,6 +5347,78 @@ export type Database = {
       remove_push_subscription: {
         Args: { _endpoint: string }
         Returns: undefined
+      }
+      report_task_hours: {
+        Args: { _hours: number; _task_id: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          auto_approved_at: string | null
+          cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_raised_by: string | null
+          dispute_reason: string | null
+          finalized_price: number | null
+          flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_hours: number | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          pricing_type: string
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          refund_status: string | null
+          rehire_comment: string | null
+          rejected_at: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          urgent: boolean
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       request_revision_round: {
         Args: { _note: string; _task_id: string }
@@ -5236,11 +5657,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -5254,6 +5681,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -5338,11 +5766,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -5356,6 +5790,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -5403,11 +5838,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -5421,6 +5862,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -5614,11 +6056,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -5632,6 +6080,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -5661,6 +6110,82 @@ export type Database = {
       set_task_time_slots: {
         Args: { _slots: Json; _task_id: string }
         Returns: number
+      }
+      set_task_timer: {
+        Args: { _running: boolean; _task_id: string }
+        Returns: undefined
+      }
+      settle_hourly_task_internal: {
+        Args: { _amount: number; _reference: string; _task_id: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          auto_approved_at: string | null
+          cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_raised_by: string | null
+          dispute_reason: string | null
+          finalized_price: number | null
+          flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_hours: number | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          pricing_type: string
+          project_protection: boolean
+          protection_fee: number | null
+          refund_amount: number | null
+          refund_status: string | null
+          rehire_comment: string | null
+          rejected_at: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          urgent: boolean
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       start_quote_post: {
         Args: { _deadline: string; _offer_id: string }
@@ -5986,11 +6511,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -6004,6 +6535,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -6062,11 +6594,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -6080,6 +6618,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -6202,11 +6741,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -6220,6 +6765,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null
@@ -6274,11 +6820,17 @@ export type Database = {
           dispute_reason: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
           id: string
           is_premium: boolean
           lock_expires_at: string | null
           locked_at: string | null
           locked_by: string | null
+          max_hours: number | null
           max_price: number | null
           min_price: number | null
           paid_at: string | null
@@ -6292,6 +6844,7 @@ export type Database = {
           pricing_reviewed_at: string | null
           pricing_reviewed_by: string | null
           pricing_tier: string | null
+          pricing_type: string
           project_protection: boolean
           protection_fee: number | null
           refund_amount: number | null

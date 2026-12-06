@@ -1,0 +1,58 @@
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { WHOP_API_BASE } from '../_shared/whop-env.ts'
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { z } from 'npm:zod@3'
+
+// Hourly tasks are paid at the end: the client approves the reported hours, then the saved card is charged for them.
+// If the saved card cannot be charged from here, the client is sent to a Whop payment page for the same amount.
+const Body = z.object({ task_id: z.string().uuid(), app_origin: z.string().url().optional() })
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+const allowedOrigin = (o?: string) => o && (/^https:\/\/(www\.)?frustfreeops\.com$/.test(o) || /^https:\/\/[a-z0-9-]+\.lovable\.app$/.test(o)) ? o : 'https://frustfreeops.com'
+const VERSION = '2026-11-25'
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  try {
+    const auth = req.headers.get('Authorization')
+    if (!auth?.startsWith('Bearer ')) return json({ error: 'Unauthorized' }, 401)
+    const url = Deno.env.get('SUPABASE_URL')!
+    const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } })
+    const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7))
+    if (authError || !claims?.claims?.sub) return json({ error: 'Unauthorized' }, 401)
+    const userId = claims.claims.sub as string
+    const parsed = Body.safeParse(await req.json())
+    if (!parsed.success) return json({ error: 'Invalid request' }, 400)
+    const key = Deno.env.get('WHOP_API_KEY'); const companyId = Deno.env.get('WHOP_COMPANY_ID')
+    if (!key || !companyId) return json({ error: 'Payments are not configured yet.' }, 503)
+    const taskId = parsed.data.task_id
+    // Runs as the client, so only the task's own client can approve the hours.
+    const { error: approveError } = await userClient.rpc('approve_hourly_hours', { _task_id: taskId })
+    if (approveError) return json({ error: approveError.message }, 409)
+    const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    const { data: step, error: stepError } = await admin.rpc('begin_hourly_charge_internal', { _task_id: taskId, _client_id: userId })
+    if (stepError || !step) { console.error('hourly charge', stepError?.message); return json({ error: 'Could not start the payment.' }, 500) }
+    const s = step as { state: string; title?: string; total?: number; attempt?: number; member_id?: string; payment_method_id?: string }
+    if (s.state === 'paid' || s.state === 'processing') return json({ state: s.state })
+    const total = Math.round(Number(s.total) * 100) / 100
+    const variant = { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Hours: ${String(s.title).slice(0, 23)}`, force_create_new_plan: true }
+    const metadata = { kind: 'hourly_task', task_id: taskId, user_id: userId }
+    const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Api-Version-Date': VERSION }
+    if (s.state === 'charge') {
+      const res = await fetch(`${WHOP_API_BASE}/payments`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': `hourly-${taskId}-${s.attempt}` },
+        body: JSON.stringify({ account_id: companyId, member_id: s.member_id, payment_method_id: s.payment_method_id, off_session: true, variant, metadata }) })
+      if (res.ok) return json({ state: 'processing' })
+      // Never log the response body: it can hold buyer details.
+      console.error(`Whop saved-card charge failed [${res.status}]`)
+      await res.body?.cancel()
+      await admin.rpc('fail_hourly_charge_internal', { _task_id: taskId })
+    }
+    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers,
+      body: JSON.stringify({ account_id: companyId, mode: 'payment', variant, metadata, redirect_url: `${allowedOrigin(parsed.data.app_origin)}/dashboard?paid=${taskId}` }) })
+    const data = res.ok ? await res.json() : null
+    if (!data?.purchase_url) { console.error(`Whop hourly checkout [${res.status}]`); return json({ error: 'Could not start the payment.' }, 502) }
+    return json({ state: 'checkout', url: data.purchase_url })
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : 'hourly charge failed')
+    return json({ error: 'Could not start the payment.' }, 500)
+  }
+})

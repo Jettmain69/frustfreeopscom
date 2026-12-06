@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { formatDuration, hourlyAmount, hourlyLabel, hourlyOfferError, isHourly, reportedHoursError, secondsToHours, trackedSeconds } from "./hourly";
+
+describe("hourly tasks", () => {
+  it("accepts a rate from $4 with a maximum that keeps the total under $400", () => {
+    expect(hourlyOfferError("20", "10")).toBeNull();
+    expect(hourlyOfferError("3.99", "10")).toMatch(/at least \$4/);
+    expect(hourlyOfferError("20", "")).toMatch(/maximum hours/);
+    expect(hourlyOfferError("40", "10")).toMatch(/under \$400/);
+  });
+  it("never lets a worker report more than the client's maximum hours", () => {
+    expect(reportedHoursError("10", 10, 20)).toBeNull();
+    expect(reportedHoursError("10.25", 10, 20)).toMatch(/maximum of 10 hours/);
+    expect(reportedHoursError("0", 10, 20)).toMatch(/hours you worked/);
+  });
+  it("charges rate times the hours, to the cent", () => {
+    expect(hourlyAmount(20, 7.5)).toBe(150);
+    expect(hourlyAmount(12.5, 1.25)).toBe(15.63);
+  });
+  it("adds up the worker's timer, counting a running entry up to now", () => {
+    const entries = [{ started_at: "2026-12-06T10:00:00Z", ended_at: "2026-12-06T11:30:00Z" }, { started_at: "2026-12-06T12:00:00Z", ended_at: null }];
+    const seconds = trackedSeconds(entries, new Date("2026-12-06T12:15:00Z").getTime());
+    expect(seconds).toBe(6300);
+    expect(secondsToHours(seconds)).toBe(1.75);
+    expect(formatDuration(seconds)).toBe("1h 45m 00s");
+  });
+  it("labels an hourly task by its rate and maximum", () => {
+    expect(isHourly({ pricing_type: "fixed" })).toBe(false);
+    expect(hourlyLabel({ pricing_type: "hourly", hourly_rate: 20, max_hours: 10 })).toBe("$20.00/hr · up to 10 hours");
+  });
+});

@@ -20,11 +20,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToastAction } from "@/components/ui/toast";
 import { UserAvatar } from "./UserAvatar";
 import { PresenceDot } from "./WorkerCard";
+import { hourlyLabel, isHourly } from "@/lib/hourly";
 import { TaskPublicPlan } from "@/components/milestones/TaskPublicPlan";
 
 type BoardTask = {
   id: string; title: string; description: string; category: string; price: number; deadline: string | null; created_at: string; tags: string[] | null;
-  client_name: string; client_avatar_url: string | null; is_funded: boolean; awaiting_decision: boolean; declined?: boolean; client_last_seen_at?: string | null; urgent?: boolean; has_plan?: boolean;
+  client_name: string; client_avatar_url: string | null; is_funded: boolean; awaiting_decision: boolean; declined?: boolean; client_last_seen_at?: string | null; urgent?: boolean; has_plan?: boolean; pricing_type?: string; hourly_rate?: number | null; max_hours?: number | null;
 };
 
 const SORTS = TASK_SORTS.filter(option => option.value !== "default");
@@ -182,7 +183,9 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
       {role === "worker" && <PresenceDot lastSeen={t.client_last_seen_at ?? null} />}
     </div>
   </div>;
-  const funded = (t: BoardTask) => t.is_funded && <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Project funded</Badge>;
+  const priceText = (t: BoardTask) => isHourly(t) ? hourlyLabel(t) : money(t.price);
+  // An hourly task is not paid up front: the client's card is authorized and charged for the approved hours at the end.
+  const funded = (t: BoardTask) => isHourly(t) ? <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Hourly · card authorized</Badge> : t.is_funded && <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Project funded</Badge>;
   const due = (t: BoardTask) => <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />{t.deadline ? `Due ${fullDate(t.deadline)}` : "No deadline"}</p>;
   return (<>{controls}
     {loadProblem && <p role="alert" className="mb-6 text-sm text-destructive">{loadProblem}</p>}
@@ -200,7 +203,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
               {!!t.tags?.length && <div className="mt-3 flex flex-wrap gap-2">{t.tags.slice(0, 4).map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div>}
               {t.has_plan && <button type="button" onClick={() => setDetails(t)} className="mt-3 inline-flex items-center gap-1.5 self-start rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MilestoneIcon className="h-3.5 w-3.5" aria-hidden="true" />View milestones</button>}
               <div className="mt-auto space-y-3 pt-5">
-                <div className="space-y-1 border-t border-border pt-4"><p className="text-xl font-semibold text-primary">{money(t.price)}</p>{due(t)}</div>
+                <div className="space-y-1 border-t border-border pt-4"><p className="text-xl font-semibold text-primary">{priceText(t)}</p>{due(t)}</div>
                 {workerActions(t)}
               </div>
             </article>
@@ -217,7 +220,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
           {!!details.tags?.length && <div className="flex flex-wrap gap-2">{details.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div>}
           {details.has_plan && <TaskPublicPlan taskId={details.id} />}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
-            <div className="space-y-1"><p className="text-xl font-semibold text-primary">{money(details.price)}</p>{due(details)}</div>
+            <div className="space-y-1"><p className="text-xl font-semibold text-primary">{priceText(details)}</p>{due(details)}</div>
             {workerActions(details)}
           </div>
         </>}

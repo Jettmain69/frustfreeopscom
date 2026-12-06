@@ -8,6 +8,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { ratingSummaryText } from '@/lib/ratings';
 import { RatingForm } from './RatingForm';
+import { money } from '@/lib/currency';
+import { marketplaceFee } from '@/lib/wallet';
+import { startHourlyCharge } from '@/lib/checkout';
+import { formatHours, hourlyAmount } from '@/lib/hourly';
 
 type Summary = { name: string; rating_avg: number; rating_count: number };
 const shell = "workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-lg";
@@ -16,7 +20,7 @@ const shell = "workspace-theme max-h-[90vh] overflow-y-auto border-border bg-car
  * Approval as separate pop-ups: (1) approve or decline the completed work, which releases the worker's payment,
  * (2) the hire-again question with an optional comment, then (3) the confirmation with the worker's rating.
  */
-export function CompletionApproval({ taskId, title, workerId, clientId, onApproved, onClose }: { taskId: string; title: string; workerId: string | null; clientId: string; onApproved: () => void; onClose: () => void }) {
+export function CompletionApproval({ taskId, title, workerId, clientId, hourly, onApproved, onClose }: { hourly?: { rate: number; hours: number }; taskId: string; title: string; workerId: string | null; clientId: string; onApproved: () => void; onClose: () => void }) {
   const [step, setStep] = useState<'approve' | 'rehire' | 'done'>('approve');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -28,6 +32,15 @@ export function CompletionApproval({ taskId, title, workerId, clientId, onApprov
   });
   const approve = async () => {
     setBusy(true); setError('');
+    if (hourly) {
+      // Hourly task: approving the hours charges the authorized card (or opens the payment page when the card cannot be charged).
+      try {
+        const result = await startHourlyCharge(taskId);
+        if (result.url) { window.location.assign(result.url); return; }
+      } catch (e) { setBusy(false); setError(e instanceof Error ? e.message : 'The hours could not be approved. Try again.'); return; }
+      setBusy(false); setStep('rehire'); onApproved();
+      return;
+    }
     const { error } = await supabase.rpc('review_submission', { _task_id: taskId, _action: 'approve', _comment: null });
     setBusy(false);
     if (error) { setError('The approval could not be saved. Refresh the page and try again.'); return; }
@@ -45,20 +58,20 @@ export function CompletionApproval({ taskId, title, workerId, clientId, onApprov
   const close = (open: boolean) => { if (!open && !busy) onClose(); };
 
   if (step === 'approve') return <Dialog key="approve" open onOpenChange={close}><DialogContent className={shell}>
-    <DialogHeader><DialogTitle>Approve completed work for “{title}”</DialogTitle><DialogDescription>Approving confirms the work is complete and releases the payment to the worker. Decline to go back without approving; you can still request a revision or open a dispute from the task.</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle>Approve completed work for “{title}”</DialogTitle><DialogDescription>{hourly ? `Approving confirms ${formatHours(hourly.hours)} at ${money(hourly.rate)}/hr. Your authorized card is charged ${money(hourlyAmount(hourly.rate, hourly.hours) + marketplaceFee(hourlyAmount(hourly.rate, hourly.hours)))} (${money(hourlyAmount(hourly.rate, hourly.hours))} work plus the service fee), and the worker is paid once the payment is confirmed. Decline to go back without approving.` : 'Approving confirms the work is complete and releases the payment to the worker. Decline to go back without approving; you can still request a revision or open a dispute from the task.'}</DialogDescription></DialogHeader>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <DialogFooter className="gap-2"><Button variant="outline" disabled={busy} onClick={onClose}>Decline</Button><Button disabled={busy} onClick={() => void approve()}><CheckCircle2 aria-hidden="true" />{busy ? 'Approving…' : 'Approve'}</Button></DialogFooter>
+    <DialogFooter className="gap-2"><Button variant="outline" disabled={busy} onClick={onClose}>Decline</Button><Button disabled={busy} onClick={() => void approve()}><CheckCircle2 aria-hidden="true" />{busy ? 'Approving…' : hourly ? 'Approve hours and pay' : 'Approve'}</Button></DialogFooter>
   </DialogContent></Dialog>;
 
   if (step === 'rehire') return <Dialog key="rehire" open onOpenChange={close}><DialogContent className={shell}>
-    <DialogHeader><DialogTitle>Would you hire this worker again?</DialogTitle><DialogDescription>The work for “{title}” is approved and the worker has been paid. Your answer helps other clients choose.</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle>Would you hire this worker again?</DialogTitle><DialogDescription>{hourly ? `The hours for “${title}” are approved and your card is being charged.` : `The work for “${title}” is approved and the worker has been paid.`} Your answer helps other clients choose.</DialogDescription></DialogHeader>
     <div className="space-y-2"><Label htmlFor="rehire-comment">Comment (optional)</Label><Textarea id="rehire-comment" rows={3} maxLength={1000} value={comment} onChange={e => setComment(e.target.value)} placeholder="Anything you would like to add about working with them." /></div>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <DialogFooter className="gap-2"><Button variant="outline" disabled={busy} onClick={() => void answer(false)}>No</Button><Button disabled={busy} onClick={() => void answer(true)}>Yes</Button></DialogFooter>
   </DialogContent></Dialog>;
 
   return <Dialog key="done" open onOpenChange={close}><DialogContent className={shell}>
-    <DialogHeader><DialogTitle className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-primary" aria-hidden="true" />Work approved</DialogTitle><DialogDescription>“{title}” is complete, and the worker’s net earnings have been credited to their wallet.</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-primary" aria-hidden="true" />Work approved</DialogTitle><DialogDescription>{hourly ? `The hours for “${title}” are approved. The worker’s earnings are credited as soon as your payment is confirmed.` : `“${title}” is complete, and the worker’s net earnings have been credited to their wallet.`}</DialogDescription></DialogHeader>
     <div className="rounded-md border border-border p-4" aria-live="polite">
       <p className="text-xs uppercase text-muted-foreground">{rated ? 'Updated worker rating' : 'Worker rating'}</p>
       {rating.isLoading || rating.isFetching ? <p role="status" className="mt-2 text-sm text-muted-foreground">Loading rating…</p>

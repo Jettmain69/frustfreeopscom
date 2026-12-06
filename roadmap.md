@@ -160,3 +160,6 @@ Owner's second list of 6 Dec 2026:
 - [x] Web Push (VAPID): device registration, delivery function, database triggers, Settings switch, home-screen manifest; encryption round-trip, key endpoint and refusals checked.
 - [ ] Confirm a push arrives on a real phone/browser — the test browser here cannot subscribe to a push service; owner to turn it on in Settings and press "Send a test notification".
 - [x] Hourly background check so deadline and phase-due reminders are created (and pushed) with the app closed.
+
+- [x] Hourly pricing (6 Dec 2026): Fixed/Hourly choice when posting, rate + maximum hours, no milestone plan, card authorized at posting and charged at the end for approved hours; worker start/stop timer plus reported hours; client approves hours. Rule tests pass; posting form checked signed in.
+- [ ] Verify a real hourly task end to end (post → worker timer → hours → approve → card charge → worker credited) — needs a second verified worker account and a real card; the saved-card charge has not been run against Whop, and cards saved before 6 Dec 2026 fall back to the Whop payment page.

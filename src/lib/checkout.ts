@@ -22,3 +22,10 @@ export async function startWhopCheckout(input: { kind: 'task'; taskId: string } 
   if (error || !data?.url) throw new Error(data?.error ?? 'Checkout is not available right now.');
   return data.url;
 }
+
+/** Approves the reported hours of an hourly task and charges the client's saved card; `url` is set when the client must pay on Whop's page instead. */
+export async function startHourlyCharge(taskId: string) {
+  const { data, error } = await supabase.functions.invoke<{ state?: 'paid' | 'processing' | 'checkout'; url?: string; error?: string }>('charge-hourly-task', { body: { task_id: taskId, app_origin: window.location.origin } });
+  if (error || !data?.state) throw new Error(data?.error ?? 'The payment could not be started right now.');
+  return { state: data.state, url: data.url };
+}

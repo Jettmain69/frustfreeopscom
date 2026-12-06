@@ -62,9 +62,11 @@ Deno.serve(async (req) => {
       if ((count ?? 0) >= CLIENT_DAILY_POST_RUNS) return json({ status: 'failed', reasons: ['Milestone plans were requested too many times today. Please try again tomorrow.'] })
       source = post
     } else {
-      const { data: task } = await admin.from('tasks').select('id, client_id, title, description, category, tags, price, deadline, status').eq('id', task_id!).maybeSingle()
+      const { data: task } = await admin.from('tasks').select('id, client_id, title, description, category, tags, price, deadline, status, pricing_type').eq('id', task_id!).maybeSingle()
       const { data: workerId } = await admin.rpc('milestone_task_worker', { _task_id: task_id! })
       if (!task || !workerId || (uid !== task.client_id && uid !== workerId)) return json({ error: 'Task not found' }, 404)
+      // Hourly tasks are billed by time worked and never get a milestone plan.
+      if (task.pricing_type === 'hourly') return json({ status: 'not_eligible' })
       const { data: enabled } = await admin.rpc('milestone_eligible', { _price: task.price })
       if (!enabled || !milestoneEligible(Number(task.price))) return json({ status: 'not_eligible' })
       const { data: current } = await admin.from('project_blueprints').select('id').eq('task_id', task_id!).in('status', ['proposed', 'agreed']).maybeSingle()

@@ -6,7 +6,7 @@ import { moneyAmount, refundMatches, type RefundRecord, type RefundRequest } fro
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const Event = z.object({ type: z.string(), data: z.record(z.unknown()).default({}) })
-const Meta = z.object({ kind: z.enum(['task', 'task_post', 'pro', 'payment_method']), task_id: z.string().uuid().optional(), post_id: z.string().uuid().optional(), user_id: z.string().uuid().optional() })
+const Meta = z.object({ kind: z.enum(['task', 'task_post', 'pro', 'payment_method', 'hourly_task']), task_id: z.string().uuid().optional(), post_id: z.string().uuid().optional(), user_id: z.string().uuid().optional() })
 
 function b64(bytes: ArrayBuffer) { return btoa(String.fromCharCode(...new Uint8Array(bytes))) }
 function safeEqual(a: string, b: string) { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0 }
@@ -103,6 +103,25 @@ Deno.serve(async (req) => {
     } else if (meta.data.kind === 'payment_method' && meta.data.user_id && ['setup_intent.succeeded', 'payment_method.created'].includes(type)) {
       const { error } = await admin.rpc('confirm_payment_method_internal', { _user_id: meta.data.user_id, _on_file: true })
       if (error) { console.error('payment method', error); return json({ error: 'Could not update payment method' }, 500) }
+      // Keep the saved card's references so approved hours on an hourly task can be charged to it later.
+      const memberId = data.member_id ?? (data.member as Record<string, unknown> | undefined)?.id
+      const methodId = type === 'payment_method.created' ? data.id : data.payment_method_id ?? (data.payment_method as Record<string, unknown> | undefined)?.id
+      if (typeof memberId === 'string' && /^mber_[A-Za-z0-9]+$/.test(memberId) && typeof methodId === 'string' && /^payt_[A-Za-z0-9]+$/.test(methodId)) {
+        const { error: saveError } = await admin.from('client_payment_methods').upsert({ user_id: meta.data.user_id, whop_member_id: memberId, whop_payment_method_id: methodId, updated_at: new Date().toISOString() })
+        if (saveError) console.error('payment method reference', saveError.message)
+      }
+    } else if (meta.data.kind === 'hourly_task' && meta.data.task_id && type === 'payment.succeeded') {
+      // Hourly task: this payment for the approved hours is what completes the task and credits the worker.
+      const raw = data.total ?? data.final_amount ?? data.amount
+      const amount = moneyAmount(raw)
+      const currency = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).currency : data.currency
+      if (amount === null || currency !== 'usd' || typeof data.id !== 'string' || !/^pay_[A-Za-z0-9]+$/.test(data.id)) return json({ error: 'Invalid payment confirmation' }, 400)
+      const { error } = await admin.rpc('settle_hourly_task_internal', { _task_id: meta.data.task_id, _amount: amount, _reference: `whop:${data.id}` })
+      if (error) { console.error('hourly payment', error.message); return json({ error: 'Could not confirm' }, 500) }
+    } else if (meta.data.kind === 'hourly_task' && meta.data.task_id && ['payment.failed', 'payment.requires_action'].includes(type)) {
+      // The saved card was refused or needs the client: they pay from their dashboard instead.
+      const { error } = await admin.rpc('fail_hourly_charge_internal', { _task_id: meta.data.task_id })
+      if (error) { console.error('hourly payment failure', error.message); return json({ error: 'Could not update' }, 500) }
     } else if (meta.data.kind === 'pro' && meta.data.user_id) {
       const updated = type === 'membership.updated' ? String(data.status ?? '') : ''
       const active = ['payment.succeeded', 'membership.activated', 'membership.went_valid'].includes(type) || ['active', 'trialing', 'canceling'].includes(updated)
