@@ -37,7 +37,7 @@ const Index = () => (
         <p className="mb-3 text-xl font-semibold">FrustFreeOps</p>
         <p className="mb-5 text-sm font-medium text-muted-foreground">The task marketplace for quick paid work</p>
         <h1 className="text-4xl font-bold leading-tight md:text-5xl lg:text-6xl">Connecting <span className="text-primary">Intent</span> with <span className="text-primary">Impact</span></h1>
-        <p className="mx-auto mt-5 max-w-2xl text-lg leading-7 text-muted-foreground md:text-xl">Post a task, get it done fast. Find tasks, lock, and earn.</p>
+        <p className="mx-auto mt-5 max-w-2xl text-lg leading-7 text-muted-foreground md:text-xl">Your Next Move Starts Here</p>
         <div className="mt-10 flex flex-col justify-center gap-3 sm:flex-row">
           <Button asChild size="lg" className="px-8 text-base"><Link to="/auth?mode=signup&role=client">Post a Task <ArrowRight className="h-4 w-4" /></Link></Button>
           <Button asChild size="lg" variant="outline" className="px-8 text-base"><Link to="/auth?mode=signup&role=worker">Find Work <Search className="h-4 w-4" /></Link></Button>
