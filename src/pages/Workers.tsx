@@ -24,7 +24,7 @@ const Workers = () => {
     return !term || [w.name, w.bio ?? "", ...tags].some(v => v.toLowerCase().includes(term));
   });
   // Workers do not browse other workers (owner, 6 Dec 2026); staff keep the directory.
-  if (role === "worker" && !teamRole) return <Navigate to="/home" replace />;
+  if (!teamRole) return <Navigate to={role === "worker" ? "/home" : "/dashboard"} replace />;
   return (
     <AppLayout eyebrow="Directory" title="Workers" description="Browse worker profiles, ratings and completed tasks.">
       <div className="mb-5 flex flex-wrap items-center gap-3">

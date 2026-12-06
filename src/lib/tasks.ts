@@ -23,7 +23,7 @@ export const FIXED_PRICE_LIMIT = 400;
 export const taskFormSchema = z.object({
   title: z.string().trim().min(1, "Enter a task title.").max(140, "Keep the title under 140 characters."),
   description: z.string().trim().min(1, "Enter a task description.").max(5000, "Keep the description under 5,000 characters."),
-  category: z.enum(TASK_CATEGORIES, { required_error: "Choose a category." }),
+  category: z.enum(TASK_CATEGORIES, { errorMap: () => ({ message: "Choose a category" }) }),
   fixed_price: optionalBudget,
   deadline: z.string().min(1, "Choose a deadline."),
   tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]),

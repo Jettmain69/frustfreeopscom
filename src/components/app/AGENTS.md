@@ -21,3 +21,6 @@
 - "Coming Soon" boxes and "Soon" tags use .soon-glow (index.css).
 - The left panel and signed-in canvas use .panel-gradient / .app-gradient (tokens --panel-gradient / --app-gradient with dark values); keep them matte so Pro/Soon glows stay the brightest thing on screen.
 - Left-menu row states are the .nav-item / .nav-active classes (tokens --nav-foreground, --nav-active*, index.css); do not put Tailwind text/hover colour utilities on those rows, they would override the selected-row contrast.
+- Popups: useNotificationToasts also announces, once per device (localStorage ffo-announced-<user>), unread notifications that arrived while away; headlines come from notificationHeadline by kind. Unread team messages show as a row in NotificationsList, so every popup has a place in Notifications.
+- The worker's My Tasks first tab is "Ongoing tasks" (locked tasks plus tasks with the worker's active interest); open tasks are browsed only on Home and Dashtask. The nav label for /dashboard is "My Tasks" for both roles.
+- Sign-up warns on an email that already has an account (isDuplicateSignup); the owner asked for this, so it intentionally reveals existence there only.

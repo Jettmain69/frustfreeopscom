@@ -14,3 +14,12 @@ describe("worker skill tags", () => {
     expect(addSkillTag([], "x".repeat(41))).toEqual({ tags: [], error: expect.stringContaining("40") });
   });
 });
+
+describe("skill suggestions at sign-up", () => {
+  it("offers skills to tap, leaves out chosen ones and follows what is typed", async () => {
+    const { skillSuggestions } = await import("./skill-tags");
+    expect(skillSuggestions([], "").length).toBeGreaterThan(0);
+    expect(skillSuggestions(["video editor"], "")).not.toContain("Video Editor");
+    expect(skillSuggestions([], "design")).toEqual(["UI/UX Design", "Graphic Design"]);
+  });
+});

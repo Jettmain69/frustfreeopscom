@@ -5,10 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { timestamp } from '@/lib/disputes';
 import { useNotifications } from '@/hooks/use-notifications';
+import { useDirectUnread } from '@/hooks/use-direct-messages';
 
 /** The notification rows, with Mark all read and Clear all always on show for clients and workers alike. With onOpenTask the task actions open the chat in place; otherwise onGoToTasks leads to the tasks page. */
 export function NotificationsList({ onOpenTask, onGoToTasks, onNavigate }: { onOpenTask?: (taskId: string) => Promise<void> | void; onGoToTasks?: () => void; onNavigate?: () => void }) {
   const { notifications, reminders, quoteNotifications, unread, failed, loading, markRead, markQuoteRead, markReminderRead, markAllRead, clearAll } = useNotifications();
+  const { data: unreadMessages = 0 } = useDirectUnread();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const read = async (id: string) => setError(await markRead(id) ? '' : 'Notification could not be marked as read.');
@@ -28,7 +30,8 @@ export function NotificationsList({ onOpenTask, onGoToTasks, onNavigate }: { onO
         {!n.read_at && <Button size="icon" variant="ghost" title="Mark as read" aria-label={`Mark ${n.title} as read`} onClick={() => void markQuoteRead(n.id).then(ok => setError(ok ? '' : 'Notification could not be marked as read.'))}><Check className="h-4 w-4" /></Button>}
       </div>
     </article>)}
-    {!loading && !failed && !notifications.length && !reminders.length && !quoteNotifications.length && <p className="py-4 text-sm text-muted-foreground">No notifications yet.</p>}
+    {unreadMessages > 0 && <article className="flex flex-wrap justify-between gap-3 py-4"><div className="min-w-0"><p className="text-sm font-semibold">New messages<Badge variant="outline" className="ml-2">New</Badge></p><p className="mt-1 text-sm text-muted-foreground">You have {unreadMessages} unread {unreadMessages === 1 ? 'message' : 'messages'} in Messages.</p></div><Button size="sm" variant="outline" asChild><Link to="/messages" onClick={onNavigate}>Open Messages</Link></Button></article>}
+    {!loading && !failed && !unreadMessages && !notifications.length && !reminders.length && !quoteNotifications.length && <p className="py-4 text-sm text-muted-foreground">No notifications yet.</p>}
     {notifications.map(n => <article key={n.id} className="flex flex-wrap justify-between gap-3 py-4">
       <div className="min-w-0"><p className="break-words text-sm font-semibold">{n.title}{!n.read_at && <Badge variant="outline" className="ml-2">New</Badge>}</p><p className="mt-1 text-sm text-muted-foreground">{n.body}</p><time className="mt-1 block text-xs text-muted-foreground" dateTime={n.created_at}>{timestamp(n.created_at)}</time></div>
       <div className="flex items-center gap-2">

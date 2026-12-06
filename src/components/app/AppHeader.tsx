@@ -23,16 +23,16 @@ import { useNotificationToasts } from "@/hooks/use-notification-toasts";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
-const LABELS: Record<string, string> = { home: "Home", dashboard: "Tasks", workers: "Workers", quotes: "Quotations", messages: "Messages", fast: "Dashtask", wallet: "Wallet", dto: "DTO", waitlist: "Waitlist", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", upgrade: "Upgrade to Pro", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
+const LABELS: Record<string, string> = { home: "Home", dashboard: "My Tasks", workers: "Workers", quotes: "Quotations", messages: "Messages", fast: "Dashtask", wallet: "Wallet", dto: "DTO", waitlist: "Waitlist", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", upgrade: "Upgrade to Pro", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
 
 function useLinks() {
   const { role, teamRole } = useAuth();
   const { data: unreadMessages = 0 } = useDirectUnread();
   return [
     ...(role === "client" ? [] : [{ to: "/home", label: "Home", icon: Home }]),
-    { to: "/dashboard", label: "Tasks", icon: LayoutDashboard },
-    // Workers do not browse other workers (owner, 6 Dec 2026).
-    ...(role === "worker" ? [] : [{ to: "/workers", label: "Workers", icon: Users }]),
+    { to: "/dashboard", label: "My Tasks", icon: LayoutDashboard },
+    // The Workers directory is hidden from members for now; only the team sees it (owner, 6 Dec 2026).
+    ...(teamRole ? [{ to: "/workers", label: "Workers", icon: Users }] : []),
     { to: "/quotes", label: "Quotations", icon: FileText, pro: true },
     { to: "/fast", label: "Dashtask", icon: Zap },
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }, { to: "/dto", label: "DTO", icon: DoorOpen }] : []),

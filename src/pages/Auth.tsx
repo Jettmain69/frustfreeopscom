@@ -16,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import logoFull from "@/assets/logo-full.svg";
 import { SignupPreferences } from "@/components/tasks/SignupPreferences";
 import { retryAfterSeconds } from "@/lib/auth-wait";
-import { addSkill, COUNTRIES, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences } from "@/lib/signup";
+import { addSkill, COUNTRIES, DUPLICATE_EMAIL_MESSAGE, isDuplicateSignup, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences } from "@/lib/signup";
 
 type AuthMode = "sign-in" | "sign-up";
 type SignupRole = "client" | "worker";
@@ -44,6 +44,7 @@ const Auth = () => {
   const notice = (useLocation().state as { notice?: string } | null)?.notice;
   const [errorMessage, setErrorMessage] = useState(notice ?? "");
   const [successMessage, setSuccessMessage] = useState("");
+  const [duplicateEmail, setDuplicateEmail] = useState(false);
   // Live countdown while the sign-in service makes the user wait before another reset email.
   const [resetWaitUntil, setResetWaitUntil] = useState(0);
   const [nowTick, setNowTick] = useState(() => Date.now());
@@ -73,6 +74,7 @@ const Auth = () => {
     setResetSent(false);
     setLinkSent(false);
     setStep(1);
+    setDuplicateEmail(false);
     setAgreedToTerms(false);
     setErrorMessage("");
     setSuccessMessage("");
@@ -87,6 +89,7 @@ const Auth = () => {
     }
     setErrorMessage("");
     setSuccessMessage("");
+    setDuplicateEmail(false);
     setBusy(true);
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -105,9 +108,12 @@ const Auth = () => {
       });
 
       if (error) {
+        if (isDuplicateSignup(error.message, null)) { setDuplicateEmail(true); return; }
         setErrorMessage(error.message);
         return;
       }
+      // An email that already has an account comes back without a new identity: no second account is created.
+      if (isDuplicateSignup(null, data.user?.identities)) { setDuplicateEmail(true); return; }
       // With a session, the shared auth context redirects once the account loads.
       if (data.session) return;
       setSuccessMessage("Check your email to confirm your account, then return here to sign in.");
@@ -237,6 +243,11 @@ const Auth = () => {
             {errorMessage && (
               <Alert variant="destructive" className="mb-4">
                 <AlertDescription>{errorMessage}</AlertDescription>
+              </Alert>
+            )}
+            {duplicateEmail && (
+              <Alert variant="destructive" className="mb-4">
+                <AlertDescription className="space-y-3"><p>{DUPLICATE_EMAIL_MESSAGE}</p><Button type="button" size="sm" variant="outline" onClick={() => changeMode("sign-in")}>Sign in instead</Button></AlertDescription>
               </Alert>
             )}
             {successMessage && (

@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { SIGNUP_CATEGORIES } from "@/lib/signup";
+import { SIGNUP_CATEGORIES, addSkill } from "@/lib/signup";
+import { skillSuggestions } from "@/lib/skill-tags";
 
 type Props = {
   role: "client" | "worker";
@@ -34,6 +35,10 @@ export const SignupPreferences = ({ role, categories, onCategories, skills, onSk
           <span className="min-w-0 break-words">{skill}</span>
           <Button type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={`Remove ${skill}`} disabled={disabled} onClick={() => onSkills(skills.filter((item) => item !== skill))}><X className="h-3 w-3" /></Button>
         </li>)}</ul>}
+        {skillSuggestions(skills, draft).length > 0 && <div className="space-y-2">
+          <p className="text-xs text-muted-foreground">Suggested skills — tap to add</p>
+          <div className="flex flex-wrap gap-2">{skillSuggestions(skills, draft).map((skill) => <Button type="button" key={skill} variant="outline" size="sm" className="h-auto min-h-8 rounded-full px-3 py-1" disabled={disabled} onClick={() => { onSkills(addSkill(skills, skill)); onDraft(""); }}><Plus className="h-3.5 w-3.5 shrink-0" />{skill}</Button>)}</div>
+        </div>}
       </div>
       <div className="space-y-2"><Label htmlFor="other-tasks">What other tasks are you comfortable doing?</Label><Textarea id="other-tasks" value={otherTasks} disabled={disabled} onChange={(event) => onOtherTasks(event.target.value)} rows={3} /></div>
     </>}

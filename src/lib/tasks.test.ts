@@ -121,3 +121,11 @@ describe("work timer and review window", () => {
     expect(autoApproveAt("2026-12-06T10:00:00Z").toISOString()).toBe("2026-12-07T10:00:00.000Z");
   });
 });
+
+describe("posting without a category", () => {
+  it('says "Choose a category" instead of a technical message', () => {
+    const result = taskFormSchema.safeParse({ ...validTask, category: "" });
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error.issues[0].message).toBe("Choose a category");
+  });
+});

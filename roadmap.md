@@ -147,3 +147,12 @@ Owner's list of 6 Dec 2026:
 - [x] Milestones tab replaced by Progress tab: progress bar + phase checkboxes; client notified in app.
 - [ ] Email copy of phase notifications — waits on an email sending domain.
 - [ ] Check with two live accounts: two workers interested at once, chat file, dispute evidence file, Reject, ticking phases in the Progress tab, and a real 24-hour automatic approval — the owner's account has no assigned task, so these screens were not exercised; rules are covered by tests.
+
+Owner's second list of 6 Dec 2026:
+- [x] Skill suggestions at sign-up; warning for an email that already has an account; "Choose a category" message.
+- [x] "My Tasks" menu name; worker's "Ongoing tasks" tab (selected and ongoing only); Workers section for admins only.
+- [x] Work timer runs until the task deadline (ongoing tasks updated).
+- [x] Plan made at posting becomes active when a worker is accepted (worker ticks phases, client reviews); no "Prepare milestone plan" on such tasks.
+- [x] Dispute alerts to both sides; acceptance pop-up wording; pop-ups missed while away show on the next visit and stay in Notifications; phase due reminders in the app.
+- [ ] Phone/browser push notifications when the app is closed — not built; reminders appear in the app only. Email copies wait on a sending domain.
+- [ ] Check with a worker account: the Ongoing tasks tab, ticking a phase, the acceptance pop-up and a dispute alert — the owner's account is a client with no ongoing task of its own, so these screens were not opened.

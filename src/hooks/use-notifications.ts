@@ -13,7 +13,7 @@ export function useNotifications() {
     staleTime: 5_000,
     refetchInterval: 15_000,
     queryFn: async () => {
-      await Promise.all([supabase.rpc("sync_deadline_reminders"), supabase.rpc("sync_verification_reminder")]);
+      await Promise.all([supabase.rpc("sync_deadline_reminders"), supabase.rpc("sync_phase_reminders"), supabase.rpc("sync_verification_reminder")]);
       const [reminders, notifications, quotes] = await Promise.all([
         supabase.from("verification_reminders").select("*").eq("user_id", user!.id).is("cleared_at", null).order("created_at", { ascending: false }).limit(30),
         supabase.from("worker_notifications").select("*").eq("worker_id", user!.id).is("cleared_at", null).order("created_at", { ascending: false }).limit(100),

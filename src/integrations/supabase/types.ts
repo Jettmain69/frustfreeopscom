@@ -3024,6 +3024,10 @@ export type Database = {
         }
       }
       accept_terms: { Args: Record<PropertyKey, never>; Returns: string }
+      activate_task_blueprint_internal: {
+        Args: { _task_id: string }
+        Returns: undefined
+      }
       active_role: {
         Args: { _user_id: string }
         Returns: Database["public"]["Enums"]["app_role"]
@@ -6063,6 +6067,10 @@ export type Database = {
         Returns: Database["public"]["Enums"]["app_role"]
       }
       sync_deadline_reminders: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      sync_phase_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number
       }

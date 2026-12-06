@@ -40,3 +40,17 @@ describe("signup rules", () => {
     expect(signupCountry("")).toBeNull();
   });
 });
+
+describe("one account per email", () => {
+  it("warns when the email already has an account", async () => {
+    const { isDuplicateSignup } = await import("./signup");
+    expect(isDuplicateSignup(null, [])).toBe(true);
+    expect(isDuplicateSignup("User already registered", null)).toBe(true);
+  });
+  it("stays quiet for a new email or an unrelated error", async () => {
+    const { isDuplicateSignup } = await import("./signup");
+    expect(isDuplicateSignup(null, [{ id: "1" }])).toBe(false);
+    expect(isDuplicateSignup(null, undefined)).toBe(false);
+    expect(isDuplicateSignup("Password should be at least 6 characters", null)).toBe(false);
+  });
+});

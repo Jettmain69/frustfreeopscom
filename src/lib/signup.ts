@@ -26,3 +26,8 @@ const REGION_CODES = "AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI B
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 export const COUNTRIES = REGION_CODES.map((code) => ({ code, name: regionNames.of(code) ?? code })).sort((a, b) => a.name.localeCompare(b.name));
 export const signupCountry = (code: string) => (/^[A-Z]{2}$/.test(code) ? code : null);
+
+export const DUPLICATE_EMAIL_MESSAGE = "An account with this email already exists. Sign in instead, or use a different email.";
+/** One email, one account: the sign-up service answers a repeated email with an error or with a user that has no new identity. */
+export const isDuplicateSignup = (errorMessage: string | null, identities: unknown[] | null | undefined) =>
+  errorMessage !== null ? /already (registered|exists|been registered)/i.test(errorMessage) : Array.isArray(identities) && identities.length === 0;

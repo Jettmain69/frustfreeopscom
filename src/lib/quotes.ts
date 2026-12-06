@@ -11,7 +11,7 @@ export const todayIso = (now: Date = new Date()) => `${now.getFullYear()}-${Stri
 /** The quotation brief: more detailed than a task post, and it carries no price. */
 export const quoteRequestSchema = z.object({
   title: z.string().trim().min(QUOTE_LIMITS.titleMin, "Enter a project title of at least 5 characters.").max(QUOTE_LIMITS.titleMax, "Keep the title under 140 characters."),
-  category: z.enum(TASK_CATEGORIES, { errorMap: () => ({ message: "Choose a category." }) }),
+  category: z.enum(TASK_CATEGORIES, { errorMap: () => ({ message: "Choose a category" }) }),
   brief: z.string().trim().min(QUOTE_LIMITS.briefMin, "Describe the project in at least 100 characters.").max(QUOTE_LIMITS.briefMax, "Keep the project overview under 8,000 characters."),
   goals: z.string().trim().min(QUOTE_LIMITS.sectionMin, "Describe your goals in at least 20 characters.").max(QUOTE_LIMITS.sectionMax, "Keep the goals under 3,000 characters."),
   deliverables: z.string().trim().min(QUOTE_LIMITS.sectionMin, "List the deliverables in at least 20 characters.").max(QUOTE_LIMITS.sectionMax, "Keep the deliverables under 3,000 characters."),

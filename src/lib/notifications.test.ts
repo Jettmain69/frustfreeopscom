@@ -15,3 +15,14 @@ describe("notification popups", () => {
   });
   it("stays quiet for notifications already read", () => expect(freshNotifications(new Set(), [n("a", "t1", "t1")])).toEqual([]));
 });
+
+describe("popups missed while away", () => {
+  it("announces unread notifications once on the next visit", async () => {
+    const { unannounced, rememberAnnounced, notificationHeadline } = await import("./notifications");
+    const list = [n("a", "t1"), n("b", "t2", "t3")];
+    expect(unannounced([], list).map(x => x.id)).toEqual(["a"]);
+    expect(unannounced(rememberAnnounced([], list.map(notificationKey)), list)).toEqual([]);
+    expect(notificationHeadline("direct_selected", "Logo")).toBe("Your request was accepted");
+    expect(notificationHeadline("unknown", "Logo")).toBe("Logo");
+  });
+});
