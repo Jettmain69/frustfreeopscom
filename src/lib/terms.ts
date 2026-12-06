@@ -99,10 +99,10 @@ export const TERMS_SECTIONS: { title: string; items: TermsItem[] }[] = [
     ]
   },
   {
-    "title": "5A. Cancellation, Project Protection, and High-Value Task Fees",
+    "title": "5A. Cancellation and High-Value Task Fees",
     "items": [
       {
-        "text": "Platform status note: as of this version, only Standard tasks (under $400) are active. High-Value scheduled tasks ($400+), Project Protection, and the associated fees described below are not yet enabled and will take effect only once announced on the Platform."
+        "text": "Platform status note: as of this version, only Standard tasks (under $400) are active. High-Value scheduled tasks ($400+) and the associated fees described below are not yet enabled and will take effect only once announced on the Platform."
       },
       {
         "text": "Tasks under $400 (\"Standard\"): A Client may cancel a task at no charge at any time before a Worker is assigned, including after Workers have expressed interest; the task price and the platform fee paid at posting are refunded. Once a Worker is assigned, the Client may still cancel until the final work is delivered, subject to a cancellation fee of 3% to 5% of the task price depending on how much of the time to the deadline has passed. If the Worker has completed milestones, their value under the milestone plan is paid to the Worker, less the Worker's platform commission, and the remainder is refunded.",
@@ -114,8 +114,7 @@ export const TERMS_SECTIONS: { title: string; items: TermsItem[] }[] = [
         "sub": [
           "Before scheduling a call, the Client must add and authorize a valid payment method on file with the Platform.",
           "After the call, the Client enters a finalized price for the task.",
-          "The Client may choose to add Project Protection (3% of the finalized price) to the total due. If Project Protection is purchased and payment is completed, the Client may cancel after the task is locked and receive a full refund of the task price. The Project Protection fee itself is non-refundable.",
-          "If the Client does not purchase Project Protection, cancelling the task after a price has been finalized — whether before or after payment is completed — incurs a mandatory 5% service fee, charged to the Client's authorized payment method. This fee covers the Platform's matching, scheduling, and call services already provided, and the Worker's time already spent.",
+          "Cancelling the task after a price has been finalized — whether before or after payment is completed — incurs a mandatory 5% service fee, charged to the Client's authorized payment method. This fee covers the Platform's matching, scheduling, and call services already provided, and the Worker's time already spent.",
           "This 5% fee applies even if the Client does not complete payment and instead attempts to proceed with the Worker outside the Platform. Scheduling a call on the Platform constitutes agreement to this fee if payment is not completed within [X days] of the finalized price being entered.",
           "[Note: the enforceability of a fee charged without full payment varies by country and depends on how clearly it is disclosed to the Client at the point of booking a call, not only in this document. This clause requires legal review before enforcement, and the fee must be disclosed again at the moment of booking, not only here.]"
         ]

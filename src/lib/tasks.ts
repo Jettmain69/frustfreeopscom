@@ -28,7 +28,6 @@ export const taskFormSchema = z.object({
   deadline: z.string().min(1, "Choose a deadline."),
   tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
   urgent: z.boolean().default(false),
-  project_protection: z.boolean().default(false),
 }).transform(({ fixed_price, ...rest }) => {
   const fixed = fixed_price !== null && fixed_price < FIXED_PRICE_LIMIT ? fixed_price : null;
   return { ...rest, fixed_price, min_price: fixed, max_price: fixed };

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Ban, CreditCard } from 'lucide-react';
-import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { TaskStatusBadge } from '@/components/tasks/TaskStatusBadge';
@@ -25,12 +24,6 @@ export function PaymentDue({ tasks, onChanged }: { tasks: Tables<'tasks'>[]; onC
     try { window.location.assign(standard(t) ? await startWhopCheckout({ kind: 'task', taskId: t.id }) : await startDynamicCheckout(t.id)); }
     catch (e) { toast({ title: 'Payment unavailable', description: e instanceof Error ? e.message : 'Try again later.', variant: 'destructive' }); setBusy(null); }
   };
-  const protect = async (t: Tables<'tasks'>, on: boolean) => {
-    setBusy(t.id);
-    const { error } = await supabase.rpc('set_task_protection', { _task_id: t.id, _protect: on });
-    setBusy(null);
-    if (error) toast({ title: 'Could not update protection', description: error.message, variant: 'destructive' }); else onChanged?.();
-  };
   const cancel = async (t: Tables<'tasks'>) => {
     if (!window.confirm(`Cancel this task? A 5% service fee (${money(Math.round(Number(t.finalized_price ?? t.approved_price ?? 0) * 5) / 100)}) will be charged to your payment method on file.`)) return;
     setBusy(t.id);
@@ -42,12 +35,11 @@ export function PaymentDue({ tasks, onChanged }: { tasks: Tables<'tasks'>[]; onC
     <h2 id="payment-due-heading" className="text-xl font-semibold">Payment Due</h2>
     <p className="mt-1 text-sm text-muted-foreground">Pay to put your task live. Workers see it as soon as your payment is confirmed — there is no approval wait.</p>
     <div className="mt-4 grid gap-3">{due.map(t => <article key={t.id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card p-4">
-      <div className="min-w-0"><p className="break-words font-medium">{t.title}</p><div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><TaskStatusBadge status={t.status} /><span className="tabular-nums">{money(t.approved_price ?? 0)} + {money(t.platform_fee ?? 0)} fee{Number(t.protection_fee) > 0 ? ` + ${money(t.protection_fee ?? 0)} protection` : ''}</span></div></div>
-      <div className="flex items-center gap-3"><p className="text-lg font-semibold tabular-nums">{money(taskAmountOwed(t.approved_price, t.platform_fee, t.protection_fee))}</p>{!paused(t) && <Button disabled={busy !== null} onClick={() => void pay(t)}><CreditCard />{busy === t.id ? 'Opening…' : 'Pay Now'}</Button>}</div>
+      <div className="min-w-0"><p className="break-words font-medium">{t.title}</p><div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><TaskStatusBadge status={t.status} /><span className="tabular-nums">{money(t.approved_price ?? 0)} + {money(t.platform_fee ?? 0)} fee</span></div></div>
+      <div className="flex items-center gap-3"><p className="text-lg font-semibold tabular-nums">{money(taskAmountOwed(t.approved_price, t.platform_fee))}</p>{!paused(t) && <Button disabled={busy !== null} onClick={() => void pay(t)}><CreditCard />{busy === t.id ? 'Opening…' : 'Pay Now'}</Button>}</div>
       {paused(t) && <HighValueComingSoon className="w-full" />}
       {t.status === 'price_finalized' && <div className="w-full space-y-3 border-t border-border pt-3">
-        {!paused(t) && <label className="flex items-start gap-3 text-sm"><Checkbox checked={t.project_protection} disabled={busy !== null} onCheckedChange={v => void protect(t, v === true)} aria-label="Add Project Protection (+3%)" /><span><span className="font-medium">Add Project Protection (+3%)</span>{t.project_protection && <span className="block text-muted-foreground">Allows full task price refund after lock (3% fee is non-refundable).</span>}</span></label>}
-        {!paused(t) && !t.project_protection && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">Cancelling after price is finalized without protection incurs a 5% fee charged to your payment method on file.</p>}
+        {!paused(t) && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">Cancelling after price is finalized incurs a 5% fee charged to your payment method on file.</p>}
         <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => void cancel(t)}><Ban />Cancel Task</Button>
       </div>}
     </article>)}</div>

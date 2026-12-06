@@ -1,8 +1,8 @@
 import { supabase } from '@/integrations/supabase/client';
 
 /** Amount a client owes before a task opens: approved price plus the stored platform fee, in cents-rounded USD. */
-export const taskAmountOwed = (approvedPrice: number | null, platformFee: number | null, protectionFee: number | null = 0) =>
-  Math.round(((approvedPrice ?? 0) + (platformFee ?? 0) + (protectionFee ?? 0)) * 100) / 100;
+export const taskAmountOwed = (approvedPrice: number | null, platformFee: number | null) =>
+  Math.round(((approvedPrice ?? 0) + (platformFee ?? 0)) * 100) / 100;
 
 /** Whop one-time checkout at the budget both parties confirmed for a scheduled task. */
 export async function startDynamicCheckout(taskId: string) {

@@ -16,7 +16,7 @@ beforeAll(async () => {
     GRANT USAGE ON SCHEMA auth TO authenticated,service_role; GRANT USAGE ON SCHEMA public TO authenticated;
     CREATE TYPE public.task_status AS ENUM ('open','locked','submitted','approved','cancelled','agreement_pending','payment_due');
     CREATE TABLE public.profiles(user_id uuid PRIMARY KEY,name text,wallet_balance numeric NOT NULL DEFAULT 0);
-    CREATE TABLE public.tasks(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),client_id uuid,status public.task_status,paid_at timestamptz,payment_reference text,finalized_price numeric,approved_price numeric,price numeric,platform_fee numeric,project_protection boolean DEFAULT false,locked_by uuid,locked_at timestamptz,deadline timestamptz,active_negotiation_id uuid,cancelled_at timestamptz,cancellation_fee numeric,refund_amount numeric,refund_status text,lock_expires_at timestamptz,title text);
+    CREATE TABLE public.tasks(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),client_id uuid,status public.task_status,paid_at timestamptz,payment_reference text,finalized_price numeric,approved_price numeric,price numeric,platform_fee numeric,project_protection boolean DEFAULT false,protection_fee numeric,locked_by uuid,locked_at timestamptz,deadline timestamptz,active_negotiation_id uuid,cancelled_at timestamptz,cancellation_fee numeric,refund_amount numeric,refund_status text,lock_expires_at timestamptz,title text);
     CREATE TABLE public.task_refunds(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),task_id uuid UNIQUE,client_id uuid,payment_id text,amount numeric CHECK (amount>0),status text DEFAULT 'pending');
     CREATE TABLE public.task_negotiations(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),task_id uuid,worker_id uuid,status text,decided_at timestamptz);
     CREATE TABLE public.task_agreements(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),task_id uuid,worker_id uuid,status text,declined_by uuid,decided_at timestamptz);
@@ -30,6 +30,7 @@ beforeAll(async () => {
   `);
   await db.exec(migration('0082_cancellation_fee_structure.sql'));
   await db.exec(migration('0084_free_cancellation_refunds_platform_fee.sql'));
+  await db.exec(migration('0096_retire_project_protection.sql'));
 }, 30000);
 afterAll(async () => { await db?.close(); });
 
@@ -63,9 +64,11 @@ it('charges 3%, 4% then 5% after assignment depending on how early the client ca
   const late = await cancel(await newTask('locked', 7));
   expect(Number(late.cancellation_fee)).toBe(10); expect(Number(late.refund_amount)).toBe(190);
 });
-it('Project Protection waives the fee after assignment', async () => {
-  const r = await cancel(await newTask('locked', 7, 'protected'));
-  expect(Number(r.cancellation_fee)).toBe(0); expect(Number(r.refund_amount)).toBe(200);
+it('Project Protection is removed: an older protected flag no longer waives the fee and new tasks cannot carry it', async () => {
+  const id = await newTask('locked', 7, 'protected');
+  expect((await db.query<{ project_protection: boolean }>('SELECT project_protection FROM public.tasks WHERE id=$1', [id])).rows[0].project_protection).toBe(false);
+  const r = await cancel(id);
+  expect(Number(r.cancellation_fee)).toBe(10); expect(Number(r.refund_amount)).toBe(190);
 });
 it('pays the worker for completed milestones, less the worker commission, and refunds the rest', async () => {
   const task = await newTask('locked', 7);

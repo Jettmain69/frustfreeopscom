@@ -4,7 +4,6 @@ type TaskStatus = Tables<"tasks">["status"];
 
 /** Budgets under this amount use the standard pricing-review flow; at or above it (or no budget) a scheduled call sets the price. */
 export const SCHEDULED_TIER_THRESHOLD = 400;
-export const PROTECTION_RATE = 0.03;
 
 export const HIGH_VALUE_COMING_SOON = "High-value scheduled projects are launching soon. Standard tasks are live now.";
 /** True when a budget would send the task into the scheduled flow while that flow is switched off. */
@@ -14,14 +13,10 @@ export const highValueBlocked = (maxBudget: number | null | undefined, highValue
 export const pricingTier = (maxBudget: number | null | undefined): "standard" | "scheduled" =>
   maxBudget !== null && maxBudget !== undefined && maxBudget < SCHEDULED_TIER_THRESHOLD ? "standard" : "scheduled";
 
-const cents = (value: number) => Math.round(value * 100) / 100;
-
-export const protectionFee = (price: number, isProtected: boolean) => (isProtected ? cents(price * PROTECTION_RATE) : 0);
-
 /** What task_cancellation_quote() returns: the server decides every cancellation amount. */
 export type CancellationQuote = {
   allowed: boolean; reason?: string; stage?: "unpaid" | "before_assignment" | "after_assignment";
-  base?: number; rate?: number; fee?: number; worker_pay?: number; worker_fee?: number; refund?: number; protected?: boolean; platform_fee_refund?: number;
+  base?: number; rate?: number; fee?: number; worker_pay?: number; worker_fee?: number; refund?: number; platform_fee_refund?: number;
 };
 
 /** Mirrors cancellation_fee_rate(): once a worker is assigned the fee is 3%, 4% or 5% by thirds of the time from assignment to the deadline. */

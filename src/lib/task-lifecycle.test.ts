@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { highValueBlocked, HIGH_VALUE_COMING_SOON } from "./task-lifecycle";
-import { canClientCancel, canClientEdit, cancellationFeeRate, formatInZone, isMeetingLink, pricingTier, protectionFee, zonedTimeToIso } from "./task-lifecycle";
+import { canClientCancel, canClientEdit, cancellationFeeRate, formatInZone, isMeetingLink, pricingTier, zonedTimeToIso } from "./task-lifecycle";
 import { taskFormSchema } from "./tasks";
 
 describe("high-value switch", () => {
@@ -30,11 +30,7 @@ describe("pricing tier", () => {
   });
 });
 
-describe("project protection and cancellation", () => {
-  it("charges 3% for protection", () => {
-    expect(protectionFee(500, true)).toBe(15);
-    expect(protectionFee(500, false)).toBe(0);
-  });
+describe("cancellation", () => {
   it("charges 3%, 4% then 5% by thirds of the time from assignment to the deadline", () => {
     const assigned = new Date("2030-01-01T00:00:00Z"), deadline = new Date("2030-01-10T00:00:00Z");
     expect(cancellationFeeRate(assigned, deadline, new Date("2030-01-02T00:00:00Z"))).toBe(0.03);

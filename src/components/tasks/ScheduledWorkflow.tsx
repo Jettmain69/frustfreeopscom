@@ -154,7 +154,7 @@ export function ScheduledCallsPanel({ userId, refreshKey, onChanged }: { userId:
     const { error } = await supabase.rpc("confirm_task_budget", { _proposal_id: proposalId });
     setBusy(null);
     if (error) { toast({ variant: "destructive", title: "Could not confirm", description: error.message }); return; }
-    toast({ title: "Price finalized", description: "The client can now choose protection and pay to start the project." });
+    toast({ title: "Price finalized", description: "The client can now pay to start the project." });
     await load(); onChanged();
   };
   const saveLink = async (callId: string) => {
