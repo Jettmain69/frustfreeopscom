@@ -3,7 +3,7 @@ import { disablePush } from "@/lib/push";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
 import { useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Briefcase, DoorOpen, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, Sparkles, User, Users, Wallet, Zap, BadgeCheck, CircleAlert } from "lucide-react";
+import { Bell, Briefcase, DoorOpen, ChevronsUpDown, Home, LayoutDashboard, LifeBuoy, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, Sparkles, User, Wallet, Zap, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -33,8 +33,7 @@ function useLinks() {
   return [
     ...(role === "client" ? [] : [{ to: "/home", label: "Home", icon: Home }]),
     { to: "/dashboard", label: "My Tasks", icon: LayoutDashboard },
-    // The Workers directory is hidden from members for now; only the team sees it (owner, 6 Dec 2026).
-    ...(teamRole ? [{ to: "/workers", label: "Workers", icon: Users }] : []),
+    // No Workers entry in the menu for anyone (owner, 6 Dec 2026); the team opens the directory from Admin or /workers.
     { to: "/quotes", label: "Quotations", icon: FileText, pro: true },
     { to: "/fast", label: "Dashtask", icon: Zap },
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }, { to: "/dto", label: "DTO", icon: DoorOpen }] : []),

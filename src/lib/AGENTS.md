@@ -53,7 +53,7 @@
 - The task history and revision count come only from task_timeline() (built from task_events, submissions and revision_rounds), so no screen keeps its own counter; TaskTimeline renders it for both sides and staff.
 - The work timer follows the task deadline: the align_lock_with_deadline trigger on tasks raises lock_expires_at to the deadline on every lock path (do not add per-RPC timer maths), and the screen shows workTimerEnd (the earlier of the two), matching sync_deadline_reminders.
 - Phases are ticked complete in the Progress tab (?panel=progress): submit_milestone needs a link or file only for the final phase; phaseProgress drives the bar and tasks without a plan use stageProgress.
-- The Workers directory (/workers, nav entry) is staff-only for now; /workers/:id stays open so clients can review an interested worker. Workers see client activity through task_client_presence / open_task_board.client_last_seen_at.
+- The Workers directory (/workers) is staff-only and has no nav entry for anyone (owner removed it); /workers/:id stays open so clients can review an interested worker. Workers see client activity through task_client_presence / open_task_board.client_last_seen_at.
 - A plan made at posting becomes active when the task locks: the activate_blueprint_on_lock trigger sets the worker and confirms both sides (activate_task_blueprint_internal), on every lock path, and never fails the lock. Without it the worker cannot read the plan under RLS.
 - Phase due reminders are worker_notifications kind phase_due from sync_phase_reminders() (first unfinished phase, near or past target_date), run with the other syncs when notifications load; no cron.
 - notify_dispute_opened tells both sides, the raiser included.

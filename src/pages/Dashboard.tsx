@@ -539,14 +539,14 @@ const Dashboard = () => {
         <div className="flex flex-col justify-between gap-6 border-b border-border pb-7 sm:flex-row sm:items-end">
           <div>
             <p className="mb-3 text-xs font-semibold uppercase text-primary">{isClient ? "Client workspace" : "Worker workspace"}</p>
-            <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl sm:text-4xl">My Tasks</h1>{!isClient && <Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge>}</div>
+            <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl sm:text-4xl">My Tasks</h1>{!isClient && <Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge>}{isClient && <span className="flex flex-wrap items-center gap-2"><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge><span className="text-sm text-muted-foreground">Unlimited task posts</span>{!isPro && <Button asChild variant="outline" size="sm"><Link to="/upgrade">View Pro options</Link></Button>}</span>}</div>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
               {isClient ? "Keep your posted work and deadlines together." : "The tasks you chose and the tasks you are working on. Find new tasks on Home and in Dashtask."}
             </p>
           </div>
           {isClient && (
             <div className="flex flex-wrap gap-3">
-              <Button disabled={!postingAllowed} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}>
+              <Button className="edge-glow" disabled={!postingAllowed} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}>
                 <Plus aria-hidden="true" /> Post a task
               </Button>
             </div>
@@ -554,7 +554,7 @@ const Dashboard = () => {
         </div>
 
         {isClient && !isPro && <div className="mt-6"><HomeProPromotion /></div>}
-        <section className="flex flex-wrap items-center justify-between gap-4 border-b border-border py-5"><div>{isClient && <Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>}<p className={isClient ? "mt-2 text-sm text-muted-foreground" : "text-sm text-muted-foreground"}>{isClient ? 'Unlimited task posts' : 'Your selected and ongoing tasks'}</p></div>{isClient && !isPro && <Button asChild variant="outline"><Link to="/upgrade">View Pro options</Link></Button>}</section>
+        {!isClient && <section className="border-b border-border py-5"><p className="text-sm text-muted-foreground">Your selected and ongoing tasks</p></section>}
         {isClient && <div className="mt-6"><ComingSoonRoadmap highValueEnabled={highValueEnabled} role="client" /></div>}
         <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
           <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">{isClient ? 'My Tasks' : 'Ongoing tasks'}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
