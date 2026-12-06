@@ -24,3 +24,4 @@
 - Popups: useNotificationToasts also announces, once per device (localStorage ffo-announced-<user>), unread notifications that arrived while away; headlines come from notificationHeadline by kind. Unread team messages show as a row in NotificationsList, so every popup has a place in Notifications.
 - The worker's My Tasks first tab is "Ongoing tasks" (locked tasks plus tasks with the worker's active interest); open tasks are browsed only on Home and Dashtask. The nav label for /dashboard is "My Tasks" for both roles.
 - Sign-up warns on an email that already has an account (isDuplicateSignup); the owner asked for this, so it intentionally reveals existence there only.
+- Push is per device: PushSettings (Settings #notifications) uses src/lib/push.ts; public/push-sw.js is a notification-only worker registered at scope /push/ (no fetch handler, never an app-shell cache), and sign-out removes the device first.

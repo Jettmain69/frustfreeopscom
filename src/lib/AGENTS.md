@@ -57,3 +57,5 @@
 - A plan made at posting becomes active when the task locks: the activate_blueprint_on_lock trigger sets the worker and confirms both sides (activate_task_blueprint_internal), on every lock path, and never fails the lock. Without it the worker cannot read the plan under RLS.
 - Phase due reminders are worker_notifications kind phase_due from sync_phase_reminders() (first unfinished phase, near or past target_date), run with the other syncs when notifications load; no cron.
 - notify_dispute_opened tells both sides, the raiser included.
+- Push is standard Web Push with no third-party account: the VAPID pair is derived from the VAPID_PRIVATE_KEY_SEED secret (never regenerate or rename it, every device would need to re-enable), the public key is served by send-push GET, and devices are push_subscriptions rows written only by save/remove_push_subscription.
+- Pushes are sent only by the push_notify triggers on worker_notifications, quote_notifications and direct_messages (pg_net → send-push with the private push_config token); a new notification table needs its own push_notify trigger, and a push failure must never fail the write.

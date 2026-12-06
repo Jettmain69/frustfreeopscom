@@ -156,3 +156,7 @@ Owner's second list of 6 Dec 2026:
 - [x] Dispute alerts to both sides; acceptance pop-up wording; pop-ups missed while away show on the next visit and stay in Notifications; phase due reminders in the app.
 - [ ] Phone/browser push notifications when the app is closed — not built; reminders appear in the app only. Email copies wait on a sending domain.
 - [ ] Check with a worker account: the Ongoing tasks tab, ticking a phase, the acceptance pop-up and a dispute alert — the owner's account is a client with no ongoing task of its own, so these screens were not opened.
+
+- [x] Web Push (VAPID): device registration, delivery function, database triggers, Settings switch, home-screen manifest; encryption round-trip, key endpoint and refusals checked.
+- [ ] Confirm a push arrives on a real phone/browser — the test browser here cannot subscribe to a push service; owner to turn it on in Settings and press "Send a test notification".
+- [x] Hourly background check so deadline and phase-due reminders are created (and pushed) with the app closed.

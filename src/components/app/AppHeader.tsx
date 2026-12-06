@@ -1,4 +1,5 @@
 import { ThemeToggle } from "@/components/app/ThemeToggle";
+import { disablePush } from "@/lib/push";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
 import { useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
@@ -20,6 +21,7 @@ import { useDirectMessageAlerts, useDirectUnread } from "@/hooks/use-direct-mess
 import { FestiveBells, FestiveSnow, SantaHat } from "@/components/app/Festive";
 import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { useNotificationToasts } from "@/hooks/use-notification-toasts";
+import { usePushOpen } from "@/hooks/use-push-open";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
@@ -68,7 +70,7 @@ function AccountMenu() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const roleSwitch = useRoleSwitch();
-  const signOut = async () => { await supabase.auth.signOut(); navigate("/auth"); };
+  const signOut = async () => { await disablePush().catch(() => undefined); await supabase.auth.signOut(); navigate("/auth"); };
   return (<>
     <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
     <AlertDialog open={confirmSignOut} onOpenChange={setConfirmSignOut}>
@@ -149,6 +151,7 @@ export function AppHeader() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   useLiveUpdates();
   useNotificationToasts();
+  usePushOpen();
   useDirectMessageAlerts();
   const navigate = useNavigate();
   const { pathname } = useLocation();

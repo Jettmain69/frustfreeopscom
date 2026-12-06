@@ -1174,6 +1174,59 @@ export type Database = {
           },
         ]
       }
+      push_config: {
+        Row: {
+          dispatch_token: string
+          function_url: string
+          id: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          dispatch_token: string
+          function_url: string
+          id?: boolean
+        }
+        Update: {
+          dispatch_token?: string
+          function_url?: string
+          id?: boolean
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          updated_at: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
+          updated_at?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       qualification_reviews: {
         Row: {
           admin_email: string
@@ -4410,6 +4463,7 @@ export type Database = {
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_drive_link: { Args: { _url: string }; Returns: boolean }
+      is_push_endpoint: { Args: { _url: string }; Returns: boolean }
       is_secure_link: { Args: { _url: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       join_dto_waitlist: {
@@ -4941,6 +4995,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      remove_push_subscription: {
+        Args: { _endpoint: string }
+        Returns: undefined
+      }
       request_revision_round: {
         Args: { _note: string; _task_id: string }
         Returns: {
@@ -5242,6 +5300,15 @@ export type Database = {
           _portfolio_url: string
           _skills?: string[]
           _years: number
+        }
+        Returns: undefined
+      }
+      save_push_subscription: {
+        Args: {
+          _auth: string
+          _endpoint: string
+          _p256dh: string
+          _user_agent?: string
         }
         Returns: undefined
       }
@@ -6066,14 +6133,17 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: Database["public"]["Enums"]["app_role"]
       }
+      sync_all_reminders: { Args: Record<PropertyKey, never>; Returns: number }
       sync_deadline_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      sync_deadline_reminders_for: { Args: { _uid: string }; Returns: number }
       sync_phase_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      sync_phase_reminders_for: { Args: { _uid: string }; Returns: number }
       sync_verification_reminder: {
         Args: Record<PropertyKey, never>
         Returns: undefined

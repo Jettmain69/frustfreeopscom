@@ -1,0 +1,18 @@
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { authenticateCronRequest } from '../_shared/cron-auth.ts'
+
+// Called hourly by the managed schedule only. Creates due deadline and phase reminders for every worker
+// with ongoing work; the notification triggers then push them to phones, so nothing is sent from here.
+Deno.serve(async (req) => {
+  const denied = authenticateCronRequest(req)
+  if (denied) return denied
+  try {
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    const { data, error } = await admin.rpc('sync_all_reminders')
+    if (error) throw error
+    return new Response(JSON.stringify({ created: data ?? 0 }), { headers: { 'Content-Type': 'application/json' } })
+  } catch (e) {
+    console.error('reminder-sweep failed', e instanceof Error ? e.message : 'unknown error')
+    return new Response(JSON.stringify({ error: 'Reminder check failed.' }), { status: 500, headers: { 'Content-Type': 'application/json' } })
+  }
+})
