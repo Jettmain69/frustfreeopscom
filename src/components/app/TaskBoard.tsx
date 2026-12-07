@@ -7,6 +7,8 @@ import { useAuth } from "@/contexts/auth-context";
 import { toast } from "@/hooks/use-toast";
 import { money } from "@/lib/currency";
 import { postedAgo, searchSuggestions } from "@/lib/explorer";
+import { useAiSuggestions } from "@/hooks/use-ai-suggestions";
+import { AiSuggestionChips } from "@/components/app/AiSuggestionChips";
 import { TASK_CATEGORIES, TASK_SORTS, URGENT_TAG, filterTasks, sortTasks, type TaskFilterValues, type TaskSort } from "@/lib/tasks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -33,7 +35,7 @@ const emptyBox = "rounded-lg border border-dashed border-border p-8 text-center 
 
 /** The shared task explorer: one grid with search, filters and sorting kept in the URL. */
 export function TaskBoard({ fast }: { fast?: boolean }) {
-  const { role, user } = useAuth();
+  const { role, user, profile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data, isLoading, error, refetch, isFetching } = useQuery({
@@ -91,7 +93,9 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
 
   const all = data ?? [];
   const shown = sortTasks(filterTasks(all, filters), sort);
-  const suggestions = searchSuggestions(all, q);
+  // AI keywords follow what is typed (and the worker's own skills); the open tasks' tags are only the fallback.
+  const ai = useAiSuggestions("task_search", q, { context: [profile?.skills?.length ? `My skills: ${profile.skills.join(", ")}` : "", all.length ? `Tags on open tasks: ${searchSuggestions(all, "", 15).join(", ")}` : ""].filter(Boolean).join(". ") });
+  const suggestions = ai.failed ? searchSuggestions(all, q) : ai.suggestions;
 
   const sendInterest = async () => {
     if (!confirming || sending) return;
@@ -113,10 +117,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
       </div>
       <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}><RefreshCw className={isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden="true" />{isFetching ? "Refreshing…" : "Refresh"}</Button>
     </div>
-    {suggestions.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Suggested keywords">
-      <span className="text-xs text-muted-foreground">Suggested:</span>
-      {suggestions.map(word => <button key={word} type="button" onClick={() => setParam("q", word)} className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{word}</button>)}
-    </div>}
+    <AiSuggestionChips className="mt-3" suggestions={suggestions} loading={ai.loading} onPick={word => setParam("q", word)} />
     <div className="mt-4 grid gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
       <div className="space-y-2"><Label htmlFor="explore-category">Category</Label>
         <Select value={filters.category} onValueChange={v => setParam("category", v, "all")}><SelectTrigger id="explore-category"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All categories</SelectItem>{TASK_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></div>

@@ -896,7 +896,7 @@ const Dashboard = () => {
                 </Select>
               </div>
             </div>
-            <TaskTagsInput value={form.tags} onChange={tags => setForm({ ...form, tags })} suggestions={suggestTags(form, form.tags)} />
+            <TaskTagsInput value={form.tags} onChange={tags => setForm({ ...form, tags })} suggestions={suggestTags(form, form.tags)} context={[form.category, form.title, form.description].filter(Boolean).join(". ")} />
             {!editingTask && <div className="space-y-2" role="radiogroup" aria-label="How you pay">
               <Label>How you pay</Label>
               <div className="grid grid-cols-2 gap-2">

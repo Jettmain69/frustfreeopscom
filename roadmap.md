@@ -163,3 +163,19 @@ Owner's second list of 6 Dec 2026:
 
 - [x] Hourly pricing (6 Dec 2026): Fixed/Hourly choice when posting, rate + maximum hours, no milestone plan, card authorized at posting and charged at the end for approved hours; worker start/stop timer plus reported hours; client approves hours. Rule tests pass; posting form checked signed in.
 - [ ] Verify a real hourly task end to end (post → worker timer → hours → approve → card charge → worker credited) — needs a second verified worker account and a real card; the saved-card charge has not been run against Whop, and cards saved before 6 Dec 2026 fall back to the Whop payment page.
+
+## Owner's list, 7 Dec 2026 (uploaded text)
+- [x] AI keyword suggestions in search, skills and tag boxes; worker search and posting tags checked signed in
+- [ ] Terms: confidentiality (shared review sources such as Git) and circumvention (no contact/payment details; deduction and suspension); 24h auto-approval wording
+- [ ] Worker can propose a revision round after approval — check
+- [ ] Wallet withdrawal returns to Wallet instead of opening the payout page
+- [ ] Recent earnings shows a code instead of the task name
+- [ ] Explore open tasks: Search button after the filters
+- [ ] Remove file upload size limit
+- [ ] File sharing in task conversation for workers — check
+- [ ] Show the number of revision rounds in task details
+- [ ] Several workers sending interest on one task; board refresh after a decline — check
+- [ ] "Task overdue" shown to worker after submission
+- [ ] Dispute evidence files for both client and worker — check
+- [ ] Workers tab hidden for workers — check
+- [ ] Quotations: "Not Interested" for featured requests; confirmation before a worker declines

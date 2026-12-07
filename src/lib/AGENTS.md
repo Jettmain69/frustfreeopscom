@@ -64,3 +64,4 @@
 - Client My Tasks groups come only from clientTaskGroup (tasks.ts): Ongoing, Completed (approved/resolved) and Closed. The client's review has no Reject button (owner removed it; Request Revision covers it); review_submission's reject action stays server-side for old rows only.
 - Owner-profile protection lets a change of rating_avg alone through (protect_owner_profile), so ratings given to the owner save; every other change by another account stays refused.
 - Public Header, signed in: only a Dashboard button with a dropdown holding Sign out (owner's rule); Post a Task / Find Work show to signed-out visitors only.
+- Keyword suggestions under search, skill and tag boxes come from useAiSuggestions → the keyword-suggestions function (signed-in only, returns short keywords, saves nothing); the fixed lists (searchSuggestions, skillSuggestions, suggestTags) are only the fallback when AI fails or nobody is signed in (signup), so AI spend is never open to visitors.

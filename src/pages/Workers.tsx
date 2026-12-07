@@ -6,6 +6,8 @@ import { AppLayout } from "@/components/app/AppLayout";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { TASK_CATEGORIES } from "@/lib/tasks";
+import { useAiSuggestions } from "@/hooks/use-ai-suggestions";
+import { AiSuggestionChips } from "@/components/app/AiSuggestionChips";
 
 const Workers = () => {
   const { role, teamRole } = useAuth();
@@ -16,6 +18,7 @@ const Workers = () => {
   const minRating = params.get("min") ?? "0";
   const setParam = (key: string, value: string, empty: string) => { const next = new URLSearchParams(params); if (!value || value === empty) next.delete(key); else next.set(key, value); setParams(next, { replace: true }); };
   const { data, isLoading, error } = useWorkerDirectory(sort);
+  const ai = useAiSuggestions("worker_search", q);
   const term = q.trim().toLowerCase();
   const shown = (data ?? []).filter(w => {
     const tags = [...(w.work_categories ?? []), ...(w.skills ?? [])];
@@ -42,6 +45,7 @@ const Workers = () => {
           <SelectContent><SelectItem value="rating">Rating</SelectItem><SelectItem value="completed">Tasks completed</SelectItem></SelectContent>
         </Select>
       </div>
+      <AiSuggestionChips className="-mt-2 mb-5" suggestions={ai.suggestions} loading={ai.loading} onPick={word => setParam("q", word, "")} />
       {isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading workers" />
         : error ? <p role="alert" className="text-sm text-destructive">Workers could not be loaded. Please refresh.</p>
         : !data?.length ? <p className="text-sm text-muted-foreground">No workers yet.</p>
