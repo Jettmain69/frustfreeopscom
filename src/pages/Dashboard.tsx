@@ -28,6 +28,7 @@ import { startWhopCheckout } from "@/lib/checkout";
 import type { TaskCategory } from "@/lib/tasks";
 import { toast } from "@/hooks/use-toast";
 import { RatingForm } from "@/components/tasks/RatingForm";
+import { ClientRatingDialog } from "@/components/tasks/ClientRatingDialog";
 import { HomeProPromotion } from "@/components/HomeProPromotion";
 import { CompletionApproval } from '@/components/tasks/CompletionApproval';
 import { TaskWorkspaceTabs } from "@/components/tasks/TaskWorkspaceTabs";
@@ -184,6 +185,7 @@ const Dashboard = () => {
   const [approvalTask, setApprovalTask] = useState<Task | null>(null);
   const [myApproved, setMyApproved] = useState<Task[]>([]);
   const [ratedTaskIds, setRatedTaskIds] = useState<Set<string>>(new Set());
+  const [ratingClientTask, setRatingClientTask] = useState<Task | null>(null);
   const [badges, setBadges] = useState<Record<string, { name: string; rating_avg: number; verified: boolean }>>({});
   const isAdmin = teamRole !== null;
   const [conversations, setConversations] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">[]>([]);
@@ -787,6 +789,7 @@ const Dashboard = () => {
           </div>)}</div>
         </section>}
 
+        {ratingClientTask && <ClientRatingDialog taskId={ratingClientTask.id} title={ratingClientTask.title} workerId={user.id} clientId={ratingClientTask.client_id} onRated={() => void loadTasks()} onClose={() => setRatingClientTask(null)} />}
         {!isClient && myApproved.some((t) => !ratedTaskIds.has(t.id)) && (
           <div className="mt-8">
             <h2 className="text-xl font-semibold">Approved — rate your client</h2>
@@ -795,7 +798,7 @@ const Dashboard = () => {
                 <article key={task.id} className="min-w-0 rounded-lg border border-border bg-card p-5 sm:p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="break-words font-semibold">{task.title}</h3><TaskStatusBadge status={task.status} /></div>
                   <p className="mt-2 text-sm font-semibold tabular-nums">{money(task.price)}</p>
-                  <RatingForm taskId={task.id} raterId={user.id} rateeId={task.client_id} rateeLabel="the client" ratedBy="worker" onDone={() => void loadTasks()} />
+                  <Button size="sm" className="mt-3" onClick={() => setRatingClientTask(task)}><Star aria-hidden="true" />Rate the client</Button>
                 </article>
               ))}
             </div>

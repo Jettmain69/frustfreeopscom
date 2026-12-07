@@ -12,7 +12,7 @@
 - Plan names, prices, features and locked/soon state come only from PLAN_OUTLINE (plans.ts); the Pro popup reads it (Settings no longer shows the all-plans outline) so plan copy cannot drift.
 - Home promotions use a fixed UTC expiry in pro-promotion.ts and recheck on timers/focus; hiding an advert never changes checkout billing.
 - Work and evidence links accept any https URL: isSecureLink (links.ts) mirrors is_secure_link(); a submission needs a link or an uploaded file.
-- A worker's rating of a client reuses the five factor columns with CLIENT_RATING_QUESTIONS; ratingLabelsFor picks the labels, so averages and review rules are unchanged.
+- A worker's rating of a client reuses the five factor columns with CLIENT_RATING_QUESTIONS; ratingLabelsFor picks the labels, so averages and review rules are unchanged. Both sides rate with the same star rows (RatingForm); the worker's opens in ClientRatingDialog so it matches the client's Work approved pop-up.
 - The Client Free vs Pro table reads CLIENT_PLAN_COMPARISON, and PLAN_OUTLINE's client plans are derived from it.
 - Terms of Service text lives only in TERMS_SECTIONS (terms.ts), rendered by TermsText for both the popup and /terms. The FAQ & Guide page is removed; /guide and /faq redirect to / so old links do not 404.
 
