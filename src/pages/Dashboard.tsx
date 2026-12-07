@@ -564,6 +564,50 @@ const Dashboard = () => {
   const workspaceTab = requestedTab === 'activity' || (requestedTab === 'favorites' && isClient) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
   const activityCount = negotiations.filter(n => n.status === 'active').length + (isClient ? tasks.filter(t => t.status === 'submitted').length : myApproved.filter(t => !ratedTaskIds.has(t.id)).length);
 
+  const clientReviewSection = isClient && tasks.some((t) => t.status === "submitted") && (
+          <div className="mt-8">
+            <h2 className="text-xl font-semibold">Awaiting your review</h2>
+            <div className="mt-4 grid gap-4">
+              {tasks.filter((t) => t.status === "submitted").map((task) => {
+                const sub = submissionsByTask[task.id];
+                return (
+                  <article key={task.id} className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="break-words font-semibold">{task.title}</h3>
+                      <Badge variant="outline">{task.category}</Badge>
+                      <TaskStatusBadge status={task.status} />
+                      <span className="font-semibold tabular-nums sm:ml-auto">{isHourly(task) ? `${money(Number(task.hourly_rate))}/hr` : money(task.price)}</span>
+                    </div>
+                    {isHourly(task) && <HourlyReview task={task} />}
+                    {sub ? (
+                      <div className="space-y-2 text-sm">
+                        <p className="text-xs text-muted-foreground">Submitted {formatDateTime(sub.submitted_at)}</p>
+                        {!isHourly(task) && <p className="rounded-md border border-primary/40 bg-primary/10 p-3 text-sm">Review by <span className="font-semibold">{formatDateTime(autoApproveAt(sub.submitted_at))}</span>. After that the work is approved automatically, the worker is paid, and no further revisions or disputes are possible.</p>}
+                        {sub.deliverable_text && <p className="whitespace-pre-wrap break-words">{sub.deliverable_text}</p>}
+                        {sub.deliverable_url && /^https?:\/\//i.test(sub.deliverable_url) && (
+                          <a href={sub.deliverable_url} target="_blank" rel="noopener noreferrer" className="block break-all text-primary underline">{sub.deliverable_url}</a>
+                        )}
+                        {sub.deliverable_file_path && (
+                          <Button variant="outline" size="sm" onClick={() => { if (sub.deliverable_file_path) void openFile(sub.deliverable_file_path); }}>
+                            <FileText aria-hidden="true" /> Open attached file
+                          </Button>
+                        )}
+                      </div>
+                    ) : <p className="text-sm text-muted-foreground">Submission details unavailable.</p>}
+                    <div className="flex flex-wrap gap-2">
+                      {!task.hours_approved_at && <Button size="sm" disabled={reviewBusy === task.id} onClick={() => setApprovalTask(task)}><CheckCircle2 aria-hidden="true" /> {isHourly(task) ? "Approve hours" : "Approve"}</Button>}
+                      {!task.hours_approved_at && <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>}
+                      {!task.hours_approved_at && <Button size="sm" variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "reject" }); }}><XCircle aria-hidden="true" /> Reject</Button>}
+                      <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setChatTask(task)}>{task.worker_revision_proposal ? "Worker proposes changes" : "Messages"}</Button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        );
+
   return (
     <main className="workspace-theme min-h-screen bg-background text-foreground">
       <AppHeader />
@@ -594,6 +638,7 @@ const Dashboard = () => {
           {isClient && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value="tasks">
+        {clientReviewSection}
         {activityCount > 0 && <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{activityCount} {activityCount === 1 ? 'item needs' : 'items need'} your attention.</span><Button size="sm" variant="outline" onClick={() => setWorkspaceTab('activity')}>{isClient ? 'Open Activity' : 'Open My Work'}</Button></AlertDescription></Alert>}
         {isClient && <PaymentDue tasks={tasks} onChanged={() => void loadTasks()} />}
         {!isClient && myLocked.length > 0 && (
@@ -719,6 +764,7 @@ const Dashboard = () => {
         )}
           </TabsContent>
           <TabsContent value="activity">
+        {clientReviewSection}
         <p className="mt-6 text-sm text-muted-foreground">{isClient ? 'Interested workers, work to review, agreements, calls and conversations appear here.' : 'Your assigned tasks, interest requests, agreements, calls and conversations appear here.'}</p>
         <ProjectAgreements userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
         <ScheduledCallsPanel userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
@@ -773,49 +819,6 @@ const Dashboard = () => {
                       <div className="mt-3"><ClientPresenceLine row={clientPresence[task.id]} /></div>
                     </div>
                     <div className="flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}>Task details</Button><Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button></div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        {isClient && tasks.some((t) => t.status === "submitted") && (
-          <div className="mt-8">
-            <h2 className="text-xl font-semibold">Awaiting your review</h2>
-            <div className="mt-4 grid gap-4">
-              {tasks.filter((t) => t.status === "submitted").map((task) => {
-                const sub = submissionsByTask[task.id];
-                return (
-                  <article key={task.id} className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="break-words font-semibold">{task.title}</h3>
-                      <Badge variant="outline">{task.category}</Badge>
-                      <TaskStatusBadge status={task.status} />
-                      <span className="font-semibold tabular-nums sm:ml-auto">{isHourly(task) ? `${money(Number(task.hourly_rate))}/hr` : money(task.price)}</span>
-                    </div>
-                    {isHourly(task) && <HourlyReview task={task} />}
-                    {sub ? (
-                      <div className="space-y-2 text-sm">
-                        <p className="text-xs text-muted-foreground">Submitted {formatDateTime(sub.submitted_at)}</p>
-                        {!isHourly(task) && <p className="rounded-md border border-primary/40 bg-primary/10 p-3 text-sm">Review by <span className="font-semibold">{formatDateTime(autoApproveAt(sub.submitted_at))}</span>. After that the work is approved automatically, the worker is paid, and no further revisions or disputes are possible.</p>}
-                        {sub.deliverable_text && <p className="whitespace-pre-wrap break-words">{sub.deliverable_text}</p>}
-                        {sub.deliverable_url && /^https?:\/\//i.test(sub.deliverable_url) && (
-                          <a href={sub.deliverable_url} target="_blank" rel="noopener noreferrer" className="block break-all text-primary underline">{sub.deliverable_url}</a>
-                        )}
-                        {sub.deliverable_file_path && (
-                          <Button variant="outline" size="sm" onClick={() => { if (sub.deliverable_file_path) void openFile(sub.deliverable_file_path); }}>
-                            <FileText aria-hidden="true" /> Open attached file
-                          </Button>
-                        )}
-                      </div>
-                    ) : <p className="text-sm text-muted-foreground">Submission details unavailable.</p>}
-                    <div className="flex flex-wrap gap-2">
-                      {!task.hours_approved_at && <Button size="sm" disabled={reviewBusy === task.id} onClick={() => setApprovalTask(task)}><CheckCircle2 aria-hidden="true" /> {isHourly(task) ? "Approve hours" : "Approve"}</Button>}
-                      {!task.hours_approved_at && <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>}
-                      {!task.hours_approved_at && <Button size="sm" variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "reject" }); }}><XCircle aria-hidden="true" /> Reject</Button>}
-                      <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setChatTask(task)}>{task.worker_revision_proposal ? "Worker proposes changes" : "Messages"}</Button>
-                    </div>
                   </article>
                 );
               })}
