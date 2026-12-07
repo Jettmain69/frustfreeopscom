@@ -509,6 +509,33 @@ export type Database = {
           },
         ]
       }
+      hidden_quote_requests: {
+        Row: {
+          created_at: string
+          quote_request_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          quote_request_id: string
+          worker_id?: string
+        }
+        Update: {
+          created_at?: string
+          quote_request_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hidden_quote_requests_quote_request_id_fkey"
+            columns: ["quote_request_id"]
+            isOneToOne: false
+            referencedRelation: "quote_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hidden_tasks: {
         Row: {
           created_at: string
@@ -1776,6 +1803,7 @@ export type Database = {
           decided_at: string | null
           decision_note: string | null
           id: string
+          initiated_by: string
           request_note: string
           responded_at: string | null
           response_note: string | null
@@ -1791,6 +1819,7 @@ export type Database = {
           decided_at?: string | null
           decision_note?: string | null
           id?: string
+          initiated_by?: string
           request_note: string
           responded_at?: string | null
           response_note?: string | null
@@ -1805,6 +1834,7 @@ export type Database = {
           decided_at?: string | null
           decision_note?: string | null
           id?: string
+          initiated_by?: string
           request_note?: string
           responded_at?: string | null
           response_note?: string | null
@@ -4043,6 +4073,7 @@ export type Database = {
           decided_at: string | null
           decision_note: string | null
           id: string
+          initiated_by: string
           request_note: string
           responded_at: string | null
           response_note: string | null
@@ -4989,6 +5020,30 @@ export type Database = {
         Returns: Json
       }
       normalized_task_tags: { Args: { _tags: string[] }; Returns: string[] }
+      offer_revision_round: {
+        Args: { _note: string; _task_id: string; _url?: string }
+        Returns: {
+          client_id: string
+          created_at: string
+          decided_at: string | null
+          decision_note: string | null
+          id: string
+          initiated_by: string
+          request_note: string
+          responded_at: string | null
+          response_note: string | null
+          response_url: string | null
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "revision_rounds"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       open_task_board: { Args: { _fast?: boolean }; Returns: Json }
       payout_finish_internal: {
         Args: { _completed: boolean; _id: string; _reason: string }
@@ -5428,6 +5483,7 @@ export type Database = {
           decided_at: string | null
           decision_note: string | null
           id: string
+          initiated_by: string
           request_note: string
           responded_at: string | null
           response_note: string | null
@@ -5529,6 +5585,7 @@ export type Database = {
           decided_at: string | null
           decision_note: string | null
           id: string
+          initiated_by: string
           request_note: string
           responded_at: string | null
           response_note: string | null

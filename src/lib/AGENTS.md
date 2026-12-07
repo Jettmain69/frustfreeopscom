@@ -17,7 +17,7 @@
 - Terms of Service text lives only in TERMS_SECTIONS (terms.ts), rendered by TermsText for both the popup and /terms. The FAQ & Guide page is removed; /guide and /faq redirect to / so old links do not 404.
 
 - Urgency lives in task_is_urgent() (the client's tasks.urgent tag, or a deadline under fast_task_window() from posting; isUrgentTask mirrors it): open_task_board(_fast) lists urgent tasks only in Dashtask, and Home plus worker_task_feed leave them out.
-- Revision rounds are revision_rounds rows moved only by request/respond/close_revision_round (approved tasks, one open round per task); they never change task status or money. The tab is TaskWorkspaceTabs (?panel=revision), with rules in revisions.ts.
+- Revision rounds are revision_rounds rows moved only by request/respond/close_revision_round, plus offer_revision_round for a worker-started round (initiated_by; it starts as responded so the client decides) (approved tasks, one open round per task); they never change task status or money. The tab is TaskWorkspaceTabs (?panel=revision), with rules in revisions.ts.
 - The one-time work-started notice and revision_requested alerts come from the notify_task_collaboration trigger on tasks, so every lock path is covered; the chat shows the notice until its notification is read.
 - A worker can decline only an agreement that has not started (respond_task_agreement(false)); worker_decline_task always refuses, because the owner removed declining an accepted task.
 - Worker disputes go through worker_raise_dispute (assigned worker, locked/submitted only, reason required; workerCanDispute mirrors it); the stamp_dispute_raiser and notify_dispute_opened triggers record tasks.dispute_raised_by and alert the other side on every dispute path.

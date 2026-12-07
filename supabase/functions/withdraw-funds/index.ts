@@ -48,8 +48,10 @@ Deno.serve(async (req) => {
     try {
       transfer = await whop('/transfers', key, { method: 'POST', headers: { 'Idempotency-Key': `wd-${request.id}` }, body: JSON.stringify({ type: 'balance', amount, currency: 'usd', origin_id: companyId, destination_id: accountId, idempotence_key: `wd-${request.id}`, notes: 'FrustFreeOps withdrawal', metadata: meta }) })
     } catch (e) {
-      await admin.rpc('payout_finish_internal', { _id: request.id, _completed: false, _reason: 'Transfer could not be started; balance returned to wallet.' })
-      return json({ error: `Withdrawal failed and your balance was returned: ${e instanceof Error ? e.message : 'Whop error'}` }, 502)
+      // Whop's own error message (never the response body) is kept so a failed withdrawal can be explained later.
+      const why = (e instanceof Error ? e.message : 'Whop error').slice(0, 200)
+      await admin.rpc('payout_finish_internal', { _id: request.id, _completed: false, _reason: `Transfer could not be started (${why}); balance returned to wallet.` })
+      return json({ error: `Withdrawal failed and your balance was returned: ${why}` }, 502)
     }
     const transferId = typeof transfer.id === 'string' ? transfer.id : null
     // 4. Send it from the worker's Whop account to their bank.

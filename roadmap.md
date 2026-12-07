@@ -166,16 +166,11 @@ Owner's second list of 6 Dec 2026:
 
 ## Owner's list, 7 Dec 2026 (uploaded text)
 - [x] AI keyword suggestions in search, skills and tag boxes; worker search and posting tags checked signed in
-- [ ] Terms: confidentiality (shared review sources such as Git) and circumvention (no contact/payment details; deduction and suspension); 24h auto-approval wording
-- [ ] Worker can propose a revision round after approval — check
-- [ ] Wallet withdrawal returns to Wallet instead of opening the payout page
-- [ ] Recent earnings shows a code instead of the task name
-- [ ] Explore open tasks: Search button after the filters
-- [ ] Remove file upload size limit
-- [ ] File sharing in task conversation for workers — check
-- [ ] Show the number of revision rounds in task details
-- [ ] Several workers sending interest on one task; board refresh after a decline — check
-- [ ] "Task overdue" shown to worker after submission
-- [ ] Dispute evidence files for both client and worker — check
-- [ ] Workers tab hidden for workers — check
-- [ ] Quotations: "Not Interested" for featured requests; confirmation before a worker declines
+- [x] Terms: confidentiality (shared sources such as Git), circumvention (no contact/payment details; deduction and suspension), 24h automatic approval; seen on /terms
+- [x] Worker can offer a revision round on approved work; client approves or declines (rule tested)
+- [x] Recent earnings shows the task name; Search button after the filters; quotation "Not Interested"; confirmation before a worker declines an agreement
+- [x] Expired timer on the worker's card after work is sent back past the deadline (timer and reminders follow the new time allowed)
+- [x] Already in place, re-checked in code: chat files, dispute files for both sides, revision count in task details, several workers' interest with live refresh, Workers tab hidden
+- [ ] Verify the worker-only screens (wallet names, Search button, Not Interested, decline pop-up, revision offer) signed in as a worker — only the owner's client/staff account was available
+- [ ] Withdrawals fail at the Whop transfer step (15 of 16); the reason is now saved with each failed withdrawal — needs one new attempt to read it
+- [ ] Upload size: task files already allow up to 2 GB (storage ceiling); raising it to 5 GB waits on the owner

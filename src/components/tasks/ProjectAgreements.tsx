@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useLiveReload } from "@/hooks/use-live-updates";
 import { FileSignature } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -17,6 +18,7 @@ export function ProjectAgreements({ userId, refreshKey, onChanged }: { userId: s
   const [open, setOpen] = useState<Agreement | null>(null);
   const [busy, setBusy] = useState(false);
   const [planBusy, setPlanBusy] = useState(false);
+  const [declining, setDeclining] = useState<Agreement | null>(null);
   const load = useCallback(async () => {
     const { data } = await supabase.from("task_agreements").select("*").eq("status", "pending").or(`client_id.eq.${userId},worker_id.eq.${userId}`).order("created_at", { ascending: false });
     setItems(data ?? []);
@@ -41,7 +43,7 @@ export function ProjectAgreements({ userId, refreshKey, onChanged }: { userId: s
     <div className="mt-4 grid gap-3">{items.map(a => <article key={a.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
       <div className="min-w-0"><p className="break-words font-medium">{a.title}</p><p className="mt-1 text-sm text-muted-foreground">{money(a.price)} · {mine(a) ? "You agreed — waiting for the other party" : "Your agreement is needed"}</p></div>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="ghost" disabled={busy} onClick={() => { if (window.confirm(`Decline "${a.title}"? The task goes back to open for other workers.`)) void respond(false, a); }}>Decline</Button>
+        <Button size="sm" variant="ghost" disabled={busy} onClick={() => setDeclining(a)}>Decline</Button>
         <Button size="sm" variant={mine(a) ? "outline" : "default"} onClick={() => setOpen(a)}><FileSignature />Review agreement</Button>
       </div>
     </article>)}</div>
@@ -59,8 +61,14 @@ export function ProjectAgreements({ userId, refreshKey, onChanged }: { userId: s
           </div>
         </dl>}
         {open && <MilestonePlan key={open.id} taskId={open.task_id} price={Number(open.price)} onBusyChange={setPlanBusy} />}
-        <DialogFooter><Button variant="outline" disabled={busy} onClick={() => void respond(false)}>Decline</Button>{open && !mine(open) && <Button disabled={busy || planBusy} onClick={() => void respond(true)}>{busy ? "Saving…" : planBusy ? "Preparing plan…" : "I Agree"}</Button>}</DialogFooter>
+        <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setDeclining(open)}>Decline</Button>{open && !mine(open) && <Button disabled={busy || planBusy} onClick={() => void respond(true)}>{busy ? "Saving…" : planBusy ? "Preparing plan…" : "I Agree"}</Button>}</DialogFooter>
       </DialogContent>
     </Dialog>
+    <AlertDialog open={declining !== null} onOpenChange={o => { if (!o) setDeclining(null); }}>
+      <AlertDialogContent className="workspace-theme border-border bg-card text-card-foreground">
+        <AlertDialogHeader><AlertDialogTitle>Decline this task?</AlertDialogTitle><AlertDialogDescription>{declining && `You are about to decline "${declining.title}" at ${money(declining.price)}. The agreement ends and the task goes back to open for other workers. This cannot be undone.`}</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogFooter><AlertDialogCancel disabled={busy}>Keep task</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={() => { const target = declining; setDeclining(null); void respond(false, target); }}>Yes, decline</AlertDialogAction></AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </section>;
 }

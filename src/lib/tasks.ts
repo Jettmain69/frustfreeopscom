@@ -187,9 +187,14 @@ export const formatCountdown = (msRemaining: number) => {
   return `${h}:${pad(m)}:${pad(s)}`;
 };
 
-/** The work timer counts down to whichever comes first: the lock window or the task's own deadline. Mirrors sync_deadline_reminders(). */
-export const workTimerEnd = (lockExpiresAt: string | null, deadline: string | null): string | null => {
+/**
+ * The work timer counts down to whichever comes first: the lock window or the task's own deadline.
+ * Work the client sent back for changes runs on the new lock window, because the original deadline may already have passed.
+ * Mirrors sync_deadline_reminders_for().
+ */
+export const workTimerEnd = (lockExpiresAt: string | null, deadline: string | null, sentBack = false): string | null => {
   if (!lockExpiresAt) return deadline;
+  if (sentBack) return lockExpiresAt;
   if (!deadline) return lockExpiresAt;
   return new Date(deadline).getTime() < new Date(lockExpiresAt).getTime() ? deadline : lockExpiresAt;
 };

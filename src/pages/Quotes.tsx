@@ -7,7 +7,7 @@ import { ArrowLeft, CalendarDays, ExternalLink, LoaderCircle, Lock, MessageSquar
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
 import { useNotifications } from "@/hooks/use-notifications";
-import { quoteCenterKey, useQuoteCenter } from "@/hooks/use-quotes";
+import { quoteCenterKey, useHiddenQuotes, useQuoteCenter } from "@/hooks/use-quotes";
 import { toast } from "@/hooks/use-toast";
 import { money } from "@/lib/currency";
 import { postedAgo } from "@/lib/explorer";
@@ -268,7 +268,10 @@ const Quotes = () => {
   const all = data ?? [];
   const selected = requestId ? all.find(r => r.id === requestId) : undefined;
   const involved = (r: QuoteRequest) => r.mine || r.threads.length > 0;
-  const shown = show === "mine" ? all.filter(involved) : all.filter(r => r.status === "open");
+  const { hiddenIds, restore } = useHiddenQuotes();
+  // "Not Interested" only hides requests the worker has not answered.
+  const hiddenCount = all.filter(r => r.status === "open" && hiddenIds.has(r.id) && !involved(r)).length;
+  const shown = show === "mine" ? all.filter(involved) : all.filter(r => r.status === "open" && (involved(r) || !hiddenIds.has(r.id)));
   if (!canUseQuotations(profile?.plan)) return (
     <AppLayout eyebrow="Quotations" title="Quotation Requests" description="Detailed briefs and workers' quotes, in one place.">
       <section aria-labelledby="quotes-locked-heading" className="mx-auto max-w-xl rounded-lg border border-primary/30 bg-primary/5 p-8 text-center">
@@ -290,6 +293,7 @@ const Quotes = () => {
           <Tabs value={show ?? "all"} onValueChange={v => update({ show: v })}>
             <TabsList className="h-auto flex-wrap"><TabsTrigger value="mine">{isClient ? "My requests" : "My conversations"}</TabsTrigger><TabsTrigger value="all">All open requests</TabsTrigger></TabsList>
           </Tabs>
+          {show !== "mine" && hiddenCount > 0 && <Button variant="ghost" size="sm" className="mt-3" onClick={() => void restore()}>Restore {hiddenCount} hidden {hiddenCount === 1 ? "request" : "requests"}</Button>}
           {!shown.length ? <p className={cn(emptyBox, "mt-6")}>{show === "mine" ? (isClient ? "You haven't requested a quotation yet. Use Request Quotation to send your first brief." : "You haven't responded to a quotation request yet.") : "No open quotation requests right now."}</p>
             : <ul className="mt-6 grid gap-4 lg:grid-cols-2">{shown.map(r => { const band = priceBandByKey(r.budget_band); return (
               <li key={r.id}>

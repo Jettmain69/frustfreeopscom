@@ -667,7 +667,7 @@ const Dashboard = () => {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-4 sm:justify-end">
-                    {task.lock_expires_at && <Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline) ?? task.lock_expires_at} onExpire={() => void loadTasks()} />}
+                    {task.lock_expires_at && <Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks()} />}
                     <Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}>Task details</Button>
                     <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
                     <Button size="sm" onClick={() => { setSubmitError(""); setSubmitHours(""); setSubmitTask(task); }}>
@@ -741,7 +741,7 @@ const Dashboard = () => {
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
                   {isClient && task.locked_by && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
                   {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" targetRole="client" taskId={task.id} /></div>}
-                  {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><p className="text-xs text-muted-foreground">Work timer</p><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline) ?? task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
+                  {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><p className="text-xs text-muted-foreground">Work timer</p><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {!isClient && negotiations.some(n => n.task_id === task.id && n.status === 'active') && <p className="mt-4 text-sm font-medium text-primary">Interest sent · awaiting client decision</p>}
                   {!isClient && negotiations.some(n => n.task_id === task.id && n.status === 'declined') && <p className="mt-4 text-sm text-muted-foreground">The client declined your interest in this task</p>}

@@ -68,6 +68,10 @@ export const TERMS_SECTIONS: { title: string; items: TermsItem[] }[] = [
         "bullet": true
       },
       {
+        "text": "If the Client does not review submitted work within 24 hours (by approving it, requesting a revision or modification, or raising a dispute), the work is approved automatically and the funds are transferred to the Worker's account. The Platform is not accountable for an approval made this way, and no further revision or modification will be allowed on that task.",
+        "bullet": true
+      },
+      {
         "text": "A single User account may hold both Client and Worker roles and may switch between them. These Terms apply to that User in whichever capacity they are acting at the time.",
         "bullet": true
       }
@@ -142,6 +146,10 @@ export const TERMS_SECTIONS: { title: string; items: TermsItem[] }[] = [
         ]
       },
       {
+        "text": "Both parties may connect the working documents through a shared source (for example Git, or a shared document or drive) where the Client and the Worker can both review the work and any edits made to it. Access to such a source is given only for the task, stays covered by this confidentiality obligation, and its link is shared through the Platform.",
+        "bullet": true
+      },
+      {
         "text": "Violation of this confidentiality obligation is a serious breach of these Terms. The Platform reserves the right to immediately suspend or permanently remove a Worker's account, withhold pending payments pending investigation, and pursue or support legal action available to the affected Client and/or the Platform under applicable law. (Note: the specific legal remedies available depend on the Worker's and Client's countries and the nature of the breach — a lawyer should confirm what can actually be enforced and how this clause should be worded for different jurisdictions.)",
         "bullet": true
       }
@@ -156,6 +164,10 @@ export const TERMS_SECTIONS: { title: string; items: TermsItem[] }[] = [
       },
       {
         "text": "Attempting to move communication, payment, or the working relationship outside the Platform to avoid fees, verification, or dispute protection is prohibited and may result in suspension of one or both accounts involved.",
+        "bullet": true
+      },
+      {
+        "text": "No contact details (such as phone numbers, email addresses, social media or messaging handles) and no payment details (such as bank, card, UPI or wallet details) may be shared between Clients and Workers. For any violation, a considerable amount will be deducted and the account will be suspended.",
         "bullet": true
       },
       {

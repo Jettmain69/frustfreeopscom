@@ -118,6 +118,8 @@ describe("work timer and review window", () => {
     expect(workTimerEnd("2026-12-07T10:00:00Z", "2026-12-06T11:00:00Z")).toBe("2026-12-06T11:00:00Z");
     expect(workTimerEnd("2026-12-06T12:00:00Z", "2026-12-10T10:00:00Z")).toBe("2026-12-06T12:00:00Z");
     expect(workTimerEnd("2026-12-06T12:00:00Z", null)).toBe("2026-12-06T12:00:00Z");
+    // Sent back for changes after the deadline passed: the timer follows the new time allowed, not the old deadline.
+    expect(workTimerEnd("2026-12-07T10:00:00Z", "2026-12-06T09:00:00Z", true)).toBe("2026-12-07T10:00:00Z");
     expect(autoApproveAt("2026-12-06T10:00:00Z").toISOString()).toBe("2026-12-07T10:00:00.000Z");
   });
 });

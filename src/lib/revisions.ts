@@ -12,6 +12,10 @@ export const revisionTabVisible = (taskStatus: string, roundCount: number) => ta
 export const canRequestRevision = (taskStatus: string, rounds: Round[], isClient: boolean) =>
   isClient && taskStatus === "approved" && !rounds.some(isOpen);
 
+/** The assigned worker may also offer a revision on approved work; the client then approves or declines it (offer_revision_round). */
+export const canOfferRevision = (taskStatus: string, rounds: Round[], isClient: boolean) =>
+  !isClient && taskStatus === "approved" && !rounds.some(isOpen);
+
 /** The worker answers a new request; the client decides once the worker has answered. */
 export const revisionNeedsMe = (rounds: Round[], isClient: boolean) =>
   rounds.some(round => round.status === (isClient ? "responded" : "requested"));

@@ -21,6 +21,7 @@ export default function Wallet() {
  const [savedPreference, setSavedPreference] = useState('weekly');
  const [requests, setRequests] = useState<Tables<'payout_requests'>[]>([]);
  const [earnings, setEarnings] = useState<Tables<'earnings_ledger'>[]>([]);
+ const [taskTitles, setTaskTitles] = useState<Record<string, string>>({});
  const [amount, setAmount] = useState('');
  const [page, setPage] = useState(0);
  const [total, setTotal] = useState(0);
@@ -36,7 +37,11 @@ export default function Wallet() {
    supabase.from('earnings_ledger').select('*').eq('worker_id', user.id).order('created_at', { ascending: false }).limit(10),
   ]);
   if (profile.error || history.error || credits.error) setError('Your wallet could not be loaded. Please try again.');
-  else { setBalance(Number(profile.data.wallet_balance)); setPreference(profile.data.payout_preference); setSavedPreference(profile.data.payout_preference); setRequests(history.data ?? []); setTotal(history.count ?? 0); setEarnings(credits.data ?? []); }
+  else { setBalance(Number(profile.data.wallet_balance)); setPreference(profile.data.payout_preference); setSavedPreference(profile.data.payout_preference); setRequests(history.data ?? []); setTotal(history.count ?? 0); setEarnings(credits.data ?? []);
+   // Earnings show the task's name; the worker can read the tasks they completed.
+   const ids = [...new Set((credits.data ?? []).map(e => e.task_id))];
+   if (ids.length) { const { data: named } = await supabase.from('tasks').select('id,title').in('id', ids); setTaskTitles(Object.fromEntries((named ?? []).map(t => [t.id, t.title]))); }
+  }
   setLoading(false);
  }, [user, role, page]);
  useEffect(() => { void load(); }, [load]);
@@ -57,7 +62,7 @@ export default function Wallet() {
   if (result.error && 'context' in result.error && result.error.context instanceof Response) body = await result.error.context.json().catch(() => null);
   setBusy(false);
   if (body?.needs_payout_method && body.url) { toast({ title: 'Add your bank account', description: 'Link a payout method on Whop, then come back to withdraw.' }); window.location.assign(body.url); return; }
-  if (result.error || body?.error) { setError(body?.error ?? 'Withdrawal could not be started. Please try again.'); await load(); return; }
+  if (result.error || body?.error) { const message = body?.error ?? 'Withdrawal could not be started. Please try again.'; setError(message); toast({ variant: 'destructive', title: 'Withdrawal not started', description: message }); await load(); return; }
   setAmount(''); toast({ title: 'Withdrawal started', description: body?.warning ?? `${money(parsed.data)} is on its way to your bank. Arrival depends on your bank's processing time.` });
   if (page !== 0) setPage(0); else await load();
  };
@@ -72,7 +77,7 @@ export default function Wallet() {
    <section className="mt-8 grid gap-8 border-y border-border py-8 sm:grid-cols-2"><div><h2 className="text-sm font-medium text-muted-foreground">Available balance</h2><p className="mt-3 text-4xl font-semibold tabular-nums">{money(balance)}</p><p className="mt-3 text-sm text-muted-foreground">Pending withdrawals are already deducted.</p></div><form onSubmit={withdraw} className="space-y-3"><Label htmlFor="withdrawal-amount">Withdrawal amount (USD)</Label><CurrencyInput id="withdrawal-amount" min="10" max={balance} required value={amount} onChange={e => setAmount(e.target.value)} disabled={busy || balance < 10} placeholder="10.00" /><Button type="submit" disabled={busy || balance < 10}><ArrowUpRight />{busy ? 'Starting…' : 'Withdraw to bank'}</Button><p className="text-xs text-muted-foreground">Minimum $10.00. Sent automatically through Whop to your linked bank account.</p></form></section>
    <section className="border-b border-border py-8"><h2 className="text-xl font-semibold">Payout Preference</h2><RadioGroup value={preference} onValueChange={setPreference} disabled={busy} className="mt-5 grid gap-4 sm:grid-cols-3">{PAYOUT_PREFERENCES.map(p => <Label key={p.value} htmlFor={`payout-${p.value}`} className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-4 text-sm leading-5"><RadioGroupItem id={`payout-${p.value}`} value={p.value} />{p.label}</Label>)}</RadioGroup><Button className="mt-5" variant="outline" disabled={busy || preference === savedPreference} onClick={() => void savePreference()}>Save preference</Button></section>
    <section className="py-8"><h2 className="text-xl font-semibold">Withdrawal history</h2><div className="mt-5 divide-y divide-border border-y border-border">{!requests.length && <p className="py-6 text-muted-foreground">No withdrawals yet.</p>}{requests.map(r => <article key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-5"><div><p className="font-semibold tabular-nums">{money(r.amount)}</p><p className="mt-1 text-sm text-muted-foreground">{timestamp(r.requested_at)} · {payoutLabel(r.payout_preference)}</p>{r.completed_at && <p className="mt-1 text-sm text-muted-foreground">Paid {timestamp(r.completed_at)}</p>}{r.failure_reason && <p className="mt-1 text-sm text-muted-foreground">{r.failure_reason}</p>}</div><span className="text-sm font-medium capitalize">{r.status}</span></article>)}</div>{total > 25 && <div className="mt-5 flex items-center justify-between"><Button variant="outline" disabled={page === 0} onClick={() => setPage(p => p - 1)}>Previous</Button><span>Page {page + 1}</span><Button variant="outline" disabled={(page + 1) * 25 >= total} onClick={() => setPage(p => p + 1)}>Next</Button></div>}</section>
-   <section className="pb-8"><h2 className="text-xl font-semibold">Recent earnings</h2><div className="mt-5 divide-y divide-border border-y border-border">{!earnings.length && <p className="py-6 text-muted-foreground">No wallet earnings recorded yet.</p>}{earnings.map(e => <article key={e.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="min-w-0"><p className="break-all text-sm">Task {e.task_id}</p><p className="mt-1 text-sm text-muted-foreground">{timestamp(e.created_at)}</p>{e.gross_amount !== null && e.commission_amount !== null && <p className="mt-1 text-sm text-muted-foreground">Task price {money(e.gross_amount)} · Worker fee {money(e.commission_amount)}</p>}</div><span className="font-semibold tabular-nums">+{money(e.amount)}</span></article>)}</div></section>
+   <section className="pb-8"><h2 className="text-xl font-semibold">Recent earnings</h2><div className="mt-5 divide-y divide-border border-y border-border">{!earnings.length && <p className="py-6 text-muted-foreground">No wallet earnings recorded yet.</p>}{earnings.map(e => <article key={e.id} className="flex flex-wrap items-center justify-between gap-3 py-4"><div className="min-w-0"><p className="break-words text-sm font-medium">{taskTitles[e.task_id] ?? "Completed task"}</p><p className="mt-1 text-sm text-muted-foreground">{timestamp(e.created_at)}</p>{e.gross_amount !== null && e.commission_amount !== null && <p className="mt-1 text-sm text-muted-foreground">Task price {money(e.gross_amount)} · Worker fee {money(e.commission_amount)}</p>}</div><span className="font-semibold tabular-nums">+{money(e.amount)}</span></article>)}</div></section>
   </>}
  </div></main>;
 }

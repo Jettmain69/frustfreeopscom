@@ -708,6 +708,20 @@
       "when": 1796653089968,
       "tag": "0100_owner_can_be_rated",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1796680486328,
+      "tag": "0101_hidden_quote_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1796680643366,
+      "tag": "0102_worker_revision_offer_and_revision_timer",
+      "breakpoints": true
     }
   ]
 }

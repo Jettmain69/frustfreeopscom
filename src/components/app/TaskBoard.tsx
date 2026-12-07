@@ -131,8 +131,10 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
       <div className="flex flex-wrap gap-2">
         {(hidden.data ?? 0) > 0 && <Button variant="ghost" size="sm" onClick={() => void unhide()}>Restore {hidden.data} hidden {hidden.data === 1 ? "task" : "tasks"}</Button>}
         {filtersActive && <Button variant="ghost" size="sm" onClick={clearAll}>Clear search and filters</Button>}
+        <Button size="sm" disabled={isFetching} onClick={() => { void refetch(); document.getElementById("task-results")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><Search className="h-4 w-4" aria-hidden="true" />Search</Button>
       </div>
     </div>
+    <div id="task-results" className="scroll-mt-24" />
   </div>;
 
   if (isLoading) return <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading tasks" />;
