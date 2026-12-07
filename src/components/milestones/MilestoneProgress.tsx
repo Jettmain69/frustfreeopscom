@@ -39,14 +39,15 @@ function SubmitForm({ milestone, final, onDone }: { milestone: Milestone; final:
   const tooBig = !!file && uploadTooBig(file.size);
   return <form className="mt-4 space-y-3 border-t border-border pt-3" onSubmit={e => { e.preventDefault(); send.mutate(); }}>
     <div><Label htmlFor={`url-${milestone.id}`}>Link to your work</Label><Input id={`url-${milestone.id}`} className="mt-1" type="url" placeholder="https://…" value={url} onChange={e => setUrl(e.target.value)} aria-invalid={linkBad} /><p className="mt-1 text-xs text-muted-foreground">{linkBad ? "The link must start with https://" : LINK_SHARING_REMINDER}</p></div>
-    <div><Label htmlFor={`file-${milestone.id}`}>Or upload a file</Label><Input id={`file-${milestone.id}`} key={file ? "picked" : "empty"} className="mt-1" type="file" onChange={e => setFile(e.target.files?.[0] ?? null)} aria-invalid={tooBig} /><p className="mt-1 text-xs text-muted-foreground">{tooBig ? UPLOAD_TOO_BIG : final ? `One file, up to ${UPLOAD_LIMIT_LABEL}. Add a link or a file, or both.` : `Optional. One file, up to ${UPLOAD_LIMIT_LABEL}.`}</p></div>
+    <div><Label htmlFor={`file-${milestone.id}`}>Or upload a file</Label><Input id={`file-${milestone.id}`} key={file ? "picked" : "empty"} className="mt-1" type="file" onChange={e => setFile(e.target.files?.[0] ?? null)} aria-invalid={tooBig} /><p className="mt-1 text-xs text-muted-foreground">{tooBig ? UPLOAD_TOO_BIG : `One file, up to ${UPLOAD_LIMIT_LABEL}. A link or a file is required; you can add both.`}</p></div>
     <div><Label htmlFor={`note-${milestone.id}`}>Note (optional)</Label><Textarea id={`note-${milestone.id}`} className="mt-1" rows={2} maxLength={4000} value={note} onChange={e => setNote(e.target.value)} placeholder="Anything the client should know about this phase" /></div>
-    <Button type="submit" size="sm" disabled={send.isPending || !phaseUploadReady(url, !!file, final) || linkBad || tooBig}>{send.isPending ? "Saving…" : final && milestone.status === "pending" ? "Complete final phase and send for review" : milestone.status === "revision_requested" ? "Send revision" : "Mark phase complete"}</Button>
+    <Button type="submit" size="sm" disabled={send.isPending || !phaseUploadReady(url, !!file) || linkBad || tooBig}>{send.isPending ? "Saving…" : final && milestone.status === "pending" ? "Complete final phase and send for review" : milestone.status === "revision_requested" ? "Send revision" : "Mark phase complete"}</Button>
   </form>;
 }
 
 function ReviewForm({ milestone, taskStatus, onDone }: { milestone: Milestone; taskStatus: string; onDone: () => void }) {
   const [feedback, setFeedback] = useState("");
+  const [problem, setProblem] = useState("");
   const review = useMutation({
     mutationFn: async (verify: boolean) => { const { error } = await supabase.rpc("review_milestone", { _milestone_id: milestone.id, _verify: verify, _feedback: feedback.trim() || null }); if (error) throw error; return verify; },
     onSuccess: verify => { setFeedback(""); toast({ title: verify ? "Milestone verified" : "Revision requested", description: "The worker has been notified." }); onDone(); },
@@ -54,16 +55,17 @@ function ReviewForm({ milestone, taskStatus, onDone }: { milestone: Milestone; t
   });
   const canRevise = canRequestMilestoneRevision(milestone, taskStatus);
   return <div className="mt-4 space-y-3 border-t border-border pt-3">
-    <div><Label htmlFor={`fb-${milestone.id}`}>Feedback</Label><Textarea id={`fb-${milestone.id}`} className="mt-1" rows={3} maxLength={4000} value={feedback} onChange={e => setFeedback(e.target.value)} placeholder="Optional. Reviewing a phase is not required: the worker keeps working and you approve the whole project at the end." /></div>
+    <div><Label htmlFor={`fb-${milestone.id}`}>Feedback</Label><Textarea id={`fb-${milestone.id}`} className="mt-1" rows={3} maxLength={4000} value={feedback} onChange={e => setFeedback(e.target.value)} aria-invalid={problem !== ""} placeholder="Needed only when you request a revision: say what should change in this phase." /></div>
     <div className="flex flex-wrap gap-2">
       <Button size="sm" disabled={review.isPending} onClick={() => review.mutate(true)}>Mark phase as checked</Button>
-      <Button size="sm" variant="outline" disabled={review.isPending || !canRevise || feedback.trim().length < 10} onClick={() => review.mutate(false)}>Request revision</Button>
+      <Button size="sm" disabled={review.isPending || !canRevise} onClick={() => { if (feedback.trim().length < 10) { setProblem("Write what should change in the Feedback box (at least 10 characters), then press Request revision."); return; } setProblem(""); review.mutate(false); }}>Request revision</Button>
     </div>
+    {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
     <p className="text-xs text-muted-foreground">{canRevise ? `${MILESTONE_REVISION_LIMIT - milestone.revision_rounds_used} of ${MILESTONE_REVISION_LIMIT} revision rounds left. A revision needs at least 10 characters of feedback.` : "Both included revision rounds are used. You can mark the phase as checked, or raise a dispute."}</p>
   </div>;
 }
 
-/** Progress tab of a task: a progress bar and the phase checklist. The worker ticks a phase complete (the client is notified); only the final phase needs the delivered work. Nothing here moves money. */
+/** Progress tab of a task: a progress bar and the phase checklist. The worker completes a phase by attaching its work (the client is notified) and the client can check it or request a revision. Nothing here moves money. */
 export function MilestoneProgress({ taskId, taskStatus, userId, clientId }: { taskId: string; taskStatus: string; userId: string; clientId: string }) {
   const queryClient = useQueryClient();
   const generate = useGenerateBlueprint(taskId);
@@ -78,12 +80,6 @@ export function MilestoneProgress({ taskId, taskStatus, userId, clientId }: { ta
     mutationFn: async (id: string) => { const { error } = await supabase.rpc("confirm_blueprint", { _blueprint_id: id }); if (error) throw error; },
     onSuccess: () => { toast({ title: "Plan confirmed" }); void refresh(); },
     onError: (e: Error) => toast({ variant: "destructive", title: "Could not confirm the plan", description: e.message }),
-  });
-  // Ticking a phase completes it at once; a link, file or note is optional except on the final phase.
-  const tick = useMutation({
-    mutationFn: async (id: string) => { const { error } = await supabase.rpc("submit_milestone", { _milestone_id: id, _note: "", _url: null, _file_path: null }); if (error) throw error; },
-    onSuccess: () => { toast({ title: "Phase completed", description: "The client has been notified." }); void refresh(); },
-    onError: (e: Error) => { toast({ variant: "destructive", title: "Could not complete this phase", description: e.message }); void refresh(); },
   });
   if (query.isLoading) return <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Loading milestones…</p>;
   if (query.isError || !query.data) return <div role="alert" className="text-sm"><p className="text-destructive">Milestones could not be loaded.</p><Button className="mt-2" size="sm" variant="outline" onClick={() => void query.refetch()}>Retry</Button></div>;
@@ -125,12 +121,7 @@ export function MilestoneProgress({ taskId, taskStatus, userId, clientId }: { ta
             {review && <p className="mt-2 whitespace-pre-wrap break-words text-muted-foreground">{review.decision === "verified" ? "Verified" : `Revision ${review.revision_round} requested`} · {stamp(review.created_at)}{review.feedback ? ` — ${review.feedback}` : ""}</p>}
           </li>;
         })}</ol>}
-        {!isClient && canSubmitMilestone(m, blueprint.status, taskStatus, milestones) && (isFinalPhase(m, milestones) || m.status === "revision_requested"
-          ? <><p className="mt-4 border-t border-border pt-3 text-sm font-medium">{m.status === "revision_requested" ? "The client asked for changes on this phase." : "Final phase: add the delivered work to complete it and send the whole project for review."}</p><SubmitForm milestone={m} final={isFinalPhase(m, milestones)} onDone={() => void refresh()} /></>
-          : <div className="mt-4 border-t border-border pt-3">
-              <div className="flex items-center gap-3"><Checkbox id={`tick-${m.id}`} checked={false} disabled={tick.isPending} onCheckedChange={v => { if (v === true) tick.mutate(m.id); }} /><Label htmlFor={`tick-${m.id}`} className="cursor-pointer">{tick.isPending ? "Saving…" : "Mark this phase as complete"}</Label></div>
-              <details className="mt-2 text-sm"><summary className="cursor-pointer text-primary">Add a link, file or note with it (optional)</summary><SubmitForm milestone={m} final={false} onDone={() => void refresh()} /></details>
-            </div>)}
+        {!isClient && canSubmitMilestone(m, blueprint.status, taskStatus, milestones) && <><p className="mt-4 border-t border-border pt-3 text-sm font-medium">{m.status === "revision_requested" ? "The client asked for changes on this phase. Attach the revised work to send it back." : isFinalPhase(m, milestones) ? "Final phase: add the delivered work to complete it and send the whole project for review." : "Attach the work for this phase, as a link or a file, to mark it complete."}</p><SubmitForm milestone={m} final={isFinalPhase(m, milestones)} onDone={() => void refresh()} /></>}
         {m.status !== "pending" && m.status !== "revision_requested" && <p className="mt-3 flex items-center gap-3 text-sm"><Checkbox checked disabled aria-label="Phase complete" />Completed</p>}
         {!isClient && blueprint.status === "agreed" && m.status === "pending" && !canSubmitMilestone(m, blueprint.status, taskStatus, milestones) && taskStatus === "locked" && <p className="mt-3 text-xs text-muted-foreground">Opens once the earlier phase is complete.</p>}
         {isClient && canReviewMilestone(m, taskStatus) && <ReviewForm milestone={m} taskStatus={taskStatus} onDone={() => void refresh()} />}

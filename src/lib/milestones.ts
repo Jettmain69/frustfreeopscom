@@ -43,8 +43,8 @@ export const canSubmitMilestone = (m: Pick<Milestone, "status" | "sequence">, bl
   blueprintStatus === "agreed" && IN_PROGRESS.includes(taskStatus) && (m.status === "pending" || m.status === "revision_requested") && !all.some(e => e.sequence < m.sequence && e.status === "pending");
 /** Uploading the last phase sends the whole project to the client's review. */
 export const isFinalPhase = (m: Pick<Milestone, "sequence">, all: Pick<Milestone, "sequence">[]) => all.every(e => e.sequence <= m.sequence);
-/** Only the final phase (the delivery) needs a link or a file; earlier phases are simply ticked complete. Mirrors submit_milestone(). */
-export const phaseUploadReady = (url: string, hasFile: boolean, final = true) => !final || url.trim() !== "" || hasFile;
+/** Every phase needs the work attached, as a link or a file, before it counts as complete (owner's rule). Mirrors submit_milestone(). */
+export const phaseUploadReady = (url: string, hasFile: boolean) => url.trim() !== "" || hasFile;
 /** Share of phases the worker has completed (ticked or verified); a phase sent back for changes is not complete. */
 export const phaseProgress = (all: Pick<Milestone, "status">[]) => { const done = all.filter(m => m.status === "submitted" || m.status === "verified").length; return { done, total: all.length, percent: all.length ? Math.round((done / all.length) * 100) : 0 }; };
 /** Progress of a task that has no phase plan, by its stage. */

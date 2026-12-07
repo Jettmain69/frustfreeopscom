@@ -32,6 +32,7 @@ describe('milestone phases', () => {
       CREATE FUNCTION public.submit_milestone(_milestone_id uuid, _note text, _url text) RETURNS public.blueprint_milestones LANGUAGE sql AS $$ SELECT NULL::public.blueprint_milestones $$;
     `);
     await db.exec(readFileSync(new URL('../../drizzle/migrations/0085_milestone_phase_uploads.sql', import.meta.url), 'utf8').replace(/--> statement-breakpoint/g, ''));
+    await db.exec(readFileSync(new URL('../../drizzle/migrations/0099_phase_work_required.sql', import.meta.url), 'utf8').replace(/--> statement-breakpoint/g, ''));
     task = (await db.query<{ id: string }>("INSERT INTO public.tasks(client_id,title,status,locked_by) VALUES ($1,'Logo','locked',$2) RETURNING id", [client, worker])).rows[0].id;
     const plan = (await db.query<{ id: string }>("INSERT INTO public.project_blueprints(task_id,status) VALUES ($1,'agreed') RETURNING id", [task])).rows[0].id;
     phases = [];
@@ -46,11 +47,16 @@ describe('milestone phases', () => {
   });
 
   it('opens phases in order and holds the plain work submission until every phase is uploaded', async () => {
-    await expect(upload(phases[1], 'https://example.com/2')).rejects.toThrow('Upload the earlier phase first');
+    await expect(upload(phases[1], 'https://example.com/2')).rejects.toThrow('Complete the earlier phase first');
     await expect(db.query('SELECT public.submit_task_work($1, $2, $3)', [task, null, 'https://example.com/all'])).rejects.toThrow('each phase');
     await upload(phases[0], null, `${task}/draft.pdf`);
     expect((await db.query<{ evidence_file_path: string }>('SELECT evidence_file_path FROM public.milestone_submissions')).rows[0].evidence_file_path).toBe(`${task}/draft.pdf`);
     expect(await status()).toBe('locked');
+  });
+
+  it('refuses to mark a middle phase complete without a link or a file', async () => {
+    await expect(upload(phases[1], null)).rejects.toThrow('Add a link to your work or upload a file to complete this phase');
+    await expect(upload(phases[1], '  ')).rejects.toThrow('Add a link to your work or upload a file to complete this phase');
   });
 
   it('lets the worker continue to the next phase without a client review', async () => {

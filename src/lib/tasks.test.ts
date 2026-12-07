@@ -129,3 +129,12 @@ describe("posting without a category", () => {
     if (!result.success) expect(result.error.issues[0].message).toBe("Choose a category");
   });
 });
+
+describe("client My Tasks sections", () => {
+  it("puts approved and resolved work under Completed, withdrawn or removed tasks under Closed, and the rest under Ongoing", async () => {
+    const { clientTaskGroup } = await import("./tasks");
+    expect(["approved", "resolved"].map(clientTaskGroup)).toEqual(["completed", "completed"]);
+    expect(["cancelled", "cancelled_fee_charged", "declined", "taken_down"].map(clientTaskGroup)).toEqual(["closed", "closed", "closed", "closed"]);
+    expect(["open", "agreement_pending", "locked", "submitted", "disputed", "payment_due"].map(clientTaskGroup)).toEqual(Array(6).fill("ongoing"));
+  });
+});

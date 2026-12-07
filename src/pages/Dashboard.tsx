@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ProTag } from "@/components/ProTag";
 import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, XCircle } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { TASK_CATEGORIES, URGENT_TAG, autoApproveAt, deadlineToIso, formatCountdown, isUrgentDeadline, taskFormSchema, toDeadlineInput, workTimerEnd } from "@/lib/tasks";
+import { TASK_CATEGORIES, URGENT_TAG, autoApproveAt, clientTaskGroup, deadlineToIso, formatCountdown, isUrgentDeadline, taskFormSchema, toDeadlineInput, workTimerEnd } from "@/lib/tasks";
 import { UPLOAD_LIMIT_LABEL, UPLOAD_TOO_BIG, uploadTooBig } from "@/lib/task-files";
 import { ClientPresenceLine, useClientPresence } from "@/components/app/ClientPresence";
 import { startWhopCheckout } from "@/lib/checkout";
@@ -176,7 +176,7 @@ const Dashboard = () => {
   const [submitFile, setSubmitFile] = useState<File | null>(null);
   const [mySubmitted, setMySubmitted] = useState<Task[]>([]);
   const [submissionsByTask, setSubmissionsByTask] = useState<Record<string, Submission>>({});
-  const [reviewing, setReviewing] = useState<{ task: Task; action: "revision" | "reject" | "dispute" } | null>(null);
+  const [reviewing, setReviewing] = useState<{ task: Task; action: "revision" | "dispute" } | null>(null);
   const [reviewComment, setReviewComment] = useState("");
   const [disputeEvidence, setDisputeEvidence] = useState("");
   const [disputeFile, setDisputeFile] = useState<File | null>(null);
@@ -479,7 +479,7 @@ const Dashboard = () => {
     await loadTasks();
   };
 
-  const runReview = async (task: Task, action: "approve" | "revision" | "reject" | "dispute", comment?: string) => {
+  const runReview = async (task: Task, action: "approve" | "revision" | "dispute", comment?: string) => {
     setReviewBusy(task.id);
     const { error } = await supabase.rpc("review_submission", { _task_id: task.id, _action: action, _comment: comment ?? null });
     setReviewBusy(null);
@@ -487,7 +487,6 @@ const Dashboard = () => {
     const messages = {
       approve: ["Work approved", "Net earnings have been credited to the worker’s wallet."],
       revision: ["Revision requested", "The task is back with the worker."],
-      reject: ["Work rejected", "The task is back with the worker to redo. The payment stays held until you approve."],
       dispute: ["Dispute opened", "The task is flagged for admin review."],
     } as const;
     toast({ title: messages[action][0], description: messages[action][1] });
@@ -500,10 +499,6 @@ const Dashboard = () => {
     if (!reviewing) return;
     if (reviewing.action === "revision" && !reviewComment.trim()) {
       setReviewError("Explain what needs to change.");
-      return;
-    }
-    if (reviewing.action === "reject" && !reviewComment.trim()) {
-      setReviewError("Give the reason for rejecting this work.");
       return;
     }
     if (reviewing.action === "dispute" && disputeFile && uploadTooBig(disputeFile.size)) { setReviewError(UPLOAD_TOO_BIG); return; }
@@ -564,6 +559,12 @@ const Dashboard = () => {
   const visibleTasks = isClient ? [...tasks].sort((a, b) => Number(b.id === focusTaskId) - Number(a.id === focusTaskId) || Number(b.status === 'open') - Number(a.status === 'open')) : tasks.filter(t => negotiations.some(n => n.task_id === t.id && n.status === 'active'));
   const requestedTab = searchParams.get('tab');
   const workspaceTab = requestedTab === 'activity' || (requestedTab === 'favorites' && isClient) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
+  // Client's My Tasks: work still in motion first, finished work second, withdrawn or removed tasks last (only when there are any).
+  const taskGroups: { title: string | null; note: string; empty: string; tasks: Task[] }[] = isClient ? [
+    { title: "Ongoing tasks", note: "Tasks that are open, being worked on, or waiting on a review or decision.", empty: "No ongoing tasks right now.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing") },
+    { title: "Completed tasks", note: "Tasks you approved, or that were settled after a dispute.", empty: "No completed tasks yet.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "completed") },
+    { title: "Closed tasks", note: "Tasks that were cancelled, declined or removed.", empty: "", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "closed") },
+  ].filter(g => g.title !== "Closed tasks" || g.tasks.length > 0) : [{ title: null, note: "", empty: "", tasks: visibleTasks }];
   const activityCount = negotiations.filter(n => n.status === 'active').length + (isClient ? tasks.filter(t => t.status === 'submitted').length : myApproved.filter(t => !ratedTaskIds.has(t.id)).length);
 
   const clientReviewSection = isClient && tasks.some((t) => t.status === "submitted") && (
@@ -599,7 +600,6 @@ const Dashboard = () => {
                     <div className="flex flex-wrap gap-2">
                       {!task.hours_approved_at && <Button size="sm" disabled={reviewBusy === task.id} onClick={() => setApprovalTask(task)}><CheckCircle2 aria-hidden="true" /> {isHourly(task) ? "Approve hours" : "Approve"}</Button>}
                       {!task.hours_approved_at && <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>}
-                      {!task.hours_approved_at && <Button size="sm" variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "reject" }); }}><XCircle aria-hidden="true" /> Reject</Button>}
                       <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
                       <Button size="sm" variant="ghost" onClick={() => setChatTask(task)}>{task.worker_revision_proposal ? "Worker proposes changes" : "Messages"}</Button>
                     </div>
@@ -694,8 +694,13 @@ const Dashboard = () => {
             <LoaderCircle className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> Loading tasks
           </div>
         ) : visibleTasks.length ? (
-          <div className="mt-4 grid gap-4">
-            {visibleTasks.map((task) => (
+          <div className="mt-4 grid gap-10">
+            {taskGroups.map((group) => (
+            <section key={group.title ?? "tasks"} aria-label={group.title ?? "Tasks"}>
+            {group.title && <div className="flex flex-wrap items-baseline gap-3"><h2 className="text-xl font-semibold">{group.title}</h2><p className="text-sm tabular-nums text-muted-foreground">{group.tasks.length}</p></div>}
+            {group.title && <p className="mt-1 text-sm text-muted-foreground">{group.tasks.length ? group.note : group.empty}</p>}
+            <div className="mt-4 grid gap-4">
+            {group.tasks.map((task) => (
               <article key={task.id} id={`task-${task.id}`} className={`grid min-w-0 scroll-mt-24 gap-5 rounded-lg border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-start sm:p-6 ${task.id === focusTaskId ? "border-primary ring-2 ring-primary/30" : "border-border"}`}>
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -749,6 +754,9 @@ const Dashboard = () => {
                   )}
                 </div>
               </article>
+            ))}
+            </div>
+            </section>
             ))}
           </div>
         ) : !isClient && myLocked.length > 0 ? null : (
@@ -976,13 +984,13 @@ const Dashboard = () => {
       <Dialog open={reviewing !== null} onOpenChange={(open) => { if (!open) setReviewing(null); }}>
         <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>{reviewing?.action === "revision" ? "Request a revision" : reviewing?.action === "reject" ? "Reject this work" : "Open a dispute"}</DialogTitle>
-            <DialogDescription>{reviewing?.action === "revision" ? "Explain what needs to change. The worker gets a fresh time window." : reviewing?.action === "reject" ? "Say why the work is not acceptable. The task goes back to the worker to redo with a fresh time window, and your payment stays held until you approve." : "Tell us what went wrong. An admin will review this task."}</DialogDescription>
+            <DialogTitle>{reviewing?.action === "revision" ? "Request a revision" : "Open a dispute"}</DialogTitle>
+            <DialogDescription>{reviewing?.action === "revision" ? "Explain what needs to change. The worker gets a fresh time window." : "Tell us what went wrong. An admin will review this task."}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleReviewSubmit} className="space-y-4">
             {reviewError && <Alert variant="destructive"><AlertDescription>{reviewError}</AlertDescription></Alert>}
             <div className="space-y-2">
-              <Label htmlFor="review-comment">{reviewing?.action === "revision" ? "What's needed" : reviewing?.action === "reject" ? "Reason for rejecting" : "Reason (optional)"}</Label>
+              <Label htmlFor="review-comment">{reviewing?.action === "revision" ? "What's needed" : "Reason (optional)"}</Label>
               <Textarea id="review-comment" rows={4} maxLength={2000} value={reviewComment} onChange={(e) => setReviewComment(e.target.value)} />
             </div>
             {reviewing?.action === "dispute" && <div className="space-y-2">
@@ -996,7 +1004,7 @@ const Dashboard = () => {
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setReviewing(null)}>Cancel</Button>
               <Button type="submit" variant={reviewing?.action === "revision" ? "default" : "destructive"} disabled={reviewBusy !== null}>
-                {reviewing?.action === "revision" ? "Send back to worker" : reviewing?.action === "reject" ? "Reject and send back" : "Open dispute"}
+                {reviewing?.action === "revision" ? "Send back to worker" : "Open dispute"}
               </Button>
             </DialogFooter>
           </form>

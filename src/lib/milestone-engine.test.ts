@@ -124,8 +124,7 @@ describe("milestone actions", () => {
     expect(isFinalPhase(one[2], one)).toBe(true);
     expect(isFinalPhase(one[1], one)).toBe(false);
   });
-  it("needs a link or a file only for the final phase; earlier phases are just ticked complete", () => {
-    expect(phaseUploadReady("", false, false)).toBe(true);
+  it("needs a link or a file on every phase before it can be marked complete", () => {
     expect(phaseProgress([{ status: "verified" }, { status: "submitted" }, { status: "revision_requested" }, { status: "pending" }])).toEqual({ done: 2, total: 4, percent: 50 });
     expect(phaseProgress([])).toEqual({ done: 0, total: 0, percent: 0 });
     expect(phaseUploadReady("", false)).toBe(false);

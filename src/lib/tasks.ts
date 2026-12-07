@@ -197,3 +197,8 @@ export const workTimerEnd = (lockExpiresAt: string | null, deadline: string | nu
 /** Mirrors review_window(): submitted work the client has not reviewed for this long is approved automatically. */
 export const REVIEW_WINDOW_HOURS = 24;
 export const autoApproveAt = (submittedAt: string) => new Date(new Date(submittedAt).getTime() + REVIEW_WINDOW_HOURS * 3600_000);
+
+/** Where a client's task sits in My Tasks: finished work is "completed", withdrawn or removed tasks are "closed", everything else is still "ongoing". */
+export const clientTaskGroup = (status: string): "ongoing" | "completed" | "closed" =>
+  status === "approved" || status === "resolved" ? "completed"
+  : ["cancelled", "cancelled_fee_charged", "declined", "taken_down"].includes(status) ? "closed" : "ongoing";
