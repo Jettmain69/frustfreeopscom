@@ -25,6 +25,8 @@ beforeAll(async () => {
   `);
   await db.exec(readFileSync(new URL('../../drizzle/migrations/0053_automated_refunds_and_owner_role_protection.sql', import.meta.url),'utf8'));
   await db.exec(readFileSync(new URL('../../drizzle/migrations/0054_protect_owner_account_and_require_funded_confirmations.sql', import.meta.url),'utf8'));
+  await db.exec('ALTER TABLE public.profiles ADD COLUMN rating_avg numeric');
+  await db.exec(readFileSync(new URL('../../drizzle/migrations/0100_owner_can_be_rated.sql', import.meta.url),'utf8'));
 }, 30000);
 afterAll(async () => { await db?.close(); });
 const newTask = async (protectedTask: boolean, status = 'open', reference = 'whop:pay_example') => {
@@ -81,4 +83,8 @@ it('rejects missing and nonfinite webhook funding amounts', async () => {
   await asUser('', 'postgres');
   await expect(db.query("SELECT public.confirm_task_payment_internal(NULL,NULL,'whop:pay_example',NULL)")).rejects.toThrow('Valid Whop funding');
   await expect(db.query("SELECT public.confirm_task_payment_internal(NULL,'NaN','whop:pay_example',NULL)")).rejects.toThrow('Valid Whop funding');
+});it('lets a rating from another member refresh the owner\'s rating average, and nothing else', async () => {
+  await asUser(support,'postgres'); await db.query('UPDATE public.profiles SET rating_avg=4.5 WHERE user_id=$1',[owner]);
+  expect(Number((await db.query<{rating_avg:string}>('SELECT rating_avg FROM public.profiles WHERE user_id=$1',[owner])).rows[0].rating_avg)).toBe(4.5);
+  await expect(db.query("UPDATE public.profiles SET rating_avg=5, name='Changed' WHERE user_id=$1",[owner])).rejects.toThrow('Only the primary owner');
 });

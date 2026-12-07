@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
+import { ChevronDown, LogOut, Menu, X } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { supabase } from "@/integrations/supabase/client";
+import { disablePush } from "@/lib/push";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import logoFull from "@/assets/logo-full.svg";
@@ -16,6 +19,9 @@ export const Header = () => {
   const [activeSection, setActiveSection] = useState("hero");
   const location = useLocation();
   const { user } = useAuth();
+  const navigate = useNavigate();
+  // Same sign-out as the workspace header: this device stops receiving push notifications first.
+  const signOut = async () => { setMenuOpen(false); await disablePush().catch(() => undefined); await supabase.auth.signOut(); navigate("/"); };
 
   useEffect(() => {
     setMenuOpen(false);
@@ -52,17 +58,30 @@ export const Header = () => {
             {navLinks.map(link => <Link key={link.label} to={link.href} onClick={() => onNavigate(link.href)} aria-current={active(link.href) ? "page" : undefined} className="public-nav-link px-3 py-2 text-sm font-medium">{link.label}</Link>)}
           </nav>
           <div className="hidden items-center gap-2 md:flex">
-            <Button asChild size="sm" variant="outline"><Link to={user ? "/dashboard" : "/auth"}>{user ? "Dashboard" : "Sign in"}</Link></Button>
-            <Button asChild size="sm"><Link to="/auth?mode=signup&role=client">Post a Task</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link to="/auth?mode=signup&role=worker">Find Work</Link></Button>
+            {user ? <div className="flex items-center">
+              <Button asChild size="sm" className="rounded-r-none"><Link to="/dashboard">Dashboard</Link></Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild><Button size="sm" className="rounded-l-none border-l border-primary-foreground/30 px-2" aria-label="Account menu"><ChevronDown aria-hidden="true" /></Button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => void signOut()}><LogOut aria-hidden="true" />Sign out</DropdownMenuItem></DropdownMenuContent>
+              </DropdownMenu>
+            </div> : <>
+              <Button asChild size="sm" variant="outline"><Link to="/auth">Sign in</Link></Button>
+              <Button asChild size="sm"><Link to="/auth?mode=signup&role=client">Post a Task</Link></Button>
+              <Button asChild size="sm" variant="outline"><Link to="/auth?mode=signup&role=worker">Find Work</Link></Button>
+            </>}
           </div>
           <Button variant="ghost" size="icon" className="md:hidden" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</Button>
         </div>
         {menuOpen && <nav id="mobile-navigation" aria-label="Mobile navigation" className="flex flex-col gap-3 border-t border-border py-4 md:hidden">
           {navLinks.map(link => <Link key={link.label} to={link.href} onClick={() => onNavigate(link.href)} aria-current={active(link.href) ? "page" : undefined} className="public-nav-link px-3 py-2 text-sm font-medium">{link.label}</Link>)}
-          <Button asChild variant="outline"><Link to={user ? "/dashboard" : "/auth"}>{user ? "Dashboard" : "Sign in"}</Link></Button>
-          <Button asChild><Link to="/auth?mode=signup&role=client">Post a Task</Link></Button>
-          <Button asChild variant="outline"><Link to="/auth?mode=signup&role=worker">Find Work</Link></Button>
+          {user ? <>
+            <Button asChild><Link to="/dashboard">Dashboard</Link></Button>
+            <Button variant="outline" onClick={() => void signOut()}><LogOut aria-hidden="true" />Sign out</Button>
+          </> : <>
+            <Button asChild variant="outline"><Link to="/auth">Sign in</Link></Button>
+            <Button asChild><Link to="/auth?mode=signup&role=client">Post a Task</Link></Button>
+            <Button asChild variant="outline"><Link to="/auth?mode=signup&role=worker">Find Work</Link></Button>
+          </>}
         </nav>}
       </div>
     </header>
