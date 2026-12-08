@@ -46,35 +46,39 @@ export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = fals
   const plan = useBlueprint(task.id);
   const showMilestones = Boolean(plan.data?.blueprint) || (task.status === "locked" && plan.data?.price != null && milestoneEligible(plan.data.price));
   const started = task.locked_by !== null && ["locked", "submitted", "approved", "disputed", "resolved"].includes(task.status);
-  const showRecordings = started && (isClient || userId === task.locked_by);
+  // A client opening "Worker details" before a worker is on the task still sees every section, each saying when it opens.
+  const awaitingWorker = isClient && !started && !hideMessages && clientTaskGroup(task.status) === "ongoing";
+  const waitNote = (text: string) => <p className="rounded-md border border-border p-4 text-sm text-muted-foreground">{text}</p>;
+  const showRecordings = (started && (isClient || userId === task.locked_by)) || awaitingWorker;
   const reopen = useReopenRequests(task.id);
   const showReopen = reopenTabVisible(task.status, isClient, reopen.data?.length ?? 0);
   // Progress is always available once work has started; with a phase plan it is the checklist, otherwise the task's stage.
-  const showProgress = showMilestones || started;
+  const showProgress = showMilestones || started || awaitingWorker;
   const requested = params.get("panel");
   const panel = requested === "milestones" ? "progress" : requested;
   const tab = panel === "details" || (panel === "revision" && showRevision) || (panel === "progress" && showProgress) || (panel === "recordings" && showRecordings) || (panel === "reopen" && showReopen) ? panel : hideMessages ? "details" : "messages";
   const setTab = (value: string) => setParams(prev => { const next = new URLSearchParams(prev); if (value === "messages") next.delete("panel"); else next.set("panel", value); return next; }, { replace: true });
   return <Tabs value={tab} onValueChange={setTab}>
     <TabsList className="h-auto flex-wrap justify-start">
-      {!hideMessages && <TabsTrigger value="messages">Messages</TabsTrigger>}
+      {!hideMessages && <TabsTrigger value="messages">{isClient ? "Chat with worker" : "Messages"}</TabsTrigger>}
       <TabsTrigger value="details">{isClient && clientTaskGroup(task.status) === "completed" ? "Task details" : "Timeline"}</TabsTrigger>
       {showProgress && <TabsTrigger value="progress">Progress</TabsTrigger>}
       {showRevision && <TabsTrigger value="revision">Revision Round{revisionNeedsMe(rounds.data ?? [], isClient) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>}
       {showRecordings && <TabsTrigger value="recordings">Recordings</TabsTrigger>}
       {showReopen && <TabsTrigger value="reopen">More updates{reopenNeedsMe(reopen.data?.[0], userId) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>}
     </TabsList>
-    {!hideMessages && <TabsContent value="messages" className="mt-4">{messages}</TabsContent>}
+    {!hideMessages && <TabsContent value="messages" className="mt-4">{awaitingWorker ? waitNote("No worker is on this task yet. The chat opens here as soon as you accept a worker.") : messages}</TabsContent>}
     <TabsContent value="details" className="mt-4"><TaskDetails taskId={task.id} userId={userId} onChanged={onChanged} /></TabsContent>
     {showProgress && <TabsContent value="progress" className="mt-4">{showMilestones
       ? <MilestoneProgress taskId={task.id} taskStatus={task.status} userId={userId} clientId={task.client_id} />
+      : awaitingWorker ? waitNote("Progress and milestones show here once a worker starts on this task.")
       : <div className="space-y-2 rounded-md border border-border p-4" aria-label="Task progress">
           <div className="flex items-center justify-between gap-3 text-sm"><p className="font-semibold">Progress</p><p className="tabular-nums text-muted-foreground">{stageProgress(task.status)}%</p></div>
           <Progress value={stageProgress(task.status)} aria-label={`${stageProgress(task.status)}% complete`} />
           <p className="text-xs text-muted-foreground">{task.status === "locked" ? "The worker is working on this task." : task.status === "submitted" ? "The work is submitted and waiting for the client's review." : task.status === "disputed" ? "This task is in dispute and with our team." : "This task is complete."}</p>
         </div>}</TabsContent>}
     {showRevision && <TabsContent value="revision" className="mt-4"><RevisionRounds taskId={task.id} taskStatus={task.status} isClient={isClient} onChanged={onChanged} /></TabsContent>}
-    {showRecordings && <TabsContent value="recordings" className="mt-4"><TaskRecordings taskId={task.id} /></TabsContent>}
+    {showRecordings && <TabsContent value="recordings" className="mt-4">{awaitingWorker ? waitNote("Recordings can be uploaded here once a worker is on this task.") : <TaskRecordings taskId={task.id} />}</TabsContent>}
     {showReopen && <TabsContent value="reopen" className="mt-4"><TaskReopen taskId={task.id} taskStatus={task.status} userId={userId} isClient={isClient} /></TabsContent>}
   </Tabs>;
 }
