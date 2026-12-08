@@ -722,6 +722,13 @@
       "when": 1796680643366,
       "tag": "0102_worker_revision_offer_and_revision_timer",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1796767045349,
+      "tag": "0103_owner_can_be_paid",
+      "breakpoints": true
     }
   ]
 }

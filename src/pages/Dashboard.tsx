@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ProTag } from "@/components/ProTag";
 import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, History } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -195,7 +195,9 @@ const Dashboard = () => {
   const [chatTask, setChatTask] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by"> | null>(null);
   const workerQualified = workerPayoutVerified(profile);
   // Workers see when the client behind each task was last active.
-  const phaseOverview = usePhaseOverview(role === "client" ? tasks.filter(t => clientTaskGroup(t.status) === "ongoing").map(t => t.id) : []);
+  // Timeline opens the task workspace without the conversation; Messages opens it with it.
+  const [workspaceNoChat, setWorkspaceNoChat] = useState(false);
+  const phaseOverview = usePhaseOverview(role === "client" ? tasks.filter(t => clientTaskGroup(t.status) === "ongoing").map(t => t.id) : myLocked.map(t => t.id));
   const clientPresence = useClientPresence(role === "worker" ? [...tasks, ...myLocked, ...mySubmitted].map(t => t.id) : []).data ?? {};
 
   const loadSubmissions = useCallback(async (list: Task[]) => {
@@ -526,8 +528,9 @@ const Dashboard = () => {
     setChatTask(task);
   };
 
-  /** Opens the task's workspace on its full brief instead of the chat. */
+  /** Opens the task's timeline and brief, without the conversation. */
   const openTaskDetails = (task: Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">) => {
+    setWorkspaceNoChat(true);
     setSearchParams(prev => { const next = new URLSearchParams(prev); next.set("panel", "details"); return next; }, { replace: true });
     setChatTask(task);
   };
@@ -675,12 +678,13 @@ const Dashboard = () => {
                   </div>
                   <div className="flex flex-wrap items-center gap-4 sm:justify-end">
                     {task.lock_expires_at && <Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks()} />}
-                    <Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}>Task details</Button>
+                    <Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><History aria-hidden="true" />Timeline</Button>
                     <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
                     <Button size="sm" onClick={() => { setSubmitError(""); setSubmitHours(""); setSubmitTask(task); }}>
                       <Send aria-hidden="true" /> Submit Work
                     </Button>
                   </div>
+                  <TaskProgressTrack viewer="worker" taskStatus={task.status} phases={phaseOverview.data?.[task.id]} onOpen={() => openTaskProgress(task)} />
                 </article>
               ))}
             </div>
@@ -744,7 +748,7 @@ const Dashboard = () => {
                   {isClient && task.approved_price !== null && (!isHourly(task) || task.hours_approved_at) && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))} · Total {money(task.approved_price + marketplaceFee(task.approved_price) + Number(task.protection_fee ?? 0))}</p>}
                   {isClient && <TaskClientActions task={task} onChanged={() => void loadTasks()} />}
                   {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ ...emptyTaskForm, title: task.title, description: task.description, category: task.category as TaskCategory, fixed_price: String(task.max_price ?? ""), deadline: toDeadlineInput(task.deadline), tags: task.tags, urgent: task.urgent }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
-                  {isClient && task.locked_by && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}>Task details</Button><Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button></div>}
+                  {isClient && task.locked_by && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><History aria-hidden="true" />Timeline</Button><Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button></div>}
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
                   {isClient && task.locked_by && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
                   {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" targetRole="client" taskId={task.id} /></div>}
@@ -828,7 +832,7 @@ const Dashboard = () => {
                         : <p className="mt-2 text-sm text-muted-foreground">Submitted {formatDateTime(sub.submitted_at)} · approved automatically on {formatDateTime(autoApproveAt(sub.submitted_at))} if the client does not review it first.</p>)}
                       <div className="mt-3"><ClientPresenceLine row={clientPresence[task.id]} /></div>
                     </div>
-                    <div className="flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}>Task details</Button><Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button></div>
+                    <div className="flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><History aria-hidden="true" />Timeline</Button><Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button></div>
                   </article>
                 );
               })}
@@ -858,12 +862,13 @@ const Dashboard = () => {
       <Dialog open={chatTask !== null} onOpenChange={open => {
         if (open) return;
         setChatTask(null);
+        setWorkspaceNoChat(false);
         // Clear the task panel only on close, never when a tab changes.
         setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("panel"); return next; }, { replace: true });
       }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
-          <DialogHeader><DialogTitle>{chatTask?.title}</DialogTitle><DialogDescription>{chatTask ? formatStatus(chatTask.status) : "Task conversation"}</DialogDescription></DialogHeader>
-          {chatTask && <TaskWorkspaceTabs task={chatTask} userId={user.id} onChanged={() => void loadTasks()} />}
+          <DialogHeader><DialogTitle>{chatTask?.title}</DialogTitle><DialogDescription>{chatTask ? formatStatus(chatTask.status) : "Task"}</DialogDescription></DialogHeader>
+          {chatTask && <TaskWorkspaceTabs task={chatTask} userId={user.id} hideMessages={workspaceNoChat} onChanged={() => void loadTasks()} />}
         </DialogContent>
       </Dialog>
       <Dialog open={createOpen} onOpenChange={open => { if (open) setCreateOpen(true); else closeTaskForm(); }}>

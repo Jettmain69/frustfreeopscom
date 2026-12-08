@@ -66,3 +66,5 @@
 - Public Header, signed in: only a Dashboard button with a dropdown holding Sign out (owner's rule); Post a Task / Find Work show to signed-out visitors only.
 - Keyword suggestions under search, skill and tag boxes come from useAiSuggestions → the keyword-suggestions function (signed-in only, returns short keywords, saves nothing); the fixed lists (searchSuggestions, skillSuggestions, suggestTags) are only the fallback when AI fails or nobody is signed in (signup), so AI spend is never open to visitors.
 - The dotted progress line on client task cards comes only from taskTrack (milestones.ts) fed by usePhaseOverview (one query for all ongoing tasks); do not fetch a plan per card.
+- TaskProgressTrack serves both sides (viewer prop); the Timeline button opens TaskWorkspaceTabs with hideMessages, so chat is reached only from Messages.
+- protect_owner_profile lets other callers change only rating_avg and wallet_balance on the owner row, because approval credits and ratings are written by server functions acting for another member.

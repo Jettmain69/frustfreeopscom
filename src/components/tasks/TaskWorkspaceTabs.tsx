@@ -29,8 +29,8 @@ function WorkStartedNotice({ taskId }: { taskId: string }) {
   </div>;
 }
 
-/** A task's conversation, full brief (?panel=details) and Progress (?panel=progress), plus a separate Revision Round tab once the work has been approved. */
-export function TaskWorkspaceTabs({ task, userId, onChanged }: { task: WorkspaceTask; userId: string; onChanged?: () => void }) {
+/** A task's conversation, timeline and brief (?panel=details) and Progress (?panel=progress), plus a separate Revision Round tab once the work has been approved. hideMessages leaves the conversation out (opened from the Timeline button). */
+export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = false }: { task: WorkspaceTask; userId: string; onChanged?: () => void; hideMessages?: boolean }) {
   const [params, setParams] = useSearchParams();
   const rounds = useRevisionRounds(task.id);
   const isClient = userId === task.client_id;
@@ -52,18 +52,18 @@ export function TaskWorkspaceTabs({ task, userId, onChanged }: { task: Workspace
   const showProgress = showMilestones || started;
   const requested = params.get("panel");
   const panel = requested === "milestones" ? "progress" : requested;
-  const tab = panel === "details" || (panel === "revision" && showRevision) || (panel === "progress" && showProgress) || (panel === "recordings" && showRecordings) || (panel === "reopen" && showReopen) ? panel : "messages";
+  const tab = panel === "details" || (panel === "revision" && showRevision) || (panel === "progress" && showProgress) || (panel === "recordings" && showRecordings) || (panel === "reopen" && showReopen) ? panel : hideMessages ? "details" : "messages";
   const setTab = (value: string) => setParams(prev => { const next = new URLSearchParams(prev); if (value === "messages") next.delete("panel"); else next.set("panel", value); return next; }, { replace: true });
   return <Tabs value={tab} onValueChange={setTab}>
     <TabsList className="h-auto flex-wrap justify-start">
-      <TabsTrigger value="messages">Messages</TabsTrigger>
-      <TabsTrigger value="details">Task details</TabsTrigger>
+      {!hideMessages && <TabsTrigger value="messages">Messages</TabsTrigger>}
+      <TabsTrigger value="details">Timeline</TabsTrigger>
       {showProgress && <TabsTrigger value="progress">Progress</TabsTrigger>}
       {showRevision && <TabsTrigger value="revision">Revision Round{revisionNeedsMe(rounds.data ?? [], isClient) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>}
       {showRecordings && <TabsTrigger value="recordings">Recordings</TabsTrigger>}
       {showReopen && <TabsTrigger value="reopen">More updates{reopenNeedsMe(reopen.data?.[0], userId) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>}
     </TabsList>
-    <TabsContent value="messages" className="mt-4">{messages}</TabsContent>
+    {!hideMessages && <TabsContent value="messages" className="mt-4">{messages}</TabsContent>}
     <TabsContent value="details" className="mt-4"><TaskDetails taskId={task.id} userId={userId} onChanged={onChanged} /></TabsContent>
     {showProgress && <TabsContent value="progress" className="mt-4">{showMilestones
       ? <MilestoneProgress taskId={task.id} taskStatus={task.status} userId={userId} clientId={task.client_id} />
