@@ -12,7 +12,7 @@ import { toast } from "@/hooks/use-toast";
 import { REPORT_REASONS } from "@/lib/reports";
 
 /** Clients report workers and workers report clients; the button is hidden when the other person holds the same role (also enforced by the database). */
-export function ReportUserButton({ userId, userName, targetRole, taskId, size = "sm", label = "Report User" }: { userId: string; userName?: string; targetRole: "client" | "worker"; taskId?: string; size?: "sm" | "default"; label?: string }) {
+export function ReportUserButton({ userId, userName, targetRole, taskId, size = "sm", label = "Report User", danger = false }: { userId: string; userName?: string; targetRole: "client" | "worker"; taskId?: string; size?: "sm" | "default"; label?: string; /** Red flag and text, for the report option on a client's ongoing task. */ danger?: boolean }) {
   const { user, role } = useAuth();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -31,7 +31,7 @@ export function ReportUserButton({ userId, userName, targetRole, taskId, size = 
     toast({ title: "Report submitted", description: data?.report_code ? `Report ID ${data.report_code}. Our team will review it.` : "Our team will review it." });
   };
   return <>
-    <Button type="button" variant="ghost" size={size} className="text-muted-foreground" onClick={() => setOpen(true)}><Flag className="h-4 w-4" aria-hidden="true" />{label}</Button>
+    <Button type="button" variant={danger ? "outline" : "ghost"} size={size} className={danger ? "border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" : "text-muted-foreground"} onClick={() => setOpen(true)}><Flag className="h-4 w-4" aria-hidden="true" />{label}</Button>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
         <DialogHeader><DialogTitle>Report {userName ?? "user"}</DialogTitle><DialogDescription>Reports are private and reviewed by our team.</DialogDescription></DialogHeader>
