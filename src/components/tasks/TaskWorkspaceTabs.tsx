@@ -16,6 +16,7 @@ import { TaskRecordings } from "./TaskRecordings";
 import { TaskReopen, useReopenRequests } from "./TaskReopen";
 import { reopenNeedsMe, reopenTabVisible } from "@/lib/reopen";
 import { TaskDetails } from "./TaskDetails";
+import { WorkerProfileSummary } from "@/components/app/WorkerProfileSummary";
 
 type WorkspaceTask = { id: string; status: string; client_id: string; locked_by: string | null };
 
@@ -31,7 +32,7 @@ function WorkStartedNotice({ taskId }: { taskId: string }) {
 }
 
 /** A task's conversation, timeline and brief (?panel=details) and Progress (?panel=progress), plus a separate Revision Round tab once the work has been approved. hideMessages leaves the conversation out (opened from the Timeline button). */
-export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = false }: { task: WorkspaceTask; userId: string; onChanged?: () => void; hideMessages?: boolean }) {
+export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = false, workers }: { task: WorkspaceTask; userId: string; onChanged?: () => void; hideMessages?: boolean; /** Client only: the assigned worker, or every worker who sent interest, whose profile is shown above the sections. */ workers?: string[] }) {
   const [params, setParams] = useSearchParams();
   const rounds = useRevisionRounds(task.id);
   const isClient = userId === task.client_id;
@@ -58,7 +59,9 @@ export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = fals
   const panel = requested === "milestones" ? "progress" : requested;
   const tab = panel === "details" || (panel === "revision" && showRevision) || (panel === "progress" && showProgress) || (panel === "recordings" && showRecordings) || (panel === "reopen" && showReopen) ? panel : hideMessages ? "details" : "messages";
   const setTab = (value: string) => setParams(prev => { const next = new URLSearchParams(prev); if (value === "messages") next.delete("panel"); else next.set("panel", value); return next; }, { replace: true });
-  return <Tabs value={tab} onValueChange={setTab}>
+  return <>
+  {isClient && workers && workers.length > 0 && <div className="mb-4 space-y-3">{workers.map(id => <WorkerProfileSummary key={id} workerId={id} label={task.locked_by === id ? "Your worker" : "Interested worker"} />)}</div>}
+  <Tabs value={tab} onValueChange={setTab}>
     <TabsList className="h-auto flex-wrap justify-start">
       {!hideMessages && <TabsTrigger value="messages">{isClient ? "Chat with worker" : "Messages"}</TabsTrigger>}
       <TabsTrigger value="details">{isClient && clientTaskGroup(task.status) === "completed" ? "Task details" : "Timeline"}</TabsTrigger>
@@ -80,5 +83,6 @@ export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = fals
     {showRevision && <TabsContent value="revision" className="mt-4"><RevisionRounds taskId={task.id} taskStatus={task.status} isClient={isClient} onChanged={onChanged} /></TabsContent>}
     {showRecordings && <TabsContent value="recordings" className="mt-4">{awaitingWorker ? waitNote("Recordings can be uploaded here once a worker is on this task.") : <TaskRecordings taskId={task.id} />}</TabsContent>}
     {showReopen && <TabsContent value="reopen" className="mt-4"><TaskReopen taskId={task.id} taskStatus={task.status} userId={userId} isClient={isClient} /></TabsContent>}
-  </Tabs>;
+  </Tabs>
+  </>;
 }

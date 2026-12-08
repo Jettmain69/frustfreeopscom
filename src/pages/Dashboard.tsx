@@ -75,6 +75,8 @@ type TaskFormState = {
   category: TaskCategory | "";
   fixed_price: string;
   pricing_type: "fixed" | "hourly";
+  /** Set on the draft once the client is back from authorizing the card for this hourly post. */
+  cardAuthorized?: boolean;
   hourly_rate: string;
   max_hours: string;
   deadline: string;
@@ -124,9 +126,15 @@ const Dashboard = () => {
     const draft = sessionStorage.getItem(TASK_DRAFT_KEY);
     if (!draft || !new URLSearchParams(window.location.search).has("payment_method")) return;
     sessionStorage.removeItem(TASK_DRAFT_KEY);
-    try { setForm({ ...emptyTaskForm, ...JSON.parse(draft) }); setCreateOpen(true); } catch { /* ignore bad draft */ }
+    try {
+      const saved = { ...emptyTaskForm, ...JSON.parse(draft) } as TaskFormState;
+      setForm(saved); setCreateOpen(true);
+      // An hourly post that just went through card authorization is posted without another click.
+      if (saved.pricing_type === "hourly" && saved.cardAuthorized) setPendingHourly(saved);
+    } catch { /* ignore bad draft */ }
     void refreshProfile?.();
   }, [refreshProfile]);
+  const [pendingHourly, setPendingHourly] = useState<TaskFormState | null>(null);
   const [formError, setFormError] = useState("");
   const [confirmCancelPost, setConfirmCancelPost] = useState(false);
   const [focusTaskId, setFocusTaskId] = useState<string | null>(null);
@@ -318,6 +326,35 @@ const Dashboard = () => {
     setSigningOut(false);
   };
 
+  /** Posts an hourly task. Right after card authorization the confirmation can arrive a few seconds late, so `attempts` retries only that refusal. */
+  const postHourly = async (f: TaskFormState, attempts = 1) => {
+    setFormError("");
+    setSavingTask(true);
+    let message = "";
+    for (let i = 0; i < attempts; i++) {
+      const { error } = await supabase.rpc("post_hourly_task", { _title: f.title, _description: f.description, _category: f.category, _rate: Number(f.hourly_rate), _max_hours: Number(f.max_hours), _deadline: null, _tags: f.tags, _urgent: true });
+      if (!error) {
+        setSavingTask(false);
+        setForm(emptyTaskForm);
+        setCreateOpen(false);
+        toast({ title: "Card authorized, hourly task is live", description: "It is listed in Dashtask, where workers can now send their interest. Your card is charged only at the end, for the hours you approve." });
+        void refreshProfile?.();
+        await loadTasks();
+        return;
+      }
+      message = error.message;
+      if (!/payment method/i.test(message)) break;
+      if (i < attempts - 1) await new Promise(resolve => window.setTimeout(resolve, 2500));
+    }
+    setSavingTask(false);
+    setFormError(/payment method/i.test(message) ? "Your card authorization is not confirmed yet. Wait a moment, then press Post hourly task." : message);
+  };
+  useEffect(() => {
+    if (!pendingHourly || !user || role !== "client") return;
+    setPendingHourly(null);
+    void postHourly(pendingHourly, 8);
+  }, [pendingHourly, user, role]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!user || role !== "client") return;
@@ -334,15 +371,21 @@ const Dashboard = () => {
       const offerError = hourlyOfferError(form.hourly_rate, form.max_hours);
       // Hourly tasks have no deadline date and always go to Dashtask (post_hourly_task enforces the tag).
       if (offerError) { setFormError(offerError); return; }
-      setFormError("");
-      setSavingTask(true);
-      const { error: hourlyError } = await supabase.rpc("post_hourly_task", { _title: result.data.title, _description: result.data.description, _category: result.data.category, _rate: Number(form.hourly_rate), _max_hours: Number(form.max_hours), _deadline: null, _tags: form.tags, _urgent: true });
-      setSavingTask(false);
-      if (hourlyError) { setFormError(hourlyError.message); return; }
-      setForm(emptyTaskForm);
-      setCreateOpen(false);
-      toast({ title: "Hourly task is live", description: "It is listed in Dashtask, where workers can now send their interest. Your card is charged only at the end, for the hours you approve." });
-      await loadTasks();
+      // Owner's rule: the next step after rate and hours is always card authorization; the task is posted on the way back.
+      if (!form.cardAuthorized) {
+        setFormError("");
+        setSavingTask(true);
+        try {
+          sessionStorage.setItem(TASK_DRAFT_KEY, JSON.stringify({ ...form, cardAuthorized: true }));
+          window.location.href = await startWhopCheckout({ kind: "payment_method" });
+        } catch (e) {
+          sessionStorage.removeItem(TASK_DRAFT_KEY);
+          setSavingTask(false);
+          setFormError((e as Error).message || "Card authorization could not be opened. Try again.");
+        }
+        return;
+      }
+      await postHourly(form);
       return;
     }
 
@@ -753,6 +796,13 @@ const Dashboard = () => {
                     <RatingForm taskId={task.id} raterId={user.id} rateeId={task.locked_by} rateeLabel="the worker" onDone={() => void loadTasks()} />
                   )}
                   {isClient && task.status === "scheduling_open" && <ClientSlotsEditor taskId={task.id} />}
+                  {/* Before a worker is accepted, each interested worker is accepted or declined right on the post; their name opens their profile. */}
+                  {isClient && !task.locked_by && task.status === "open" && negotiations.filter(n => n.task_id === task.id && n.status === "active").map(n => (
+                    <div key={n.id} className="mt-4 border-t border-border pt-3">
+                      <p className="break-words text-xs text-muted-foreground">Interested worker: <Link to={`/workers/${n.worker_id}`} className="font-medium text-primary underline-offset-4 hover:underline">{n.worker_name}</Link></p>
+                      <div className="mt-2 flex flex-wrap gap-2"><Button size="sm" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: task.id, worker: n.worker_name, title: task.title, accept: true })}><CheckCircle2 aria-hidden="true" />Accept</Button><Button size="sm" variant="outline" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: task.id, worker: n.worker_name, title: task.title, accept: false })}>Decline</Button><ReportUserButton danger label="Report worker" userId={n.worker_id} userName={n.worker_name} targetRole="worker" taskId={task.id} /></div>
+                    </div>
+                  ))}
                   <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                     <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
                     {task.deadline ? `Deadline ${formatDate(task.deadline)}` : isClient ? `Posted ${formatDate(task.created_at)}` : "No deadline"}
@@ -769,13 +819,6 @@ const Dashboard = () => {
                   {isClient && clientTaskGroup(task.status) === "ongoing" && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" onClick={() => setChatTask(task)}><ClipboardList aria-hidden="true" />Worker details</Button></div>}
                   {isClient && clientTaskGroup(task.status) === "ongoing" && task.locked_by && <div className="mt-2 flex flex-wrap gap-2 sm:justify-end"><ReportUserButton danger label="Report worker" userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
                   {isClient && task.locked_by && clientTaskGroup(task.status) === "completed" && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><FileText aria-hidden="true" />Task details</Button></div>}
-                  {/* Before a worker is accepted, each interested worker is accepted or declined right on the post; their name opens their profile. */}
-                  {isClient && !task.locked_by && task.status === "open" && negotiations.filter(n => n.task_id === task.id && n.status === "active").map(n => (
-                    <div key={n.id} className="mt-4 border-t border-border pt-3">
-                      <p className="break-words text-xs text-muted-foreground">Interested worker: <Link to={`/workers/${n.worker_id}`} className="font-medium text-primary underline-offset-4 hover:underline">{n.worker_name}</Link></p>
-                      <div className="mt-2 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: task.id, worker: n.worker_name, title: task.title, accept: true })}><CheckCircle2 aria-hidden="true" />Accept</Button><Button size="sm" variant="outline" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: task.id, worker: n.worker_name, title: task.title, accept: false })}>Decline</Button><ReportUserButton danger label="Report worker" userId={n.worker_id} userName={n.worker_name} targetRole="worker" taskId={task.id} /></div>
-                    </div>
-                  ))}
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
                   {isClient && task.locked_by && clientTaskGroup(task.status) !== "ongoing" && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
                   {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" targetRole="client" taskId={task.id} /></div>}
@@ -791,7 +834,6 @@ const Dashboard = () => {
                     </Button>
                   )}
                 </div>
-              {isClient && clientTaskGroup(task.status) === "ongoing" && <TaskProgressTrack taskStatus={task.status} phases={isUrgentTask(task) ? undefined : phaseOverview.data?.[task.id]} onOpen={() => task.status === "submitted" ? setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("tab"); return next; }) : openTaskProgress(task)} />}
               </article>
             ))}
             </div>
@@ -895,14 +937,14 @@ const Dashboard = () => {
       }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
           <DialogHeader><DialogTitle>{chatTask?.title}</DialogTitle><DialogDescription>{chatTask ? formatStatus(chatTask.status) : "Task"}</DialogDescription></DialogHeader>
-          {chatTask && <TaskWorkspaceTabs task={chatTask} userId={user.id} hideMessages={workspaceNoChat} onChanged={() => void loadTasks()} />}
+          {chatTask && <TaskWorkspaceTabs task={chatTask} userId={user.id} hideMessages={workspaceNoChat} workers={isClient && clientTaskGroup(chatTask.status) === "ongoing" ? (chatTask.locked_by ? [chatTask.locked_by] : negotiations.filter(n => n.task_id === chatTask.id && n.status === "active").map(n => n.worker_id)) : undefined} onChanged={() => void loadTasks()} />}
         </DialogContent>
       </Dialog>
       <Dialog open={createOpen} onOpenChange={open => { if (open) setCreateOpen(true); else closeTaskForm(); }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{editingTask ? "Edit and resubmit task" : "Post a task"}</DialogTitle>
-            <DialogDescription>{editingTask ? "Update the task details and send it again." : hourlyForm ? "Share the task details, your hourly rate and the most hours you will pay for. It goes live straight away and you pay at the end for the hours you approve." : highValueEnabled ? <>Share the task details and your fixed USD price. Tasks under {money(SCHEDULED_TIER_THRESHOLD)} are paid now and go live straight away; larger or open budgets start with a scheduled call.</> : <>Share the task details and your fixed USD price, under {money(SCHEDULED_TIER_THRESHOLD)}. Pay now and your task goes live as soon as the payment is confirmed.</>}</DialogDescription>
+            <DialogDescription>{editingTask ? "Update the task details and send it again." : hourlyForm ? "Share the task details, your hourly rate and the most hours you will pay for. Next you authorize your card, the task goes live, and you pay at the end for the hours you approve." : highValueEnabled ? <>Share the task details and your fixed USD price. Tasks under {money(SCHEDULED_TIER_THRESHOLD)} are paid now and go live straight away; larger or open budgets start with a scheduled call.</> : <>Share the task details and your fixed USD price, under {money(SCHEDULED_TIER_THRESHOLD)}. Pay now and your task goes live as soon as the payment is confirmed.</>}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateTask} className="space-y-4">
             {formError && <Alert variant="destructive"><AlertDescription>{formError}</AlertDescription></Alert>}
@@ -955,12 +997,12 @@ const Dashboard = () => {
               <div className="space-y-1"><Label htmlFor="task-urgent">Tag as {URGENT_TAG}</Label><p className="text-xs text-muted-foreground" aria-live="polite">{autoUrgent ? "This deadline is under 24 hours away, so the task is tagged automatically and listed only in Dashtask." : "Urgent tasks are listed only in Dashtask, not on Home. A deadline under 24 hours away is tagged automatically."}</p></div>
             </div>}
             {payFirst && formPrice !== null && Number.isFinite(formPrice) && formPrice > 0 && formPrice < SCHEDULED_TIER_THRESHOLD && <p className="rounded-md bg-muted/50 p-3 text-sm">You pay <span className="font-semibold tabular-nums">{money(formPrice + marketplaceFee(formPrice))}</span> now: {money(formPrice)} task price plus {money(marketplaceFee(formPrice))} service fee. The task is created and goes live once the payment is confirmed.</p>}
-            {!payFirst && !editingTask && !profile.payment_method_on_file && <p className="text-sm text-muted-foreground">Add a payment method to post this task. Your card is saved securely through Whop and is not charged now; your details here are kept.</p>}
+            {!payFirst && !editingTask && !hourlyForm && !profile.payment_method_on_file && <p className="text-sm text-muted-foreground">Add a payment method to post this task. Your card is saved securely through Whop and is not charged now; your details here are kept.</p>}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={closeTaskForm} disabled={savingTask}>Cancel</Button>
-              {!payFirst && !editingTask && !profile.payment_method_on_file ? <AuthorizePaymentMethodButton onBeforeRedirect={() => sessionStorage.setItem(TASK_DRAFT_KEY, JSON.stringify(form))} /> : <Button type="submit" disabled={savingTask}>
-                {savingTask ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : payFirst && <CreditCard aria-hidden="true" />}
-                {savingTask ? (payFirst ? "Saving…" : "Submitting…") : payFirst ? "Proceed with milestones" : editingTask ? "Resubmit for review" : hourlyForm ? "Post hourly task" : "Post task"}
+              {!payFirst && !editingTask && !hourlyForm && !profile.payment_method_on_file ? <AuthorizePaymentMethodButton onBeforeRedirect={() => sessionStorage.setItem(TASK_DRAFT_KEY, JSON.stringify(form))} /> : <Button type="submit" disabled={savingTask}>
+                {savingTask ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : (payFirst || (hourlyForm && !form.cardAuthorized)) && <CreditCard aria-hidden="true" />}
+                {savingTask ? (payFirst ? "Saving…" : hourlyForm ? (form.cardAuthorized ? "Confirming card and posting…" : "Opening card authorization…") : "Submitting…") : payFirst ? "Proceed with milestones" : editingTask ? "Resubmit for review" : hourlyForm ? (form.cardAuthorized ? "Post hourly task" : "Authorize card") : "Post task"}
               </Button>}
             </DialogFooter>
           </form>
