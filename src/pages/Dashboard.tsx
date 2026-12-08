@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ProTag } from "@/components/ProTag";
 import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, History } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, History, MessageSquare, UserRound } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -748,7 +748,7 @@ const Dashboard = () => {
                   {isClient && task.approved_price !== null && (!isHourly(task) || task.hours_approved_at) && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))} · Total {money(task.approved_price + marketplaceFee(task.approved_price) + Number(task.protection_fee ?? 0))}</p>}
                   {isClient && <TaskClientActions task={task} onChanged={() => void loadTasks()} />}
                   {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ ...emptyTaskForm, title: task.title, description: task.description, category: task.category as TaskCategory, fixed_price: String(task.max_price ?? ""), deadline: toDeadlineInput(task.deadline), tags: task.tags, urgent: task.urgent }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
-                  {isClient && task.locked_by && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><History aria-hidden="true" />Timeline</Button><Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button></div>}
+                  {isClient && task.locked_by && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><History aria-hidden="true" />Timeline</Button><Button size="sm" variant="outline" asChild><Link to={`/workers/${task.locked_by}`}><UserRound aria-hidden="true" />View worker profile</Link></Button><Button size="sm" onClick={() => setChatTask(task)}><MessageSquare aria-hidden="true" />Chat with worker</Button></div>}
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
                   {isClient && task.locked_by && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
                   {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" targetRole="client" taskId={task.id} /></div>}
