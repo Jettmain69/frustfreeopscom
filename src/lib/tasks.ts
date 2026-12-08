@@ -20,11 +20,13 @@ const optionalBudget = z.string().trim()
 
 // Clients set one fixed price under $400 (admin approves or rejects it). Empty or $400+ means a scheduled call sets the budget.
 export const FIXED_PRICE_LIMIT = 400;
+/** Lowest fixed price a task can be posted at; mirrors start_task_post() and submit_task_for_pricing(). */
+export const FIXED_PRICE_MIN = 5;
 export const taskFormSchema = z.object({
   title: z.string().trim().min(1, "Enter a task title.").max(140, "Keep the title under 140 characters."),
   description: z.string().trim().min(1, "Enter a task description.").max(5000, "Keep the description under 5,000 characters."),
   category: z.enum(TASK_CATEGORIES, { errorMap: () => ({ message: "Choose a category" }) }),
-  fixed_price: optionalBudget,
+  fixed_price: optionalBudget.refine(value => value === null || value >= FIXED_PRICE_MIN, `Enter a fixed price of at least $${FIXED_PRICE_MIN}.`),
   deadline: z.string().min(1, "Choose a deadline."),
   tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
   urgent: z.boolean().default(false),

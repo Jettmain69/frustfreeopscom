@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { TASK_CATEGORIES, URGENT_TAG, autoApproveAt, clientTaskGroup, deadlineToIso, formatCountdown, isUrgentDeadline, taskFormSchema, toDeadlineInput, workTimerEnd } from "@/lib/tasks";
+import { FIXED_PRICE_MIN, TASK_CATEGORIES, URGENT_TAG, autoApproveAt, clientTaskGroup, deadlineToIso, formatCountdown, isUrgentDeadline, taskFormSchema, toDeadlineInput, workTimerEnd } from "@/lib/tasks";
 import { UPLOAD_LIMIT_LABEL, UPLOAD_TOO_BIG, uploadTooBig } from "@/lib/task-files";
 import { ClientPresenceLine, useClientPresence } from "@/components/app/ClientPresence";
 import { startWhopCheckout } from "@/lib/checkout";
@@ -40,7 +40,7 @@ import { TaskTagsInput } from "@/components/tasks/TaskTagsInput";
 import { BrowseRatedWorkers } from '@/components/tasks/BrowseRatedWorkers';
 import { PaymentDue } from "@/components/tasks/PaymentDue";
 import { HourlyReview, HourlyTimer, useTaskTimer } from "@/components/tasks/HourlyWork";
-import { formatHours, hourlyAmount, hourlyLabel, hourlyOfferError, isHourly, reportedHoursError, secondsToHours, trackedSeconds } from "@/lib/hourly";
+import { HOURLY_MAX_HOURS, formatHours, hourlyAmount, hourlyLabel, hourlyOfferError, isHourly, reportedHoursError, secondsToHours, trackedSeconds } from "@/lib/hourly";
 import { workerPayoutVerified } from "@/lib/payouts";
 import { AppHeader } from "@/components/app/AppHeader";
 import { WorkerReputation } from "@/components/app/WorkerReputation";
@@ -911,12 +911,12 @@ const Dashboard = () => {
             {hourlyForm ? <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2"><Label htmlFor="task-hourly-rate">Hourly rate (USD)</Label><CurrencyInput id="task-hourly-rate" min="4" value={form.hourly_rate} onChange={e => setForm({ ...form, hourly_rate: e.target.value })} /></div>
-                <div className="space-y-2"><Label htmlFor="task-max-hours">Maximum hours</Label><Input id="task-max-hours" type="number" inputMode="decimal" min="0.25" step="0.25" value={form.max_hours} onChange={e => setForm({ ...form, max_hours: e.target.value })} /></div>
+                <div className="space-y-2"><Label htmlFor="task-max-hours">Maximum hours (up to {HOURLY_MAX_HOURS})</Label><Input id="task-max-hours" type="number" inputMode="decimal" min="0.25" max={HOURLY_MAX_HOURS} step="0.25" value={form.max_hours} onChange={e => setForm({ ...form, max_hours: e.target.value })} /></div>
               </div>
               <p className="text-xs text-muted-foreground" aria-live="polite">No milestone plan and no payment now. Your card is only authorized; at the end you approve the hours the worker reports (their work timer is shown beside them) and the card is charged for those hours. The worker can never bill more than your maximum.</p>
               {!hourlyOfferError(form.hourly_rate, form.max_hours) && <p className="rounded-md bg-muted/50 p-3 text-sm">Highest possible charge: <span className="font-semibold tabular-nums">{money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)) + marketplaceFee(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours))))}</span> ({money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)))} for {formatHours(Number(form.max_hours))} plus the service fee). You pay less if fewer hours are worked.</p>}
             </> : <>
-            <div className="space-y-2"><Label htmlFor="task-fixed-price">Fixed price (USD)</Label><CurrencyInput id="task-fixed-price" min="0.01" value={form.fixed_price} onChange={e => setForm({ ...form, fixed_price: e.target.value })} /></div>
+            <div className="space-y-2"><Label htmlFor="task-fixed-price">Fixed price (USD, minimum {money(FIXED_PRICE_MIN)})</Label><CurrencyInput id="task-fixed-price" min={String(FIXED_PRICE_MIN)} value={form.fixed_price} onChange={e => setForm({ ...form, fixed_price: e.target.value })} /></div>
             {!highValueEnabled && form.fixed_price.trim() !== "" && highValueBlocked(Number.isFinite(Number(form.fixed_price)) ? Number(form.fixed_price) : null, false) && <HighValueComingSoon />}
             <p className="text-xs text-muted-foreground" aria-live="polite">{(() => { const v = form.fixed_price.trim() === "" ? null : Number(form.fixed_price); const standard = pricingTier(Number.isFinite(v) ? v : null) === "standard"; if (standard) return "Next you review the milestone plan prepared from these details, then pay. The task goes live as soon as the payment is confirmed."; return highValueEnabled ? "Over $399 or left empty: you offer call times, agree the final budget with a worker after the call, then pay." : `Enter a fixed price under ${money(SCHEDULED_TIER_THRESHOLD)}.`; })()}</p>
             </>}

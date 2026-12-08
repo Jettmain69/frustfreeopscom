@@ -1,8 +1,9 @@
 import { money } from "./currency";
 
-/** Mirrors post_hourly_task(): rate from $4/hour, and rate × maximum hours stays under the fixed-price limit. */
+/** Mirrors post_hourly_task(): rate from $4/hour, at most 24 hours, and rate × maximum hours stays under the fixed-price limit. */
 export const HOURLY_MIN_RATE = 4;
 export const HOURLY_CAP_LIMIT = 400;
+export const HOURLY_MAX_HOURS = 24;
 
 export type HourlyFields = { pricing_type?: string | null; hourly_rate?: number | null; max_hours?: number | null; hours_worked?: number | null };
 
@@ -16,6 +17,7 @@ const twoDecimals = (value: string) => /^\d+(\.\d{1,2})?$/.test(value.trim());
 export const hourlyOfferError = (rate: string, maxHours: string): string | null => {
   if (!twoDecimals(rate) || Number(rate) < HOURLY_MIN_RATE) return `Enter an hourly rate of at least ${money(HOURLY_MIN_RATE)}.`;
   if (!twoDecimals(maxHours) || Number(maxHours) < 0.25) return "Enter the maximum hours (at least 0.25).";
+  if (Number(maxHours) > HOURLY_MAX_HOURS) return `The maximum is ${HOURLY_MAX_HOURS} hours for an hourly task.`;
   if (hourlyAmount(Number(rate), Number(maxHours)) >= HOURLY_CAP_LIMIT) return `Hourly rate × maximum hours must stay under ${money(HOURLY_CAP_LIMIT)}.`;
   return null;
 };

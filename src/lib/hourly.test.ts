@@ -7,6 +7,9 @@ describe("hourly tasks", () => {
     expect(hourlyOfferError("3.99", "10")).toMatch(/at least \$4/);
     expect(hourlyOfferError("20", "")).toMatch(/maximum hours/);
     expect(hourlyOfferError("40", "10")).toMatch(/under \$400/);
+    // Owner's rule: an hourly task allows at most 24 hours.
+    expect(hourlyOfferError("5", "24")).toBeNull();
+    expect(hourlyOfferError("5", "24.25")).toMatch(/24 hours/);
   });
   it("never lets a worker report more than the client's maximum hours", () => {
     expect(reportedHoursError("10", 10, 20)).toBeNull();

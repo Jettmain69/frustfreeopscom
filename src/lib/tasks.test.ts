@@ -10,6 +10,13 @@ const validTask = {
 };
 
 describe("task posting rules", () => {
+  it("requires a fixed price of at least $5", () => {
+    expect(taskFormSchema.safeParse({ ...validTask, fixed_price: "5" }).success).toBe(true);
+    const low = taskFormSchema.safeParse({ ...validTask, fixed_price: "4.99" });
+    expect(low.success).toBe(false);
+    if (!low.success) expect(low.error.issues[0].message).toMatch(/at least \$5/);
+  });
+
   it.each(TASK_CATEGORIES)("accepts the %s category", (category) => {
     expect(taskFormSchema.safeParse({ ...validTask, category }).success).toBe(true);
   });
@@ -40,7 +47,7 @@ describe("task posting rules", () => {
     expect(taskFormSchema.safeParse({ ...validTask, deadline: "" }).success).toBe(false);
   });
   it("accepts ordinary task budgets without a premium minimum and retains optional tags", () => {
-    expect(taskFormSchema.safeParse({ ...validTask, fixed_price: '1' }).success).toBe(true);
+    expect(taskFormSchema.safeParse({ ...validTask, fixed_price: '5' }).success).toBe(true);
     expect(taskFormSchema.parse({ ...validTask, tags: ['Excel'] }).tags).toEqual(['Excel']);
   });
 });

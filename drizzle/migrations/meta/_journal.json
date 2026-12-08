@@ -729,6 +729,13 @@
       "when": 1796767045349,
       "tag": "0103_owner_can_be_paid",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796768019364,
+      "tag": "0104_posting_price_floor_and_hour_cap",
+      "breakpoints": true
     }
   ]
 }
