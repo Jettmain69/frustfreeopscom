@@ -69,3 +69,4 @@
 - TaskProgressTrack serves both sides (viewer prop); the Timeline button opens TaskWorkspaceTabs with hideMessages, so chat is reached only from Messages.
 - protect_owner_profile lets other callers change only rating_avg and wallet_balance on the owner row, because approval credits and ratings are written by server functions acting for another member.
 - Posting limits live in FIXED_PRICE_MIN (tasks.ts) and HOURLY_MAX_HOURS (hourly.ts) and are mirrored in start_task_post, submit_task_for_pricing and post_hourly_task; change both sides together.
+- Client task cards pick their buttons by clientTaskGroup: completed shows only "Task details" (TaskWorkspaceTabs with hideMessages; TaskDetails holds the worker profile link), ongoing shows profile and chat, per interested worker while the task is open.

@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, LoaderCircle } from "lucide-react";
+import { CalendarDays, LoaderCircle, UserRound } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { ClientProfileButton } from "@/components/app/ClientProfileButton";
@@ -32,6 +34,10 @@ export function TaskDetails({ taskId, userId, onChanged }: { taskId: string; use
     <div className="border-t border-border pt-4"><TaskTimeline taskId={task.id} /></div>
     {task.status === "disputed" && task.dispute_reason && <div className="border-l-2 border-destructive pl-3"><h3 className="text-sm font-semibold">Dispute reason</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm">{task.dispute_reason}</p></div>}
     {task.status === "disputed" && (isWorker || userId === task.client_id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
+    {userId === task.client_id && task.locked_by && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+      <div><h3 className="text-sm font-semibold">Worker</h3><p className="mt-1 text-xs text-muted-foreground">The worker on this task.</p></div>
+      <Button size="sm" variant="outline" asChild><Link to={`/workers/${task.locked_by}`}><UserRound aria-hidden="true" />View worker profile</Link></Button>
+    </div>}
     {isWorker && <div className="flex flex-wrap gap-2 border-t border-border pt-4">
       <ClientProfileButton clientId={task.client_id} taskId={task.id} />
       {workerCanDispute(task.status) && <WorkerDisputeButton taskId={task.id} taskTitle={task.title} onDone={onChanged} />}

@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { clientTaskGroup } from "@/lib/tasks";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -57,7 +58,7 @@ export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = fals
   return <Tabs value={tab} onValueChange={setTab}>
     <TabsList className="h-auto flex-wrap justify-start">
       {!hideMessages && <TabsTrigger value="messages">Messages</TabsTrigger>}
-      <TabsTrigger value="details">Timeline</TabsTrigger>
+      <TabsTrigger value="details">{isClient && clientTaskGroup(task.status) === "completed" ? "Task details" : "Timeline"}</TabsTrigger>
       {showProgress && <TabsTrigger value="progress">Progress</TabsTrigger>}
       {showRevision && <TabsTrigger value="revision">Revision Round{revisionNeedsMe(rounds.data ?? [], isClient) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>}
       {showRecordings && <TabsTrigger value="recordings">Recordings</TabsTrigger>}
