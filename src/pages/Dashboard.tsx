@@ -558,13 +558,14 @@ const Dashboard = () => {
   // Clients see their open (live) tasks first; workers see the filtered open feed.
   const visibleTasks = isClient ? [...tasks].sort((a, b) => Number(b.id === focusTaskId) - Number(a.id === focusTaskId) || Number(b.status === 'open') - Number(a.status === 'open')) : tasks.filter(t => negotiations.some(n => n.task_id === t.id && n.status === 'active'));
   const requestedTab = searchParams.get('tab');
-  const workspaceTab = requestedTab === 'activity' || (requestedTab === 'favorites' && isClient) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
+  const workspaceTab = requestedTab === 'activity' || (requestedTab === 'completed' && isClient) || (requestedTab === 'favorites' && isClient) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
   // Client's My Tasks: work still in motion first, finished work second, withdrawn or removed tasks last (only when there are any).
   const taskGroups: { title: string | null; note: string; empty: string; tasks: Task[] }[] = isClient ? [
     { title: "Ongoing tasks", note: "Tasks that are open, being worked on, or waiting on a review or decision.", empty: "No ongoing tasks right now.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing") },
     { title: "Completed tasks", note: "Tasks you approved, or that were settled after a dispute.", empty: "No completed tasks yet.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "completed") },
     { title: "Closed tasks", note: "Tasks that were cancelled, declined or removed.", empty: "", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "closed") },
-  ].filter(g => g.title !== "Closed tasks" || g.tasks.length > 0) : [{ title: null, note: "", empty: "", tasks: visibleTasks }];
+  ].filter(g => (workspaceTab === 'completed' ? g.title === "Completed tasks" : g.title !== "Completed tasks") && (g.title !== "Closed tasks" || g.tasks.length > 0)) : [{ title: null, note: "", empty: "", tasks: visibleTasks }];
+  const displayedTaskCount = taskGroups.reduce((count, group) => count + group.tasks.length, 0);
   const activityCount = negotiations.filter(n => n.status === 'active').length + (isClient ? tasks.filter(t => t.status === 'submitted').length : myApproved.filter(t => !ratedTaskIds.has(t.id)).length);
 
   const clientReviewSection = isClient && tasks.some((t) => t.status === "submitted") && (
@@ -636,13 +637,13 @@ const Dashboard = () => {
         {!isClient && <section className="border-b border-border py-5"><p className="text-sm text-muted-foreground">Your selected and ongoing tasks</p></section>}
         {isClient && <div className="mt-6"><ComingSoonRoadmap highValueEnabled={highValueEnabled} role="client" /></div>}
         <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
-          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">{isClient ? 'My Tasks' : 'Ongoing tasks'}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
+          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
           {isClient && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
-          <TabsContent value="tasks">
-        {clientReviewSection}
-        {activityCount > 0 && <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{activityCount} {activityCount === 1 ? 'item needs' : 'items need'} your attention.</span><Button size="sm" variant="outline" onClick={() => setWorkspaceTab('activity')}>{isClient ? 'Open Activity' : 'Open My Work'}</Button></AlertDescription></Alert>}
-        {isClient && <PaymentDue tasks={tasks} onChanged={() => void loadTasks()} />}
+          <TabsContent value={workspaceTab === 'completed' ? 'completed' : 'tasks'}>
+        {workspaceTab !== 'completed' && clientReviewSection}
+        {workspaceTab !== 'completed' && activityCount > 0 && <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{activityCount} {activityCount === 1 ? 'item needs' : 'items need'} your attention.</span><Button size="sm" variant="outline" onClick={() => setWorkspaceTab('activity')}>{isClient ? 'Open Activity' : 'Open My Work'}</Button></AlertDescription></Alert>}
+        {isClient && workspaceTab !== 'completed' && <PaymentDue tasks={tasks} onChanged={() => void loadTasks()} />}
         {!isClient && myLocked.length > 0 && (
           <div className="mt-8">
             <h2 className="text-xl font-semibold">Ongoing tasks</h2>
@@ -680,7 +681,7 @@ const Dashboard = () => {
           </div>
         )}
         {isClient ? <div className="mt-8 flex items-center justify-between gap-4">
-          <p className="text-sm text-muted-foreground" aria-live="polite">{tasksLoading ? "Loading tasks…" : `${visibleTasks.length} ${visibleTasks.length === 1 ? "task" : "tasks"}`}</p>
+          <p className="text-sm text-muted-foreground" aria-live="polite">{tasksLoading ? "Loading tasks…" : `${displayedTaskCount} ${displayedTaskCount === 1 ? "task" : "tasks"}`}</p>
         </div> : visibleTasks.length > 0 && <div className="mt-8"><h2 className="text-xl font-semibold">Selected tasks</h2><p className="mt-1 text-sm text-muted-foreground">Tasks you said you are interested in, waiting for the client to accept.</p></div>}
 
         {tasksError && (
@@ -763,12 +764,12 @@ const Dashboard = () => {
           <div className="flex min-h-64 flex-col items-center justify-center border-y border-border py-12 text-center">
             {isClient ? <ClipboardList className="mb-4 h-8 w-8 text-primary" aria-hidden="true" /> : <Search className="mb-4 h-8 w-8 text-primary" aria-hidden="true" />}
             <h2 className="text-lg font-semibold">
-              {isClient ? "No tasks posted yet" : "No ongoing tasks yet"}
+              {isClient ? workspaceTab === 'completed' ? "No completed tasks yet" : "No tasks posted yet" : "No ongoing tasks yet"}
             </h2>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              {isClient ? "Post your first task to see it here." : "Tasks you choose and tasks you are working on appear here. Find new tasks on Home."}
+              {isClient ? workspaceTab === 'completed' ? "Your completed tasks will appear here." : "Post your first task to see it here." : "Tasks you choose and tasks you are working on appear here. Find new tasks on Home."}
             </p>
-            {isClient && <Button className="mt-5" disabled={!postingAllowed} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}><Plus aria-hidden="true" /> Post a task</Button>}
+            {isClient && workspaceTab !== 'completed' && <Button className="mt-5" disabled={!postingAllowed} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}><Plus aria-hidden="true" /> Post a task</Button>}
             {!isClient && <Button asChild className="mt-5" variant="outline"><Link to="/home">Find tasks on Home</Link></Button>}
           </div>
         )}
