@@ -164,6 +164,9 @@ Owner's second list of 6 Dec 2026:
 - [x] Hourly pricing (6 Dec 2026): Fixed/Hourly choice when posting, rate + maximum hours, no milestone plan, card authorized at posting and charged at the end for approved hours; worker start/stop timer plus reported hours; client approves hours. Rule tests pass; posting form checked signed in.
 - [ ] Verify a real hourly task end to end (post → worker timer → hours → approve → card charge → worker credited) — needs a second verified worker account and a real card; the saved-card charge has not been run against Whop, and cards saved before 6 Dec 2026 fall back to the Whop payment page.
 
+## Dashboard separation, 8 Dec 2026
+- [x] Remove Activity's Task conversations section; separate interest, agreements and calls by active role and reset lists/dialogs on role switches. Two role-filter tests pass; signed-in client Activity and Completed tasks checked.
+
 ## Owner's list, 7 Dec 2026 (uploaded text)
 - [x] AI keyword suggestions in search, skills and tag boxes; worker search and posting tags checked signed in
 - [x] Terms: confidentiality (shared sources such as Git), circumvention (no contact/payment details; deduction and suspension), 24h automatic approval; seen on /terms

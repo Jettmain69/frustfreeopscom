@@ -9,20 +9,21 @@ import type { Tables } from "@/integrations/supabase/types";
 import { toast } from "@/hooks/use-toast";
 import { money } from "@/lib/currency";
 import { MilestonePlan } from "@/components/milestones/MilestonePlan";
+import { activityForRole, type DashboardRole } from "@/lib/dashboard-activity";
 
 type Agreement = Tables<"task_agreements">;
 
 /** Both parties must agree to the Project Agreement before a task locks to the worker. */
-export function ProjectAgreements({ userId, refreshKey, onChanged }: { userId: string; refreshKey?: number; onChanged: () => void }) {
+export function ProjectAgreements({ userId, role, refreshKey, onChanged }: { userId: string; role: DashboardRole; refreshKey?: number; onChanged: () => void }) {
   const [items, setItems] = useState<Agreement[]>([]);
   const [open, setOpen] = useState<Agreement | null>(null);
   const [busy, setBusy] = useState(false);
   const [planBusy, setPlanBusy] = useState(false);
   const [declining, setDeclining] = useState<Agreement | null>(null);
   const load = useCallback(async () => {
-    const { data } = await supabase.from("task_agreements").select("*").eq("status", "pending").or(`client_id.eq.${userId},worker_id.eq.${userId}`).order("created_at", { ascending: false });
-    setItems(data ?? []);
-  }, [userId]);
+    const { data } = await supabase.from("task_agreements").select("*").eq("status", "pending").eq(role === "client" ? "client_id" : "worker_id", userId).order("created_at", { ascending: false });
+    setItems(activityForRole(data ?? [], userId, role));
+  }, [userId, role]);
   useEffect(() => { void load(); }, [load, refreshKey]);
   useEffect(() => { const id = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 10000); return () => window.clearInterval(id); }, [load]);
   useLiveReload(() => void load());

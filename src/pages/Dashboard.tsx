@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ProTag } from "@/components/ProTag";
 import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, RefreshCw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -62,6 +62,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { workerHasFullAccess } from "@/lib/plans";
 import { DateTimePicker } from "@/components/ui/date-picker";
 import { FavoriteWorkers } from "@/components/app/WorkerCard";
+import { activityForRole } from "@/lib/dashboard-activity";
 
 type Task = Tables<"tasks">;
 type Submission = Tables<"submissions">;
@@ -131,7 +132,8 @@ const Dashboard = () => {
   const [signingOut, setSigningOut] = useState(false);
   const [lockingTaskId, setLockingTaskId] = useState<string | null>(null);
   const [interestTask, setInterestTask] = useState<Task | null>(null);
-  const [negotiations, setNegotiations] = useState<Negotiation[]>([]);
+  const [allNegotiations, setNegotiations] = useState<Negotiation[]>([]);
+  const negotiations = user && role ? activityForRole(allNegotiations, user.id, role) : [];
   const [selectedNegotiationId, setSelectedNegotiationId] = useState<string | null>(null);
   const [negotiationError, setNegotiationError] = useState('');
   const [hiddenHighValueCount, setHiddenHighValueCount] = useState(0);
@@ -188,10 +190,7 @@ const Dashboard = () => {
   const [ratingClientTask, setRatingClientTask] = useState<Task | null>(null);
   const [badges, setBadges] = useState<Record<string, { name: string; rating_avg: number; verified: boolean }>>({});
   const isAdmin = teamRole !== null;
-  const [conversations, setConversations] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">[]>([]);
-  const [conversationDescriptions, setConversationDescriptions] = useState<Record<string, string>>({});
   const [chatTask, setChatTask] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by"> | null>(null);
-  const [conversationError, setConversationError] = useState("");
   const workerQualified = workerPayoutVerified(profile);
   // Workers see when the client behind each task was last active.
   const clientPresence = useClientPresence(role === "worker" ? [...tasks, ...myLocked, ...mySubmitted].map(t => t.id) : []).data ?? {};
@@ -217,7 +216,7 @@ const Dashboard = () => {
     await supabase.rpc("auto_approve_overdue_submissions");
 
     // Fetch everything for the screen at once instead of one request after another.
-    const [mainResult, usage, lockedRes, approvedRes, , threadRes, ratingsRes, submittedRes] = await Promise.all([
+    const [mainResult, usage, lockedRes, approvedRes, , ratingsRes, submittedRes] = await Promise.all([
       role === 'client'
         ? supabase.from('tasks').select('*').eq('client_id', user.id).order('created_at', { ascending: false })
         : supabase.rpc('worker_task_feed'),
@@ -225,7 +224,6 @@ const Dashboard = () => {
       role === 'worker' ? supabase.from("tasks").select("*").eq("status", "locked").eq("locked_by", user.id).order("lock_expires_at", { ascending: true }) : Promise.resolve(null),
       role === 'worker' ? supabase.from("tasks").select("*").eq("status", "approved").eq("locked_by", user.id).order("created_at", { ascending: false }) : Promise.resolve(null),
       loadNegotiations(),
-      supabase.rpc("task_conversations"),
       supabase.from("ratings").select("task_id").eq("rater_id", user.id),
       role === 'worker' ? supabase.from("tasks").select("*").eq("status", "submitted").eq("locked_by", user.id).order("created_at", { ascending: false }) : Promise.resolve(null),
     ]);
@@ -244,17 +242,6 @@ const Dashboard = () => {
       if (!error) { const feed = mainResult.data as unknown as WorkerFeed; data = feed.tasks; setHiddenHighValueCount(feed.hidden_high_value_count); setPlanConfig(feed.config); }
     }
 
-    if (threadRes.error) setConversationError("Conversations could not be loaded. Refresh and try again.");
-    else {
-      const threads = threadRes.data as unknown as Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">[];
-      setConversationError("");
-      setConversations(threads);
-      if (threads.length > 0) {
-        const descriptions = await supabase.from("tasks").select("id, description").in("id", threads.map(task => task.id));
-        setConversationDescriptions(Object.fromEntries((descriptions.data ?? []).map(task => [task.id, task.description])));
-        if (descriptions.error) setConversationError("Task descriptions could not be loaded. Refresh and try again.");
-      } else setConversationDescriptions({});
-    }
     setRatedTaskIds(new Set((ratingsRes.data ?? []).map((x) => x.task_id)));
 
     if (!error && role === "client") {
@@ -786,19 +773,9 @@ const Dashboard = () => {
           </TabsContent>
           <TabsContent value="activity">
         {clientReviewSection}
-        <p className="mt-6 text-sm text-muted-foreground">{isClient ? 'Interested workers, work to review, agreements, calls and conversations appear here.' : 'Your assigned tasks, interest requests, agreements, calls and conversations appear here.'}</p>
-        <ProjectAgreements userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
-        <ScheduledCallsPanel userId={user.id} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
+        <ProjectAgreements userId={user.id} role={role} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
+        <ScheduledCallsPanel userId={user.id} role={role} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
         {!isClient && <WorkerScheduledBoard canBook={workerQualified} isPro={proPlan} onBooked={() => void loadTasks()} />}
-        {(conversations.length > 0 || conversationError) && <section className="mt-8 border-y border-border py-5">
-          <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-semibold">Task conversations</h2><Button variant="outline" size="sm" disabled={tasksLoading} onClick={() => void loadTasks()}><RefreshCw className={`h-4 w-4${tasksLoading ? ' animate-spin' : ''}`} aria-hidden="true" />Refresh</Button></div>
-          {conversationError && <p role="alert" className="mt-3 text-sm text-destructive">{conversationError}</p>}
-          <ol className="mt-3 list-none divide-y divide-border">{conversations.map((task, index) => <li key={task.id} className="min-w-0 space-y-3 py-5">
-            <div className="flex flex-wrap items-start justify-between gap-2"><h3 className="min-w-0 break-words text-base font-semibold [overflow-wrap:anywhere]">{index + 1}. {task.title}</h3><TaskStatusBadge status={task.status} /></div>
-            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{conversationDescriptions[task.id] || "No description available."}</p>
-            <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}>Task details</Button><Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button></div>
-          </li>)}</ol>
-        </section>}
 
         {(negotiations.length > 0 || negotiationError) && <section className="mt-8 border-y border-border py-5">
           <h2 className="text-xl font-semibold">Worker interest</h2>
@@ -1026,4 +1003,8 @@ const Dashboard = () => {
   );
 };
 
-export default Dashboard;
+export default function RoleDashboard() {
+  const { user, role } = useAuth();
+  // A role switch resets task lists and open dialogs before loading the other workspace.
+  return <Dashboard key={`${user?.id ?? "signed-out"}:${role ?? "loading"}`} />;
+}

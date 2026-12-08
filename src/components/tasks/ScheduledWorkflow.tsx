@@ -16,6 +16,7 @@ import { money } from "@/lib/currency";
 import { useHighValueEnabled } from "@/hooks/use-feature-flags";
 import { HighValueComingSoon } from "@/components/tasks/ComingSoon";
 import { formatInZone, isMeetingLink, localTimeZone, zonedTimeToIso } from "@/lib/task-lifecycle";
+import { activityForRole, type DashboardRole } from "@/lib/dashboard-activity";
 
 const COMMON_ZONES = ["UTC", "America/New_York", "America/Chicago", "America/Los_Angeles", "Europe/London", "Europe/Berlin", "Asia/Dubai", "Asia/Kolkata", "Asia/Singapore", "Asia/Tokyo", "Australia/Sydney"];
 const zones = () => Array.from(new Set([localTimeZone(), ...COMMON_ZONES]));
@@ -124,7 +125,7 @@ export function WorkerScheduledBoard({ canBook, isPro, onBooked }: { canBook: bo
 type Call = { id: string; task_id: string; task_title: string; task_status: string; client_id: string; worker_id: string; client_name: string; worker_name: string; scheduled_at: string; timezone: string; status: string; meeting_link: string | null; proposal: { id: string; amount: number; proposed_by: string; status: string } | null };
 
 /** Both parties: booked calls, then the Finalize Budget step once the call time has passed. */
-export function ScheduledCallsPanel({ userId, refreshKey, onChanged }: { userId: string; refreshKey?: number; onChanged: () => void }) {
+export function ScheduledCallsPanel({ userId, role, refreshKey, onChanged }: { userId: string; role: DashboardRole; refreshKey?: number; onChanged: () => void }) {
   const highValueEnabled = useHighValueEnabled();
   const [calls, setCalls] = useState<Call[]>([]);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
@@ -134,8 +135,8 @@ export function ScheduledCallsPanel({ userId, refreshKey, onChanged }: { userId:
   const [now, setNow] = useState(Date.now());
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc("my_scheduled_calls");
-    if (!error) setCalls((data as unknown as Call[]) ?? []);
-  }, []);
+    if (!error) setCalls(activityForRole((data as unknown as Call[]) ?? [], userId, role));
+  }, [userId, role]);
   useEffect(() => { void load(); }, [load, refreshKey]);
   useEffect(() => { const id = window.setInterval(() => { setNow(Date.now()); if (document.visibilityState === "visible") void load(); }, 15000); return () => window.clearInterval(id); }, [load]);
   useLiveReload(() => void load());
