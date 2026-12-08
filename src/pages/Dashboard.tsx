@@ -611,7 +611,8 @@ const Dashboard = () => {
                       {!task.hours_approved_at && <Button size="sm" disabled={reviewBusy === task.id} onClick={() => setApprovalTask(task)}><CheckCircle2 aria-hidden="true" /> {isHourly(task) ? "Approve hours" : "Approve"}</Button>}
                       {!task.hours_approved_at && <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>}
                       <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setChatTask(task)}>{task.worker_revision_proposal ? "Worker proposes changes" : "Messages"}</Button>
+                      {task.locked_by && <Button size="sm" variant="outline" asChild><Link to={`/workers/${task.locked_by}`}><UserRound aria-hidden="true" />View worker profile</Link></Button>}
+                      <Button size="sm" variant="outline" onClick={() => setChatTask(task)}><MessageSquare aria-hidden="true" />{task.worker_revision_proposal ? "Worker proposes changes" : "Chat with worker"}</Button>
                     </div>
                   </article>
                 );
