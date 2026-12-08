@@ -177,3 +177,4 @@ Owner's second list of 6 Dec 2026:
 - [ ] Verify the worker-only screens (wallet names, Search button, Not Interested, decline pop-up, revision offer) signed in as a worker — only the owner's client/staff account was available
 - [ ] Withdrawals fail at the Whop transfer step (15 of 16); the reason is now saved with each failed withdrawal — needs one new attempt to read it
 - [ ] Upload size: task files already allow up to 2 GB (storage ceiling); raising it to 5 GB waits on the owner
+- [x] 9 Dec list: Worker details only, Accept/Decline on post, single timeline under 24h, overdue section, hourly to Dashtask with menu number

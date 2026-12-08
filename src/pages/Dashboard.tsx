@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ProTag } from "@/components/ProTag";
 import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, History, MessageSquare, UserRound } from "lucide-react";
+import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, History } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { FIXED_PRICE_MIN, TASK_CATEGORIES, URGENT_TAG, autoApproveAt, clientTaskGroup, deadlineToIso, formatCountdown, isUrgentDeadline, taskFormSchema, toDeadlineInput, workTimerEnd } from "@/lib/tasks";
+import { FIXED_PRICE_MIN, TASK_CATEGORIES, URGENT_TAG, autoApproveAt, clientTaskGroup, deadlineToIso, formatCountdown, isOverdueTask, isUrgentDeadline, isUrgentTask, overdueTag, taskFormSchema, toDeadlineInput, workTimerEnd } from "@/lib/tasks";
 import { UPLOAD_LIMIT_LABEL, UPLOAD_TOO_BIG, uploadTooBig } from "@/lib/task-files";
 import { ClientPresenceLine, useClientPresence } from "@/components/app/ClientPresence";
 import { startWhopCheckout } from "@/lib/checkout";
@@ -145,6 +145,9 @@ const Dashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const setWorkspaceTab = (tab: string) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (tab === 'tasks') next.delete('tab'); else next.set('tab', tab); return next; }, { replace: true });
   const selectedNegotiation = negotiations.find(n => n.id === selectedNegotiationId);
+  // Accepting or declining an interested worker straight from the task post (confirmed in a pop-up first).
+  const [decision, setDecision] = useState<{ id: string; taskId: string; worker: string; title: string; accept: boolean } | null>(null);
+  const [decisionBusy, setDecisionBusy] = useState(false);
   // Back from Whop after paying for a new task: the task appears as soon as the payment is confirmed.
   useEffect(() => {
     if (!searchParams.has('posted')) return;
@@ -320,7 +323,7 @@ const Dashboard = () => {
     if (!user || role !== "client") return;
 
     const hourly = !editingTask && form.pricing_type === "hourly";
-    const result = taskFormSchema.safeParse(hourly ? { ...form, fixed_price: "" } : form);
+    const result = taskFormSchema.safeParse(hourly ? { ...form, fixed_price: "", deadline: "none" } : form);
     if (!result.success) {
       setFormError(result.error.issues[0]?.message ?? "Check the task details and try again.");
       return;
@@ -329,16 +332,16 @@ const Dashboard = () => {
     // Hourly tasks go live without a payment or a milestone plan: the authorized card is charged at the end for the approved hours.
     if (hourly) {
       const offerError = hourlyOfferError(form.hourly_rate, form.max_hours);
-      const hourlyDeadline = deadlineToIso(result.data.deadline);
-      if (offerError || !hourlyDeadline) { setFormError(offerError ?? "Choose a valid deadline."); return; }
+      // Hourly tasks have no deadline date and always go to Dashtask (post_hourly_task enforces the tag).
+      if (offerError) { setFormError(offerError); return; }
       setFormError("");
       setSavingTask(true);
-      const { error: hourlyError } = await supabase.rpc("post_hourly_task", { _title: result.data.title, _description: result.data.description, _category: result.data.category, _rate: Number(form.hourly_rate), _max_hours: Number(form.max_hours), _deadline: hourlyDeadline, _tags: form.tags, _urgent: form.urgent });
+      const { error: hourlyError } = await supabase.rpc("post_hourly_task", { _title: result.data.title, _description: result.data.description, _category: result.data.category, _rate: Number(form.hourly_rate), _max_hours: Number(form.max_hours), _deadline: null, _tags: form.tags, _urgent: true });
       setSavingTask(false);
       if (hourlyError) { setFormError(hourlyError.message); return; }
       setForm(emptyTaskForm);
       setCreateOpen(false);
-      toast({ title: "Hourly task is live", description: "Workers can now send their interest. Your card is charged only at the end, for the hours you approve." });
+      toast({ title: "Hourly task is live", description: "It is listed in Dashtask, where workers can now send their interest. Your card is charged only at the end, for the hours you approve." });
       await loadTasks();
       return;
     }
@@ -570,12 +573,25 @@ const Dashboard = () => {
   const workspaceTab = requestedTab === 'activity' || (requestedTab === 'completed' && isClient) || (requestedTab === 'favorites' && isClient) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
   // Client's My Tasks: work still in motion first, finished work second, withdrawn or removed tasks last (only when there are any).
   const taskGroups: { title: string | null; note: string; empty: string; tasks: Task[] }[] = isClient ? [
-    { title: "Ongoing tasks", note: "Tasks that are open, being worked on, or waiting on a review or decision.", empty: "No ongoing tasks right now.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing") },
+    { title: "Ongoing tasks", note: "Tasks that are open, being worked on, or waiting on a review or decision.", empty: "No ongoing tasks right now.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing" && !isOverdueTask(t)) },
+    { title: "Expired and overdue tasks", note: "Tasks whose deadline or work time passed before the work was delivered.", empty: "", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing" && isOverdueTask(t)) },
     { title: "Completed tasks", note: "Tasks you approved, or that were settled after a dispute.", empty: "No completed tasks yet.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "completed") },
     { title: "Closed tasks", note: "Tasks that were cancelled, declined or removed.", empty: "", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "closed") },
-  ].filter(g => (workspaceTab === 'completed' ? g.title === "Completed tasks" : g.title !== "Completed tasks") && (g.title !== "Closed tasks" || g.tasks.length > 0)) : [{ title: null, note: "", empty: "", tasks: visibleTasks }];
+  ].filter(g => (workspaceTab === 'completed' ? g.title === "Completed tasks" : g.title !== "Completed tasks") && ((g.title !== "Closed tasks" && g.title !== "Expired and overdue tasks") || g.tasks.length > 0)) : [{ title: null, note: "", empty: "", tasks: visibleTasks }];
   const displayedTaskCount = taskGroups.reduce((count, group) => count + group.tasks.length, 0);
   const activityCount = negotiations.filter(n => n.status === 'active').length + (isClient ? tasks.filter(t => t.status === 'submitted').length : myApproved.filter(t => !ratedTaskIds.has(t.id)).length);
+
+  const decideInterest = async () => {
+    if (!decision) return;
+    const { id, taskId, accept } = decision;
+    setDecision(null); setDecisionBusy(true);
+    const { error } = await supabase.rpc("decide_task_negotiation", { _negotiation_id: id, _accept: accept });
+    setDecisionBusy(false);
+    if (error) { toast({ variant: "destructive", title: accept ? "The worker could not be accepted" : "The worker could not be declined", description: error.message }); return; }
+    toast({ title: accept ? "Worker accepted" : "Worker declined", description: accept ? "The task is locked to them and the work timer has started." : "Other workers can still send their interest." });
+    if (accept) setFocusTaskId(taskId);
+    await loadTasks();
+  };
 
   const clientReviewSection = isClient && tasks.some((t) => t.status === "submitted") && (
           <div className="mt-8">
@@ -611,8 +627,7 @@ const Dashboard = () => {
                       {!task.hours_approved_at && <Button size="sm" disabled={reviewBusy === task.id} onClick={() => setApprovalTask(task)}><CheckCircle2 aria-hidden="true" /> {isHourly(task) ? "Approve hours" : "Approve"}</Button>}
                       {!task.hours_approved_at && <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>}
                       <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
-                      {task.locked_by && <Button size="sm" variant="outline" asChild><Link to={`/workers/${task.locked_by}`}><UserRound aria-hidden="true" />View worker profile</Link></Button>}
-                      <Button size="sm" variant="outline" onClick={() => setChatTask(task)}><MessageSquare aria-hidden="true" />{task.worker_revision_proposal ? "Worker proposes changes" : "Chat with worker"}</Button>
+                      <Button size="sm" onClick={() => setChatTask(task)}><ClipboardList aria-hidden="true" />{task.worker_revision_proposal ? "Worker proposes changes" : "Worker details"}</Button>
                     </div>
                   </article>
                 );
@@ -654,19 +669,20 @@ const Dashboard = () => {
         {workspaceTab !== 'completed' && clientReviewSection}
         {workspaceTab !== 'completed' && activityCount > 0 && <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{activityCount} {activityCount === 1 ? 'item needs' : 'items need'} your attention.</span><Button size="sm" variant="outline" onClick={() => setWorkspaceTab('activity')}>{isClient ? 'Open Activity' : 'Open My Work'}</Button></AlertDescription></Alert>}
         {isClient && workspaceTab !== 'completed' && <PaymentDue tasks={tasks} onChanged={() => void loadTasks()} />}
-        {!isClient && myLocked.length > 0 && (
-          <div className="mt-8">
-            <h2 className="text-xl font-semibold">Ongoing tasks</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Tasks you are working on now. The timer runs until the task deadline.</p>
+        {/* Overdue work leaves "Ongoing tasks" for its own section below it. */}
+        {!isClient && [false, true].map(late => { const list = myLocked.filter(t => isOverdueTask(t) === late); return list.length > 0 && (
+          <div key={late ? "overdue" : "ongoing"} className="mt-8">
+            <h2 className="text-xl font-semibold">{late ? "Overdue tasks" : "Ongoing tasks"}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{late ? "The work time on these tasks has passed. Submit the work as soon as you can." : "Tasks you are working on now. The timer runs until the task deadline."}</p>
             <div className="mt-4 grid gap-4">
-              {myLocked.map((task) => (
+              {list.map((task) => (
                 <article key={task.id} className="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-6">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="break-words font-semibold">{task.title}</h3>
                       <Badge variant="outline">{task.category}</Badge>
                     </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-3"><TaskStatusBadge status={task.status} /><p className="text-sm font-semibold tabular-nums">{isHourly(task) ? hourlyLabel(task) : money(task.price)}</p></div>
+                    <div className="mt-2 flex flex-wrap items-center gap-3"><TaskStatusBadge status={task.status} />{isOverdueTask(task) && <Badge variant="destructive">{overdueTag(task.status)}</Badge>}<p className="text-sm font-semibold tabular-nums">{isHourly(task) ? hourlyLabel(task) : money(task.price)}</p></div>
                     {isHourly(task) && <div className="mt-3"><HourlyTimer taskId={task.id} canControl /></div>}
                     <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>
                     {task.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{task.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</div>}
@@ -690,7 +706,7 @@ const Dashboard = () => {
               ))}
             </div>
           </div>
-        )}
+        ); })}
         {isClient ? <div className="mt-8 flex items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground" aria-live="polite">{tasksLoading ? "Loading tasks…" : `${displayedTaskCount} ${displayedTaskCount === 1 ? "task" : "tasks"}`}</p>
         </div> : visibleTasks.length > 0 && <div className="mt-8"><h2 className="text-xl font-semibold">Selected tasks</h2><p className="mt-1 text-sm text-muted-foreground">Tasks you said you are interested in, waiting for the client to accept.</p></div>}
@@ -718,6 +734,7 @@ const Dashboard = () => {
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="break-words text-lg font-semibold">{task.title}</h2>
                     <TaskStatusBadge status={task.status} />
+                    {isOverdueTask(task) && <Badge variant="destructive">{overdueTag(task.status)}</Badge>}
                     {planConfig && isHighValue(task.approved_price, planConfig) && <Badge variant="outline">High-value</Badge>}
                     <Badge variant="outline">{task.category}</Badge>
                   </div>
@@ -749,16 +766,14 @@ const Dashboard = () => {
                   {isClient && task.approved_price !== null && (!isHourly(task) || task.hours_approved_at) && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))} · Total {money(task.approved_price + marketplaceFee(task.approved_price) + Number(task.protection_fee ?? 0))}</p>}
                   {isClient && <TaskClientActions task={task} onChanged={() => void loadTasks()} />}
                   {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ ...emptyTaskForm, title: task.title, description: task.description, category: task.category as TaskCategory, fixed_price: String(task.max_price ?? ""), deadline: toDeadlineInput(task.deadline), tags: task.tags, urgent: task.urgent }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
-                  {isClient && clientTaskGroup(task.status) === "ongoing" && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => setChatTask(task)}><ClipboardList aria-hidden="true" />Worker details</Button></div>}
+                  {isClient && clientTaskGroup(task.status) === "ongoing" && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" onClick={() => setChatTask(task)}><ClipboardList aria-hidden="true" />Worker details</Button></div>}
                   {isClient && clientTaskGroup(task.status) === "ongoing" && task.locked_by && <div className="mt-2 flex flex-wrap gap-2 sm:justify-end"><ReportUserButton danger label="Report worker" userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
-                  {isClient && task.locked_by && (clientTaskGroup(task.status) === "completed"
-                    ? <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><FileText aria-hidden="true" />Task details</Button></div>
-                    : <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><History aria-hidden="true" />Timeline</Button><Button size="sm" variant="outline" asChild><Link to={`/workers/${task.locked_by}`}><UserRound aria-hidden="true" />View worker profile</Link></Button><Button size="sm" onClick={() => setChatTask(task)}><MessageSquare aria-hidden="true" />Chat with worker</Button></div>)}
-                  {/* Before a worker is accepted, each interested worker gets the same two buttons; the chat opens their request, where the client accepts or declines. */}
+                  {isClient && task.locked_by && clientTaskGroup(task.status) === "completed" && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><FileText aria-hidden="true" />Task details</Button></div>}
+                  {/* Before a worker is accepted, each interested worker is accepted or declined right on the post; their name opens their profile. */}
                   {isClient && !task.locked_by && task.status === "open" && negotiations.filter(n => n.task_id === task.id && n.status === "active").map(n => (
                     <div key={n.id} className="mt-4 border-t border-border pt-3">
-                      <p className="break-words text-xs text-muted-foreground">Interested worker: <span className="font-medium text-foreground">{n.worker_name}</span></p>
-                      <div className="mt-2 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" asChild><Link to={`/workers/${n.worker_id}`}><UserRound aria-hidden="true" />View worker profile</Link></Button><Button size="sm" onClick={() => setSelectedNegotiationId(n.id)}><MessageSquare aria-hidden="true" />Chat with worker</Button><ReportUserButton danger label="Report worker" userId={n.worker_id} userName={n.worker_name} targetRole="worker" taskId={task.id} /></div>
+                      <p className="break-words text-xs text-muted-foreground">Interested worker: <Link to={`/workers/${n.worker_id}`} className="font-medium text-primary underline-offset-4 hover:underline">{n.worker_name}</Link></p>
+                      <div className="mt-2 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: task.id, worker: n.worker_name, title: task.title, accept: true })}><CheckCircle2 aria-hidden="true" />Accept</Button><Button size="sm" variant="outline" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: task.id, worker: n.worker_name, title: task.title, accept: false })}>Decline</Button><ReportUserButton danger label="Report worker" userId={n.worker_id} userName={n.worker_name} targetRole="worker" taskId={task.id} /></div>
                     </div>
                   ))}
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
@@ -776,7 +791,7 @@ const Dashboard = () => {
                     </Button>
                   )}
                 </div>
-              {isClient && clientTaskGroup(task.status) === "ongoing" && <TaskProgressTrack taskStatus={task.status} phases={phaseOverview.data?.[task.id]} onOpen={() => task.status === "submitted" ? setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("tab"); return next; }) : openTaskProgress(task)} />}
+              {isClient && clientTaskGroup(task.status) === "ongoing" && <TaskProgressTrack taskStatus={task.status} phases={isUrgentTask(task) ? undefined : phaseOverview.data?.[task.id]} onOpen={() => task.status === "submitted" ? setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("tab"); return next; }) : openTaskProgress(task)} />}
               </article>
             ))}
             </div>
@@ -924,18 +939,18 @@ const Dashboard = () => {
                 <div className="space-y-2"><Label htmlFor="task-hourly-rate">Hourly rate (USD)</Label><CurrencyInput id="task-hourly-rate" min="4" value={form.hourly_rate} onChange={e => setForm({ ...form, hourly_rate: e.target.value })} /></div>
                 <div className="space-y-2"><Label htmlFor="task-max-hours">Maximum hours (up to {HOURLY_MAX_HOURS})</Label><Input id="task-max-hours" type="number" inputMode="decimal" min="0.25" max={HOURLY_MAX_HOURS} step="0.25" value={form.max_hours} onChange={e => setForm({ ...form, max_hours: e.target.value })} /></div>
               </div>
-              <p className="text-xs text-muted-foreground" aria-live="polite">No milestone plan and no payment now. Your card is only authorized; at the end you approve the hours the worker reports (their work timer is shown beside them) and the card is charged for those hours. The worker can never bill more than your maximum.</p>
+              <p className="text-xs text-muted-foreground" aria-live="polite">Hourly tasks have no deadline date and are posted in Dashtask automatically. No milestone plan and no payment now. Your card is only authorized; at the end you approve the hours the worker reports (their work timer is shown beside them) and the card is charged for those hours. The worker can never bill more than your maximum.</p>
               {!hourlyOfferError(form.hourly_rate, form.max_hours) && <p className="rounded-md bg-muted/50 p-3 text-sm">Highest possible charge: <span className="font-semibold tabular-nums">{money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)) + marketplaceFee(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours))))}</span> ({money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)))} for {formatHours(Number(form.max_hours))} plus the service fee). You pay less if fewer hours are worked.</p>}
             </> : <>
             <div className="space-y-2"><Label htmlFor="task-fixed-price">Fixed price (USD, minimum {money(FIXED_PRICE_MIN)})</Label><CurrencyInput id="task-fixed-price" min={String(FIXED_PRICE_MIN)} value={form.fixed_price} onChange={e => setForm({ ...form, fixed_price: e.target.value })} /></div>
             {!highValueEnabled && form.fixed_price.trim() !== "" && highValueBlocked(Number.isFinite(Number(form.fixed_price)) ? Number(form.fixed_price) : null, false) && <HighValueComingSoon />}
             <p className="text-xs text-muted-foreground" aria-live="polite">{(() => { const v = form.fixed_price.trim() === "" ? null : Number(form.fixed_price); const standard = pricingTier(Number.isFinite(v) ? v : null) === "standard"; if (standard) return "Next you review the milestone plan prepared from these details, then pay. The task goes live as soon as the payment is confirmed."; return highValueEnabled ? "Over $399 or left empty: you offer call times, agree the final budget with a worker after the call, then pay." : `Enter a fixed price under ${money(SCHEDULED_TIER_THRESHOLD)}.`; })()}</p>
             </>}
-            <div className="space-y-2">
+            {!hourlyForm && <div className="space-y-2">
               <Label htmlFor="task-deadline">Deadline</Label>
               <DateTimePicker id="task-deadline" value={form.deadline} minDate={new Date()} onChange={deadline => setForm({ ...form, deadline })} />
-            </div>
-            {!editingTask && <div className="flex items-start gap-3 rounded-md border border-border p-3">
+            </div>}
+            {!editingTask && !hourlyForm && <div className="flex items-start gap-3 rounded-md border border-border p-3">
               <Checkbox id="task-urgent" checked={autoUrgent || form.urgent} disabled={autoUrgent} onCheckedChange={v => setForm({ ...form, urgent: v === true })} />
               <div className="space-y-1"><Label htmlFor="task-urgent">Tag as {URGENT_TAG}</Label><p className="text-xs text-muted-foreground" aria-live="polite">{autoUrgent ? "This deadline is under 24 hours away, so the task is tagged automatically and listed only in Dashtask." : "Urgent tasks are listed only in Dashtask, not on Home. A deadline under 24 hours away is tagged automatically."}</p></div>
             </div>}
@@ -951,6 +966,12 @@ const Dashboard = () => {
           </form>
         </DialogContent>
       </Dialog>
+      <AlertDialog open={decision !== null} onOpenChange={o => { if (!o) setDecision(null); }}>
+        <AlertDialogContent className="workspace-theme border-border bg-card text-card-foreground">
+          <AlertDialogHeader><AlertDialogTitle>{decision?.accept ? "Accept this worker?" : "Decline this worker?"}</AlertDialogTitle><AlertDialogDescription>{decision && (decision.accept ? `${decision.worker} will be assigned to "${decision.title}" and their work timer starts. Other interested workers are told the task was taken.` : `${decision.worker} will be told you declined their interest in "${decision.title}". The task stays open for other workers.`)}</AlertDialogDescription></AlertDialogHeader>
+          <AlertDialogFooter><AlertDialogCancel>Go back</AlertDialogCancel><AlertDialogAction onClick={() => void decideInterest()}>{decision?.accept ? "Yes, accept" : "Yes, decline"}</AlertDialogAction></AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={confirmCancelPost} onOpenChange={setConfirmCancelPost}>
         <AlertDialogContent className="workspace-theme border-border bg-card text-card-foreground">
           <AlertDialogHeader><AlertDialogTitle>Cancel this task?</AlertDialogTitle><AlertDialogDescription>The details you entered and the milestone plan will be discarded. Nothing has been charged and nothing was posted.</AlertDialogDescription></AlertDialogHeader>

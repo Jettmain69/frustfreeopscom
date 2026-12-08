@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TASK_CATEGORIES, filterTasks, taskFormSchema, approvedPriceInRange } from "./tasks";
+import { TASK_CATEGORIES, filterTasks, taskFormSchema, approvedPriceInRange, isOverdueTask, overdueTag, countPostedAfter } from "./tasks";
 
 const validTask = {
   title: "Clean up customer records",
@@ -145,5 +145,35 @@ describe("client My Tasks sections", () => {
     expect(["approved", "resolved"].map(clientTaskGroup)).toEqual(["completed", "completed"]);
     expect(["cancelled", "cancelled_fee_charged", "declined", "taken_down"].map(clientTaskGroup)).toEqual(["closed", "closed", "closed", "closed"]);
     expect(["open", "agreement_pending", "locked", "submitted", "disputed", "payment_due"].map(clientTaskGroup)).toEqual(Array(6).fill("ongoing"));
+  });
+});
+
+describe("expired and overdue tasks", () => {
+  const now = new Date("2026-12-09T12:00:00Z").getTime();
+  const past = "2026-12-09T11:00:00Z", future = "2026-12-09T13:00:00Z";
+  it("marks unfinished work past its time, and never delivered or finished work", () => {
+    expect(isOverdueTask({ status: "locked", deadline: past, lock_expires_at: future }, now)).toBe(true);
+    expect(isOverdueTask({ status: "locked", deadline: future, lock_expires_at: future }, now)).toBe(false);
+    expect(isOverdueTask({ status: "open", deadline: past }, now)).toBe(true);
+    expect(isOverdueTask({ status: "open", deadline: null }, now)).toBe(false);
+    expect(isOverdueTask({ status: "submitted", deadline: past }, now)).toBe(false);
+    expect(isOverdueTask({ status: "approved", deadline: past }, now)).toBe(false);
+    expect(isOverdueTask({ status: "cancelled", deadline: past }, now)).toBe(false);
+  });
+  it("gives work sent back for changes its new work time", () => {
+    expect(isOverdueTask({ status: "locked", deadline: past, lock_expires_at: future, revision_note: "Fix the header" }, now)).toBe(false);
+  });
+  it("names the tag by whether work had started", () => {
+    expect(overdueTag("locked")).toBe("Overdue");
+    expect(overdueTag("open")).toBe("Expired");
+  });
+});
+
+describe("Dashtask number", () => {
+  const tasks = [{ created_at: "2026-12-09T10:00:00Z" }, { created_at: "2026-12-09T11:00:00Z" }];
+  it("counts only tasks posted after the last one seen", () => {
+    expect(countPostedAfter(tasks, null)).toBe(2);
+    expect(countPostedAfter(tasks, "2026-12-09T10:00:00Z")).toBe(1);
+    expect(countPostedAfter(tasks, "2026-12-09T11:00:00Z")).toBe(0);
   });
 });

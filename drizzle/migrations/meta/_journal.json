@@ -736,6 +736,13 @@
       "when": 1796768019364,
       "tag": "0104_posting_price_floor_and_hour_cap",
       "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1796770746503,
+      "tag": "0105_hourly_tasks_in_dashtask_without_deadline",
+      "breakpoints": true
     }
   ]
 }

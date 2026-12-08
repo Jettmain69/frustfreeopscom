@@ -209,3 +209,21 @@ export const autoApproveAt = (submittedAt: string) => new Date(new Date(submitte
 export const clientTaskGroup = (status: string): "ongoing" | "completed" | "closed" =>
   status === "approved" || status === "resolved" ? "completed"
   : ["cancelled", "cancelled_fee_charged", "declined", "taken_down"].includes(status) ? "closed" : "ongoing";
+
+/**
+ * A task whose time has run out without the work being delivered: a locked task past its work timer, or any other
+ * unfinished task past its deadline. Submitted and disputed work is never overdue (the worker delivered).
+ */
+export const isOverdueTask = (task: { status: string; deadline?: string | null; lock_expires_at?: string | null; revision_note?: string | null }, now: number = Date.now()): boolean => {
+  if (clientTaskGroup(task.status) !== "ongoing" || task.status === "submitted" || task.status === "disputed") return false;
+  const end = task.status === "locked" ? workTimerEnd(task.lock_expires_at ?? null, task.deadline ?? null, Boolean(task.revision_note)) : task.deadline;
+  return !!end && new Date(end).getTime() <= now;
+};
+/** Tag shown on an overdue task: work in progress is "Overdue", a task nobody started in time is "Expired". */
+export const overdueTag = (status: string): string => (status === "locked" ? "Overdue" : "Expired");
+
+/** How many listed tasks were posted after the newest one the member has already seen (the number beside Dashtask). */
+export const countPostedAfter = (tasks: { created_at: string }[], seenAt: string | null): number => {
+  const seen = seenAt ? new Date(seenAt).getTime() : NaN;
+  return Number.isFinite(seen) ? tasks.filter(t => new Date(t.created_at).getTime() > seen).length : tasks.length;
+};

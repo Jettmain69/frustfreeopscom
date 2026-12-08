@@ -21,6 +21,7 @@ import { useDirectMessageAlerts, useDirectUnread } from "@/hooks/use-direct-mess
 import { FestiveBells, FestiveSnow, SantaHat } from "@/components/app/Festive";
 import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { useNotificationToasts } from "@/hooks/use-notification-toasts";
+import { useDashtaskNew } from "@/hooks/use-dashtask";
 import { usePushOpen } from "@/hooks/use-push-open";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -30,13 +31,14 @@ const LABELS: Record<string, string> = { home: "Home", dashboard: "My Tasks", wo
 function useLinks() {
   const { role, teamRole } = useAuth();
   const { data: unreadMessages = 0 } = useDirectUnread();
+  const dashtaskNew = useDashtaskNew();
   return [
     ...(role === "client" ? [] : [{ to: "/home", label: "Home", icon: Home }]),
     { to: "/dashboard", label: "My Tasks", icon: LayoutDashboard },
     // No Workers entry in the menu for anyone (owner, 6 Dec 2026); the team opens the directory from Admin or /workers.
     { to: "/quotes", label: "Quotations", icon: FileText, pro: true },
     // Clients do not see Dashtask unless they are on the team (owner, 8 Dec 2026); workers find urgent tasks there.
-    ...(role === "client" && !teamRole ? [] : [{ to: "/fast", label: "Dashtask", icon: Zap }]),
+    ...(role === "client" && !teamRole ? [] : [{ to: "/fast", label: "Dashtask", icon: Zap, count: dashtaskNew }]),
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }, { to: "/dto", label: "DTO", icon: DoorOpen }] : []),
     { to: "/messages", label: "Messages", icon: MessageSquare, count: unreadMessages },
     ...(teamRole ? [{ to: "/admin", label: "Admin", icon: Shield }] : []),
@@ -54,7 +56,7 @@ function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onN
     <nav aria-label="Main" className="flex flex-col gap-1">
       {links.map(l => (
         <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn("nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors", isActive && "nav-active")}>
-          <l.icon className="h-4 w-4 shrink-0" /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className="ml-auto" aria-label={`${l.count} unread`}>{l.count > 99 ? "99+" : l.count}</Badge>}
+          <l.icon className="h-4 w-4 shrink-0" /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className="ml-auto" aria-label={`${l.count} new`}>{l.count > 99 ? "99+" : l.count}</Badge>}
         </NavLink>
       ))}
       <button type="button" onClick={() => { onNavigate?.(); onNotifications(); }} className="nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors">
