@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MILESTONE_CONFIG, allocateCents, buildBlueprint, canonicalJson, confidenceScore, milestoneEligible, phaseLimit, scheduleTargets, suggestedValuation, workloadLabel, workloadRatio, type AiProposal } from "../../supabase/functions/_shared/milestone-engine";
-import { canRequestMilestoneRevision, canReviewMilestone, canSubmitMilestone, isFinalPhase, phaseProgress, phaseUploadReady } from "./milestones";
+import { canRequestMilestoneRevision, canReviewMilestone, canSubmitMilestone, isFinalPhase, phaseProgress, phaseUploadReady, taskTrack } from "./milestones";
 
 const NOW = Date.parse("2026-12-01T00:00:00Z");
 const DAY = 86_400_000;
@@ -136,5 +136,21 @@ describe("milestone actions", () => {
     expect(canRequestMilestoneRevision({ status: "submitted", revision_rounds_used: 2 }, "locked")).toBe(false);
     expect(canReviewMilestone({ status: "submitted" }, "locked")).toBe(true);
     expect(canReviewMilestone({ status: "pending" }, "locked")).toBe(false);
+  });
+
+  it("fills a phase dot and flags it for review as soon as the worker completes it", () => {
+    const track = taskTrack("locked", [{ sequence: 2, title: "Build", status: "pending" }, { sequence: 1, title: "Draft", status: "submitted" }]);
+    expect(track.steps.map(s => [s.filled, s.review])).toEqual([[true, true], [false, false]]);
+    expect(track.reviewNeeded).toBe(true);
+    const checked = taskTrack("locked", [{ sequence: 1, title: "Draft", status: "verified" }, { sequence: 2, title: "Build", status: "revision_requested" }]);
+    expect(checked.steps.map(s => [s.filled, s.review, s.revision])).toEqual([[true, false, false], [false, false, true]]);
+    expect(checked.reviewNeeded).toBe(false);
+  });
+  it("uses the task's stages when there is no plan and flags submitted work", () => {
+    expect(taskTrack("open").steps.filter(s => s.filled)).toHaveLength(1);
+    expect(taskTrack("locked").reviewNeeded).toBe(false);
+    const submitted = taskTrack("submitted");
+    expect(submitted.steps.filter(s => s.filled)).toHaveLength(3);
+    expect(submitted.reviewNeeded).toBe(true);
   });
 });

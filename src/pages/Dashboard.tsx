@@ -45,6 +45,8 @@ import { workerPayoutVerified } from "@/lib/payouts";
 import { AppHeader } from "@/components/app/AppHeader";
 import { WorkerReputation } from "@/components/app/WorkerReputation";
 import { Checkbox } from "@/components/ui/checkbox";
+import { TaskProgressTrack } from "@/components/milestones/TaskProgressTrack";
+import { usePhaseOverview } from "@/hooks/use-blueprint";
 import { ProjectAgreements } from "@/components/tasks/ProjectAgreements";
 import { ReportUserButton } from "@/components/app/ReportUserButton";
 import { ClientProfileButton } from "@/components/app/ClientProfileButton";
@@ -193,6 +195,7 @@ const Dashboard = () => {
   const [chatTask, setChatTask] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by"> | null>(null);
   const workerQualified = workerPayoutVerified(profile);
   // Workers see when the client behind each task was last active.
+  const phaseOverview = usePhaseOverview(role === "client" ? tasks.filter(t => clientTaskGroup(t.status) === "ongoing").map(t => t.id) : []);
   const clientPresence = useClientPresence(role === "worker" ? [...tasks, ...myLocked, ...mySubmitted].map(t => t.id) : []).data ?? {};
 
   const loadSubmissions = useCallback(async (list: Task[]) => {
@@ -517,6 +520,12 @@ const Dashboard = () => {
     setReviewComment("");
   };
 
+  /** Opens the task's workspace on its Progress tab, where phases are checked. */
+  const openTaskProgress = (task: Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">) => {
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.set("panel", "progress"); return next; }, { replace: true });
+    setChatTask(task);
+  };
+
   /** Opens the task's workspace on its full brief instead of the chat. */
   const openTaskDetails = (task: Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by">) => {
     setSearchParams(prev => { const next = new URLSearchParams(prev); next.set("panel", "details"); return next; }, { replace: true });
@@ -751,6 +760,7 @@ const Dashboard = () => {
                     </Button>
                   )}
                 </div>
+              {isClient && clientTaskGroup(task.status) === "ongoing" && <TaskProgressTrack taskStatus={task.status} phases={phaseOverview.data?.[task.id]} onOpen={() => task.status === "submitted" ? setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("tab"); return next; }) : openTaskProgress(task)} />}
               </article>
             ))}
             </div>

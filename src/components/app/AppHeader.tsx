@@ -35,11 +35,12 @@ function useLinks() {
     { to: "/dashboard", label: "My Tasks", icon: LayoutDashboard },
     // No Workers entry in the menu for anyone (owner, 6 Dec 2026); the team opens the directory from Admin or /workers.
     { to: "/quotes", label: "Quotations", icon: FileText, pro: true },
-    { to: "/fast", label: "Dashtask", icon: Zap },
+    // Clients do not see Dashtask unless they are on the team (owner, 8 Dec 2026); workers find urgent tasks there.
+    ...(role === "client" && !teamRole ? [] : [{ to: "/fast", label: "Dashtask", icon: Zap }]),
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }, { to: "/dto", label: "DTO", icon: DoorOpen }] : []),
     { to: "/messages", label: "Messages", icon: MessageSquare, count: unreadMessages },
-    { to: "/suggestions", label: "Suggestions", icon: LightbulbIcon },
     ...(teamRole ? [{ to: "/admin", label: "Admin", icon: Shield }] : []),
+    { to: "/suggestions", label: "Suggestions", icon: LightbulbIcon },
   ];
 }
 

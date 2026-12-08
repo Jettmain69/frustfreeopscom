@@ -55,3 +55,20 @@ export const canReviewMilestone = (m: Pick<Milestone, "status">, taskStatus: str
 export const canRequestMilestoneRevision = (m: Pick<Milestone, "status" | "revision_rounds_used">, taskStatus: string) => canReviewMilestone(m, taskStatus) && m.revision_rounds_used < MILESTONE_REVISION_LIMIT;
 
 export const asList = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
+
+export type TrackStep = { label: string; filled: boolean; review: boolean; revision: boolean };
+/**
+ * The dotted progress line under a client's ongoing task. With a plan there is one dot per phase: it fills as soon as the
+ * worker marks the phase complete and carries a review flag until the client checks it. Without a plan the dots are the
+ * task's stages. `reviewNeeded` is true whenever something waits on the client.
+ */
+export const taskTrack = (taskStatus: string, phases: Pick<Milestone, "sequence" | "title" | "status">[] = []): { steps: TrackStep[]; reviewNeeded: boolean } => {
+  const finalReview = taskStatus === "submitted";
+  if (phases.length) {
+    const steps = [...phases].sort((a, b) => a.sequence - b.sequence).map(m => ({ label: `Phase ${m.sequence}: ${m.title}`, filled: m.status === "submitted" || m.status === "verified", review: canReviewMilestone(m, taskStatus), revision: m.status === "revision_requested" }));
+    return { steps, reviewNeeded: finalReview || steps.some(s => s.review) };
+  }
+  const reached = finalReview || taskStatus === "disputed" ? 3 : taskStatus === "locked" ? 2 : 1;
+  const steps = ["Posted", "Worker assigned", "Work submitted", "Approved"].map((label, i) => ({ label, filled: i < reached, review: i === 2 && finalReview, revision: false }));
+  return { steps, reviewNeeded: finalReview };
+};
