@@ -743,6 +743,13 @@
       "when": 1796770746503,
       "tag": "0105_hourly_tasks_in_dashtask_without_deadline",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1796882222372,
+      "tag": "0106_task_phase_overview",
+      "breakpoints": true
     }
   ]
 }

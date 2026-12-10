@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TASK_CATEGORIES, filterTasks, taskFormSchema, approvedPriceInRange, isOverdueTask, overdueTag, countPostedAfter } from "./tasks";
+import { TASK_CATEGORIES, filterTasks, taskFormSchema, approvedPriceInRange, isOverdueTask, overdueTag, countPostedAfter, splitWorkerTasks } from "./tasks";
 
 const validTask = {
   title: "Clean up customer records",
@@ -175,5 +175,17 @@ describe("Dashtask number", () => {
     expect(countPostedAfter(tasks, null)).toBe(2);
     expect(countPostedAfter(tasks, "2026-12-09T10:00:00Z")).toBe(1);
     expect(countPostedAfter(tasks, "2026-12-09T11:00:00Z")).toBe(0);
+  });
+});
+
+describe("worker's Ongoing tasks", () => {
+  const now = new Date("2026-12-10T12:00:00Z").getTime();
+  const working = { id: "a", status: "locked", deadline: "2026-12-12T12:00:00Z", lock_expires_at: "2026-12-12T12:00:00Z" };
+  const late = { id: "b", status: "locked", deadline: "2026-12-09T12:00:00Z", lock_expires_at: "2026-12-09T12:00:00Z" };
+  const submitted = { id: "c", status: "submitted", deadline: "2026-12-09T12:00:00Z", lock_expires_at: "2026-12-09T12:00:00Z" };
+  it("keeps submitted work in Ongoing until the client approves it, even past the deadline", () => {
+    const { ongoing, overdue } = splitWorkerTasks([working, late], [submitted], now);
+    expect(ongoing.map(t => t.id)).toEqual(["a", "c"]);
+    expect(overdue.map(t => t.id)).toEqual(["b"]);
   });
 });

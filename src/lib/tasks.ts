@@ -222,6 +222,15 @@ export const isOverdueTask = (task: { status: string; deadline?: string | null; 
 /** Tag shown on an overdue task: work in progress is "Overdue", a task nobody started in time is "Expired". */
 export const overdueTag = (status: string): string => (status === "locked" ? "Overdue" : "Expired");
 
+/**
+ * Owner's rule: a worker's task stays in Ongoing from the moment it is theirs until the client approves it, so submitted
+ * work is ongoing too. Only unsubmitted work whose time ran out moves to Overdue.
+ */
+export const splitWorkerTasks = <T extends Parameters<typeof isOverdueTask>[0]>(locked: T[], submitted: T[], now: number = Date.now()): { ongoing: T[]; overdue: T[] } => ({
+  ongoing: [...locked.filter(t => !isOverdueTask(t, now)), ...submitted],
+  overdue: locked.filter(t => isOverdueTask(t, now)),
+});
+
 /** How many listed tasks were posted after the newest one the member has already seen (the number beside Dashtask). */
 export const countPostedAfter = (tasks: { created_at: string }[], seenAt: string | null): number => {
   const seen = seenAt ? new Date(seenAt).getTime() : NaN;

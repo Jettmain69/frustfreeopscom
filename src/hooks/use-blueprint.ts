@@ -90,7 +90,8 @@ export function usePhaseOverview(taskIds: string[]) {
     enabled: ids.length > 0,
     refetchInterval: 30_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from("blueprint_milestones").select("task_id, sequence, title, status, project_blueprints!inner(status)").in("task_id", ids).in("project_blueprints.status", ["proposed", "agreed"]).order("sequence");
+      // One server-checked read: it also covers an open task the worker asked for, whose plan has no worker yet.
+      const { data, error } = await supabase.rpc("task_phase_overview", { _task_ids: ids });
       if (error) throw error;
       const byTask: Record<string, PhaseDot[]> = {};
       for (const row of data ?? []) (byTask[row.task_id] ??= []).push({ task_id: row.task_id, sequence: row.sequence, title: row.title, status: row.status });

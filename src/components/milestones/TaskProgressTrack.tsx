@@ -30,7 +30,7 @@ export function TaskProgressTrack({ taskStatus, phases, onOpen, viewer = "client
           </Fragment>
         ))}
       </ol>
-      {worker ? onOpen && <Button className="mt-3" size="sm" variant="outline" onClick={onOpen}>{phases?.length ? "Update progress" : "View progress"}</Button>
+      {worker ? onOpen && <Button className="mt-3" size="sm" variant="outline" onClick={onOpen}>{phases?.length && taskStatus === "locked" ? "Update progress" : "View progress"}</Button>
         : reviewNeeded && onOpen && <Button className="mt-3" size="sm" variant="outline" onClick={onOpen}>{taskStatus === "submitted" ? "Review the work" : "Review phase"}</Button>}
     </div>
   );

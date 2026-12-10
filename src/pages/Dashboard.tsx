@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { FIXED_PRICE_MIN, TASK_CATEGORIES, URGENT_TAG, autoApproveAt, clientTaskGroup, deadlineToIso, formatCountdown, isOverdueTask, isUrgentDeadline, isUrgentTask, overdueTag, taskFormSchema, toDeadlineInput, workTimerEnd } from "@/lib/tasks";
+import { FIXED_PRICE_MIN, TASK_CATEGORIES, URGENT_TAG, autoApproveAt, clientTaskGroup, deadlineToIso, splitWorkerTasks, formatCountdown, isOverdueTask, isUrgentDeadline, isUrgentTask, overdueTag, taskFormSchema, toDeadlineInput, workTimerEnd } from "@/lib/tasks";
 import { UPLOAD_LIMIT_LABEL, UPLOAD_TOO_BIG, uploadTooBig } from "@/lib/task-files";
 import { ClientPresenceLine, useClientPresence } from "@/components/app/ClientPresence";
 import { startWhopCheckout } from "@/lib/checkout";
@@ -50,6 +50,7 @@ import { usePhaseOverview } from "@/hooks/use-blueprint";
 import { ProjectAgreements } from "@/components/tasks/ProjectAgreements";
 import { ReportUserButton } from "@/components/app/ReportUserButton";
 import { ClientProfileButton } from "@/components/app/ClientProfileButton";
+import { UserAvatar } from "@/components/app/UserAvatar";
 import { WorkerDisputeButton } from "@/components/tasks/WorkerDisputeButton";
 import { DisputeEvidenceLinks, addEvidenceFile } from "@/components/tasks/DisputeEvidenceLinks";
 import { LINK_SHARING_REMINDER, isSecureLink } from "@/lib/links";
@@ -208,7 +209,7 @@ const Dashboard = () => {
   // Workers see when the client behind each task was last active.
   // Timeline opens the task workspace without the conversation; Messages opens it with it.
   const [workspaceNoChat, setWorkspaceNoChat] = useState(false);
-  const phaseOverview = usePhaseOverview(role === "client" ? tasks.filter(t => clientTaskGroup(t.status) === "ongoing").map(t => t.id) : myLocked.map(t => t.id));
+  const phaseOverview = usePhaseOverview(role === "client" ? tasks.filter(t => clientTaskGroup(t.status) === "ongoing").map(t => t.id) : [...myLocked, ...mySubmitted, ...tasks.filter(t => negotiations.some(n => n.task_id === t.id && n.status === 'active'))].map(t => t.id));
   const clientPresence = useClientPresence(role === "worker" ? [...tasks, ...myLocked, ...mySubmitted].map(t => t.id) : []).data ?? {};
 
   const loadSubmissions = useCallback(async (list: Task[]) => {
@@ -613,14 +614,20 @@ const Dashboard = () => {
   // Clients see their open (live) tasks first; workers see the filtered open feed.
   const visibleTasks = isClient ? [...tasks].sort((a, b) => Number(b.id === focusTaskId) - Number(a.id === focusTaskId) || Number(b.status === 'open') - Number(a.status === 'open')) : tasks.filter(t => negotiations.some(n => n.task_id === t.id && n.status === 'active'));
   const requestedTab = searchParams.get('tab');
-  const workspaceTab = requestedTab === 'activity' || (requestedTab === 'completed' && isClient) || (requestedTab === 'favorites' && isClient) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
+  const workspaceTab = requestedTab === 'activity' || requestedTab === 'overdue' || (requestedTab === 'completed' && isClient) || (requestedTab === 'favorites' && isClient) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
+  // The task lists share one tab body: Ongoing (default), Completed (client) and Expired / Overdue.
+  const listTab = workspaceTab === 'completed' || workspaceTab === 'overdue' ? workspaceTab : 'tasks';
+  // A worker's task stays in Ongoing after it is submitted, until the client approves it; only late unsubmitted work leaves.
+  const { ongoing: workerOngoing, overdue: workerOverdue } = splitWorkerTasks(myLocked, mySubmitted);
+  const gridTasks = !isClient && listTab === 'overdue' ? [] : visibleTasks;
+  const overdueCount = isClient ? visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing" && isOverdueTask(t)).length : workerOverdue.length;
   // Client's My Tasks: work still in motion first, finished work second, withdrawn or removed tasks last (only when there are any).
   const taskGroups: { title: string | null; note: string; empty: string; tasks: Task[] }[] = isClient ? [
     { title: "Ongoing tasks", note: "Tasks that are open, being worked on, or waiting on a review or decision.", empty: "No ongoing tasks right now.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing" && !isOverdueTask(t)) },
-    { title: "Expired and overdue tasks", note: "Tasks whose deadline or work time passed before the work was delivered.", empty: "", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing" && isOverdueTask(t)) },
+    { title: "Expired and overdue tasks", note: "Tasks whose deadline or work time passed before the work was delivered.", empty: "No expired or overdue tasks.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing" && isOverdueTask(t)) },
     { title: "Completed tasks", note: "Tasks you approved, or that were settled after a dispute.", empty: "No completed tasks yet.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "completed") },
     { title: "Closed tasks", note: "Tasks that were cancelled, declined or removed.", empty: "", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "closed") },
-  ].filter(g => (workspaceTab === 'completed' ? g.title === "Completed tasks" : g.title !== "Completed tasks") && ((g.title !== "Closed tasks" && g.title !== "Expired and overdue tasks") || g.tasks.length > 0)) : [{ title: null, note: "", empty: "", tasks: visibleTasks }];
+  ].filter(g => listTab === 'completed' ? g.title === "Completed tasks" : listTab === 'overdue' ? g.title === "Expired and overdue tasks" : g.title === "Ongoing tasks" || (g.title === "Closed tasks" && g.tasks.length > 0)) : [{ title: null, note: "", empty: "", tasks: gridTasks }];
   const displayedTaskCount = taskGroups.reduce((count, group) => count + group.tasks.length, 0);
   const activityCount = negotiations.filter(n => n.status === 'active').length + (isClient ? tasks.filter(t => t.status === 'submitted').length : myApproved.filter(t => !ratedTaskIds.has(t.id)).length);
 
@@ -705,18 +712,18 @@ const Dashboard = () => {
         {!isClient && <section className="border-b border-border py-5"><p className="text-sm text-muted-foreground">Your selected and ongoing tasks</p></section>}
         {isClient && <div className="mt-6"><ComingSoonRoadmap highValueEnabled={highValueEnabled} role="client" /></div>}
         <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
-          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
+          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
           {isClient && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
-          <TabsContent value={workspaceTab === 'completed' ? 'completed' : 'tasks'}>
-        {workspaceTab !== 'completed' && clientReviewSection}
-        {workspaceTab !== 'completed' && activityCount > 0 && <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{activityCount} {activityCount === 1 ? 'item needs' : 'items need'} your attention.</span><Button size="sm" variant="outline" onClick={() => setWorkspaceTab('activity')}>{isClient ? 'Open Activity' : 'Open My Work'}</Button></AlertDescription></Alert>}
-        {isClient && workspaceTab !== 'completed' && <PaymentDue tasks={tasks} onChanged={() => void loadTasks()} />}
-        {/* Overdue work leaves "Ongoing tasks" for its own section below it. */}
-        {!isClient && [false, true].map(late => { const list = myLocked.filter(t => isOverdueTask(t) === late); return list.length > 0 && (
+          <TabsContent value={listTab}>
+        {listTab === 'tasks' && clientReviewSection}
+        {listTab === 'tasks' && activityCount > 0 && <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{activityCount} {activityCount === 1 ? 'item needs' : 'items need'} your attention.</span><Button size="sm" variant="outline" onClick={() => setWorkspaceTab('activity')}>{isClient ? 'Open Activity' : 'Open My Work'}</Button></AlertDescription></Alert>}
+        {isClient && listTab === 'tasks' && <PaymentDue tasks={tasks} onChanged={() => void loadTasks()} />}
+        {/* Submitted work stays in "Ongoing tasks" until the client approves it; late unsubmitted work has its own tab. */}
+        {!isClient && (listTab === 'overdue' ? [true] : [false]).map(late => { const list = late ? workerOverdue : workerOngoing; return list.length > 0 && (
           <div key={late ? "overdue" : "ongoing"} className="mt-8">
             <h2 className="text-xl font-semibold">{late ? "Overdue tasks" : "Ongoing tasks"}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{late ? "The work time on these tasks has passed. Submit the work as soon as you can." : "Tasks you are working on now. The timer runs until the task deadline."}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{late ? "The work time on these tasks has passed. Submit the work as soon as you can." : "Tasks you are working on and work waiting for the client's review. A task stays here until the client approves it and your earnings are released."}</p>
             <div className="mt-4 grid gap-4">
               {list.map((task) => (
                 <article key={task.id} className="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-6">
@@ -725,8 +732,11 @@ const Dashboard = () => {
                       <h3 className="break-words font-semibold">{task.title}</h3>
                       <Badge variant="outline">{task.category}</Badge>
                     </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-3"><TaskStatusBadge status={task.status} />{isOverdueTask(task) && <Badge variant="destructive">{overdueTag(task.status)}</Badge>}<p className="text-sm font-semibold tabular-nums">{isHourly(task) ? hourlyLabel(task) : money(task.price)}</p></div>
-                    {isHourly(task) && <div className="mt-3"><HourlyTimer taskId={task.id} canControl /></div>}
+                    <div className="mt-2 flex flex-wrap items-center gap-3"><TaskStatusBadge status={task.status} />{isOverdueTask(task) && <Badge variant="destructive">{overdueTag(task.status)}</Badge>}<p className="text-sm font-semibold tabular-nums">{isHourly(task) ? (task.status === "submitted" ? `${formatHours(Number(task.hours_worked ?? 0))} · ${money(hourlyAmount(Number(task.hourly_rate), Number(task.hours_worked ?? 0)))}` : hourlyLabel(task)) : money(task.price)}</p></div>
+                    {isHourly(task) && task.status === "locked" && <div className="mt-3"><HourlyTimer taskId={task.id} canControl /></div>}
+                    {task.status === "submitted" && submissionsByTask[task.id] && (isHourly(task)
+                      ? <p className="mt-3 rounded-md bg-muted/50 p-3 text-sm">Submitted {formatDateTime(submissionsByTask[task.id].submitted_at)} · {task.hours_approved_at ? "the client approved your hours and the payment is being collected. Your earnings are added once it is confirmed." : "waiting for the client to approve your hours. Hourly tasks are not approved automatically."}</p>
+                      : <p className="mt-3 rounded-md bg-muted/50 p-3 text-sm">Submitted {formatDateTime(submissionsByTask[task.id].submitted_at)} · waiting for the client's review. Approved automatically on {formatDateTime(autoApproveAt(submissionsByTask[task.id].submitted_at))} if the client does not review it first.</p>)}
                     <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>
                     {task.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{task.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</div>}
                     <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />{task.deadline ? `Deadline ${formatDate(task.deadline)}` : "No deadline"}</p>
@@ -737,12 +747,12 @@ const Dashboard = () => {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-4 sm:justify-end">
-                    {task.lock_expires_at && <Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks()} />}
+                    {task.status === "locked" && task.lock_expires_at && <Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks()} />}
                     <Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><History aria-hidden="true" />Timeline</Button>
                     <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
-                    <Button size="sm" onClick={() => { setSubmitError(""); setSubmitHours(""); setSubmitTask(task); }}>
+                    {task.status === "locked" && <Button size="sm" onClick={() => { setSubmitError(""); setSubmitHours(""); setSubmitTask(task); }}>
                       <Send aria-hidden="true" /> Submit Work
-                    </Button>
+                    </Button>}
                   </div>
                   <TaskProgressTrack viewer="worker" taskStatus={task.status} phases={phaseOverview.data?.[task.id]} onOpen={() => openTaskProgress(task)} />
                 </article>
@@ -752,7 +762,7 @@ const Dashboard = () => {
         ); })}
         {isClient ? <div className="mt-8 flex items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground" aria-live="polite">{tasksLoading ? "Loading tasks…" : `${displayedTaskCount} ${displayedTaskCount === 1 ? "task" : "tasks"}`}</p>
-        </div> : visibleTasks.length > 0 && <div className="mt-8"><h2 className="text-xl font-semibold">Selected tasks</h2><p className="mt-1 text-sm text-muted-foreground">Tasks you said you are interested in, waiting for the client to accept.</p></div>}
+        </div> : gridTasks.length > 0 && <div className="mt-8"><h2 className="text-xl font-semibold">Selected tasks</h2><p className="mt-1 text-sm text-muted-foreground">Tasks you said you are interested in, waiting for the client to accept.</p></div>}
 
         {tasksError && (
           <Alert variant="destructive" className="mt-5">
@@ -764,7 +774,7 @@ const Dashboard = () => {
           <div className="flex min-h-56 items-center justify-center border-y border-border text-muted-foreground">
             <LoaderCircle className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> Loading tasks
           </div>
-        ) : visibleTasks.length ? (
+        ) : gridTasks.length ? (
           <div className="mt-4 grid gap-10">
             {taskGroups.map((group) => (
             <section key={group.title ?? "tasks"} aria-label={group.title ?? "Tasks"}>
@@ -834,23 +844,25 @@ const Dashboard = () => {
                     </Button>
                   )}
                 </div>
+                {/* A task the worker asked for already shows the plan made at posting, one dot per phase. */}
+                {!isClient && (phaseOverview.data?.[task.id]?.length ?? 0) > 0 && <TaskProgressTrack viewer="worker" taskStatus={task.status} phases={phaseOverview.data?.[task.id]} />}
               </article>
             ))}
             </div>
             </section>
             ))}
           </div>
-        ) : !isClient && myLocked.length > 0 ? null : (
+        ) : !isClient && (listTab === 'overdue' ? workerOverdue : workerOngoing).length > 0 ? null : (
           <div className="flex min-h-64 flex-col items-center justify-center border-y border-border py-12 text-center">
             {isClient ? <ClipboardList className="mb-4 h-8 w-8 text-primary" aria-hidden="true" /> : <Search className="mb-4 h-8 w-8 text-primary" aria-hidden="true" />}
             <h2 className="text-lg font-semibold">
-              {isClient ? workspaceTab === 'completed' ? "No completed tasks yet" : "No tasks posted yet" : "No ongoing tasks yet"}
+              {listTab === 'overdue' ? "No expired or overdue tasks" : isClient ? workspaceTab === 'completed' ? "No completed tasks yet" : "No tasks posted yet" : "No ongoing tasks yet"}
             </h2>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              {isClient ? workspaceTab === 'completed' ? "Your completed tasks will appear here." : "Post your first task to see it here." : "Tasks you choose and tasks you are working on appear here. Find new tasks on Home."}
+              {listTab === 'overdue' ? "Tasks whose deadline or work time has passed appear here." : isClient ? workspaceTab === 'completed' ? "Your completed tasks will appear here." : "Post your first task to see it here." : "Tasks you choose and tasks you are working on appear here. Find new tasks on Home."}
             </p>
-            {isClient && workspaceTab !== 'completed' && <Button className="mt-5" disabled={!postingAllowed} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}><Plus aria-hidden="true" /> Post a task</Button>}
-            {!isClient && <Button asChild className="mt-5" variant="outline"><Link to="/home">Find tasks on Home</Link></Button>}
+            {isClient && listTab === 'tasks' && <Button className="mt-5" disabled={!postingAllowed} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}><Plus aria-hidden="true" /> Post a task</Button>}
+            {!isClient && listTab === 'tasks' && <Button asChild className="mt-5" variant="outline"><Link to="/home">Find tasks on Home</Link></Button>}
           </div>
         )}
           </TabsContent>
@@ -860,13 +872,34 @@ const Dashboard = () => {
         <ScheduledCallsPanel userId={user.id} role={role} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
         {!isClient && <WorkerScheduledBoard canBook={workerQualified} isPro={proPlan} onBooked={() => void loadTasks()} />}
 
-        {(negotiations.length > 0 || negotiationError) && <section className="mt-8 border-y border-border py-5">
-          <h2 className="text-xl font-semibold">Worker interest</h2>
+        {(negotiations.length > 0 || negotiationError) && <section className="mt-8" aria-labelledby="worker-interest-title">
+          <div className="flex flex-wrap items-baseline gap-3"><h2 id="worker-interest-title" className="text-xl font-semibold">Worker interest</h2><p className="text-sm tabular-nums text-muted-foreground">{negotiations.length}</p></div>
+          <p className="mt-1 text-sm text-muted-foreground">{isClient ? "Workers who asked to take your tasks. Look at each one, then accept or decline." : "Tasks you asked to take, and what the client decided."}</p>
           {negotiationError && <p role="alert" className="mt-3 text-sm text-destructive">{negotiationError}</p>}
-          <div className="mt-3 divide-y divide-border">{negotiations.map(n => <div key={n.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div className="min-w-0"><p className="break-words text-sm font-medium">{n.title}</p><p className="mt-1 text-xs text-muted-foreground">{isClient ? `${n.worker_name} · ` : ''}{negotiationStatusLabel(n.status, isClient)}</p></div>
-            <Button size="sm" variant="outline" onClick={() => n.status === 'accepted' ? void openSelectedTaskChat(n.task_id) : setSelectedNegotiationId(n.id)}>{n.status === 'active' ? (isClient ? 'Review worker' : 'View request') : 'Messages'}</Button>
-          </div>)}</div>
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">{negotiations.map(n => { const waiting = n.status === 'active' && n.task_status === 'open'; return (
+            <article key={n.id} className={`flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-5 ${waiting ? "border-primary/50" : "border-border"}`}>
+              <div className="flex items-start gap-3">
+                {isClient && <UserAvatar name={n.worker_name} path={n.worker_avatar_url} className="h-11 w-11 flex-none" />}
+                <div className="min-w-0 flex-1">
+                  {isClient && <Link to={`/workers/${n.worker_id}`} className="break-words font-semibold underline-offset-4 hover:underline">{n.worker_name}</Link>}
+                  <p className={isClient ? "mt-0.5 break-words text-sm text-muted-foreground" : "break-words font-semibold"}>{isClient ? <>wants to work on <span className="font-medium text-foreground">{n.title}</span></> : n.title}</p>
+                </div>
+                <Badge variant={waiting ? "default" : "outline"} className="flex-none">{n.status === 'active' ? (isClient ? "Needs your decision" : "Waiting") : n.status === 'accepted' ? "Accepted" : n.status === 'declined' ? "Declined" : "Closed"}</Badge>
+              </div>
+              <dl className="grid grid-cols-3 gap-3 border-y border-border py-3 text-sm">
+                <div className="min-w-0"><dt className="text-xs text-muted-foreground">Task price</dt><dd className="mt-0.5 font-semibold tabular-nums">{money(n.price)}</dd></div>
+                <div className="min-w-0"><dt className="text-xs text-muted-foreground">Deadline</dt><dd className="mt-0.5 font-medium">{n.deadline ? formatDate(n.deadline) : "None"}</dd></div>
+                <div className="min-w-0"><dt className="text-xs text-muted-foreground">Interest sent</dt><dd className="mt-0.5 font-medium">{formatDate(n.started_at)}</dd></div>
+              </dl>
+              <p className="text-xs text-muted-foreground">{negotiationStatusLabel(n.status, isClient)}</p>
+              <div className="mt-auto flex flex-wrap gap-2">
+                {isClient && waiting && <Button size="sm" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: n.task_id, worker: n.worker_name, title: n.title, accept: true })}><CheckCircle2 aria-hidden="true" />Accept</Button>}
+                {isClient && waiting && <Button size="sm" variant="outline" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: n.task_id, worker: n.worker_name, title: n.title, accept: false })}>Decline</Button>}
+                <Button size="sm" variant="outline" onClick={() => n.status === 'accepted' ? void openSelectedTaskChat(n.task_id) : setSelectedNegotiationId(n.id)}>{n.status === 'accepted' ? "Messages" : isClient ? (waiting ? "Chat with worker" : "View request") : "View request"}</Button>
+                {isClient && <Button asChild size="sm" variant="ghost"><Link to={`/workers/${n.worker_id}`}>View profile</Link></Button>}
+              </div>
+            </article>
+          ); })}</div>
         </section>}
 
         {ratingClientTask && <ClientRatingDialog taskId={ratingClientTask.id} title={ratingClientTask.title} workerId={user.id} clientId={ratingClientTask.client_id} onRated={() => void loadTasks()} onClose={() => setRatingClientTask(null)} />}
@@ -885,29 +918,6 @@ const Dashboard = () => {
           </div>
         )}
 
-        {!isClient && mySubmitted.length > 0 && (
-          <div className="mt-8">
-            <h2 className="text-xl font-semibold">Submitted — awaiting client review</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Your work is delivered, so these tasks are no longer on a timer. If the client does not review within 24 hours, the work is approved automatically and you are paid.</p>
-            <div className="mt-4 grid gap-4">
-              {mySubmitted.map((task) => {
-                const sub = submissionsByTask[task.id];
-                return (
-                  <article key={task.id} className="grid min-w-0 gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:p-6">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2"><h3 className="break-words font-semibold">{task.title}</h3><TaskStatusBadge status={task.status} /><span className="text-sm font-semibold tabular-nums">{isHourly(task) ? `${formatHours(Number(task.hours_worked ?? 0))} · ${money(hourlyAmount(Number(task.hourly_rate), Number(task.hours_worked ?? 0)))}` : money(task.price)}</span></div>
-                      {sub && (isHourly(task)
-                        ? <p className="mt-2 text-sm text-muted-foreground">Submitted {formatDateTime(sub.submitted_at)} · {task.hours_approved_at ? "the client approved your hours and the payment is being collected. Your earnings are added once it is confirmed." : "waiting for the client to approve your hours. Hourly tasks are not approved automatically."}</p>
-                        : <p className="mt-2 text-sm text-muted-foreground">Submitted {formatDateTime(sub.submitted_at)} · approved automatically on {formatDateTime(autoApproveAt(sub.submitted_at))} if the client does not review it first.</p>)}
-                      <div className="mt-3"><ClientPresenceLine row={clientPresence[task.id]} /></div>
-                    </div>
-                    <div className="flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><History aria-hidden="true" />Timeline</Button><Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button></div>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        )}
         {role === "worker" && user && <div className="mt-8 border-t border-border pt-8"><WorkerReputation workerId={user.id} own /></div>}
           </TabsContent>
         </Tabs>

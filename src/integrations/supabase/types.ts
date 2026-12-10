@@ -6760,6 +6760,15 @@ export type Database = {
         Returns: boolean
       }
       task_marketplace_fee: { Args: { _price: number }; Returns: number }
+      task_phase_overview: {
+        Args: { _task_ids: string[] }
+        Returns: {
+          sequence: number
+          status: string
+          task_id: string
+          title: string
+        }[]
+      }
       task_protection_fee: {
         Args: { _price: number; _protected: boolean }
         Returns: number
