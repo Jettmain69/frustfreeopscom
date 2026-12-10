@@ -16,3 +16,14 @@ export const canDecideNegotiation = (n: Negotiation, userId: string) => n.status
 /** Other workers' interest never blocks a task: only the worker's own open request or an earlier decline does. Mirrors start_task_negotiation(). */
 export const canExpressInterest = (hasOwnOpenRequest: boolean, previouslyDeclined: boolean) => !hasOwnOpenRequest && !previouslyDeclined;
 export const negotiationStatusLabel = (status: Negotiation['status'], isClient: boolean) => status === 'active' ? (isClient ? 'Interested · Review profile, then accept or decline' : 'Awaiting client decision') : status === 'accepted' ? 'Worker assigned' : status === 'closed' ? 'Another worker was chosen' : 'Worker declined';
+
+/** Request history must reflect the current assignment, not just its original acceptance. */
+export function negotiationTaskState(n: Negotiation): 'waiting' | 'ongoing' | 'completed' | 'declined' | 'closed' {
+  if (n.status === 'closed') return 'closed';
+  if (n.status === 'declined') return 'declined';
+  if (n.status === 'active') return n.task_status === 'open' ? 'waiting' : 'closed';
+  if (n.locked_by !== n.worker_id) return 'closed';
+  if (['approved', 'resolved'].includes(n.task_status)) return 'completed';
+  if (['locked', 'submitted', 'disputed'].includes(n.task_status)) return 'ongoing';
+  return 'closed';
+}

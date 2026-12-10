@@ -33,7 +33,7 @@ import { HomeProPromotion } from "@/components/HomeProPromotion";
 import { CompletionApproval } from '@/components/tasks/CompletionApproval';
 import { TaskWorkspaceTabs } from "@/components/tasks/TaskWorkspaceTabs";
 import { NegotiationPanel } from "@/components/tasks/NegotiationPanel";
-import { canExpressInterest, negotiationStatusLabel, type Negotiation } from "@/lib/negotiations";
+import { canExpressInterest, negotiationStatusLabel, negotiationTaskState, type Negotiation } from "@/lib/negotiations";
 import { isHighValue, type PlanConfig, type WorkerFeed, type ClientUsage } from '@/lib/plans';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { TaskTagsInput } from "@/components/tasks/TaskTagsInput";
@@ -876,7 +876,7 @@ const Dashboard = () => {
           <div className="flex flex-wrap items-baseline gap-3"><h2 id="worker-interest-title" className="text-xl font-semibold">Worker interest</h2><p className="text-sm tabular-nums text-muted-foreground">{negotiations.length}</p></div>
           <p className="mt-1 text-sm text-muted-foreground">{isClient ? "Workers who asked to take your tasks. Look at each one, then accept or decline." : "Tasks you asked to take, and what the client decided."}</p>
           {negotiationError && <p role="alert" className="mt-3 text-sm text-destructive">{negotiationError}</p>}
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">{negotiations.map(n => { const waiting = n.status === 'active' && n.task_status === 'open'; return (
+          <div className="mt-4 grid gap-4 lg:grid-cols-2">{negotiations.map(n => { const state = negotiationTaskState(n); const waiting = state === 'waiting'; const closed = state === 'closed'; return (
             <article key={n.id} className={`flex min-w-0 flex-col gap-4 rounded-lg border bg-card p-5 ${waiting ? "border-primary/50" : "border-border"}`}>
               <div className="flex items-start gap-3">
                 {isClient && <UserAvatar name={n.worker_name} path={n.worker_avatar_url} className="h-11 w-11 flex-none" />}
@@ -884,20 +884,20 @@ const Dashboard = () => {
                   {isClient && <Link to={`/workers/${n.worker_id}`} className="break-words font-semibold underline-offset-4 hover:underline">{n.worker_name}</Link>}
                   <p className={isClient ? "mt-0.5 break-words text-sm text-muted-foreground" : "break-words font-semibold"}>{isClient ? <>wants to work on <span className="font-medium text-foreground">{n.title}</span></> : n.title}</p>
                 </div>
-                <Badge variant={waiting ? "default" : "outline"} className="flex-none">{n.status === 'active' ? (isClient ? "Needs your decision" : "Waiting") : n.status === 'accepted' ? "Accepted" : n.status === 'declined' ? "Declined" : "Closed"}</Badge>
+                <Badge variant={waiting ? "default" : "outline"} className="flex-none">{waiting ? (isClient ? "Needs your decision" : "Waiting") : state === 'ongoing' ? "Ongoing" : state === 'completed' ? "Completed" : state === 'declined' ? "Declined" : "Closed"}</Badge>
               </div>
               <dl className="grid grid-cols-3 gap-3 border-y border-border py-3 text-sm">
                 <div className="min-w-0"><dt className="text-xs text-muted-foreground">Task price</dt><dd className="mt-0.5 font-semibold tabular-nums">{money(n.price)}</dd></div>
                 <div className="min-w-0"><dt className="text-xs text-muted-foreground">Deadline</dt><dd className="mt-0.5 font-medium">{n.deadline ? formatDate(n.deadline) : "None"}</dd></div>
                 <div className="min-w-0"><dt className="text-xs text-muted-foreground">Interest sent</dt><dd className="mt-0.5 font-medium">{formatDate(n.started_at)}</dd></div>
               </dl>
-              <p className="text-xs text-muted-foreground">{negotiationStatusLabel(n.status, isClient)}</p>
-              <div className="mt-auto flex flex-wrap gap-2">
+              <p className="text-xs text-muted-foreground">{state === 'completed' ? "Project completed" : state === 'ongoing' ? (n.task_status === 'submitted' ? "Submitted — awaiting client approval" : "Project in progress") : closed ? (n.locked_by && n.locked_by !== n.worker_id ? "Another worker was chosen" : "This request is no longer active") : negotiationStatusLabel(n.status, isClient)}</p>
+              {(isClient || !closed) && <div className="mt-auto flex flex-wrap gap-2">
                 {isClient && waiting && <Button size="sm" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: n.task_id, worker: n.worker_name, title: n.title, accept: true })}><CheckCircle2 aria-hidden="true" />Accept</Button>}
                 {isClient && waiting && <Button size="sm" variant="outline" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: n.task_id, worker: n.worker_name, title: n.title, accept: false })}>Decline</Button>}
                 <Button size="sm" variant="outline" onClick={() => n.status === 'accepted' ? void openSelectedTaskChat(n.task_id) : setSelectedNegotiationId(n.id)}>{n.status === 'accepted' ? "Messages" : isClient ? (waiting ? "Chat with worker" : "View request") : "View request"}</Button>
                 {isClient && <Button asChild size="sm" variant="ghost"><Link to={`/workers/${n.worker_id}`}>View profile</Link></Button>}
-              </div>
+              </div>}
             </article>
           ); })}</div>
         </section>}
