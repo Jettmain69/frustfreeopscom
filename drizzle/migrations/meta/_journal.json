@@ -750,6 +750,13 @@
       "when": 1796882222372,
       "tag": "0106_task_phase_overview",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1796886281407,
+      "tag": "0107_private_worker_task_history_details",
+      "breakpoints": true
     }
   ]
 }

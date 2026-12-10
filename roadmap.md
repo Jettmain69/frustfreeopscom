@@ -179,3 +179,5 @@ Owner's second list of 6 Dec 2026:
 - [ ] Upload size: task files already allow up to 2 GB (storage ceiling); raising it to 5 GB waits on the owner
 - [x] 9 Dec list: Worker details only, Accept/Decline on post, single timeline under 24h, overdue section, hourly to Dashtask with menu number
 - [x] Worker request history reflects Ongoing / Completed / Closed task state; closed worker requests have no action button.
+
+- [x] Detailed worker task history and Closed labels for ended incomplete assignments; verified on the owner’s five history entries.

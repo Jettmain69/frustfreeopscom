@@ -5015,6 +5015,10 @@ export type Database = {
       milestone_valuation: { Args: { _task_id: string }; Returns: Json }
       my_scheduled_calls: { Args: Record<PropertyKey, never>; Returns: Json }
       my_track_record: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_worker_task_history: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       negotiation_conversations: {
         Args: Record<PropertyKey, never>
         Returns: Json
