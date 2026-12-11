@@ -1,0 +1,33 @@
+import { z } from 'zod';
+import { TASK_CATEGORIES } from './tasks';
+import { hourlyOfferError } from './hourly';
+
+export const taskConfigurationSchema = z.object({
+  title: z.string().trim().min(1).max(140), description: z.string().trim().min(1).max(5000), category: z.enum(TASK_CATEGORIES),
+  pricing_type: z.enum(['fixed', 'hourly']), fixed_price: z.string().default(''), hourly_rate: z.string().default(''), max_hours: z.string().default(''),
+  deadline: z.string().default(''), tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]), urgent: z.boolean().default(false),
+}).superRefine((v, ctx) => {
+  const error = v.pricing_type === 'hourly' ? hourlyOfferError(v.hourly_rate, v.max_hours) : !/^\d+(\.\d{1,2})?$/.test(v.fixed_price) || Number(v.fixed_price) < 5 || Number(v.fixed_price) >= 400 ? 'Enter a fixed price from $5 to under $400.' : null;
+  if (error) ctx.addIssue({ code: 'custom', message: error });
+}).transform((v): TaskConfiguration => ({ title: v.title ?? '', description: v.description ?? '', category: v.category ?? 'Other', pricing_type: v.pricing_type ?? 'fixed', fixed_price: v.pricing_type === 'hourly' ? '' : v.fixed_price ?? '', hourly_rate: v.pricing_type === 'hourly' ? v.hourly_rate ?? '' : '', max_hours: v.pricing_type === 'hourly' ? v.max_hours ?? '' : '', deadline: v.pricing_type === 'hourly' ? '' : v.deadline ?? '', tags: v.tags ?? [], urgent: v.pricing_type === 'hourly' || (v.urgent ?? false) }));
+export type TaskConfiguration = { title: string; description: string; category: (typeof TASK_CATEGORIES)[number]; pricing_type: 'fixed' | 'hourly'; fixed_price: string; hourly_rate: string; max_hours: string; deadline: string; tags: string[]; urgent: boolean };
+export type ConfigurationInput = Omit<TaskConfiguration, 'category'> & { category: TaskConfiguration['category'] | '' };
+export const emptyConfiguration: ConfigurationInput = { title: '', description: '', category: '', pricing_type: 'fixed', fixed_price: '', hourly_rate: '', max_hours: '', deadline: '', tags: [], urgent: false };
+export const toolNames = { templates: 'Task Templates', recurring: 'Recurring Tasks', spending: 'Spending Insights' } as const;
+export type ClientTool = keyof typeof toolNames;
+export function isClientTool(value: string | null): value is ClientTool { return value === 'templates' || value === 'recurring' || value === 'spending'; }
+export type SpendingRecord = { id: string; task_id: string; title: string; category: string; pricing_type: string; currency: string; at: string; amount: number; task_status: string; reference: string | null };
+export type SpendingFilters = { from: string; to: string; category: string; type: string; currency: string };
+export function filterSpending(records: SpendingRecord[], f: SpendingFilters) {
+  return records.filter(r => r.currency === f.currency && (!f.from || r.at.slice(0, 10) >= f.from) && (!f.to || r.at.slice(0, 10) <= f.to) && (f.category === 'all' || r.category === f.category) && (f.type === 'all' || r.pricing_type === f.type));
+}
+export function spendingStats(records: SpendingRecord[]) {
+  const total = records.reduce((s, r) => s + Number(r.amount), 0);
+  const completedIds = new Set(records.filter(r => Number(r.amount) > 0 && ['approved', 'resolved'].includes(r.task_status)).map(r => r.task_id));
+  const completedCost = records.filter(r => completedIds.has(r.task_id)).reduce((s, r) => s + Number(r.amount), 0);
+  const months = new Map<string, number>(); const categories = new Map<string, number>(); const types = new Map<string, number>();
+  records.forEach(r => { const month = r.at.slice(0, 7); months.set(month, (months.get(month) ?? 0) + Number(r.amount)); categories.set(r.category, (categories.get(r.category) ?? 0) + Number(r.amount)); types.set(r.pricing_type, (types.get(r.pricing_type) ?? 0) + Number(r.amount)); });
+  return { total, completed: completedIds.size, averageCost: completedIds.size ? completedCost / completedIds.size : 0, months: [...months].sort(([a], [b]) => a.localeCompare(b)).map(([name, amount]) => ({ name, amount })), categories: [...categories].map(([name, amount]) => ({ name, amount })).sort((a,b) => b.amount-a.amount), types: ['fixed','hourly'].map(name => ({ name, amount: types.get(name) ?? 0 })) };
+}
+export function periodDifference(current: number, previous: number) { return { difference: current - previous, percent: previous > 0 ? (current - previous) / previous * 100 : null }; }
+export const activityLabels: Record<string,string> = { creation: 'Task Creation', assignment: 'Task Assignment', submission: 'Submission', revision: 'Revision', completion: 'Completion', payment: 'Payment', refund: 'Refund', cancellation: 'Cancellation', dispute: 'Dispute', other: 'Other' };

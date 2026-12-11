@@ -1,0 +1,4 @@
+- Client Tools reuse task posting and favorite_workers; configuration is whitelisted by clean_task_configuration so templates cannot carry payment IDs, authorization flags or assignments.
+- Recurring schedules use anchored local-time occurrences and unique schedule/index drafts; the existing hourly reminder callback generates them without publishing or charging, avoiding a second polling job.
+- Spending Insights reads provider-confirmed receipt amounts on tasks minus matching completed refunds; unknown historical receipts are reported, never estimated as actual spending.
+- Client historical activity is read through client_activity_records with owner checks and pagination, separate from Notifications; preferred worker selections never assign until the existing explicit invitation flow.

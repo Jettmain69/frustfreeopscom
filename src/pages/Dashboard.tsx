@@ -1,3 +1,13 @@
+import { ClientTools } from "@/components/client-tools/ClientTools";
+import { TaskTemplates } from "@/components/client-tools/TaskTemplates";
+import { RecurringTasks } from "@/components/client-tools/RecurringTasks";
+import { SpendingInsights } from "@/components/client-tools/SpendingInsights";
+import { ActivityCentre } from "@/components/client-tools/ActivityCentre";
+import { PreferredWorkers } from "@/components/client-tools/PreferredWorkers";
+import { SaveTemplateDialog } from "@/components/client-tools/SaveTemplateDialog";
+import { ProToolLocked } from "@/components/client-tools/ToolShared";
+import { WorkerProfileSummary } from "@/components/app/WorkerProfileSummary";
+import { isClientTool, toolNames, type TaskConfiguration } from "@/lib/client-tools";
 import { TaskPublicPlan } from "@/components/milestones/TaskPublicPlan";
 import { LIVE_EVENT } from "@/hooks/use-live-updates";
 import { PostPlanReview } from "@/components/milestones/PostPlanReview";
@@ -78,6 +88,8 @@ type TaskFormState = {
   pricing_type: "fixed" | "hourly";
   /** Set on the draft once the client is back from authorizing the card for this hourly post. */
   cardAuthorized?: boolean;
+  sourceDraftId?: string;
+  preferredWorkerId?: string;
   hourly_rate: string;
   max_hours: string;
   deadline: string;
@@ -121,6 +133,7 @@ const Dashboard = () => {
   const [tasksError, setTasksError] = useState("");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [form, setForm] = useState<TaskFormState>(emptyTaskForm);
   // Returning from Whop payment setup: reopen the task form with the saved draft.
   useEffect(() => {
@@ -153,6 +166,18 @@ const Dashboard = () => {
   const [clientUsage, setClientUsage] = useState<ClientUsage | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const setWorkspaceTab = (tab: string) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (tab === 'tasks') next.delete('tab'); else next.set('tab', tab); return next; }, { replace: true });
+  const deepTaskId = searchParams.get('task');
+  useEffect(() => {
+    if (!deepTaskId || !user || role !== 'client') return;
+    let active = true;
+    void supabase.from('tasks').select('*').eq('id', deepTaskId).eq('client_id', user.id).maybeSingle().then(({ data, error }) => {
+      if (!active) return;
+      if (error || !data) { toast({ variant: 'destructive', title: 'Task details could not be opened' }); return; }
+      setChatTask(data); setWorkspaceNoChat(true);
+      setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('panel', 'details'); return next; }, { replace: true });
+    });
+    return () => { active = false; };
+  }, [deepTaskId, user?.id, role]);
   const selectedNegotiation = negotiations.find(n => n.id === selectedNegotiationId);
   // Accepting or declining an interested worker straight from the task post (confirmed in a pop-up first).
   const [decision, setDecision] = useState<{ id: string; taskId: string; worker: string; title: string; accept: boolean } | null>(null);
@@ -333,8 +358,14 @@ const Dashboard = () => {
     setSavingTask(true);
     let message = "";
     for (let i = 0; i < attempts; i++) {
-      const { error } = await supabase.rpc("post_hourly_task", { _title: f.title, _description: f.description, _category: f.category, _rate: Number(f.hourly_rate), _max_hours: Number(f.max_hours), _deadline: null, _tags: f.tags, _urgent: true });
+      const { data: hourlyTask, error } = f.sourceDraftId
+        ? await supabase.rpc("post_client_hourly_draft", { _draft_id: f.sourceDraftId, _configuration: { ...f }, _worker_id: f.preferredWorkerId ?? null })
+        : await supabase.rpc("post_hourly_task", { _title: f.title, _description: f.description, _category: f.category, _rate: Number(f.hourly_rate), _max_hours: Number(f.max_hours), _deadline: null, _tags: f.tags, _urgent: true });
       if (!error) {
+        if (!f.sourceDraftId && f.preferredWorkerId && hourlyTask) {
+          const { error: preferenceError } = await supabase.rpc('set_task_preferred_worker', { _post_id: null, _task_id: hourlyTask.id, _worker_id: f.preferredWorkerId });
+          if (preferenceError) toast({ variant: 'destructive', title: 'Task posted, but worker selection was not saved', description: preferenceError.message });
+        }
         setSavingTask(false);
         setForm(emptyTaskForm);
         setCreateOpen(false);
@@ -398,7 +429,9 @@ const Dashboard = () => {
     setSavingTask(true);
     // A new fixed-price task is paid first: the task itself is created only when Whop confirms the payment.
     if (!editingTask && result.data.max_price !== null) {
-      const { data: post, error: postError } = await supabase.rpc("start_task_post", {
+      const { data: post, error: postError } = form.sourceDraftId
+        ? await supabase.rpc("start_client_draft_post", { _draft_id: form.sourceDraftId, _configuration: { ...form, deadline: deadlineIso }, _worker_id: form.preferredWorkerId ?? null })
+        : await supabase.rpc("start_task_post", {
         _title: result.data.title,
         _description: result.data.description,
         _category: result.data.category,
@@ -408,6 +441,10 @@ const Dashboard = () => {
         _urgent: form.urgent,
       });
       if (postError || !post) { setSavingTask(false); setFormError(postError?.message ?? "Your task could not be saved. Try again."); return; }
+      if (!form.sourceDraftId && form.preferredWorkerId) {
+        const { error: preferenceError } = await supabase.rpc('set_task_preferred_worker', { _post_id: post.id, _task_id: null, _worker_id: form.preferredWorkerId });
+        if (preferenceError) toast({ variant: 'destructive', title: 'Task saved, but worker selection was not saved', description: preferenceError.message });
+      }
       // Next step: the milestone plan is prepared from these details and reviewed before payment (PostPlanReview).
       setSavingTask(false);
       setCreateOpen(false);
@@ -600,6 +637,15 @@ const Dashboard = () => {
     );
   }
 
+  const useToolConfiguration = (configuration: TaskConfiguration, draftId?: string, workerId?: string) => {
+    setEditingTask(null); setForm({ ...emptyTaskForm, ...configuration, sourceDraftId: draftId, preferredWorkerId: workerId });
+    setFormError(''); setCreateOpen(true);
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('tool'); next.delete('tab'); next.delete('view'); return next; }, { replace: true });
+  };
+  const openHistoryTask = (id: string) => setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('task', id); return next; }, { replace: true });
+  const toolValue = searchParams.get('tool');
+  const activeTool = role === 'client' && isClientTool(toolValue) ? toolValue : null;
+  const preferredView = searchParams.get('view') === 'preferred';
   const isClient = role === "client";
   const isPro = profile.plan === 'pro';
   // Posting never depends on profile completion (owner's rule).
@@ -711,9 +757,10 @@ const Dashboard = () => {
         {isClient && !isPro && <div className="mt-6"><HomeProPromotion /></div>}
         {!isClient && <section className="border-b border-border py-5"><p className="text-sm text-muted-foreground">Your selected and ongoing tasks</p></section>}
         {isClient && <div className="mt-6"><ComingSoonRoadmap highValueEnabled={highValueEnabled} role="client" /></div>}
-        <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
+        {isClient && <ClientTools />}
+        {activeTool ? <div className="pt-6"><Button variant="outline" onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('tool'); return next; }, { replace: true })}>Back to My Tasks</Button>{!isPro ? <ProToolLocked name={toolNames[activeTool]} /> : activeTool === 'templates' ? <TaskTemplates onUse={useToolConfiguration} /> : activeTool === 'recurring' ? <RecurringTasks onReview={(c, id) => useToolConfiguration(c, id)} /> : <SpendingInsights />}</div> : <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
           <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
-          {isClient && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
+          {isClient && <TabsContent value="favorites"><div className="flex flex-wrap gap-2 pt-6"><Button variant={preferredView ? 'outline' : 'default'} onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('view'); return next; }, { replace: true })}>Favorites</Button><Button variant={preferredView ? 'default' : 'outline'} onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('view','preferred'); return next; }, { replace: true })}>Preferred Workers<ProTag /></Button></div>{preferredView ? isPro ? <PreferredWorkers onStart={workerId => { setEditingTask(null); setForm({ ...emptyTaskForm, preferredWorkerId: workerId }); setFormError(''); setCreateOpen(true); setWorkspaceTab('tasks'); }} /> : <ProToolLocked name="Preferred Workers" /> : <FavoriteWorkers />}</TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value={listTab}>
         {listTab === 'tasks' && clientReviewSection}
@@ -805,6 +852,7 @@ const Dashboard = () => {
                   {isClient && task.status === "approved" && task.locked_by && !ratedTaskIds.has(task.id) && (
                     <RatingForm taskId={task.id} raterId={user.id} rateeId={task.locked_by} rateeLabel="the worker" onDone={() => void loadTasks()} />
                   )}
+                  {isClient && isPro && task.status === 'open' && !task.locked_by && task.preferred_worker_id && <div className="mt-4 space-y-3"><WorkerProfileSummary workerId={task.preferred_worker_id} label="Preferred worker" /><Button size="sm" variant="outline" disabled={decisionBusy} onClick={async () => { if (!task.preferred_worker_id) return; setDecisionBusy(true); const { error } = await supabase.rpc('select_rated_worker', { _task_id: task.id, _worker_id: task.preferred_worker_id }); setDecisionBusy(false); if (error) toast({ variant: 'destructive', title: 'Worker could not be invited', description: error.message }); else { toast({ title: 'Worker invitation sent' }); await loadTasks(); } }}>Invite preferred worker</Button></div>}
                   {isClient && task.status === "scheduling_open" && <ClientSlotsEditor taskId={task.id} />}
                   {/* Before a worker is accepted, each interested worker is accepted or declined right on the post; their name opens their profile. */}
                   {isClient && !task.locked_by && task.status === "open" && negotiations.filter(n => n.task_id === task.id && n.status === "active").map(n => (
@@ -867,6 +915,7 @@ const Dashboard = () => {
         )}
           </TabsContent>
           <TabsContent value="activity">
+        {isClient && <ActivityCentre onOpenTask={openHistoryTask} />}
         {clientReviewSection}
         <ProjectAgreements userId={user.id} role={role} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
         <ScheduledCallsPanel userId={user.id} role={role} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
@@ -920,7 +969,7 @@ const Dashboard = () => {
 
         {role === "worker" && user && <div className="mt-8 border-t border-border pt-8"><WorkerReputation workerId={user.id} own /></div>}
           </TabsContent>
-        </Tabs>
+        </Tabs>}
         {approvalTask && <CompletionApproval hourly={isHourly(approvalTask) ? { rate: Number(approvalTask.hourly_rate), hours: Number(approvalTask.hours_worked ?? 0) } : undefined} taskId={approvalTask.id} title={approvalTask.title} workerId={approvalTask.locked_by} clientId={user.id} onClose={() => setApprovalTask(null)} onApproved={() => void loadTasks()} />}
       </section>
 
@@ -943,7 +992,7 @@ const Dashboard = () => {
         setChatTask(null);
         setWorkspaceNoChat(false);
         // Clear the task panel only on close, never when a tab changes.
-        setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("panel"); return next; }, { replace: true });
+        setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("panel"); next.delete("task"); return next; }, { replace: true });
       }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
           <DialogHeader><DialogTitle>{chatTask?.title}</DialogTitle><DialogDescription>{chatTask ? formatStatus(chatTask.status) : "Task"}</DialogDescription></DialogHeader>
@@ -957,6 +1006,7 @@ const Dashboard = () => {
             <DialogDescription>{editingTask ? "Update the task details and send it again." : hourlyForm ? "Share the task details, your hourly rate and the most hours you will pay for. Next you authorize your card, the task goes live, and you pay at the end for the hours you approve." : highValueEnabled ? <>Share the task details and your fixed USD price. Tasks under {money(SCHEDULED_TIER_THRESHOLD)} are paid now and go live straight away; larger or open budgets start with a scheduled call.</> : <>Share the task details and your fixed USD price, under {money(SCHEDULED_TIER_THRESHOLD)}. Pay now and your task goes live as soon as the payment is confirmed.</>}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateTask} className="space-y-4">
+            {form.preferredWorkerId && <WorkerProfileSummary workerId={form.preferredWorkerId} label="Preferred worker — invitation follows task review and payment" />}
             {formError && <Alert variant="destructive"><AlertDescription>{formError}</AlertDescription></Alert>}
             <div className="space-y-2">
               <Label htmlFor="task-title">Task title</Label>
@@ -1009,6 +1059,7 @@ const Dashboard = () => {
             {payFirst && formPrice !== null && Number.isFinite(formPrice) && formPrice > 0 && formPrice < SCHEDULED_TIER_THRESHOLD && <p className="rounded-md bg-muted/50 p-3 text-sm">You pay <span className="font-semibold tabular-nums">{money(formPrice + marketplaceFee(formPrice))}</span> now: {money(formPrice)} task price plus {money(marketplaceFee(formPrice))} service fee. The task is created and goes live once the payment is confirmed.</p>}
             {!payFirst && !editingTask && !hourlyForm && !profile.payment_method_on_file && <p className="text-sm text-muted-foreground">Add a payment method to post this task. Your card is saved securely through Whop and is not charged now; your details here are kept.</p>}
             <DialogFooter>
+              {isClient && isPro && !editingTask && <Button type="button" variant="outline" disabled={savingTask} onClick={() => setSaveTemplateOpen(true)}>Save as Template</Button>}
               <Button type="button" variant="outline" onClick={closeTaskForm} disabled={savingTask}>Cancel</Button>
               {!payFirst && !editingTask && !hourlyForm && !profile.payment_method_on_file ? <AuthorizePaymentMethodButton onBeforeRedirect={() => sessionStorage.setItem(TASK_DRAFT_KEY, JSON.stringify(form))} /> : <Button type="submit" disabled={savingTask}>
                 {savingTask ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : (payFirst || (hourlyForm && !form.cardAuthorized)) && <CreditCard aria-hidden="true" />}
@@ -1018,6 +1069,7 @@ const Dashboard = () => {
           </form>
         </DialogContent>
       </Dialog>
+      {saveTemplateOpen && <SaveTemplateDialog configuration={form} onClose={() => setSaveTemplateOpen(false)} />}
       <AlertDialog open={decision !== null} onOpenChange={o => { if (!o) setDecision(null); }}>
         <AlertDialogContent className="workspace-theme border-border bg-card text-card-foreground">
           <AlertDialogHeader><AlertDialogTitle>{decision?.accept ? "Accept this worker?" : "Decline this worker?"}</AlertDialogTitle><AlertDialogDescription>{decision && (decision.accept ? `${decision.worker} will be assigned to "${decision.title}" and their work timer starts. Other interested workers are told the task was taken.` : `${decision.worker} will be told you declined their interest in "${decision.title}". The task stays open for other workers.`)}</AlertDialogDescription></AlertDialogHeader>

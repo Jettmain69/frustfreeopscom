@@ -1,3 +1,4 @@
+import { PreferredWorkerProfileButton } from "@/components/client-tools/PreferredWorkerProfileButton";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { LoaderCircle, ShieldCheck, Star } from "lucide-react";
@@ -25,7 +26,7 @@ const WorkerProfile = () => {
   const completed = data?.history.filter(h => h.status === "approved" || h.status === "resolved").length ?? 0;
   return (
     <AppLayout eyebrow="Worker profile" title={data?.name ?? "Worker"}>
-      {(viewerRole !== "worker" || teamRole) && <Link to="/workers" className="text-sm text-primary hover:underline">← All workers</Link>}
+      {(viewerRole !== "worker" || teamRole) && <Link to={teamRole ? "/workers" : "/dashboard?tab=favorites&view=preferred"} className="text-sm text-primary hover:underline">← Workers</Link>}
       {isLoading ? <LoaderCircle className="mt-6 h-6 w-6 animate-spin text-primary" aria-label="Loading profile" />
         : error || !data ? <p role="alert" className="mt-6 text-sm text-destructive">This worker profile could not be found.</p>
         : <>
@@ -36,7 +37,7 @@ const WorkerProfile = () => {
             <span className="text-sm"><strong>{completed}</strong> tasks completed</span>
             {data.verified && <Badge className="gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Identity verified</Badge>}
             {data.years_experience != null && <span className="text-sm"><strong>{data.years_experience}</strong> {data.years_experience === 1 ? "year" : "years"} of experience</span>}
-            <span className="ml-auto flex flex-wrap items-center gap-2"><FavoriteWorkerButton workerId={data.user_id} name={data.name} withLabel /><ReportUserButton userId={data.user_id} userName={data.name} targetRole="worker" /></span>
+            <span className="ml-auto flex flex-wrap items-center gap-2"><FavoriteWorkerButton workerId={data.user_id} name={data.name} withLabel /><PreferredWorkerProfileButton workerId={data.user_id} name={data.name} /><ReportUserButton userId={data.user_id} userName={data.name} targetRole="worker" /></span>
           </div>
           <section className="mt-5 rounded-lg border border-border bg-card p-5" aria-labelledby="about-worker">
             <h2 id="about-worker" className="text-lg font-semibold">About</h2>

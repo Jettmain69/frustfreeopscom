@@ -757,6 +757,27 @@
       "when": 1796886281407,
       "tag": "0107_private_worker_task_history_details",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1797004414118,
+      "tag": "0108_client_tools_templates_recurrence_activity_insights",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1797004683488,
+      "tag": "0109_client_tools_receipts_activity_and_preselection",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797005035763,
+      "tag": "0110_preview_client_recurring_occurrences",
+      "breakpoints": true
     }
   ]
 }

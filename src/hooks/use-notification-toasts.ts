@@ -13,12 +13,12 @@ const write = (key: string, keys: string[]) => { try { localStorage.setItem(key,
  */
 export function useNotificationToasts() {
   const { user } = useAuth();
-  const { notifications, quoteNotifications, loading, failed } = useNotifications();
+  const { notifications, quoteNotifications, draftNotifications, loading, failed } = useNotifications();
   const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
     if (loading || failed || !user) return;
     const storeKey = `ffo-announced-${user.id}`;
-    const all = [...quoteNotifications, ...notifications];
+    const all = [...draftNotifications, ...quoteNotifications, ...notifications];
     const stored = read(storeKey);
     const fresh = seen.current === null ? unannounced(stored, all) : freshNotifications(seen.current, all).filter(n => !stored.includes(notificationKey(n)));
     for (const n of fresh.slice(0, 3)) {
@@ -28,5 +28,5 @@ export function useNotificationToasts() {
     if (fresh.length > 3) toast({ title: `${fresh.length - 3} more new notifications`, description: "Open Notifications in the menu to read them all." });
     seen.current = new Set(all.map(notificationKey));
     write(storeKey, rememberAnnounced(stored, all.map(notificationKey)));
-  }, [notifications, quoteNotifications, loading, failed, user]);
+  }, [notifications, quoteNotifications, draftNotifications, loading, failed, user]);
 }

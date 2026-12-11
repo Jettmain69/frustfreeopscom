@@ -92,14 +92,19 @@ Deno.serve(async (req) => {
       if (amount === null || currency !== 'usd' || typeof data.id !== 'string' || !/^pay_[A-Za-z0-9]+$/.test(data.id)) return json({ error: 'Invalid payment confirmation' }, 400)
       const { error } = await admin.rpc('confirm_task_payment_internal', { _task_id: meta.data.task_id, _amount: amount, _reference: `whop:${data.id}`, _actor: null })
       if (error) { console.error('task payment', error); return json({ error: 'Could not confirm' }, 500) }
+      const { error: receiptError } = await admin.rpc('record_task_receipt_internal', { _task_id: meta.data.task_id, _reference: `whop:${data.id}`, _amount: amount, _currency: 'usd' })
+      if (receiptError) return json({ error: 'Could not record receipt' }, 500)
     } else if (meta.data.kind === 'task_post' && type === 'payment.succeeded' && meta.data.post_id) {
       // Pay first: this confirmed payment is what creates the task, already live.
       const raw = data.total ?? data.final_amount ?? data.amount
       const amount = moneyAmount(raw)
       const currency = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).currency : data.currency
       if (amount === null || currency !== 'usd' || typeof data.id !== 'string' || !/^pay_[A-Za-z0-9]+$/.test(data.id)) return json({ error: 'Invalid payment confirmation' }, 400)
-      const { error } = await admin.rpc('create_paid_task_internal', { _post_id: meta.data.post_id, _amount: amount, _reference: `whop:${data.id}` })
+      const { data: paidTask, error } = await admin.rpc('create_paid_task_internal', { _post_id: meta.data.post_id, _amount: amount, _reference: `whop:${data.id}` })
       if (error) { console.error('task post payment', error); return json({ error: 'Could not create task' }, 500) }
+      if (!paidTask) return json({ error: 'Task not found' }, 500)
+      const { error: receiptError } = await admin.rpc('record_task_receipt_internal', { _task_id: paidTask.id, _reference: `whop:${data.id}`, _amount: amount, _currency: 'usd' })
+      if (receiptError) return json({ error: 'Could not record receipt' }, 500)
     } else if (meta.data.kind === 'payment_method' && meta.data.user_id && ['setup_intent.succeeded', 'payment_method.created'].includes(type)) {
       const { error } = await admin.rpc('confirm_payment_method_internal', { _user_id: meta.data.user_id, _on_file: true })
       if (error) { console.error('payment method', error); return json({ error: 'Could not update payment method' }, 500) }
@@ -118,6 +123,8 @@ Deno.serve(async (req) => {
       if (amount === null || currency !== 'usd' || typeof data.id !== 'string' || !/^pay_[A-Za-z0-9]+$/.test(data.id)) return json({ error: 'Invalid payment confirmation' }, 400)
       const { error } = await admin.rpc('settle_hourly_task_internal', { _task_id: meta.data.task_id, _amount: amount, _reference: `whop:${data.id}` })
       if (error) { console.error('hourly payment', error.message); return json({ error: 'Could not confirm' }, 500) }
+      const { error: receiptError } = await admin.rpc('record_task_receipt_internal', { _task_id: meta.data.task_id, _reference: `whop:${data.id}`, _amount: amount, _currency: 'usd' })
+      if (receiptError) return json({ error: 'Could not record receipt' }, 500)
     } else if (meta.data.kind === 'hourly_task' && meta.data.task_id && ['payment.failed', 'payment.requires_action'].includes(type)) {
       // The saved card was refused or needs the client: they pay from their dashboard instead.
       const { error } = await admin.rpc('fail_hourly_charge_internal', { _task_id: meta.data.task_id })

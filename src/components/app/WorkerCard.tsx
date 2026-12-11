@@ -65,7 +65,7 @@ export function FavoriteWorkers() {
       <div><h2 id="favorite-workers-heading" className="text-xl font-semibold">Favorites</h2><p className="mt-1 text-sm text-muted-foreground">Workers you saved with the heart on their card or profile.</p></div>
       {loading || directory.isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading favorites" />
         : failed || directory.isError ? <p role="alert" className="text-sm text-destructive">Your favorites could not be loaded. Please refresh.</p>
-        : !ids.size ? <div className="rounded-lg border border-dashed border-border p-8 text-center"><p className="font-medium">No favorite workers yet</p><p className="mt-1 text-sm text-muted-foreground">Tap the heart on a worker to keep them here.</p><Button asChild className="mt-4" variant="outline"><Link to="/workers">Browse workers</Link></Button></div>
+        : !ids.size ? <div className="rounded-lg border border-dashed border-border p-8 text-center"><p className="font-medium">No favorite workers yet</p><p className="mt-1 text-sm text-muted-foreground">Tap the heart on a worker to keep them here.</p><Button asChild className="mt-4" variant="outline"><Link to="/dashboard?tab=activity">View interested workers</Link></Button></div>
         : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{saved.map(w => <WorkerCard key={w.user_id} worker={w} />)}</div>}
     </section>
   );

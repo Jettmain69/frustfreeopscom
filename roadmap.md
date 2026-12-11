@@ -181,3 +181,13 @@ Owner's second list of 6 Dec 2026:
 - [x] Worker request history reflects Ongoing / Completed / Closed task state; closed worker requests have no action button.
 
 - [x] Detailed worker task history and Closed labels for ended incomplete assignments; verified on the owner’s five history entries.
+
+## Client Tools implementation, 11 Dec 2026
+- [x] Add secure template management and reuse in the existing posting form.
+- [x] Add timezone-aware recurring schedules, draft generation and review without automatic charges.
+- [x] Add spending insights using confirmed payments and completed refunds; older records lacking actual receipt amounts are explicitly excluded.
+- [x] Add filterable, paginated historical client activity with correct references.
+- [x] Extend favorites with private Pro preferred-worker notes and task preselection.
+- [x] Add five live dashboard cards; Free UI navigation and filters checked on desktop/mobile, 33 unit/database tests pass; callback and webhook deployed.
+- [ ] Verify live Pro creation → use template → payment, recurring draft → publication, and preferred-worker note → paid task — disposable account creation is refused by the existing signup trigger; no real account plan or card charge was altered.
+- [ ] Reconcile historical spending with actual provider receipts — older confirmed tasks have no stored received amount; no estimated amounts are presented as actual spending.

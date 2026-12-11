@@ -235,6 +235,81 @@ export type Database = {
         }
         Relationships: []
       }
+      client_task_drafts: {
+        Row: {
+          cleared_at: string | null
+          client_id: string
+          configuration: NonNullable<Json>
+          created_at: string
+          id: string
+          occurrence_index: number | null
+          post_id: string | null
+          read_at: string | null
+          schedule_id: string | null
+          scheduled_at: string | null
+          status: string
+          task_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cleared_at?: string | null
+          client_id: string
+          configuration: NonNullable<Json>
+          created_at?: string
+          id?: string
+          occurrence_index?: number | null
+          post_id?: string | null
+          read_at?: string | null
+          schedule_id?: string | null
+          scheduled_at?: string | null
+          status?: string
+          task_id?: string | null
+        }
+        Update: {
+          cleared_at?: string | null
+          client_id?: string
+          configuration?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          occurrence_index?: number | null
+          post_id?: string | null
+          read_at?: string | null
+          schedule_id?: string | null
+          scheduled_at?: string | null
+          status?: string
+          task_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_task_drafts_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "client_task_drafts_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "pending_task_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_task_drafts_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "recurring_task_schedules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_task_drafts_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       direct_messages: {
         Row: {
           body: string
@@ -479,17 +554,23 @@ export type Database = {
         Row: {
           client_id: string
           created_at: string
+          note_updated_at: string | null
+          private_note: string
           worker_id: string
         }
         ComputedFields: never
         Insert: {
           client_id: string
           created_at?: string
+          note_updated_at?: string | null
+          private_note?: string
           worker_id: string
         }
         Update: {
           client_id?: string
           created_at?: string
+          note_updated_at?: string | null
+          private_note?: string
           worker_id?: string
         }
         Relationships: [
@@ -807,6 +888,7 @@ export type Database = {
           paid_at: string | null
           payment_reference: string | null
           platform_fee: number
+          preferred_worker_id: string | null
           price: number
           quote_offer_id: string | null
           reopen_request_id: string | null
@@ -831,6 +913,7 @@ export type Database = {
           paid_at?: string | null
           payment_reference?: string | null
           platform_fee: number
+          preferred_worker_id?: string | null
           price: number
           quote_offer_id?: string | null
           reopen_request_id?: string | null
@@ -854,6 +937,7 @@ export type Database = {
           paid_at?: string | null
           payment_reference?: string | null
           platform_fee?: number
+          preferred_worker_id?: string | null
           price?: number
           quote_offer_id?: string | null
           reopen_request_id?: string | null
@@ -867,6 +951,13 @@ export type Database = {
           {
             foreignKeyName: "pending_task_posts_client_id_fkey"
             columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "pending_task_posts_preferred_worker_id_fkey"
+            columns: ["preferred_worker_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
@@ -1741,6 +1832,69 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tasks"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      recurring_task_schedules: {
+        Row: {
+          client_id: string
+          configuration: NonNullable<Json>
+          created_at: string
+          end_local: string | null
+          frequency: string
+          id: string
+          interval_days: number
+          max_occurrences: number | null
+          name: string
+          next_index: number
+          next_run_at: string | null
+          start_local: string
+          status: string
+          timezone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          configuration: NonNullable<Json>
+          created_at?: string
+          end_local?: string | null
+          frequency: string
+          id?: string
+          interval_days?: number
+          max_occurrences?: number | null
+          name: string
+          next_index?: number
+          next_run_at?: string | null
+          start_local: string
+          status?: string
+          timezone: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          configuration?: NonNullable<Json>
+          created_at?: string
+          end_local?: string | null
+          frequency?: string
+          id?: string
+          interval_days?: number
+          max_occurrences?: number | null
+          name?: string
+          next_index?: number
+          next_run_at?: string | null
+          start_local?: string
+          status?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_task_schedules_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
           },
         ]
       }
@@ -2680,6 +2834,42 @@ export type Database = {
           },
         ]
       }
+      task_templates: {
+        Row: {
+          client_id: string
+          configuration: NonNullable<Json>
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          client_id: string
+          configuration: NonNullable<Json>
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          client_id?: string
+          configuration?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_templates_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       task_time_entries: {
         Row: {
           ended_at: string | null
@@ -2783,6 +2973,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -2793,6 +2984,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -2847,6 +3040,7 @@ export type Database = {
           payment_confirmed_by?: string | null
           payment_reference?: string | null
           platform_fee?: number | null
+          preferred_worker_id?: string | null
           premium?: boolean
           premium_selected_worker_id?: string | null
           price?: number
@@ -2857,6 +3051,8 @@ export type Database = {
           pricing_type?: string
           project_protection?: boolean
           protection_fee?: number | null
+          received_payment_amount?: number | null
+          received_payment_currency?: string | null
           refund_amount?: number | null
           refund_status?: string | null
           rehire_comment?: string | null
@@ -2910,6 +3106,7 @@ export type Database = {
           payment_confirmed_by?: string | null
           payment_reference?: string | null
           platform_fee?: number | null
+          preferred_worker_id?: string | null
           premium?: boolean
           premium_selected_worker_id?: string | null
           price?: number
@@ -2920,6 +3117,8 @@ export type Database = {
           pricing_type?: string
           project_protection?: boolean
           protection_fee?: number | null
+          received_payment_amount?: number | null
+          received_payment_currency?: string | null
           refund_amount?: number | null
           refund_status?: string | null
           rehire_comment?: string | null
@@ -2955,6 +3154,13 @@ export type Database = {
           {
             foreignKeyName: "tasks_locked_by_fkey"
             columns: ["locked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "tasks_preferred_worker_id_fkey"
+            columns: ["preferred_worker_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
@@ -3300,6 +3506,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -3310,6 +3517,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -3433,6 +3642,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -3443,6 +3653,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -3541,6 +3753,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -3551,6 +3764,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -3658,6 +3873,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -3668,6 +3884,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -3730,6 +3948,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -3740,6 +3959,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -3809,9 +4030,22 @@ export type Database = {
       }
       cancellation_terms_internal: { Args: { _task_id: string }; Returns: Json }
       claim_pro_upsell: { Args: Record<PropertyKey, never>; Returns: boolean }
+      clean_task_configuration: { Args: { _config: Json }; Returns: Json }
       clear_all_worker_notifications: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      client_activity_records: {
+        Args: {
+          _event?: string
+          _from?: string
+          _oldest?: boolean
+          _page?: number
+          _search?: string
+          _status?: string
+          _to?: string
+        }
+        Returns: Json
       }
       client_cancel_finalized_task: {
         Args: { _task_id: string }
@@ -3851,6 +4085,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -3861,6 +4096,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -3923,6 +4160,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -3933,6 +4171,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -4000,6 +4240,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -4010,6 +4251,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -4036,6 +4279,15 @@ export type Database = {
       }
       client_plan_usage: { Args: Record<PropertyKey, never>; Returns: Json }
       client_public_profile: { Args: { _client_id: string }; Returns: Json }
+      client_spending_records: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      client_tools_summary: { Args: Record<PropertyKey, never>; Returns: Json }
+      client_unreconciled_payment_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       close_quote_request: {
         Args: { _quote_id: string }
         Returns: {
@@ -4209,6 +4461,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -4219,6 +4472,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -4286,6 +4541,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -4296,6 +4552,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -4358,6 +4616,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -4368,6 +4627,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -4551,6 +4812,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -4561,6 +4823,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -4623,6 +4887,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -4633,6 +4898,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -4682,6 +4949,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      delete_task_template: { Args: { _id: string }; Returns: undefined }
       direct_message_unread: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -4727,6 +4995,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      generate_recurring_drafts_internal: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       has_premium_membership: { Args: { _user_id: string }; Returns: boolean }
       initialize_worker_task_access: {
         Args: Record<PropertyKey, never>
@@ -4763,6 +5035,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      link_client_task_draft: {
+        Args: { _id: string; _post_id?: string; _task_id?: string }
+        Returns: undefined
       }
       lock_task: {
         Args: { _task_id: string }
@@ -4802,6 +5078,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -4812,6 +5089,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -4874,6 +5153,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -4884,6 +5164,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -4910,6 +5192,10 @@ export type Database = {
       }
       mark_all_worker_notifications_read: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      mark_client_draft_notifications: {
+        Args: { _clear?: boolean; _id?: string }
         Returns: undefined
       }
       mark_direct_messages_read: {
@@ -4958,6 +5244,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -4968,6 +5255,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -5107,6 +5396,81 @@ export type Database = {
       payout_reminder_period: { Args: { _date: string }; Returns: string }
       plan_config: { Args: Record<PropertyKey, never>; Returns: Json }
       plan_month: { Args: Record<PropertyKey, never>; Returns: string }
+      post_client_hourly_draft: {
+        Args: { _configuration: Json; _draft_id: string; _worker_id?: string }
+        Returns: {
+          active_negotiation_id: string | null
+          approved_price: number | null
+          auto_approved_at: string | null
+          cancellation_fee: number | null
+          cancellation_fee_rate: number | null
+          cancellation_worker_amount: number | null
+          cancelled_at: string | null
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string | null
+          delivered_final_at: string | null
+          description: string
+          dispute_deadline: string | null
+          dispute_raised_by: string | null
+          dispute_reason: string | null
+          finalized_price: number | null
+          flagged_for_admin: boolean
+          hourly_charge_attempts: number
+          hourly_charge_status: string | null
+          hourly_rate: number | null
+          hours_approved_at: string | null
+          hours_worked: number | null
+          id: string
+          is_premium: boolean
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_hours: number | null
+          max_price: number | null
+          min_price: number | null
+          paid_at: string | null
+          payment_confirmed_by: string | null
+          payment_reference: string | null
+          platform_fee: number | null
+          preferred_worker_id: string | null
+          premium: boolean
+          premium_selected_worker_id: string | null
+          price: number
+          pricing_review_comment: string | null
+          pricing_reviewed_at: string | null
+          pricing_reviewed_by: string | null
+          pricing_tier: string | null
+          pricing_type: string
+          project_protection: boolean
+          protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
+          refund_amount: number | null
+          refund_status: string | null
+          rehire_comment: string | null
+          rejected_at: string | null
+          revision_note: string | null
+          status: Database["public"]["Enums"]["task_status"]
+          support_alerted_at: string | null
+          tags: string[]
+          taken_down_at: string | null
+          taken_down_by: string | null
+          taken_down_reason: string | null
+          title: string
+          urgent: boolean
+          worker_revision_proposal: string | null
+          worker_revision_proposed_at: string | null
+          would_rehire: boolean | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "tasks"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       post_hourly_task: {
         Args: {
           _category: string
@@ -5154,6 +5518,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -5164,6 +5529,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -5202,6 +5569,18 @@ export type Database = {
       premium_worker_matches: {
         Args: { _task_id: string; _worker_id: string }
         Returns: boolean
+      }
+      preview_recurring_occurrences: {
+        Args: {
+          _end_local?: string
+          _frequency: string
+          _interval_days: number
+          _max_occurrences?: number
+          _next_index?: number
+          _start_local: string
+          _timezone: string
+        }
+        Returns: Json
       }
       propose_extra_charge: {
         Args: { _amount: number; _description: string; _task_id: string }
@@ -5287,6 +5666,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -5297,6 +5677,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -5348,6 +5730,25 @@ export type Database = {
       rating_is_visible: {
         Args: { _created_at: string; _status: string }
         Returns: boolean
+      }
+      record_task_receipt_internal: {
+        Args: {
+          _amount: number
+          _currency: string
+          _reference: string
+          _task_id: string
+        }
+        Returns: undefined
+      }
+      recurring_occurrence: {
+        Args: {
+          _days: number
+          _frequency: string
+          _index: number
+          _start: string
+          _timezone: string
+        }
+        Returns: string
       }
       reissue_open_blueprint_internal: {
         Args: { _task_id: string }
@@ -5445,6 +5846,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -5455,6 +5857,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -5581,6 +5985,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      require_client_tools: { Args: { _pro?: boolean }; Returns: string }
       respond_revision_round: {
         Args: { _note: string; _round_id: string; _url?: string }
         Returns: {
@@ -5681,6 +6086,7 @@ export type Database = {
           paid_at: string | null
           payment_reference: string | null
           platform_fee: number
+          preferred_worker_id: string | null
           price: number
           quote_offer_id: string | null
           reopen_request_id: string | null
@@ -5735,6 +6141,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -5745,6 +6152,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -5783,6 +6192,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      save_preferred_worker_note: {
+        Args: { _note: string; _worker_id: string }
+        Returns: undefined
+      }
       save_professional_profile: {
         Args: {
           _bio: string
@@ -5800,6 +6213,59 @@ export type Database = {
           _user_agent?: string
         }
         Returns: undefined
+      }
+      save_recurring_schedule: {
+        Args: {
+          _configuration: Json
+          _end_local: string
+          _frequency: string
+          _id: string
+          _interval_days: number
+          _max_occurrences: number
+          _name: string
+          _start_local: string
+          _timezone: string
+        }
+        Returns: {
+          client_id: string
+          configuration: NonNullable<Json>
+          created_at: string
+          end_local: string | null
+          frequency: string
+          id: string
+          interval_days: number
+          max_occurrences: number | null
+          name: string
+          next_index: number
+          next_run_at: string | null
+          start_local: string
+          status: string
+          timezone: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "recurring_task_schedules"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      save_task_template: {
+        Args: { _configuration: Json; _id: string; _name: string }
+        Returns: {
+          client_id: string
+          configuration: NonNullable<Json>
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_templates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       scheduled_project_count: {
         Args: Record<PropertyKey, never>
@@ -5844,6 +6310,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -5854,6 +6321,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -5916,6 +6385,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -5926,6 +6396,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -6095,7 +6567,19 @@ export type Database = {
         Args: { _preference: string }
         Returns: undefined
       }
+      set_preferred_worker: {
+        Args: { _preferred: boolean; _worker_id: string }
+        Returns: boolean
+      }
       set_profile_avatar: { Args: { _path: string }; Returns: string }
+      set_recurring_schedule_status: {
+        Args: { _id: string; _status: string }
+        Returns: undefined
+      }
+      set_task_preferred_worker: {
+        Args: { _post_id: string; _task_id: string; _worker_id: string }
+        Returns: undefined
+      }
       set_task_protection: {
         Args: { _protect: boolean; _task_id: string }
         Returns: {
@@ -6134,6 +6618,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -6144,6 +6629,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -6214,6 +6701,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -6224,6 +6712,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -6248,6 +6738,39 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      start_client_draft_post: {
+        Args: { _configuration: Json; _draft_id: string; _worker_id?: string }
+        Returns: {
+          blueprint: Json | null
+          blueprint_reasons: NonNullable<Json>
+          blueprint_reviewed_at: string | null
+          blueprint_status: string
+          category: string
+          client_id: string
+          created_at: string
+          deadline: string
+          description: string
+          id: string
+          paid_at: string | null
+          payment_reference: string | null
+          platform_fee: number
+          preferred_worker_id: string | null
+          price: number
+          quote_offer_id: string | null
+          reopen_request_id: string | null
+          status: string
+          tags: string[]
+          task_id: string | null
+          title: string
+          urgent: boolean
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pending_task_posts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       start_quote_post: {
         Args: { _deadline: string; _offer_id: string }
         Returns: {
@@ -6264,6 +6787,7 @@ export type Database = {
           paid_at: string | null
           payment_reference: string | null
           platform_fee: number
+          preferred_worker_id: string | null
           price: number
           quote_offer_id: string | null
           reopen_request_id: string | null
@@ -6296,6 +6820,7 @@ export type Database = {
           paid_at: string | null
           payment_reference: string | null
           platform_fee: number
+          preferred_worker_id: string | null
           price: number
           quote_offer_id: string | null
           reopen_request_id: string | null
@@ -6356,6 +6881,7 @@ export type Database = {
           paid_at: string | null
           payment_reference: string | null
           platform_fee: number
+          preferred_worker_id: string | null
           price: number
           quote_offer_id: string | null
           reopen_request_id: string | null
@@ -6448,6 +6974,7 @@ export type Database = {
           paid_at: string | null
           payment_reference: string | null
           platform_fee: number
+          preferred_worker_id: string | null
           price: number
           quote_offer_id: string | null
           reopen_request_id: string | null
@@ -6589,6 +7116,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -6599,6 +7127,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -6672,6 +7202,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -6682,6 +7213,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -6828,6 +7361,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -6838,6 +7372,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
@@ -6907,6 +7443,7 @@ export type Database = {
           payment_confirmed_by: string | null
           payment_reference: string | null
           platform_fee: number | null
+          preferred_worker_id: string | null
           premium: boolean
           premium_selected_worker_id: string | null
           price: number
@@ -6917,6 +7454,8 @@ export type Database = {
           pricing_type: string
           project_protection: boolean
           protection_fee: number | null
+          received_payment_amount: number | null
+          received_payment_currency: string | null
           refund_amount: number | null
           refund_status: string | null
           rehire_comment: string | null
