@@ -1,4 +1,4 @@
-import { ClientTools } from "@/components/client-tools/ClientTools";
+import { ClientTools, TaskTemplatesCard } from "@/components/client-tools/ClientTools";
 import { TaskTemplates } from "@/components/client-tools/TaskTemplates";
 import { RecurringTasks } from "@/components/client-tools/RecurringTasks";
 import { SpendingInsights } from "@/components/client-tools/SpendingInsights";
@@ -746,7 +746,8 @@ const Dashboard = () => {
             </p>
           </div>
           {isClient && (
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <TaskTemplatesCard />
               <Button className="edge-glow" disabled={!postingAllowed} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}>
                 <Plus aria-hidden="true" /> Post a task
               </Button>
