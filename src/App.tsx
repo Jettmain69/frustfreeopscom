@@ -63,6 +63,7 @@ const App = () => (
               <Route path="/fast" element={<FastTasks />} />
               <Route path="/suggestions" element={<Suggestions />} />
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/client-tools" element={<Dashboard toolsOnly />} />
               <Route path="/wallet" element={<Wallet />} />
               <Route path="/dto" element={<Dto />} />
               <Route path="/upgrade" element={<UpgradePro />} />

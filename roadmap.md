@@ -183,6 +183,7 @@ Owner's second list of 6 Dec 2026:
 - [x] Detailed worker task history and Closed labels for ended incomplete assignments; verified on the owner’s five history entries.
 
 ## Client Tools implementation, 11 Dec 2026
+- [x] Move all five Client Tools into a client-only left-menu category; My Tasks sections, five tool links, legacy redirects, Free template upgrade popup and desktop/mobile navigation verified; six regression tests pass.
 - [x] Add secure template management and reuse in the existing posting form.
 - [x] Add timezone-aware recurring schedules, draft generation and review without automatic charges.
 - [x] Add spending insights using confirmed payments and completed refunds; older records lacking actual receipt amounts are explicitly excluded.

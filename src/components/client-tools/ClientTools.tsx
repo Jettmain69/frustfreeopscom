@@ -32,7 +32,7 @@ export function TaskTemplatesButton() {
   return (
     <>
       <Button className="edge-glow" disabled={loading || !profile} onClick={() => {
-        if (profile?.plan === 'pro') navigate('/dashboard?tool=templates');
+        if (profile?.plan === 'pro') navigate('/client-tools?tool=templates');
         else { setError(''); setOpen(true); }
       }}>
         <ClipboardList aria-hidden="true" /> Task Templates <ProTag className="border border-primary-foreground/40" />
@@ -64,14 +64,14 @@ export function ClientTools() {
   const month = new Date().toISOString().slice(0, 7);
   const monthTotal = (spending.data ?? []).filter(r => r.currency === 'USD' && r.at.slice(0, 7) === month).reduce((s, r) => s + Number(r.amount), 0);
   const cards = [
-    { name: 'Recurring Tasks', icon: CalendarClock, to: '/dashboard?tool=recurring', value: query.data?.schedules, label: 'active schedules', pro: true },
-    { name: 'Spending Insights', icon: BarChart3, to: '/dashboard?tool=spending', value: spending.data ? money(monthTotal) : undefined, label: 'this month', pro: true },
-    { name: 'Activity Centre', icon: History, to: '/dashboard?tab=activity', value: query.data?.activity, label: 'events this week', pro: false },
-    { name: 'Preferred Workers', icon: Heart, to: '/dashboard?tab=favorites&view=preferred', value: query.data?.preferred, label: 'saved workers', pro: true },
+    { name: 'Recurring Tasks', icon: CalendarClock, to: '/client-tools?tool=recurring', value: query.data?.schedules, label: 'active schedules', pro: true },
+    { name: 'Spending Insights', icon: BarChart3, to: '/client-tools?tool=spending', value: spending.data ? money(monthTotal) : undefined, label: 'this month', pro: true },
+    { name: 'Activity Centre', icon: History, to: '/client-tools?tool=activity', value: query.data?.activity, label: 'events this week', pro: false },
+    { name: 'Preferred Workers', icon: Heart, to: '/client-tools?tool=preferred', value: query.data?.preferred, label: 'saved workers', pro: true },
   ];
   return (
     <section className="border-b border-border py-6" aria-labelledby="client-tools-heading">
-      <h2 id="client-tools-heading" className="mb-4 text-xl font-semibold">Client Tools</h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 id="client-tools-heading" className="text-xl font-semibold">Your tools</h2><TaskTemplatesButton /></div>
       {query.isError && <p role="alert" className="mb-3 text-sm text-destructive">Tool counts could not be loaded.</p>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map(c => (

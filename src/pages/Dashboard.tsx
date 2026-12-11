@@ -1,4 +1,4 @@
-import { ClientTools, TaskTemplatesButton } from "@/components/client-tools/ClientTools";
+import { ClientTools } from "@/components/client-tools/ClientTools";
 import { TaskTemplates } from "@/components/client-tools/TaskTemplates";
 import { RecurringTasks } from "@/components/client-tools/RecurringTasks";
 import { SpendingInsights } from "@/components/client-tools/SpendingInsights";
@@ -126,7 +126,7 @@ const Countdown = ({ expiresAt, onExpire }: { expiresAt: string; onExpire: () =>
   );
 };
 
-const Dashboard = () => {
+const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   const { user, profile, role, teamRole, refreshProfile, loading: authLoading } = useAuth();
   const [tasks, setTasks] = useState<Task[]>([]);
   const [tasksLoading, setTasksLoading] = useState(true);
@@ -386,6 +386,9 @@ const Dashboard = () => {
   }
 
   if (!user) return <Navigate to="/auth" replace />;
+  if (toolsOnly && role !== 'client') return <Navigate to="/dashboard" replace />;
+  if (!toolsOnly && role === 'client' && searchParams.has('tool')) return <Navigate to={`/client-tools?${searchParams.toString()}`} replace />;
+  if (!toolsOnly && role === 'client' && searchParams.get('view') === 'preferred') return <Navigate to="/client-tools?tool=preferred" replace />;
 
   const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -645,7 +648,6 @@ const Dashboard = () => {
   const openHistoryTask = (id: string) => setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('task', id); return next; }, { replace: true });
   const toolValue = searchParams.get('tool');
   const activeTool = role === 'client' && isClientTool(toolValue) ? toolValue : null;
-  const preferredView = searchParams.get('view') === 'preferred';
   const isClient = role === "client";
   const isPro = profile.plan === 'pro';
   // Posting never depends on profile completion (owner's rule).
@@ -740,14 +742,13 @@ const Dashboard = () => {
         <div className="flex flex-col justify-between gap-6 border-b border-border pb-7 sm:flex-row sm:items-end">
           <div>
             <p className="mb-3 text-xs font-semibold uppercase text-primary">{isClient ? "Client workspace" : "Worker workspace"}</p>
-            <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl sm:text-4xl">My Tasks</h1>{!isClient && <Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge>}{isClient && <span className="flex flex-wrap items-center gap-2"><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge><span className="text-sm text-muted-foreground">Unlimited task posts</span>{!isPro && <Button asChild variant="outline" size="sm"><Link to="/upgrade">View Pro options</Link></Button>}</span>}</div>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl sm:text-4xl">{toolsOnly ? 'Client Tools' : 'My Tasks'}</h1>{!isClient && <Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge>}{isClient && <span className="flex flex-wrap items-center gap-2"><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>{!toolsOnly && <span className="text-sm text-muted-foreground">Unlimited task posts</span>}{!isPro && <Button asChild variant="outline" size="sm"><Link to="/upgrade">View Pro options</Link></Button>}</span>}</div>
+            {!toolsOnly && <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
               {isClient ? "Keep your posted work and deadlines together." : "The tasks you chose and the tasks you are working on. Find new tasks on Home and in Dashtask."}
-            </p>
+            </p>}
           </div>
-          {isClient && (
+          {isClient && !toolsOnly && (
             <div className="flex flex-wrap items-center gap-3">
-              <TaskTemplatesButton />
               <Button className="edge-glow" disabled={!postingAllowed} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}>
                 <Plus aria-hidden="true" /> Post a task
               </Button>
@@ -755,13 +756,17 @@ const Dashboard = () => {
           )}
         </div>
 
-        {isClient && !isPro && <div className="mt-6"><HomeProPromotion /></div>}
+        {isClient && !toolsOnly && !isPro && <div className="mt-6"><HomeProPromotion /></div>}
         {!isClient && <section className="border-b border-border py-5"><p className="text-sm text-muted-foreground">Your selected and ongoing tasks</p></section>}
-        {isClient && <div className="mt-6"><ComingSoonRoadmap highValueEnabled={highValueEnabled} role="client" /></div>}
-        {isClient && <ClientTools />}
-        {activeTool ? <div className="pt-6"><Button variant="outline" onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('tool'); return next; }, { replace: true })}>Back to My Tasks</Button>{!isPro ? <ProToolLocked name={toolNames[activeTool]} /> : activeTool === 'templates' ? <TaskTemplates onUse={openToolConfiguration} /> : activeTool === 'recurring' ? <RecurringTasks onReview={(c, id) => openToolConfiguration(c, id)} /> : <SpendingInsights />}</div> : <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
+        {isClient && !toolsOnly && <div className="mt-6"><ComingSoonRoadmap highValueEnabled={highValueEnabled} role="client" /></div>}
+        {toolsOnly ? <>
+          {!toolValue ? <ClientTools /> : <div className="pt-6">
+            <Button variant="outline" onClick={() => setSearchParams({}, { replace: true })}>Back to Client Tools</Button>
+            {toolValue === 'activity' ? <ActivityCentre onOpenTask={openHistoryTask} /> : toolValue === 'preferred' ? isPro ? <PreferredWorkers onStart={workerId => { setEditingTask(null); setForm({ ...emptyTaskForm, preferredWorkerId: workerId }); setFormError(''); setCreateOpen(true); }} /> : <ProToolLocked name="Preferred Workers" /> : activeTool ? !isPro ? <ProToolLocked name={toolNames[activeTool]} /> : activeTool === 'templates' ? <TaskTemplates onUse={openToolConfiguration} /> : activeTool === 'recurring' ? <RecurringTasks onReview={(c, id) => openToolConfiguration(c, id)} /> : <SpendingInsights /> : <ClientTools />}
+          </div>}
+        </> : <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
           <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
-          {isClient && <TabsContent value="favorites"><div className="flex flex-wrap gap-2 pt-6"><Button variant={preferredView ? 'outline' : 'default'} onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('view'); return next; }, { replace: true })}>Favorites</Button><Button variant={preferredView ? 'default' : 'outline'} onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('view','preferred'); return next; }, { replace: true })}>Preferred Workers<ProTag /></Button></div>{preferredView ? isPro ? <PreferredWorkers onStart={workerId => { setEditingTask(null); setForm({ ...emptyTaskForm, preferredWorkerId: workerId }); setFormError(''); setCreateOpen(true); setWorkspaceTab('tasks'); }} /> : <ProToolLocked name="Preferred Workers" /> : <FavoriteWorkers />}</TabsContent>}
+          {isClient && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value={listTab}>
         {listTab === 'tasks' && clientReviewSection}
@@ -916,7 +921,6 @@ const Dashboard = () => {
         )}
           </TabsContent>
           <TabsContent value="activity">
-        {isClient && <ActivityCentre onOpenTask={openHistoryTask} />}
         {clientReviewSection}
         <ProjectAgreements userId={user.id} role={role} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
         <ScheduledCallsPanel userId={user.id} role={role} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
@@ -1156,8 +1160,8 @@ const Dashboard = () => {
   );
 };
 
-export default function RoleDashboard() {
+export default function RoleDashboard({ toolsOnly = false }: { toolsOnly?: boolean }) {
   const { user, role } = useAuth();
   // A role switch resets task lists and open dialogs before loading the other workspace.
-  return <Dashboard key={`${user?.id ?? "signed-out"}:${role ?? "loading"}`} />;
+  return <Dashboard toolsOnly={toolsOnly} key={`${user?.id ?? "signed-out"}:${role ?? "loading"}:${toolsOnly}`} />;
 }

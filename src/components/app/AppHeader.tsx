@@ -35,6 +35,7 @@ function useLinks() {
   return [
     ...(role === "client" ? [] : [{ to: "/home", label: "Home", icon: Home }]),
     { to: "/dashboard", label: "My Tasks", icon: LayoutDashboard },
+    ...(role === "client" ? [{ to: "/client-tools", label: "Client Tools", icon: Briefcase }] : []),
     // No Workers entry in the menu for anyone (owner, 6 Dec 2026); the team opens the directory from Admin or /workers.
     { to: "/quotes", label: "Quotations", icon: FileText, pro: true },
     // Clients do not see Dashtask unless they are on the team (owner, 8 Dec 2026); workers find urgent tasks there.
@@ -179,7 +180,7 @@ export function AppHeader() {
       <nav aria-label="Breadcrumb" className="container px-6 pt-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li><Link to="/home" className="hover:text-foreground">Workspace</Link></li>
-          {parts.map((p, i) => <li key={i} className="flex items-center gap-1.5"><span aria-hidden="true">/</span>{i === parts.length - 1 ? <span className="text-foreground">{LABELS[p] ?? "Details"}</span> : <Link to={`/${parts.slice(0, i + 1).join("/")}`} className="hover:text-foreground">{LABELS[p] ?? p}</Link>}</li>)}
+          {parts.map((p, i) => <li key={i} className="flex items-center gap-1.5"><span aria-hidden="true">/</span>{i === parts.length - 1 ? <span className="text-foreground">{p === 'client-tools' ? 'Client Tools' : LABELS[p] ?? "Details"}</span> : <Link to={`/${parts.slice(0, i + 1).join("/")}`} className="hover:text-foreground">{LABELS[p] ?? p}</Link>}</li>)}
         </ol>
       </nav>
     </>

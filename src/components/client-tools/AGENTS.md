@@ -3,3 +3,4 @@
 - Spending Insights reads provider-confirmed receipt amounts on tasks minus matching completed refunds; unknown historical receipts are reported, never estimated as actual spending.
 - Client historical activity is read through client_activity_records with owner checks and pagination, separate from Notifications; preferred worker selections never assign until the existing explicit invitation flow.
 - Task Templates uses shared auth to open a manual Pro dialog for Free clients and the templates page for Pro clients; its upgrade action uses tagged checkout with same-tab navigation, keeping account activation tied to confirmed payment.
+- Client Tools live at /client-tools using Dashboard's tools-only view so template/draft posting and task details reuse the existing dialogs; My Tasks retains its original task, activity and favorites sections without tool panels.
