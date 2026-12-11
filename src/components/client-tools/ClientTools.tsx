@@ -1,17 +1,60 @@
-import { Link } from 'react-router-dom';
-import { ArrowUpRight, BarChart3, CalendarClock, ClipboardList, History, Heart } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ArrowUpRight, BarChart3, CalendarClock, ClipboardList, History, Heart, Check, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ProTag } from '@/components/ProTag';
+import { useAuth } from '@/contexts/auth-context';
 import { useClientToolsSummary, useSpending } from '@/hooks/use-client-tools';
 import { money } from '@/lib/currency';
+import { startWhopCheckout } from '@/lib/checkout';
+import { PRO_PRICE_LABEL } from '@/lib/plans';
+import { proBenefits } from '@/lib/pro-upsell';
 
 export function TaskTemplatesButton() {
+  const { profile, loading } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const upgrade = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const url = await startWhopCheckout({ kind: 'pro' });
+      window.location.assign(url);
+    } catch {
+      setError('Checkout could not be opened. Please try again.');
+      setBusy(false);
+    }
+  };
   return (
-    <Button asChild className="edge-glow">
-      <Link to="/dashboard?tool=templates">
+    <>
+      <Button className="edge-glow" disabled={loading || !profile} onClick={() => {
+        if (profile?.plan === 'pro') navigate('/dashboard?tool=templates');
+        else { setError(''); setOpen(true); }
+      }}>
         <ClipboardList aria-hidden="true" /> Task Templates <ProTag className="border border-primary-foreground/40" />
-      </Link>
-    </Button>
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="workspace-theme max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border-border bg-card text-card-foreground">
+          <Sparkles aria-hidden="true" className="h-7 w-7 text-primary" />
+          <DialogHeader className="text-left">
+            <DialogTitle className="text-2xl">Upgrade to Pro</DialogTitle>
+            <DialogDescription>Unlock Task Templates with Client Pro for {PRO_PRICE_LABEL}.</DialogDescription>
+          </DialogHeader>
+          <ul className="space-y-3">{['Task Templates', 'Recurring Tasks', 'Spending Insights', 'Preferred Workers', ...proBenefits('client')].map(benefit => (
+            <li key={benefit} className="flex items-start gap-3 text-sm"><Check aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" /><span>{benefit}</span></li>
+          ))}</ul>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <div className="flex flex-wrap gap-3">
+            <Button disabled={busy} onClick={() => void upgrade()}>{busy ? 'Opening checkout…' : 'Upgrade to Pro'}<ArrowUpRight aria-hidden="true" /></Button>
+            <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Not now</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

@@ -2,3 +2,4 @@
 - Recurring schedules use anchored local-time occurrences and unique schedule/index drafts; the existing hourly reminder callback generates them without publishing or charging, avoiding a second polling job.
 - Spending Insights reads provider-confirmed receipt amounts on tasks minus matching completed refunds; unknown historical receipts are reported, never estimated as actual spending.
 - Client historical activity is read through client_activity_records with owner checks and pagination, separate from Notifications; preferred worker selections never assign until the existing explicit invitation flow.
+- Task Templates uses shared auth to open a manual Pro dialog for Free clients and the templates page for Pro clients; its upgrade action uses tagged checkout with same-tab navigation, keeping account activation tied to confirmed payment.
