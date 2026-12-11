@@ -40,7 +40,7 @@ function useLinks() {
     // Clients do not see Dashtask unless they are on the team (owner, 8 Dec 2026); workers find urgent tasks there.
     ...(role === "client" && !teamRole ? [] : [{ to: "/fast", label: "Dashtask", icon: Zap, count: dashtaskNew }]),
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }, { to: "/dto", label: "DTO", icon: DoorOpen }] : []),
-    { to: "/messages", label: "Messages", icon: MessageSquare, count: unreadMessages },
+    { to: "/messages", label: "Customer support", icon: MessageSquare, count: unreadMessages },
     ...(teamRole ? [{ to: "/admin", label: "Admin", icon: Shield }] : []),
     { to: "/suggestions", label: "Suggestions", icon: LightbulbIcon },
   ];
