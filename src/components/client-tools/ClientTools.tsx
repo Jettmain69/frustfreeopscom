@@ -5,16 +5,11 @@ import { ProTag } from '@/components/ProTag';
 import { useClientToolsSummary, useSpending } from '@/hooks/use-client-tools';
 import { money } from '@/lib/currency';
 
-export function TaskTemplatesCard() {
-  const query = useClientToolsSummary();
+export function TaskTemplatesButton() {
   return (
-    <Button asChild variant="outline" className="h-auto min-w-0 justify-start whitespace-normal bg-card p-4 text-left sm:w-52">
+    <Button asChild className="edge-glow">
       <Link to="/dashboard?tool=templates">
-        <div className="w-full min-w-0">
-          <div className="flex items-center justify-between gap-2"><ClipboardList className="h-5 w-5 text-primary" /><ProTag /></div>
-          <p className="mt-3 break-words font-semibold">Task Templates</p>
-          <p className="mt-1 text-xs font-normal text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{query.data?.templates ?? '—'}</span> saved templates</p>
-        </div>
+        <ClipboardList aria-hidden="true" /> Task Templates <ProTag className="border border-primary-foreground/40" />
       </Link>
     </Button>
   );
