@@ -16,7 +16,7 @@ const palette=['hsl(var(--primary))','hsl(var(--destructive))','hsl(var(--muted-
 const chartConfig={amount:{label:'Spending',color:'hsl(var(--primary))'}};
 export function SpendingInsights(){
   const query=useSpending();const historical=useUnreconciledPaymentCount();const [filters,setFilters]=useState(initial);const [period,setPeriod]=useState('month');
-  const records=query.data??[];const filtered=useMemo(()=>filterSpending(records,filters),[records,filters]);const stats=useMemo(()=>spendingStats(filtered),[filtered]);const now=new Date();const thisMonth=now.toISOString().slice(0,7);
+  const records=useMemo(()=>query.data??[],[query.data]);const filtered=useMemo(()=>filterSpending(records,filters),[records,filters]);const stats=useMemo(()=>spendingStats(filtered),[filtered]);const now=new Date();const thisMonth=now.toISOString().slice(0,7);
   const monthTotal=filtered.filter(r=>r.at.slice(0,7)===thisMonth).reduce((s,r)=>s+Number(r.amount),0);
   const start=period==='month'?startOfMonth(now):period==='quarter'?startOfQuarter(now):startOfYear(now);const previous=period==='month'?subMonths(start,1):period==='quarter'?subQuarters(start,1):subYears(start,1);const next=period==='month'?subMonths(start,-1):period==='quarter'?subQuarters(start,-1):subYears(start,-1);
   const scoped=filterSpending(records,{...filters,from:'',to:''});const currentAmount=scoped.filter(r=>new Date(r.at)>=start&&new Date(r.at)<next).reduce((s,r)=>s+Number(r.amount),0);const previousAmount=scoped.filter(r=>new Date(r.at)>=previous&&new Date(r.at)<start).reduce((s,r)=>s+Number(r.amount),0);const difference=periodDifference(currentAmount,previousAmount);

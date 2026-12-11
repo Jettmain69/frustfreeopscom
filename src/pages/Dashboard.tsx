@@ -177,7 +177,7 @@ const Dashboard = () => {
       setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('panel', 'details'); return next; }, { replace: true });
     });
     return () => { active = false; };
-  }, [deepTaskId, user?.id, role]);
+  }, [deepTaskId, user, role, setSearchParams]);
   const selectedNegotiation = negotiations.find(n => n.id === selectedNegotiationId);
   // Accepting or declining an interested worker straight from the task post (confirmed in a pop-up first).
   const [decision, setDecision] = useState<{ id: string; taskId: string; worker: string; title: string; accept: boolean } | null>(null);
@@ -336,16 +336,6 @@ const Dashboard = () => {
 
   const proPlan = workerHasFullAccess(profile?.plan);
 
-  if (authLoading) {
-    return (
-      <main className="workspace-theme flex min-h-screen items-center justify-center bg-background text-foreground">
-        <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading workspace" />
-      </main>
-    );
-  }
-
-  if (!user) return <Navigate to="/auth" replace />;
-
   const handleSignOut = async () => {
     setSigningOut(true);
     await supabase.auth.signOut();
@@ -386,6 +376,16 @@ const Dashboard = () => {
     setPendingHourly(null);
     void postHourly(pendingHourly, 8);
   }, [pendingHourly, user, role]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (authLoading) {
+    return (
+      <main className="workspace-theme flex min-h-screen items-center justify-center bg-background text-foreground">
+        <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading workspace" />
+      </main>
+    );
+  }
+
+  if (!user) return <Navigate to="/auth" replace />;
 
   const handleCreateTask = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -637,7 +637,7 @@ const Dashboard = () => {
     );
   }
 
-  const useToolConfiguration = (configuration: TaskConfiguration, draftId?: string, workerId?: string) => {
+  const openToolConfiguration = (configuration: TaskConfiguration, draftId?: string, workerId?: string) => {
     setEditingTask(null); setForm({ ...emptyTaskForm, ...configuration, sourceDraftId: draftId, preferredWorkerId: workerId });
     setFormError(''); setCreateOpen(true);
     setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('tool'); next.delete('tab'); next.delete('view'); return next; }, { replace: true });
@@ -758,7 +758,7 @@ const Dashboard = () => {
         {!isClient && <section className="border-b border-border py-5"><p className="text-sm text-muted-foreground">Your selected and ongoing tasks</p></section>}
         {isClient && <div className="mt-6"><ComingSoonRoadmap highValueEnabled={highValueEnabled} role="client" /></div>}
         {isClient && <ClientTools />}
-        {activeTool ? <div className="pt-6"><Button variant="outline" onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('tool'); return next; }, { replace: true })}>Back to My Tasks</Button>{!isPro ? <ProToolLocked name={toolNames[activeTool]} /> : activeTool === 'templates' ? <TaskTemplates onUse={useToolConfiguration} /> : activeTool === 'recurring' ? <RecurringTasks onReview={(c, id) => useToolConfiguration(c, id)} /> : <SpendingInsights />}</div> : <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
+        {activeTool ? <div className="pt-6"><Button variant="outline" onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('tool'); return next; }, { replace: true })}>Back to My Tasks</Button>{!isPro ? <ProToolLocked name={toolNames[activeTool]} /> : activeTool === 'templates' ? <TaskTemplates onUse={openToolConfiguration} /> : activeTool === 'recurring' ? <RecurringTasks onReview={(c, id) => openToolConfiguration(c, id)} /> : <SpendingInsights />}</div> : <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
           <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
           {isClient && <TabsContent value="favorites"><div className="flex flex-wrap gap-2 pt-6"><Button variant={preferredView ? 'outline' : 'default'} onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('view'); return next; }, { replace: true })}>Favorites</Button><Button variant={preferredView ? 'default' : 'outline'} onClick={() => setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('view','preferred'); return next; }, { replace: true })}>Preferred Workers<ProTag /></Button></div>{preferredView ? isPro ? <PreferredWorkers onStart={workerId => { setEditingTask(null); setForm({ ...emptyTaskForm, preferredWorkerId: workerId }); setFormError(''); setCreateOpen(true); setWorkspaceTab('tasks'); }} /> : <ProToolLocked name="Preferred Workers" /> : <FavoriteWorkers />}</TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
