@@ -1,6 +1,7 @@
 import { ClientTools } from "@/components/client-tools/ClientTools";
 import { TaskTemplates } from "@/components/client-tools/TaskTemplates";
 import { RecurringTasks } from "@/components/client-tools/RecurringTasks";
+import { TaskDrafts } from "@/components/client-tools/TaskDrafts";
 import { SpendingInsights } from "@/components/client-tools/SpendingInsights";
 import { ActivityCentre } from "@/components/client-tools/ActivityCentre";
 import { PreferredWorkers } from "@/components/client-tools/PreferredWorkers";
@@ -764,7 +765,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         {toolsOnly ? <>
           {!toolValue ? <ClientTools /> : <div className="pt-6">
             <Button variant="outline" onClick={() => setSearchParams({}, { replace: true })}>Back to Client Tools</Button>
-            {toolValue === 'activity' ? <ActivityCentre onOpenTask={openHistoryTask} /> : toolValue === 'preferred' ? isPro ? <PreferredWorkers onStart={workerId => { setEditingTask(null); setForm({ ...emptyTaskForm, preferredWorkerId: workerId }); setFormError(''); setCreateOpen(true); }} /> : <ProToolLocked name="Preferred Workers" /> : activeTool ? !isPro ? <ProToolLocked name={toolNames[activeTool]} /> : activeTool === 'templates' ? <TaskTemplates onUse={openToolConfiguration} /> : activeTool === 'recurring' ? <RecurringTasks onReview={(c, id) => openToolConfiguration(c, id)} /> : <SpendingInsights /> : <ClientTools />}
+            {toolValue === 'activity' ? <ActivityCentre onOpenTask={openHistoryTask} /> : toolValue === 'drafts' ? <TaskDrafts onUse={c => openToolConfiguration(c)} /> : toolValue === 'preferred' ? isPro ? <PreferredWorkers onStart={workerId => { setEditingTask(null); setForm({ ...emptyTaskForm, preferredWorkerId: workerId }); setFormError(''); setCreateOpen(true); }} /> : <ProToolLocked name="Preferred Workers" /> : activeTool ? !isPro ? <ProToolLocked name={toolNames[activeTool]} /> : activeTool === 'templates' ? <TaskTemplates onUse={openToolConfiguration} /> : activeTool === 'recurring' ? <RecurringTasks onReview={(c, id) => openToolConfiguration(c, id)} /> : <SpendingInsights /> : <ClientTools />}
           </div>}
         </> : <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
           <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>

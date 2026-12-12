@@ -13,6 +13,10 @@ export const taskConfigurationSchema = z.object({
 export type TaskConfiguration = { title: string; description: string; category: (typeof TASK_CATEGORIES)[number]; pricing_type: 'fixed' | 'hourly'; fixed_price: string; hourly_rate: string; max_hours: string; deadline: string; tags: string[]; urgent: boolean };
 export type ConfigurationInput = Omit<TaskConfiguration, 'category'> & { category: TaskConfiguration['category'] | '' };
 export const emptyConfiguration: ConfigurationInput = { title: '', description: '', category: '', pricing_type: 'fixed', fixed_price: '', hourly_rate: '', max_hours: '', deadline: '', tags: [], urgent: false };
+/** Tag on a draft saved from an hourly Dashtask post nobody took (owner's wording). */
+export const NO_PICK_DRAFT_TAG = 'No pick';
+/** Drafts saved from expired hourly posts and still unused; recurring drafts (no source post) are listed under Recurring Tasks. */
+export const noPickDrafts = <T extends { source_task_id: string | null; status: string }>(drafts: T[]): T[] => drafts.filter(d => d.source_task_id !== null && d.status === 'draft');
 export const toolNames = { templates: 'Task Templates', recurring: 'Recurring Tasks', spending: 'Spending Insights' } as const;
 export type ClientTool = keyof typeof toolNames;
 export function isClientTool(value: string | null): value is ClientTool { return value === 'templates' || value === 'recurring' || value === 'spending'; }

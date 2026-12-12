@@ -4,7 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { SpendingRecord } from '@/lib/client-tools';
 export function useClientToolsSummary() {
   const { user, role } = useAuth();
-  return useQuery({ queryKey: ['client-tools', 'summary', user?.id], enabled: !!user && role === 'client', refetchInterval: 60000, queryFn: async () => { const { data, error } = await supabase.rpc('client_tools_summary'); if (error) throw error; return data as unknown as { templates: number; schedules: number; preferred: number; activity: number; drafts: number }; } });
+  return useQuery({ queryKey: ['client-tools', 'summary', user?.id], enabled: !!user && role === 'client', refetchInterval: 60000, queryFn: async () => { const { data, error } = await supabase.rpc('client_tools_summary'); if (error) throw error; return data as unknown as { templates: number; schedules: number; preferred: number; activity: number; drafts: number; no_picks: number }; } });
 }
 export function useTemplates() {
   const { user, role } = useAuth();

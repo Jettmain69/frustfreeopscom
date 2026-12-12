@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { taskConfigurationSchema, filterSpending, spendingStats, periodDifference, type SpendingRecord } from './client-tools';
+import { noPickDrafts, NO_PICK_DRAFT_TAG } from './client-tools';
 const fixed={title:'Banner',description:'Create a banner',category:'Design',pricing_type:'fixed',fixed_price:'100',hourly_rate:'',max_hours:'',deadline:'2027-01-01T12:00',tags:['Design'],urgent:false};
 describe('reusable task configuration',()=>{
   it('never copies authorization, transactions, reserved funds or worker assignments',()=>{const parsed=taskConfigurationSchema.parse({...fixed,cardAuthorized:true,payment_reference:'whop:pay_old',reserved_funds:100,locked_by:'worker',preferredWorkerId:'worker',sourceDraftId:'old'});expect(Object.keys(parsed).sort()).toEqual(['category','deadline','description','fixed_price','hourly_rate','max_hours','pricing_type','tags','title','urgent'].sort());});
@@ -11,4 +12,12 @@ describe('spending insights',()=>{
   it('combines date, category, pricing type and currency filters',()=>{const f=filterSpending(records,{from:'2026-12-01',to:'2026-12-31',category:'Design',type:'fixed',currency:'USD'});expect(f.map(r=>r.id)).toEqual(['payment:1','refund:1']);expect(spendingStats(f).total).toBe(88);});
   it('accounts for returned funds without counting a task twice',()=>{const stats=spendingStats(records.filter(r=>r.currency==='USD'));expect(stats.total).toBe(138);expect(stats.completed).toBe(2);expect(stats.averageCost).toBe(69);});
   it('does not invent a percentage with zero previous spending',()=>{expect(periodDifference(108,0)).toEqual({difference:108,percent:null});expect(periodDifference(150,100)).toEqual({difference:50,percent:50});});
+});
+
+describe('No pick drafts', () => {
+  it('lists only unused drafts saved from expired hourly posts, under the owner\'s tag', () => {
+    const drafts = [{ id: 'a', source_task_id: 't1', status: 'draft' }, { id: 'b', source_task_id: null, status: 'draft' }, { id: 'c', source_task_id: 't2', status: 'published' }];
+    expect(noPickDrafts(drafts).map(d => d.id)).toEqual(['a']);
+    expect(NO_PICK_DRAFT_TAG).toBe('No pick');
+  });
 });

@@ -247,6 +247,7 @@ export type Database = {
           read_at: string | null
           schedule_id: string | null
           scheduled_at: string | null
+          source_task_id: string | null
           status: string
           task_id: string | null
         }
@@ -262,6 +263,7 @@ export type Database = {
           read_at?: string | null
           schedule_id?: string | null
           scheduled_at?: string | null
+          source_task_id?: string | null
           status?: string
           task_id?: string | null
         }
@@ -276,6 +278,7 @@ export type Database = {
           read_at?: string | null
           schedule_id?: string | null
           scheduled_at?: string | null
+          source_task_id?: string | null
           status?: string
           task_id?: string | null
         }
@@ -299,6 +302,13 @@ export type Database = {
             columns: ["schedule_id"]
             isOneToOne: false
             referencedRelation: "recurring_task_schedules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_task_drafts_source_task_id_fkey"
+            columns: ["source_task_id"]
+            isOneToOne: true
+            referencedRelation: "tasks"
             referencedColumns: ["id"]
           },
           {
@@ -6218,6 +6228,10 @@ export type Database = {
           _industry: string
           _typical_needs: string
         }
+        Returns: undefined
+      }
+      save_no_pick_draft_internal: {
+        Args: { _task_id: string }
         Returns: undefined
       }
       save_preferred_worker_note: {

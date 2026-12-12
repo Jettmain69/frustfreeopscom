@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowUpRight, BarChart3, CalendarClock, ClipboardList, History, Heart, Check, Sparkles } from 'lucide-react';
+import { ArrowUpRight, BarChart3, CalendarClock, ClipboardList, FileText, History, Heart, Check, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { ProTag } from '@/components/ProTag';
@@ -67,13 +67,14 @@ export function ClientTools() {
     { name: 'Recurring Tasks', icon: CalendarClock, to: '/client-tools?tool=recurring', value: query.data?.schedules, label: 'active schedules', pro: true },
     { name: 'Spending Insights', icon: BarChart3, to: '/client-tools?tool=spending', value: spending.data ? money(monthTotal) : undefined, label: 'this month', pro: true },
     { name: 'Activity Centre', icon: History, to: '/client-tools?tool=activity', value: query.data?.activity, label: 'events this week', pro: false },
+    { name: 'Drafts', icon: FileText, to: '/client-tools?tool=drafts', value: query.data?.no_picks, label: 'unpicked posts to re-use', pro: false },
     { name: 'Preferred Workers', icon: Heart, to: '/client-tools?tool=preferred', value: query.data?.preferred, label: 'saved workers', pro: true },
   ];
   return (
     <section className="border-b border-border py-6" aria-labelledby="client-tools-heading">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 id="client-tools-heading" className="text-xl font-semibold">Your tools</h2><TaskTemplatesButton /></div>
       {query.isError && <p role="alert" className="mb-3 text-sm text-destructive">Tool counts could not be loaded.</p>}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {cards.map(c => (
           <Button asChild key={c.name} variant="outline" className="h-auto min-w-0 justify-start whitespace-normal bg-card p-4 text-left">
             <Link to={c.to}>

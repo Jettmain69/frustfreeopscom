@@ -785,6 +785,13 @@
       "when": 1797103071349,
       "tag": "0111_dashtask_posts_expire_at_deadline",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1797103636847,
+      "tag": "0112_hourly_dashtask_expiry_and_no_pick_drafts",
+      "breakpoints": true
     }
   ]
 }
