@@ -27,3 +27,9 @@ export function negotiationTaskState(n: Negotiation): 'waiting' | 'ongoing' | 'c
   if (['locked', 'submitted', 'disputed'].includes(n.task_status)) return 'ongoing';
   return 'closed';
 }
+
+/** Worker history has no conversation action on completed or closed projects. */
+export function showNegotiationActions(n: Negotiation, isClient: boolean): boolean {
+  const state = negotiationTaskState(n);
+  return isClient || (state !== 'closed' && state !== 'completed');
+}

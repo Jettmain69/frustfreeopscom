@@ -43,7 +43,7 @@ import { HomeProPromotion } from "@/components/HomeProPromotion";
 import { CompletionApproval } from '@/components/tasks/CompletionApproval';
 import { TaskWorkspaceTabs } from "@/components/tasks/TaskWorkspaceTabs";
 import { NegotiationPanel } from "@/components/tasks/NegotiationPanel";
-import { canExpressInterest, negotiationStatusLabel, negotiationTaskState, type Negotiation } from "@/lib/negotiations";
+import { canExpressInterest, negotiationStatusLabel, negotiationTaskState, showNegotiationActions, type Negotiation } from "@/lib/negotiations";
 import { isHighValue, type PlanConfig, type WorkerFeed, type ClientUsage } from '@/lib/plans';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { TaskTagsInput } from "@/components/tasks/TaskTagsInput";
@@ -946,7 +946,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                 <div className="min-w-0"><dt className="text-xs text-muted-foreground">Interest sent</dt><dd className="mt-0.5 font-medium">{formatDate(n.started_at)}</dd></div>
               </dl>
               <p className="text-xs text-muted-foreground">{state === 'completed' ? "Project completed" : state === 'ongoing' ? (n.task_status === 'submitted' ? "Submitted — awaiting client approval" : "Project in progress") : closed ? (n.locked_by && n.locked_by !== n.worker_id ? "Another worker was chosen" : "This request is no longer active") : negotiationStatusLabel(n.status, isClient)}</p>
-              {(isClient || !closed) && <div className="mt-auto flex flex-wrap gap-2">
+              {showNegotiationActions(n, isClient) && <div className="mt-auto flex flex-wrap gap-2">
                 {isClient && waiting && <Button size="sm" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: n.task_id, worker: n.worker_name, title: n.title, accept: true })}><CheckCircle2 aria-hidden="true" />Accept</Button>}
                 {isClient && waiting && <Button size="sm" variant="outline" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: n.task_id, worker: n.worker_name, title: n.title, accept: false })}>Decline</Button>}
                 <Button size="sm" variant="outline" onClick={() => n.status === 'accepted' ? void openSelectedTaskChat(n.task_id) : setSelectedNegotiationId(n.id)}>{n.status === 'accepted' ? "Messages" : isClient ? (waiting ? "Chat with worker" : "View request") : "View request"}</Button>
