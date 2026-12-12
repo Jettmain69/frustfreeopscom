@@ -164,8 +164,15 @@ describe("expired and overdue tasks", () => {
     expect(isOverdueTask({ status: "locked", deadline: past, lock_expires_at: future, revision_note: "Fix the header" }, now)).toBe(false);
   });
   it("names the tag by whether work had started", () => {
-    expect(overdueTag("locked")).toBe("Overdue");
-    expect(overdueTag("open")).toBe("Expired");
+    expect(overdueTag({ status: "locked" })).toBe("Overdue");
+    expect(overdueTag({ status: "open", deadline: past, created_at: "2026-12-01T12:00:00Z" })).toBe("Expired");
+  });
+  it("moves a Dashtask post nobody took to Expired with the No show/No picks tag", () => {
+    const takenDown = { status: "taken_down", expired_at: past, deadline: past, urgent: true, locked_by: null };
+    expect(isOverdueTask(takenDown, now)).toBe(true);
+    expect(overdueTag(takenDown)).toBe("No show/No picks");
+    expect(overdueTag({ status: "open", deadline: past, urgent: true, locked_by: null })).toBe("No show/No picks");
+    expect(isOverdueTask({ status: "taken_down", expired_at: null, deadline: past }, now)).toBe(false);
   });
 });
 

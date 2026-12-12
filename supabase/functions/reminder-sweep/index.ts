@@ -10,9 +10,11 @@ Deno.serve(async (req) => {
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
     const { data: drafts, error: draftError } = await admin.rpc('generate_recurring_drafts_internal')
     if (draftError) throw draftError
+    const { data: expired, error: expireError } = await admin.rpc('expire_dashtask_posts')
+    if (expireError) throw expireError
     const { data, error } = await admin.rpc('sync_all_reminders')
     if (error) throw error
-    return new Response(JSON.stringify({ created: data ?? 0, drafts: drafts ?? 0 }), { headers: { 'Content-Type': 'application/json' } })
+    return new Response(JSON.stringify({ created: data ?? 0, drafts: drafts ?? 0, expired: expired ?? 0 }), { headers: { 'Content-Type': 'application/json' } })
   } catch (e) {
     console.error('reminder-sweep failed', e instanceof Error ? e.message : 'unknown error')
     return new Response(JSON.stringify({ error: 'Reminder check failed.' }), { status: 500, headers: { 'Content-Type': 'application/json' } })

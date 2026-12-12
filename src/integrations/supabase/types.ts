@@ -2954,6 +2954,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -3021,6 +3022,7 @@ export type Database = {
           dispute_deadline?: string | null
           dispute_raised_by?: string | null
           dispute_reason?: string | null
+          expired_at?: string | null
           finalized_price?: number | null
           flagged_for_admin?: boolean
           hourly_charge_attempts?: number
@@ -3087,6 +3089,7 @@ export type Database = {
           dispute_deadline?: string | null
           dispute_raised_by?: string | null
           dispute_reason?: string | null
+          expired_at?: string | null
           finalized_price?: number | null
           flagged_for_admin?: boolean
           hourly_charge_attempts?: number
@@ -3487,6 +3490,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -3623,6 +3627,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -3734,6 +3739,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -3854,6 +3860,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -3929,6 +3936,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -4066,6 +4074,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -4141,6 +4150,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -4221,6 +4231,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -4442,6 +4453,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -4522,6 +4534,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -4597,6 +4610,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -4793,6 +4807,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -4868,6 +4883,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -4960,6 +4976,10 @@ export type Database = {
         Returns: undefined
       }
       dispute_window: { Args: Record<PropertyKey, never>; Returns: string }
+      expire_dashtask_posts: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       fail_hourly_charge_internal: {
         Args: { _task_id: string }
         Returns: undefined
@@ -5059,6 +5079,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -5134,6 +5155,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -5225,6 +5247,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -5415,6 +5438,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -5499,6 +5523,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -5647,6 +5672,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -5827,6 +5853,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -6122,6 +6149,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -6291,6 +6319,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -6366,6 +6395,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -6599,6 +6629,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -6682,6 +6713,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -7097,6 +7129,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -7183,6 +7216,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -7342,6 +7376,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number
@@ -7424,6 +7459,7 @@ export type Database = {
           dispute_deadline: string | null
           dispute_raised_by: string | null
           dispute_reason: string | null
+          expired_at: string | null
           finalized_price: number | null
           flagged_for_admin: boolean
           hourly_charge_attempts: number

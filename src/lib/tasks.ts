@@ -210,23 +210,30 @@ export const clientTaskGroup = (status: string): "ongoing" | "completed" | "clos
   status === "approved" || status === "resolved" ? "completed"
   : ["cancelled", "cancelled_fee_charged", "declined", "taken_down"].includes(status) ? "closed" : "ongoing";
 
+/** Tag on a Dashtask post that reached its deadline without a worker (owner's wording). */
+export const NO_PICKS_TAG = "No show/No picks";
+type OverdueInput = { status: string; deadline?: string | null; lock_expires_at?: string | null; revision_note?: string | null; expired_at?: string | null; locked_by?: string | null; urgent?: boolean | null; created_at?: string | null };
+
 /**
- * A task whose time has run out without the work being delivered: a locked task past its work timer, or any other
- * unfinished task past its deadline. Submitted and disputed work is never overdue (the worker delivered).
+ * A task whose time has run out without the work being delivered: a Dashtask post taken down at its deadline (expired_at,
+ * set by expire_dashtask_posts() in the database), a locked task past its work timer, or any other unfinished task past
+ * its deadline. Submitted and disputed work is never overdue (the worker delivered).
  */
-export const isOverdueTask = (task: { status: string; deadline?: string | null; lock_expires_at?: string | null; revision_note?: string | null }, now: number = Date.now()): boolean => {
+export const isOverdueTask = (task: OverdueInput, now: number = Date.now()): boolean => {
+  if (task.expired_at) return true;
   if (clientTaskGroup(task.status) !== "ongoing" || task.status === "submitted" || task.status === "disputed") return false;
   const end = task.status === "locked" ? workTimerEnd(task.lock_expires_at ?? null, task.deadline ?? null, Boolean(task.revision_note)) : task.deadline;
   return !!end && new Date(end).getTime() <= now;
 };
-/** Tag shown on an overdue task: work in progress is "Overdue", a task nobody started in time is "Expired". */
-export const overdueTag = (status: string): string => (status === "locked" ? "Overdue" : "Expired");
+/** Tag on an overdue task: work in progress is "Overdue", a Dashtask post nobody took is "No show/No picks", any other unstarted task is "Expired". */
+export const overdueTag = (task: OverdueInput): string =>
+  task.status === "locked" ? "Overdue" : task.expired_at || (isUrgentTask(task) && !task.locked_by) ? NO_PICKS_TAG : "Expired";
 
 /**
  * Owner's rule: a worker's task stays in Ongoing from the moment it is theirs until the client approves it, so submitted
  * work is ongoing too. Only unsubmitted work whose time ran out moves to Overdue.
  */
-export const splitWorkerTasks = <T extends Parameters<typeof isOverdueTask>[0]>(locked: T[], submitted: T[], now: number = Date.now()): { ongoing: T[]; overdue: T[] } => ({
+export const splitWorkerTasks = <T extends OverdueInput>(locked: T[], submitted: T[], now: number = Date.now()): { ongoing: T[]; overdue: T[] } => ({
   ongoing: [...locked.filter(t => !isOverdueTask(t, now)), ...submitted],
   overdue: locked.filter(t => isOverdueTask(t, now)),
 });

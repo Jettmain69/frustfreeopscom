@@ -254,6 +254,8 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     setTasksError("");
 
     if (role === "worker") await supabase.rpc("release_expired_locks");
+    // Dashtask posts nobody took are taken down at the client's deadline (also run by the hourly sweep).
+    await supabase.rpc("expire_dashtask_posts");
     // Work the client has not reviewed within 24 hours is approved automatically (no scheduled job: it runs when either side opens the workspace).
     await supabase.rpc("auto_approve_overdue_submissions");
 
@@ -668,13 +670,13 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   // A worker's task stays in Ongoing after it is submitted, until the client approves it; only late unsubmitted work leaves.
   const { ongoing: workerOngoing, overdue: workerOverdue } = splitWorkerTasks(myLocked, mySubmitted);
   const gridTasks = !isClient && listTab === 'overdue' ? [] : visibleTasks;
-  const overdueCount = isClient ? visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing" && isOverdueTask(t)).length : workerOverdue.length;
+  const overdueCount = isClient ? visibleTasks.filter(t => isOverdueTask(t)).length : workerOverdue.length;
   // Client's My Tasks: work still in motion first, finished work second, withdrawn or removed tasks last (only when there are any).
   const taskGroups: { title: string | null; note: string; empty: string; tasks: Task[] }[] = isClient ? [
     { title: "Ongoing tasks", note: "Tasks that are open, being worked on, or waiting on a review or decision.", empty: "No ongoing tasks right now.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing" && !isOverdueTask(t)) },
-    { title: "Expired and overdue tasks", note: "Tasks whose deadline or work time passed before the work was delivered.", empty: "No expired or overdue tasks.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing" && isOverdueTask(t)) },
+    { title: "Expired and overdue tasks", note: "Tasks whose deadline or work time passed before the work was delivered.", empty: "No expired or overdue tasks.", tasks: visibleTasks.filter(t => isOverdueTask(t)) },
     { title: "Completed tasks", note: "Tasks you approved, or that were settled after a dispute.", empty: "No completed tasks yet.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "completed") },
-    { title: "Closed tasks", note: "Tasks that were cancelled, declined or removed.", empty: "", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "closed") },
+    { title: "Closed tasks", note: "Tasks that were cancelled, declined or removed.", empty: "", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "closed" && !isOverdueTask(t)) },
   ].filter(g => listTab === 'completed' ? g.title === "Completed tasks" : listTab === 'overdue' ? g.title === "Expired and overdue tasks" : g.title === "Ongoing tasks" || (g.title === "Closed tasks" && g.tasks.length > 0)) : [{ title: null, note: "", empty: "", tasks: gridTasks }];
   const displayedTaskCount = taskGroups.reduce((count, group) => count + group.tasks.length, 0);
   const activityCount = negotiations.filter(n => n.status === 'active').length + (isClient ? tasks.filter(t => t.status === 'submitted').length : myApproved.filter(t => !ratedTaskIds.has(t.id)).length);
@@ -785,7 +787,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                       <h3 className="break-words font-semibold">{task.title}</h3>
                       <Badge variant="outline">{task.category}</Badge>
                     </div>
-                    <div className="mt-2 flex flex-wrap items-center gap-3"><TaskStatusBadge status={task.status} />{isOverdueTask(task) && <Badge variant="destructive">{overdueTag(task.status)}</Badge>}<p className="text-sm font-semibold tabular-nums">{isHourly(task) ? (task.status === "submitted" ? `${formatHours(Number(task.hours_worked ?? 0))} · ${money(hourlyAmount(Number(task.hourly_rate), Number(task.hours_worked ?? 0)))}` : hourlyLabel(task)) : money(task.price)}</p></div>
+                    <div className="mt-2 flex flex-wrap items-center gap-3"><TaskStatusBadge status={task.status} />{isOverdueTask(task) && <Badge variant="destructive">{overdueTag(task)}</Badge>}<p className="text-sm font-semibold tabular-nums">{isHourly(task) ? (task.status === "submitted" ? `${formatHours(Number(task.hours_worked ?? 0))} · ${money(hourlyAmount(Number(task.hourly_rate), Number(task.hours_worked ?? 0)))}` : hourlyLabel(task)) : money(task.price)}</p></div>
                     {isHourly(task) && task.status === "locked" && <div className="mt-3"><HourlyTimer taskId={task.id} canControl /></div>}
                     {task.status === "submitted" && submissionsByTask[task.id] && (isHourly(task)
                       ? <p className="mt-3 rounded-md bg-muted/50 p-3 text-sm">Submitted {formatDateTime(submissionsByTask[task.id].submitted_at)} · {task.hours_approved_at ? "the client approved your hours and the payment is being collected. Your earnings are added once it is confirmed." : "waiting for the client to approve your hours. Hourly tasks are not approved automatically."}</p>
@@ -840,7 +842,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="break-words text-lg font-semibold">{task.title}</h2>
                     <TaskStatusBadge status={task.status} />
-                    {isOverdueTask(task) && <Badge variant="destructive">{overdueTag(task.status)}</Badge>}
+                    {isOverdueTask(task) && <Badge variant="destructive">{overdueTag(task)}</Badge>}
                     {planConfig && isHighValue(task.approved_price, planConfig) && <Badge variant="outline">High-value</Badge>}
                     <Badge variant="outline">{task.category}</Badge>
                   </div>
