@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TASK_CATEGORIES, filterTasks, taskFormSchema, approvedPriceInRange, isOverdueTask, overdueTag, countPostedAfter, splitWorkerTasks, postExpiresAt, formatPostCountdown } from "./tasks";
+import { TASK_CATEGORIES, filterTasks, taskFormSchema, approvedPriceInRange, isOverdueTask, isUnreadOverdueTask, overdueTag, countPostedAfter, splitWorkerTasks, postExpiresAt, formatPostCountdown } from "./tasks";
 
 const validTask = {
   title: "Clean up customer records",
@@ -10,6 +10,17 @@ const validTask = {
 };
 
 describe("task posting rules", () => {
+  it('clears viewed overdue counts without removing the task from its section', () => {
+    const task = { status: 'locked', lock_expires_at: '2026-12-13T08:00:00Z' };
+    const now = Date.parse('2026-12-13T10:00:00Z');
+    expect(isUnreadOverdueTask(task, now)).toBe(true);
+    const read = { ...task, client_overdue_read_at: '2026-12-13T09:00:00Z' };
+    expect(isUnreadOverdueTask(read, now)).toBe(false);
+    expect(isOverdueTask(read, now)).toBe(true);
+    expect(isUnreadOverdueTask({ ...read, lock_expires_at: '2026-12-13T09:30:00Z' }, now)).toBe(true);
+    expect(isUnreadOverdueTask({ ...task, status: 'submitted' }, now)).toBe(false);
+    expect(isUnreadOverdueTask({ status: 'taken_down', expired_at: task.lock_expires_at, client_overdue_read_at: read.client_overdue_read_at }, now)).toBe(false);
+  });
   it("expires hourly posts 24 hours after posting, including legacy deadlines", () => {
     expect(postExpiresAt({ pricing_type: "hourly", created_at: "2026-12-13T10:00:00Z", deadline: "2026-12-25T10:00:00Z" })).toBe("2026-12-14T10:00:00.000Z");
   });

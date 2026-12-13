@@ -195,3 +195,4 @@ Owner's second list of 6 Dec 2026:
 - [x] Add five live dashboard cards; Free UI navigation and filters checked on desktop/mobile, 33 unit/database tests pass; callback and webhook deployed.
 - [ ] Verify live Pro creation → use template → payment, recurring draft → publication, and preferred-worker note → paid task — disposable account creation is refused by the existing signup trigger; no real account plan or card charge was altered.
 - [ ] Reconcile historical spending with actual provider receipts — older confirmed tasks have no stored received amount; no estimated amounts are presented as actual spending.
+- [x] Keep overdue client cards mounted during timer expiry refresh; clear the Expired / Overdue badge on viewing with owner-checked persisted read status. Browser-only task checks and 40 rule tests pass.

@@ -236,6 +236,12 @@ export const isOverdueTask = (task: OverdueInput, now: number = Date.now()): boo
   const end = task.status === "locked" ? workTimerEnd(task.lock_expires_at ?? null, task.deadline ?? null, Boolean(task.revision_note)) : task.deadline;
   return !!end && new Date(end).getTime() <= now;
 };
+/** Viewing the section clears its badge, not its task history. A later overdue period is new again. */
+export const isUnreadOverdueTask = (task: OverdueInput & { client_overdue_read_at?: string | null }, now: number = Date.now()): boolean => {
+  if (!isOverdueTask(task, now)) return false;
+  const due = task.expired_at ?? (task.status === 'locked' ? workTimerEnd(task.lock_expires_at ?? null, task.deadline ?? null, Boolean(task.revision_note)) : task.deadline);
+  return !task.client_overdue_read_at || (!!due && new Date(due).getTime() > new Date(task.client_overdue_read_at).getTime());
+};
 /** Tag on an overdue task: work in progress is "Overdue", a Dashtask post nobody took is "No show/No picks", any other unstarted task is "Expired". */
 export const overdueTag = (task: OverdueInput): string =>
   task.status === "locked" ? "Overdue" : task.expired_at || (isUrgentTask(task) && !task.locked_by) ? NO_PICKS_TAG : "Expired";

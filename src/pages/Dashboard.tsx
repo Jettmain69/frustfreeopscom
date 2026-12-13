@@ -12,10 +12,10 @@ import { WorkerProfileSummary } from "@/components/app/WorkerProfileSummary";
 import { isClientTool, toolNames, type TaskConfiguration } from "@/lib/client-tools";
 import { TaskPublicPlan } from "@/components/milestones/TaskPublicPlan";
 import { PostExpiryCountdown } from "@/components/tasks/PostExpiryCountdown";
-import { postExpiresAt } from "@/lib/tasks";
+import { postExpiresAt, isUnreadOverdueTask } from "@/lib/tasks";
 import { LIVE_EVENT } from "@/hooks/use-live-updates";
 import { PostPlanReview } from "@/components/milestones/PostPlanReview";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ProTag } from "@/components/ProTag";
 import type { FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
@@ -115,14 +115,21 @@ const formatStatus = (value: Task["status"]) => value.charAt(0).toUpperCase() + 
 
 const Countdown = ({ expiresAt, onExpire }: { expiresAt: string; onExpire: () => void }) => {
   const [now, setNow] = useState(() => Date.now());
+  const notified = useRef(false);
+  const callback = useRef(onExpire);
+  callback.current = onExpire;
   const remaining = new Date(expiresAt).getTime() - now;
   useEffect(() => {
+    notified.current = false;
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [expiresAt]);
   useEffect(() => {
-    if (remaining <= 0) onExpire();
-  }, [remaining <= 0]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (remaining <= 0 && !notified.current) {
+      notified.current = true;
+      callback.current();
+    }
+  }, [remaining]);
   return (
     <span className={`inline-flex items-center gap-1.5 font-mono text-sm tabular-nums ${remaining < 15 * 60 * 1000 ? "text-destructive" : "text-primary"}`}>
       <Timer className="h-4 w-4" aria-hidden="true" /> {formatCountdown(remaining)}
@@ -253,9 +260,9 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     setSubmissionsByTask(latest);
   }, []);
 
-  const loadTasks = useCallback(async () => {
+  const loadTasks = useCallback(async (background = false) => {
     if (!user || !role) return;
-    setTasksLoading(true);
+    if (!background) setTasksLoading(true);
     setTasksError("");
 
     if (role === "worker") await supabase.rpc("release_expired_locks");
@@ -383,6 +390,23 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     setPendingHourly(null);
     void postHourly(pendingHourly, 8);
   }, [pendingHourly, user, role]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const viewingOverdue = searchParams.get('tab') === 'overdue';
+  const unreadOverdueIds = role === 'client' ? tasks.filter(t => isUnreadOverdueTask(t)).map(t => t.id).sort().join(',') : '';
+  useEffect(() => {
+    if (role !== 'client' || authLoading || toolsOnly || !viewingOverdue || tasksLoading || tasksError || !unreadOverdueIds) return;
+    const ids = unreadOverdueIds.split(',');
+    let active = true;
+    void supabase.rpc('mark_overdue_tasks_read', { _task_ids: ids }).then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        toast({ variant: 'destructive', title: 'Viewed tasks could not be saved', description: 'Please reopen Expired / Overdue to try again.' });
+        return;
+      }
+      setTasks(previous => previous.map(task => ids.includes(task.id) ? { ...task, client_overdue_read_at: data } : task));
+    });
+    return () => { active = false; };
+  }, [role, authLoading, toolsOnly, viewingOverdue, tasksLoading, tasksError, unreadOverdueIds]);
 
   if (authLoading) {
     return (
@@ -675,7 +699,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   // A worker's task stays in Ongoing after it is submitted, until the client approves it; only late unsubmitted work leaves.
   const { ongoing: workerOngoing, overdue: workerOverdue } = splitWorkerTasks(myLocked, mySubmitted);
   const gridTasks = !isClient && listTab === 'overdue' ? [] : visibleTasks;
-  const overdueCount = isClient ? visibleTasks.filter(t => isOverdueTask(t)).length : workerOverdue.length;
+  const overdueCount = isClient ? (listTab === 'overdue' ? 0 : unreadOverdueIds.split(',').filter(Boolean).length) : workerOverdue.length;
   // Client's My Tasks: work still in motion first, finished work second, withdrawn or removed tasks last (only when there are any).
   const taskGroups: { title: string | null; note: string; empty: string; tasks: Task[] }[] = isClient ? [
     { title: "Ongoing tasks", note: "Tasks that are open, being worked on, or waiting on a review or decision.", empty: "No ongoing tasks right now.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing" && !isOverdueTask(t)) },
@@ -807,7 +831,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-4 sm:justify-end">
-                    {task.status === "locked" && task.lock_expires_at && <span className="flex flex-col items-end gap-0.5"><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks()} />{task.locked_at && <span className="text-xs text-muted-foreground">Started {formatDateTime(task.locked_at)}</span>}</span>}
+                    {task.status === "locked" && task.lock_expires_at && <span className="flex flex-col items-end gap-0.5"><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks(true)} />{task.locked_at && <span className="text-xs text-muted-foreground">Started {formatDateTime(task.locked_at)}</span>}</span>}
                     <Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><History aria-hidden="true" />Timeline</Button>
                     <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
                     {task.status === "locked" && <Button size="sm" onClick={() => { setSubmitError(""); setSubmitHours(""); setSubmitTask(task); }}>
@@ -856,11 +880,11 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   {isClient && task.status === "taken_down" && task.taken_down_reason && <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-destructive pl-3 text-sm"><span className="font-semibold">{task.expired_at ? "Post expired:" : "Removed by admin:"}</span> {task.taken_down_reason}</p>}
                   {isClient && task.pricing_review_comment && <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-primary pl-3 text-sm"><span className="font-semibold">{task.status === "declined" ? "Decline reason" : "Pricing review comment"}:</span> {task.pricing_review_comment}</p>}
                   {isClient && task.locked_by && badges[task.locked_by] && (
-                    <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       Worker: {badges[task.locked_by].name}
                       <Badge variant="outline"><Star className="mr-1 h-3 w-3 fill-primary text-primary" aria-hidden="true" />{badges[task.locked_by].rating_avg.toFixed(1)}</Badge>
                       {badges[task.locked_by].verified && <Badge><ShieldCheck className="mr-1 h-3 w-3" aria-hidden="true" />Verified</Badge>}
-                    </p>
+                    </div>
                   )}
                   {isClient && task.status === "approved" && task.locked_by && !ratedTaskIds.has(task.id) && (
                     <RatingForm taskId={task.id} raterId={user.id} rateeId={task.locked_by} rateeLabel="the worker" onDone={() => void loadTasks()} />
@@ -884,7 +908,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   <p className="mt-1 break-words text-xl font-semibold tabular-nums">{isHourly(task) && !task.hours_approved_at ? hourlyLabel(task) : task.min_price !== null && task.max_price !== null && task.approved_price === null ? (task.min_price === task.max_price ? money(task.max_price) : `${money(task.min_price)} – ${money(task.max_price)}`) : task.approved_price === null && task.status === "scheduling_open" ? "Set after call" : money(task.approved_price ?? task.price)}</p>
                   {isClient && isHourly(task) && !task.hours_approved_at && <p className="mt-2 text-xs text-muted-foreground">No charge yet. Highest possible charge {money(Number(task.price) + marketplaceFee(Number(task.price)))} including the service fee.</p>}
                   {isClient && isHourly(task) && task.status === "locked" && <div className="mt-3 text-left"><HourlyTimer taskId={task.id} canControl={false} /></div>}
-                  {isClient && task.status === "open" && !task.locked_by && postExpiresAt(task) && <div className="mt-3"><p className="text-xs text-muted-foreground">Post expires in</p><PostExpiryCountdown expiresAt={postExpiresAt(task)!} onExpire={() => void loadTasks()} /></div>}
+                  {isClient && task.status === "open" && !task.locked_by && postExpiresAt(task) && <div className="mt-3"><p className="text-xs text-muted-foreground">Post expires in</p><PostExpiryCountdown expiresAt={postExpiresAt(task)!} onExpire={() => void loadTasks(true)} /></div>}
                   {isClient && task.approved_price !== null && (!isHourly(task) || task.hours_approved_at) && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))} · Total {money(task.approved_price + marketplaceFee(task.approved_price) + Number(task.protection_fee ?? 0))}</p>}
                   {isClient && <TaskClientActions task={task} onChanged={() => void loadTasks()} />}
                   {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ ...emptyTaskForm, title: task.title, description: task.description, category: task.category as TaskCategory, fixed_price: String(task.max_price ?? ""), deadline: toDeadlineInput(task.deadline), tags: task.tags, urgent: task.urgent }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
@@ -894,7 +918,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
                   {isClient && task.locked_by && clientTaskGroup(task.status) !== "ongoing" && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
                   {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" targetRole="client" taskId={task.id} /></div>}
-                  {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><p className="text-xs text-muted-foreground">Work timer{task.locked_at ? ` · started ${formatDateTime(task.locked_at)}` : ""}</p><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
+                  {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><p className="text-xs text-muted-foreground">Work timer{task.locked_at ? ` · started ${formatDateTime(task.locked_at)}` : ""}</p><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks(true)} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {!isClient && negotiations.some(n => n.task_id === task.id && n.status === 'active') && <p className="mt-4 text-sm font-medium text-primary">Interest sent · awaiting client decision</p>}
                   {!isClient && negotiations.some(n => n.task_id === task.id && n.status === 'declined') && <p className="mt-4 text-sm text-muted-foreground">The client declined your interest in this task</p>}

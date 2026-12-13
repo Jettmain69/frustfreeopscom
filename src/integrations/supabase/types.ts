@@ -2957,6 +2957,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -3025,6 +3026,7 @@ export type Database = {
           cancelled_at?: string | null
           category: string
           client_id: string
+          client_overdue_read_at?: string | null
           created_at?: string
           deadline?: string | null
           delivered_final_at?: string | null
@@ -3092,6 +3094,7 @@ export type Database = {
           cancelled_at?: string | null
           category?: string
           client_id?: string
+          client_overdue_read_at?: string | null
           created_at?: string
           deadline?: string | null
           delivered_final_at?: string | null
@@ -3493,6 +3496,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -3630,6 +3634,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -3742,6 +3747,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -3863,6 +3869,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -3939,6 +3946,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -4077,6 +4085,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -4153,6 +4162,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -4234,6 +4244,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -4456,6 +4467,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -4537,6 +4549,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -4613,6 +4626,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -4810,6 +4824,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -4886,6 +4901,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -5082,6 +5098,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -5158,6 +5175,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -5234,6 +5252,10 @@ export type Database = {
         Args: { _member_id?: string }
         Returns: undefined
       }
+      mark_overdue_tasks_read: {
+        Args: { _task_ids: string[] }
+        Returns: string
+      }
       mark_quote_notification_read: {
         Args: { _id: string }
         Returns: undefined
@@ -5250,6 +5272,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -5441,6 +5464,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -5526,6 +5550,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -5675,6 +5700,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -5856,6 +5882,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -6152,6 +6179,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -6326,6 +6354,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -6402,6 +6431,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -6636,6 +6666,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -6720,6 +6751,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -7136,6 +7168,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -7223,6 +7256,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -7392,6 +7426,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
@@ -7475,6 +7510,7 @@ export type Database = {
           cancelled_at: string | null
           category: string
           client_id: string
+          client_overdue_read_at: string | null
           created_at: string
           deadline: string | null
           delivered_final_at: string | null
