@@ -4,16 +4,19 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { taskTrack } from "@/lib/milestones";
 import type { PhaseDot } from "@/hooks/use-blueprint";
+import { hourlyProjectProgress } from "@/lib/hourly";
 
 /** Progress line on an ongoing task card, for the client or (viewer="worker") the assigned worker: one dot per phase (or per stage when the task has no plan), filled as the worker completes it, with a flag where the client's review is needed. The worker sees the same dots, told that the client is reviewing, with a button to update progress. */
-export function TaskProgressTrack({ taskStatus, phases, onOpen, viewer = "client" }: { taskStatus: string; phases?: PhaseDot[]; onOpen?: () => void; viewer?: "client" | "worker" }) {
+export function TaskProgressTrack({ taskStatus, phases, onOpen, viewer = "client", pricingType }: { taskStatus: string; phases?: PhaseDot[]; onOpen?: () => void; viewer?: "client" | "worker"; pricingType?: string | null }) {
   const worker = viewer === "worker";
-  const { steps, reviewNeeded } = taskTrack(taskStatus, phases);
+  const hourly = pricingType === "hourly";
+  const project = hourlyProjectProgress(taskStatus);
+  const { steps, reviewNeeded } = hourly ? { steps: [{ label: "Milestone 1: Complete the project", filled: project.done === 1, review: project.reviewNeeded, revision: false }], reviewNeeded: project.reviewNeeded } : taskTrack(taskStatus, phases);
   const done = steps.filter(s => s.filled).length;
   return (
     <div className="border-t border-border pt-4 sm:col-span-2" aria-label="Task progress">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-medium text-muted-foreground"><span className="tabular-nums">{done} of {steps.length}</span> {phases?.length ? "phases" : "steps"} complete</p>
+        <p className="text-xs font-medium text-muted-foreground"><span className="tabular-nums">{done} of {steps.length}</span> {hourly ? "milestone" : phases?.length ? "phases" : "steps"} complete</p>
         {reviewNeeded && <span role="status" className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold", worker ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive")}><Flag className="h-3.5 w-3.5 fill-current" aria-hidden="true" />{worker ? "Waiting for client review" : "Review required"}</span>}
       </div>
       <ol className="mt-3 flex items-start">

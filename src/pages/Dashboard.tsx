@@ -812,7 +812,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                       <Send aria-hidden="true" /> Submit Work
                     </Button>}
                   </div>
-                  <TaskProgressTrack viewer="worker" taskStatus={task.status} phases={phaseOverview.data?.[task.id]} onOpen={() => openTaskProgress(task)} />
+                  <TaskProgressTrack viewer="worker" taskStatus={task.status} pricingType={task.pricing_type} phases={phaseOverview.data?.[task.id]} onOpen={() => openTaskProgress(task)} />
                 </article>
               ))}
             </div>
@@ -904,7 +904,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   )}
                 </div>
                 {/* A task the worker asked for already shows the plan made at posting, one dot per phase. */}
-                {!isClient && (phaseOverview.data?.[task.id]?.length ?? 0) > 0 && <TaskProgressTrack viewer="worker" taskStatus={task.status} phases={phaseOverview.data?.[task.id]} />}
+                {!isClient && (isHourly(task) || (phaseOverview.data?.[task.id]?.length ?? 0) > 0) && <TaskProgressTrack viewer="worker" taskStatus={task.status} pricingType={task.pricing_type} phases={phaseOverview.data?.[task.id]} />}
               </article>
             ))}
             </div>

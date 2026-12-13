@@ -183,6 +183,9 @@ Owner's second list of 6 Dec 2026:
 - [x] Detailed worker task history and Closed labels for ended incomplete assignments; verified on the owner’s five history entries.
 
 ## Client Tools implementation, 11 Dec 2026
+- [x] Hourly tasks show one whole-project delivery milestone, without generated or hour-based phases.
+- [ ] Featured workers — waiting on the owner's open question answer.
+- [ ] Timer glitch clarification — waiting on the owner's open question answer.
 - [x] Move all five Client Tools into a client-only left-menu category; My Tasks sections, five tool links, legacy redirects, Free template upgrade popup and desktop/mobile navigation verified; six regression tests pass.
 - [x] Add secure template management and reuse in the existing posting form.
 - [x] Add timezone-aware recurring schedules, draft generation and review without automatic charges.

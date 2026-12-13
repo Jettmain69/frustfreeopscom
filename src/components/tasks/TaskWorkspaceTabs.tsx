@@ -17,8 +17,10 @@ import { TaskReopen, useReopenRequests } from "./TaskReopen";
 import { reopenNeedsMe, reopenTabVisible } from "@/lib/reopen";
 import { TaskDetails } from "./TaskDetails";
 import { WorkerProfileSummary } from "@/components/app/WorkerProfileSummary";
+import { hourlyProjectProgress, isHourly } from "@/lib/hourly";
+import { Checkbox } from "@/components/ui/checkbox";
 
-type WorkspaceTask = { id: string; status: string; client_id: string; locked_by: string | null };
+type WorkspaceTask = { id: string; status: string; client_id: string; locked_by: string | null; pricing_type?: string | null };
 
 /** Shown once to each side when the task locks: it disappears for good after "Got it" (the notification is marked read). */
 function WorkStartedNotice({ taskId }: { taskId: string }) {
@@ -45,7 +47,9 @@ export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = fals
   const showRevision = revisionTabVisible(task.status, rounds.data?.length ?? 0);
   // Milestones are an add-on: the tab appears only when the task has a plan, or can still get one.
   const plan = useBlueprint(task.id);
-  const showMilestones = Boolean(plan.data?.blueprint) || (task.status === "locked" && plan.data?.price != null && milestoneEligible(plan.data.price));
+  const hourly = isHourly(task);
+  const hourlyProgress = hourlyProjectProgress(task.status);
+  const showMilestones = !hourly && (Boolean(plan.data?.blueprint) || (task.status === "locked" && plan.data?.price != null && milestoneEligible(plan.data.price)));
   const started = task.locked_by !== null && ["locked", "submitted", "approved", "disputed", "resolved"].includes(task.status);
   // A client opening "Worker details" before a worker is on the task still sees every section, each saying when it opens.
   const awaitingWorker = isClient && !started && !hideMessages;
@@ -77,6 +81,12 @@ export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = fals
     {showProgress && <TabsContent value="progress" className="mt-4">{showMilestones
       ? <MilestoneProgress taskId={task.id} taskStatus={task.status} userId={userId} clientId={task.client_id} />
       : awaitingWorker ? waitNote(neverStarted ? "No worker started this task, so there is no progress to show." : "Progress and milestones show here once a worker starts on this task.")
+      : hourly ? <div className="space-y-3 rounded-md border border-border p-4" aria-label="Task progress">
+          <div className="flex items-center justify-between gap-3 text-sm"><p className="font-semibold">Progress</p><p className="tabular-nums text-muted-foreground">{hourlyProgress.done} of 1 milestone complete · {hourlyProgress.percent}%</p></div>
+          <Progress value={hourlyProgress.percent} aria-label={`${hourlyProgress.percent}% complete`} />
+          <div className="flex items-center gap-3 text-sm"><Checkbox checked={hourlyProgress.done === 1} disabled aria-label="Project delivery milestone" /><p className="font-medium">Milestone 1: Complete the project</p></div>
+          <p className="text-xs text-muted-foreground">{hourlyProgress.reviewNeeded ? "The project has been submitted and is waiting for the client's review. Hours approval and payment remain separate." : task.status === "approved" || task.status === "resolved" ? "This project is complete." : task.status === "disputed" ? "This project is in dispute and with our team." : "This single milestone covers the whole project and completes when the worker submits the final work. Progress is not based on hours worked."}</p>
+        </div>
       : <div className="space-y-2 rounded-md border border-border p-4" aria-label="Task progress">
           <div className="flex items-center justify-between gap-3 text-sm"><p className="font-semibold">Progress</p><p className="tabular-nums text-muted-foreground">{stageProgress(task.status)}%</p></div>
           <Progress value={stageProgress(task.status)} aria-label={`${stageProgress(task.status)}% complete`} />

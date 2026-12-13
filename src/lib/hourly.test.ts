@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { formatDuration, hourlyAmount, hourlyLabel, hourlyOfferError, isHourly, reportedHoursError, secondsToHours, trackedSeconds } from "./hourly";
+import { formatDuration, hourlyAmount, hourlyLabel, hourlyOfferError, hourlyProjectProgress, isHourly, reportedHoursError, secondsToHours, trackedSeconds } from "./hourly";
 
 describe("hourly tasks", () => {
+  it("keeps exactly one whole-project milestone until final delivery, independent of hours", () => {
+    for (const status of ["open", "agreement_pending", "locked", "disputed", "cancelled", "taken_down"]) {
+      expect(hourlyProjectProgress(status)).toEqual({ done: 0, total: 1, percent: 0, reviewNeeded: false });
+    }
+    expect(hourlyProjectProgress("submitted")).toEqual({ done: 1, total: 1, percent: 100, reviewNeeded: true });
+    for (const status of ["approved", "resolved"]) {
+      expect(hourlyProjectProgress(status)).toEqual({ done: 1, total: 1, percent: 100, reviewNeeded: false });
+    }
+  });
   it("accepts a rate from $4 with a maximum that keeps the total under $400", () => {
     expect(hourlyOfferError("20", "10")).toBeNull();
     expect(hourlyOfferError("3.99", "10")).toMatch(/at least \$4/);

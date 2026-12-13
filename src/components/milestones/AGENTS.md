@@ -1,0 +1,1 @@
+- Hourly progress uses hourlyProjectProgress for one display-only whole-project milestone in task cards and TaskWorkspaceTabs; final delivery completes it without generating a blueprint or changing hours review/payment.

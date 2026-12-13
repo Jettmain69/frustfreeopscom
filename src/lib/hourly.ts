@@ -8,6 +8,11 @@ export const HOURLY_MAX_HOURS = 24;
 export type HourlyFields = { pricing_type?: string | null; hourly_rate?: number | null; max_hours?: number | null; hours_worked?: number | null };
 
 export const isHourly = (task: HourlyFields | null | undefined): boolean => task?.pricing_type === "hourly";
+/** One whole-project milestone; delivery completes it, while client review/payment remain separate. */
+export const hourlyProjectProgress = (status: string) => {
+  const delivered = ["submitted", "approved", "resolved"].includes(status);
+  return { done: delivered ? 1 : 0, total: 1, percent: delivered ? 100 : 0, reviewNeeded: status === "submitted" };
+};
 const cents = (value: number) => Math.round(value * 100) / 100;
 /** What the hours cost before fees. */
 export const hourlyAmount = (rate: number, hours: number) => cents(rate * hours);
