@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -19,7 +20,7 @@ export function TaskRecordings({ taskId }: { taskId: string }) {
   const [formError, setFormError] = useState("");
   const { data, isLoading, error } = useQuery({
     queryKey: key(taskId),
-    refetchInterval: 20_000,
+    refetchInterval: FALLBACK_REFRESH_MS,
     queryFn: async () => {
       const { data, error } = await supabase.from("task_recordings").select("*").eq("task_id", taskId).order("created_at", { ascending: false });
       if (error) throw error;

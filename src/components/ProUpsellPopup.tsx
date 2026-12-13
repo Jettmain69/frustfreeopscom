@@ -1,3 +1,4 @@
+import { ACCOUNT_REFRESH_MS } from "@/lib/refresh";
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Check, Sparkles } from 'lucide-react';
@@ -36,7 +37,7 @@ export function ProUpsellPopup() {
     if (!userId || !eligible) return;
     const refresh = () => { if (document.visibilityState === 'visible') void refreshProfile(); };
     window.addEventListener('focus', refresh);
-    const timer = window.setInterval(refresh, 30000);
+    const timer = window.setInterval(refresh, ACCOUNT_REFRESH_MS);
     return () => { window.removeEventListener('focus', refresh); window.clearInterval(timer); };
   }, [userId, eligible, refreshProfile]);
 

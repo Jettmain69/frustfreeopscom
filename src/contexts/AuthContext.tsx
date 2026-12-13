@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { whopPayoutSetup } from "@/lib/payouts";
+import { whopPayoutSetup, workerPayoutVerified } from "@/lib/payouts";
+import { ACCOUNT_REFRESH_MS, APP_WIDE_REFRESH_MS, FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { needsSecondStep } from "@/lib/two-factor";
 import { TwoFactorChallenge } from "@/components/app/TwoFactorChallenge";
 import { AccessRevoked } from "@/components/app/AccessRevoked";
@@ -83,7 +84,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (!user) return;
     const touch = () => { if (document.visibilityState === "visible") void supabase.rpc("touch_last_seen").then(() => undefined); };
     touch();
-    const timer = window.setInterval(touch, 60_000);
+    const timer = window.setInterval(touch, APP_WIDE_REFRESH_MS);
     document.addEventListener("visibilitychange", touch);
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", touch); };
   }, [user]);
@@ -93,6 +94,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
     if (!error) setProfile(data);
   }, [user]);
+  const payoutVerified = workerPayoutVerified(profile);
   useEffect(() => {
     if (role !== "worker" || !user?.email || !profile?.whop_account_id) return;
     let active = true;
@@ -107,10 +109,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       finally { inFlight = false; }
     };
     void sync();
-    const timer = window.setInterval(() => void sync(), 60_000);
+    // While payout setup is pending the status is checked every minute; once confirmed it rarely changes.
+    const timer = window.setInterval(() => void sync(), payoutVerified ? ACCOUNT_REFRESH_MS : FALLBACK_REFRESH_MS);
     window.addEventListener("focus", sync);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", sync); };
-  }, [role, user, profile?.whop_account_id, refreshProfile]);
+  }, [role, user, profile?.whop_account_id, payoutVerified, refreshProfile]);
   // The server adds the role and remembers the choice; a full reload then rebuilds every screen for the new role.
   const switchRole = useCallback(async (next: AppRole) => {
     const { error } = await supabase.rpc("switch_active_role", { _role: next });

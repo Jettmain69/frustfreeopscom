@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useCallback, useEffect, useState } from "react";
 import { useLiveReload } from "@/hooks/use-live-updates";
 import { CalendarClock, Check, Plus, Trash2, Video } from "lucide-react";
@@ -138,7 +139,7 @@ export function ScheduledCallsPanel({ userId, role, refreshKey, onChanged }: { u
     if (!error) setCalls(activityForRole((data as unknown as Call[]) ?? [], userId, role));
   }, [userId, role]);
   useEffect(() => { void load(); }, [load, refreshKey]);
-  useEffect(() => { const id = window.setInterval(() => { setNow(Date.now()); if (document.visibilityState === "visible") void load(); }, 15000); return () => window.clearInterval(id); }, [load]);
+  useEffect(() => { const tick = window.setInterval(() => setNow(Date.now()), 15000); const id = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, FALLBACK_REFRESH_MS); return () => { window.clearInterval(tick); window.clearInterval(id); }; }, [load]);
   useLiveReload(() => void load());
   const propose = async (callId: string) => {
     const raw = (amounts[callId] ?? "").trim();

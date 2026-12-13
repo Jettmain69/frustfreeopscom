@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -17,7 +18,7 @@ const key = (taskId: string) => ["task-reopen", taskId];
 /** Every request for more updates on one task, newest first; polled so both sides see offers arrive. */
 export const useReopenRequests = (taskId: string) => useQuery({
   queryKey: key(taskId),
-  refetchInterval: 10_000,
+  refetchInterval: FALLBACK_REFRESH_MS,
   queryFn: async () => {
     const { data, error } = await supabase.from("task_reopen_requests").select("*").eq("task_id", taskId).order("created_at", { ascending: false });
     if (error) throw error;
@@ -34,7 +35,7 @@ export function TaskReopen({ taskId, taskStatus, userId, isClient }: { taskId: s
   const offers = useQuery({
     queryKey: ["task-reopen-offers", current?.id],
     enabled: Boolean(current),
-    refetchInterval: 10_000,
+    refetchInterval: FALLBACK_REFRESH_MS,
     queryFn: async () => {
       const { data, error } = await supabase.from("task_reopen_offers").select("*").eq("request_id", current!.id).order("created_at", { ascending: true });
       if (error) throw error;

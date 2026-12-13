@@ -1,3 +1,4 @@
+import { ringDelay } from "@/lib/refresh";
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,21 +21,28 @@ export function useLiveUpdates() {
   useEffect(() => {
     if (!userId) return;
     let timer: number | undefined;
+    let dueAt = 0;
     // Several rings for one change (message + notification) collapse into one refresh.
-    const ring = () => {
-      if (timer !== undefined) return;
+    // A ring on the shared board reaches every member, so each device answers it at its own random moment;
+    // a ring for this member alone still refreshes at once, and pulls a waiting shared refresh forward.
+    const ring = (shared: boolean) => {
+      const at = Date.now() + ringDelay(shared);
+      if (timer !== undefined && dueAt <= at) return;
+      window.clearTimeout(timer);
+      dueAt = at;
       timer = window.setTimeout(() => {
         timer = undefined;
         void queryClient.invalidateQueries({ predicate: q => !QUIET_KEYS.has(String(q.queryKey[0])) });
         window.dispatchEvent(new Event(LIVE_EVENT));
-      }, 120);
+      }, at - Date.now());
     };
     const channels = [`user:${userId}`, "board"].map(topic => {
       let joined = false;
+      const shared = topic === "board";
       return supabase.channel(topic, { config: { private: true } })
-        .on("broadcast", { event: "ring" }, ring)
+        .on("broadcast", { event: "ring" }, () => ring(shared))
         // Rings sent while the connection was down are not replayed, so a reconnect refreshes once.
-        .subscribe(status => { if (status !== "SUBSCRIBED") return; if (joined) ring(); joined = true; });
+        .subscribe(status => { if (status !== "SUBSCRIBED") return; if (joined) ring(true); joined = true; });
     });
     return () => { window.clearTimeout(timer); channels.forEach(c => void supabase.removeChannel(c)); };
   }, [userId, queryClient]);
@@ -47,6 +55,8 @@ export function useLiveReload(reload: () => void) {
   useEffect(() => {
     const run = () => { if (document.visibilityState === "visible") latest.current(); };
     window.addEventListener(LIVE_EVENT, run);
-    return () => window.removeEventListener(LIVE_EVENT, run);
+    // Rings that arrive while the tab is hidden are skipped, so coming back catches up once.
+    document.addEventListener("visibilitychange", run);
+    return () => { window.removeEventListener(LIVE_EVENT, run); document.removeEventListener("visibilitychange", run); };
   }, []);
 }

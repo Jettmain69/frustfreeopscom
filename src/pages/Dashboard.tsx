@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { ClientTools } from "@/components/client-tools/ClientTools";
 import { TaskTemplates } from "@/components/client-tools/TaskTemplates";
 import { RecurringTasks } from "@/components/client-tools/RecurringTasks";
@@ -343,9 +344,11 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         void supabase.from('tasks').select('*').eq('status', 'submitted').eq('locked_by', user.id).order('created_at', { ascending: false }).then(async ({ data, error }) => { if (error) return; await loadSubmissions(data ?? []); setMySubmitted(data ?? []); });
       }
     };
-    const timer = window.setInterval(refreshLive, 5000);
+    // Live rings bring changes at once; the timer is only the safety net, and coming back to the tab catches up on rings missed while hidden.
+    const timer = window.setInterval(refreshLive, FALLBACK_REFRESH_MS);
     window.addEventListener(LIVE_EVENT, refreshLive);
-    return () => { window.clearInterval(timer); window.removeEventListener(LIVE_EVENT, refreshLive); };
+    document.addEventListener('visibilitychange', refreshLive);
+    return () => { window.clearInterval(timer); window.removeEventListener(LIVE_EVENT, refreshLive); document.removeEventListener('visibilitychange', refreshLive); };
   }, [user, role, loadNegotiations, loadSubmissions]);
 
   const proPlan = workerHasFullAccess(profile?.plan);

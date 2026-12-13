@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,7 +33,7 @@ function Conversation({ memberId }: { memberId: string | null }) {
   const { data, isLoading, error } = useQuery({
     queryKey: key,
     enabled: Boolean(user),
-    refetchInterval: 15_000,
+    refetchInterval: FALLBACK_REFRESH_MS,
     queryFn: async () => { const { data, error } = await supabase.rpc("direct_thread", memberId ? { _member_id: memberId } : {}); if (error) throw error; return data as unknown as DirectThread; },
   });
   const unread = data ? unreadForViewer(data.messages, asStaff) : 0;
@@ -97,7 +98,7 @@ function Conversation({ memberId }: { memberId: string | null }) {
 function ThreadList({ selected, onSelect }: { selected: string | null; onSelect: (id: string) => void }) {
   const { data, isLoading, error } = useQuery({
     queryKey: ["direct-threads"],
-    refetchInterval: 30_000,
+    refetchInterval: FALLBACK_REFRESH_MS,
     queryFn: async () => { const { data, error } = await supabase.rpc("admin_direct_threads"); if (error) throw error; return data as unknown as DirectThreadSummary[]; },
   });
   return <nav aria-label="Member conversations" className="rounded-lg border border-border bg-card p-2">

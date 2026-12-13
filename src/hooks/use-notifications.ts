@@ -1,6 +1,10 @@
+import { APP_WIDE_REFRESH_MS, reminderSyncDue } from "@/lib/refresh";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
+
+/** When this device last regenerated each member's time-based reminders. */
+const lastReminderSync = new Map<string, number>();
 
 /** One shared, polled notification feed for the sidebar badge, the slide-out panel and the dashboard list. */
 export function useNotifications() {
@@ -11,9 +15,14 @@ export function useNotifications() {
     queryKey: key,
     enabled: Boolean(user),
     staleTime: 5_000,
-    refetchInterval: 15_000,
+    refetchInterval: APP_WIDE_REFRESH_MS,
     queryFn: async () => {
-      await Promise.all([supabase.rpc("sync_deadline_reminders"), supabase.rpc("sync_phase_reminders"), supabase.rpc("sync_verification_reminder")]);
+      // Reminders depend on the clock, not on a change, so they are regenerated on a slow timer rather than on every read.
+      const now = Date.now();
+      if (reminderSyncDue(lastReminderSync.get(user!.id), now)) {
+        lastReminderSync.set(user!.id, now);
+        await Promise.all([supabase.rpc("sync_deadline_reminders"), supabase.rpc("sync_phase_reminders"), supabase.rpc("sync_verification_reminder")]);
+      }
       const [reminders, notifications, quotes, drafts] = await Promise.all([
         supabase.from("verification_reminders").select("*").eq("user_id", user!.id).is("cleared_at", null).order("created_at", { ascending: false }).limit(30),
         supabase.from("worker_notifications").select("*").eq("worker_id", user!.id).is("cleared_at", null).order("created_at", { ascending: false }).limit(100),

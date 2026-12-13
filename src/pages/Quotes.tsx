@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useEffect, useState } from "react";
 import { ProTag } from "@/components/ProTag";
 import type { FormEvent, ReactNode } from "react";
@@ -41,7 +42,7 @@ function QuoteConversation({ request, workerId, asWorker }: { request: QuoteRequ
   const [formError, setFormError] = useState("");
   const key = ["quote-messages", request.id, workerId];
   const messages = useQuery({
-    queryKey: key, refetchInterval: 10_000,
+    queryKey: key, refetchInterval: FALLBACK_REFRESH_MS,
     queryFn: async () => { const { data, error } = await supabase.from("quote_messages").select("*").eq("quote_request_id", request.id).eq("worker_id", workerId).order("created_at", { ascending: true }); if (error) throw error; return data; },
   });
   // Opening the conversation marks its alert as read.

@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
@@ -15,7 +16,7 @@ export const revisionRoundsKey = (taskId: string) => ["revision-rounds", taskId]
 /** Every revision round of one task, newest first; polled so both sides see status changes. */
 export const useRevisionRounds = (taskId: string) => useQuery({
   queryKey: revisionRoundsKey(taskId),
-  refetchInterval: 10_000,
+  refetchInterval: FALLBACK_REFRESH_MS,
   queryFn: async () => {
     const { data, error } = await supabase.from("revision_rounds").select("*").eq("task_id", taskId).order("created_at", { ascending: false });
     if (error) throw error;

@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CreditCard, Play, Timer } from "lucide-react";
@@ -13,7 +14,7 @@ import type { Tables } from "@/integrations/supabase/types";
 /** The worker's timer entries for one hourly task, readable by both sides. */
 export function useTaskTimer(taskId: string | null | undefined) {
   return useQuery({
-    queryKey: ["task-timer", taskId], enabled: !!taskId, refetchInterval: 20_000,
+    queryKey: ["task-timer", taskId], enabled: !!taskId, refetchInterval: FALLBACK_REFRESH_MS,
     queryFn: async () => { const { data, error } = await supabase.from("task_time_entries").select("started_at, ended_at").eq("task_id", taskId!).order("started_at"); if (error) throw error; return (data ?? []) as TimeEntry[]; },
   });
 }

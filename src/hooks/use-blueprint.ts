@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -9,7 +10,7 @@ export const blueprintKey = (taskId: string) => ["blueprint", taskId];
 export function useBlueprint(taskId: string, poll = false) {
   return useQuery({
     queryKey: blueprintKey(taskId),
-    refetchInterval: poll ? 5_000 : 20_000,
+    refetchInterval: poll ? 5_000 : FALLBACK_REFRESH_MS,
     queryFn: async () => {
       const [{ data: blueprint, error }, { data: task }] = await Promise.all([
         supabase.from("project_blueprints").select("*").eq("task_id", taskId).in("status", ["proposed", "agreed"]).maybeSingle(),
@@ -88,7 +89,7 @@ export function usePhaseOverview(taskIds: string[]) {
   return useQuery({
     queryKey: ["phase-overview", ids],
     enabled: ids.length > 0,
-    refetchInterval: 30_000,
+    refetchInterval: FALLBACK_REFRESH_MS,
     queryFn: async () => {
       // One server-checked read: it also covers an open task the worker asked for, whose plan has no worker yet.
       const { data, error } = await supabase.rpc("task_phase_overview", { _task_ids: ids });

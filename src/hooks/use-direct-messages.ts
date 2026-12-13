@@ -1,3 +1,4 @@
+import { APP_WIDE_REFRESH_MS } from "@/lib/refresh";
 import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
@@ -13,7 +14,7 @@ export function useDirectUnread() {
   return useQuery({
     queryKey: directUnreadKey(user?.id),
     enabled: Boolean(user),
-    refetchInterval: 30_000,
+    refetchInterval: APP_WIDE_REFRESH_MS,
     queryFn: async () => { const { data, error } = await supabase.rpc("direct_message_unread"); if (error) throw error; return data ?? 0; },
   });
 }

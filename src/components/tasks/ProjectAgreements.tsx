@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useCallback, useEffect, useState } from "react";
 import { useLiveReload } from "@/hooks/use-live-updates";
 import { FileSignature } from "lucide-react";
@@ -25,7 +26,7 @@ export function ProjectAgreements({ userId, role, refreshKey, onChanged }: { use
     setItems(activityForRole(data ?? [], userId, role));
   }, [userId, role]);
   useEffect(() => { void load(); }, [load, refreshKey]);
-  useEffect(() => { const id = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 10000); return () => window.clearInterval(id); }, [load]);
+  useEffect(() => { const id = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, FALLBACK_REFRESH_MS); return () => window.clearInterval(id); }, [load]);
   useLiveReload(() => void load());
   const respond = async (agree: boolean, target: Agreement | null = open) => {
     if (!target) return;

@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useCallback, useEffect, useState } from 'react';
 import { useLiveReload } from "@/hooks/use-live-updates";
 import type { FormEvent } from 'react';
@@ -47,7 +48,7 @@ export function TaskChat({ taskId, canSend, negotiationId, canAttach = false }: 
     setMessages(all); setError('');
     setLoading(false);
   }, [taskId, negotiationId]);
-  useEffect(() => { void load(); const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 10000); return () => window.clearInterval(timer); }, [load]);
+  useEffect(() => { void load(); const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, FALLBACK_REFRESH_MS); return () => window.clearInterval(timer); }, [load]);
   useLiveReload(() => void load());
   const send = async (event: FormEvent) => {
     event.preventDefault(); if ((!body.trim() && !file) || !user || busy || !canSend) return;
