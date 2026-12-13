@@ -30,6 +30,9 @@ describe('Client Tools server permissions and persistence',()=>{
       CREATE FUNCTION public.post_hourly_task(_title text,_description text,_category text,_rate numeric,_max_hours numeric,_deadline timestamptz,_tags text[],_urgent boolean) RETURNS public.tasks LANGUAGE plpgsql AS $$ DECLARE t public.tasks;BEGIN INSERT INTO public.tasks(client_id,title,description,category,price,pricing_type) VALUES(auth.uid(),_title,_description,_category,_rate*_max_hours,'hourly') RETURNING * INTO t;RETURN t;END $$;
     `);
     for(const file of ['0108_client_tools_templates_recurrence_activity_insights.sql','0109_client_tools_receipts_activity_and_preselection.sql','0110_preview_client_recurring_occurrences.sql'])await db.exec(readFileSync(new URL(`../../drizzle/migrations/${file}`,import.meta.url),'utf8'));
+    await db.exec(`ALTER TABLE public.tasks ADD COLUMN hourly_rate numeric, ADD COLUMN hours_worked numeric; ALTER TABLE public.profiles ADD COLUMN name text; UPDATE public.profiles SET name='Asha Worker' WHERE user_id='${worker}';
+      CREATE TABLE public.task_time_entries(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),task_id uuid,worker_id uuid,started_at timestamptz DEFAULT now(),ended_at timestamptz);`);
+    await db.exec(readFileSync(new URL('../../drizzle/migrations/0113_activity_transactions_search_pro_favorites_hourly_timer.sql',import.meta.url),'utf8'));
     await as(client);
   },30000);
   afterAll(async()=>{await db?.close();});
@@ -68,5 +71,30 @@ describe('Client Tools server permissions and persistence',()=>{
   });
   it('filters actual activity transitions and opens no access to another client history',async()=>{
     await as(client);const t=(await db.query<{id:string}>('SELECT id FROM public.tasks LIMIT 1')).rows[0].id;await db.query("INSERT INTO public.task_events(task_id,event,task_state,previous_state) VALUES($1,'changed',$2,$3)",[t,{status:'locked',locked_by:worker},{status:'open'}]);const r=(await db.query<{r:{records:{event:string;task_id:string}[];total:number}}> ("SELECT public.client_activity_records(NULL,NULL,'assignment','Banner','successful',false,0) AS r")).rows[0].r;expect(r.total).toBe(1);expect(r.records[0]).toMatchObject({event:'assignment',task_id:t});await as(other);expect((await db.query<{r:{total:number}}>('SELECT public.client_activity_records() AS r')).rows[0].r.total).toBe(0);await as(client);
+  });
+  it('gives every completed paid task its transaction and searches without minding spaces, capitals or worker names',async()=>{
+    await as(client);const t=(await db.query<{id:string}>("INSERT INTO public.tasks(client_id,title,category,price,platform_fee,paid_at,payment_reference,status,locked_by) VALUES($1,'Logo refresh','Design',50,4,now(),'whop:pay_done','approved',$2) RETURNING id",[client,worker])).rows[0].id;
+    await db.query("INSERT INTO public.task_events(task_id,event,task_state,previous_state) VALUES($1,'changed',$2,$3)",[t,{status:'approved',paid_at:'2026-12-01',payment_reference:'whop:pay_done'},{status:'submitted',paid_at:'2026-12-01',payment_reference:'whop:pay_done'}]);
+    type R={r:{total:number;records:{event:string;transaction_reference:string|null;worker_name:string|null;transaction:{work:number;fee:number}|null}[]}};
+    const found=(await db.query<R>("SELECT public.client_activity_records(NULL,NULL,'completion','  LOGO Refresh ',NULL,false,0) AS r")).rows[0].r;
+    expect(found.total).toBe(1);expect(found.records[0]).toMatchObject({event:'completion',transaction_reference:'whop:pay_done',worker_name:'Asha Worker'});expect(Number(found.records[0].transaction?.work)).toBe(50);expect(Number(found.records[0].transaction?.fee)).toBe(4);
+    expect((await db.query<R>("SELECT public.client_activity_records(NULL,NULL,NULL,'asha',NULL,false,0) AS r")).rows[0].r.total).toBeGreaterThan(0);
+    expect((await db.query<R>("SELECT public.client_activity_records(NULL,NULL,NULL,'no such task',NULL,false,0) AS r")).rows[0].r.total).toBe(0);
+  });
+  it('lets only Pro clients add favorites, while a Free client can still remove one',async()=>{
+    await as(client);await db.query('SELECT public.set_favorite_worker($1,true)',[worker]);expect(await count('favorite_workers')).toBeGreaterThan(0);
+    await db.exec(`UPDATE public.profiles SET plan='free' WHERE user_id='${client}'`);
+    await db.query('SELECT public.set_favorite_worker($1,false)',[worker]);
+    await expect(db.query('SELECT public.set_favorite_worker($1,true)',[worker])).rejects.toThrow('Favorites are part of Client Pro');
+    await db.exec(`UPDATE public.profiles SET plan='pro' WHERE user_id='${client}'`);
+  });
+  it('starts the hourly timer when the worker is assigned and stops it when the work is sent in',async()=>{
+    await as(client);const entries=async(id:string)=>(await db.query<{running:boolean}>('SELECT ended_at IS NULL AS running FROM public.task_time_entries WHERE task_id=$1 ORDER BY started_at',[id])).rows.map(r=>r.running);
+    const hourly=(await db.query<{id:string}>("INSERT INTO public.tasks(client_id,title,category,price,pricing_type,status) VALUES($1,'Hourly job','Design',20,'hourly','open') RETURNING id",[client])).rows[0].id;
+    const fixedTask=(await db.query<{id:string}>("INSERT INTO public.tasks(client_id,title,category,price,status) VALUES($1,'Fixed job','Design',20,'open') RETURNING id",[client])).rows[0].id;
+    await db.query("UPDATE public.tasks SET status='locked',locked_by=$2 WHERE id IN ($1,$3)",[hourly,worker,fixedTask]);
+    expect(await entries(hourly)).toEqual([true]);expect(await entries(fixedTask)).toEqual([]);
+    await db.query("UPDATE public.tasks SET status='submitted' WHERE id=$1",[hourly]);expect(await entries(hourly)).toEqual([false]);
+    await db.query("UPDATE public.tasks SET status='locked' WHERE id=$1",[hourly]);expect(await entries(hourly)).toEqual([false]);
   });
 });

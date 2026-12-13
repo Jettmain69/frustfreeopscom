@@ -1,6 +1,6 @@
 import { PreferredWorkerProfileButton } from "@/components/client-tools/PreferredWorkerProfileButton";
 import { useQuery } from "@tanstack/react-query";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { LoaderCircle, ShieldCheck, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
@@ -18,6 +18,8 @@ type WorkerProfileData = { user_id: string; name: string; rating_avg: number; la
 
 const WorkerProfile = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
   const { role: viewerRole, teamRole } = useAuth();
   const { data, isLoading, error } = useQuery({
     queryKey: ["worker-profile", id], enabled: !!id,
@@ -26,7 +28,8 @@ const WorkerProfile = () => {
   const completed = data?.history.filter(h => h.status === "approved" || h.status === "resolved").length ?? 0;
   return (
     <AppLayout eyebrow="Worker profile" title={data?.name ?? "Worker"}>
-      {(viewerRole !== "worker" || teamRole) && <Link to={teamRole ? "/workers" : "/dashboard?tab=favorites&view=preferred"} className="text-sm text-primary hover:underline">← Workers</Link>}
+      {/* Back returns to the screen the profile was opened from (a client deciding on a worker lands back in My Tasks → Activity); opened on its own it falls back to Activity, or the directory for staff. */}
+      {(viewerRole !== "worker" || teamRole) && <Link to={teamRole ? "/workers" : "/dashboard?tab=activity"} onClick={e => { if (location.key !== "default") { e.preventDefault(); navigate(-1); } }} className="text-sm text-primary hover:underline">{location.key === "default" && teamRole ? "← Workers" : "← Back"}</Link>}
       {isLoading ? <LoaderCircle className="mt-6 h-6 w-6 animate-spin text-primary" aria-label="Loading profile" />
         : error || !data ? <p role="alert" className="mt-6 text-sm text-destructive">This worker profile could not be found.</p>
         : <>

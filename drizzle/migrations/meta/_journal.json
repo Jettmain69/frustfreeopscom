@@ -792,6 +792,13 @@
       "when": 1797103636847,
       "tag": "0112_hourly_dashtask_expiry_and_no_pick_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1797144605934,
+      "tag": "0113_activity_transactions_search_pro_favorites_hourly_timer",
+      "breakpoints": true
     }
   ]
 }

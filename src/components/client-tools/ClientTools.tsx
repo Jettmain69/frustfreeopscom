@@ -64,6 +64,7 @@ export function ClientTools() {
   const month = new Date().toISOString().slice(0, 7);
   const monthTotal = (spending.data ?? []).filter(r => r.currency === 'USD' && r.at.slice(0, 7) === month).reduce((s, r) => s + Number(r.amount), 0);
   const cards = [
+    { name: 'Saved Templates', icon: ClipboardList, to: '/client-tools?tool=templates', value: query.data?.templates, label: 'saved templates', pro: true },
     { name: 'Recurring Tasks', icon: CalendarClock, to: '/client-tools?tool=recurring', value: query.data?.schedules, label: 'active schedules', pro: true },
     { name: 'Spending Insights', icon: BarChart3, to: '/client-tools?tool=spending', value: spending.data ? money(monthTotal) : undefined, label: 'this month', pro: true },
     { name: 'Activity Centre', icon: History, to: '/client-tools?tool=activity', value: query.data?.activity, label: 'events this week', pro: false },
@@ -74,7 +75,7 @@ export function ClientTools() {
     <section className="border-b border-border py-6" aria-labelledby="client-tools-heading">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 id="client-tools-heading" className="text-xl font-semibold">Your tools</h2><TaskTemplatesButton /></div>
       {query.isError && <p role="alert" className="mb-3 text-sm text-destructive">Tool counts could not be loaded.</p>}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map(c => (
           <Button asChild key={c.name} variant="outline" className="h-auto min-w-0 justify-start whitespace-normal bg-card p-4 text-left">
             <Link to={c.to}>

@@ -6,6 +6,7 @@ import { SpendingInsights } from "@/components/client-tools/SpendingInsights";
 import { ActivityCentre } from "@/components/client-tools/ActivityCentre";
 import { PreferredWorkers } from "@/components/client-tools/PreferredWorkers";
 import { SaveTemplateDialog } from "@/components/client-tools/SaveTemplateDialog";
+import { SavedTemplatePicker } from "@/components/client-tools/SavedTemplatePicker";
 import { ProToolLocked } from "@/components/client-tools/ToolShared";
 import { WorkerProfileSummary } from "@/components/app/WorkerProfileSummary";
 import { isClientTool, toolNames, type TaskConfiguration } from "@/lib/client-tools";
@@ -174,7 +175,8 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     void supabase.from('tasks').select('*').eq('id', deepTaskId).eq('client_id', user.id).maybeSingle().then(({ data, error }) => {
       if (!active) return;
       if (error || !data) { toast({ variant: 'destructive', title: 'Task details could not be opened' }); return; }
-      setChatTask(data); setWorkspaceNoChat(true);
+      // Opened from Activity: the same sections as any other task, starting on its details.
+      setChatTask(data); setWorkspaceNoChat(false);
       setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('panel', 'details'); return next; }, { replace: true });
     });
     return () => { active = false; };
@@ -665,7 +667,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   // Clients see their open (live) tasks first; workers see the filtered open feed.
   const visibleTasks = isClient ? [...tasks].sort((a, b) => Number(b.id === focusTaskId) - Number(a.id === focusTaskId) || Number(b.status === 'open') - Number(a.status === 'open')) : tasks.filter(t => negotiations.some(n => n.task_id === t.id && n.status === 'active'));
   const requestedTab = searchParams.get('tab');
-  const workspaceTab = requestedTab === 'activity' || requestedTab === 'overdue' || (requestedTab === 'completed' && isClient) || (requestedTab === 'favorites' && isClient) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
+  const workspaceTab = requestedTab === 'activity' || requestedTab === 'overdue' || (requestedTab === 'completed' && isClient) || (requestedTab === 'favorites' && isClient && isPro) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
   // The task lists share one tab body: Ongoing (default), Completed (client) and Expired / Overdue.
   const listTab = workspaceTab === 'completed' || workspaceTab === 'overdue' ? workspaceTab : 'tasks';
   // A worker's task stays in Ongoing after it is submitted, until the client approves it; only late unsubmitted work leaves.
@@ -768,8 +770,8 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             {toolValue === 'activity' ? <ActivityCentre onOpenTask={openHistoryTask} /> : toolValue === 'drafts' ? <TaskDrafts onUse={c => openToolConfiguration(c)} /> : toolValue === 'preferred' ? isPro ? <PreferredWorkers onStart={workerId => { setEditingTask(null); setForm({ ...emptyTaskForm, preferredWorkerId: workerId }); setFormError(''); setCreateOpen(true); }} /> : <ProToolLocked name="Preferred Workers" /> : activeTool ? !isPro ? <ProToolLocked name={toolNames[activeTool]} /> : activeTool === 'templates' ? <TaskTemplates onUse={openToolConfiguration} /> : activeTool === 'recurring' ? <RecurringTasks onReview={(c, id) => openToolConfiguration(c, id)} /> : <SpendingInsights /> : <ClientTools />}
           </div>}
         </> : <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
-          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
-          {isClient && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
+          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && isPro && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
+          {isClient && isPro && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value={listTab}>
         {listTab === 'tasks' && clientReviewSection}
@@ -803,7 +805,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-4 sm:justify-end">
-                    {task.status === "locked" && task.lock_expires_at && <Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks()} />}
+                    {task.status === "locked" && task.lock_expires_at && <span className="flex flex-col items-end gap-0.5"><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks()} />{task.locked_at && <span className="text-xs text-muted-foreground">Started {formatDateTime(task.locked_at)}</span>}</span>}
                     <Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><History aria-hidden="true" />Timeline</Button>
                     <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
                     {task.status === "locked" && <Button size="sm" onClick={() => { setSubmitError(""); setSubmitHours(""); setSubmitTask(task); }}>
@@ -889,7 +891,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
                   {isClient && task.locked_by && clientTaskGroup(task.status) !== "ongoing" && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
                   {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" targetRole="client" taskId={task.id} /></div>}
-                  {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><p className="text-xs text-muted-foreground">Work timer</p><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
+                  {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><p className="text-xs text-muted-foreground">Work timer{task.locked_at ? ` · started ${formatDateTime(task.locked_at)}` : ""}</p><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks()} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {!isClient && negotiations.some(n => n.task_id === task.id && n.status === 'active') && <p className="mt-4 text-sm font-medium text-primary">Interest sent · awaiting client decision</p>}
                   {!isClient && negotiations.some(n => n.task_id === task.id && n.status === 'declined') && <p className="mt-4 text-sm text-muted-foreground">The client declined your interest in this task</p>}
@@ -1016,6 +1018,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
           <form onSubmit={handleCreateTask} className="space-y-4">
             {form.preferredWorkerId && <WorkerProfileSummary workerId={form.preferredWorkerId} label="Preferred worker — invitation follows task review and payment" />}
             {formError && <Alert variant="destructive"><AlertDescription>{formError}</AlertDescription></Alert>}
+            {!editingTask && isPro && <SavedTemplatePicker onPick={c => setForm({ ...emptyTaskForm, ...c, preferredWorkerId: form.preferredWorkerId })} />}
             <div className="space-y-2">
               <Label htmlFor="task-title">Task title</Label>
               <Input id="task-title" value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} required maxLength={140} />

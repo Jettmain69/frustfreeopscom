@@ -21,3 +21,10 @@ describe('No pick drafts', () => {
     expect(NO_PICK_DRAFT_TAG).toBe('No pick');
   });
 });
+
+import { transactionAmounts } from './client-tools';
+describe('transaction details', () => {
+  it('shows work, service fee and their total for a fixed-price task', () => { expect(transactionAmounts({ work: 50, fee: 4, received: null })).toEqual([{ label: 'Work', amount: 50 }, { label: 'Service fee', amount: 4 }, { label: 'Total', amount: 54 }]); });
+  it('shows hours and rate for hourly work and the confirmed amount when one was recorded', () => { const rows = transactionAmounts({ work: 30, fee: 2.4, hourly_rate: 20, hours: 1.5, received: 32.4 }); expect(rows[0]).toEqual({ label: 'Work (1.5 h × 20/hr)', amount: 30 }); expect(rows.at(-1)).toEqual({ label: 'Amount received', amount: 32.4 }); expect(rows.find(r => r.label === 'Total')?.amount).toBe(32.4); });
+  it('shows only the refund for a refund', () => { expect(transactionAmounts({ refund: 20 })).toEqual([{ label: 'Refund', amount: 20 }]); });
+});

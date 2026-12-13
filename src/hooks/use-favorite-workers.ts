@@ -4,12 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
 import { toast } from "@/hooks/use-toast";
 
-/** A client's saved workers. Reads the client's own rows; saving and removing go through set_favorite_worker, which checks both roles. */
+/** A Pro client's saved workers. Reads the client's own rows; saving and removing go through set_favorite_worker, which checks both roles. */
 export function useFavoriteWorkers() {
-  const { user, role } = useAuth();
+  const { user, role, profile } = useAuth();
   const queryClient = useQueryClient();
   const key = ["favorite-workers", user?.id];
-  const enabled = Boolean(user) && role === "client";
+  // Favorites are part of Client Pro (owner, 13 Dec 2026); set_favorite_worker enforces the same rule.
+  const enabled = Boolean(user) && role === "client" && profile?.plan === "pro";
   const query = useQuery({
     queryKey: key, enabled,
     queryFn: async () => { const { data, error } = await supabase.from("favorite_workers").select("worker_id, created_at").eq("client_id", user!.id).order("created_at", { ascending: false }); if (error) throw error; return data; },

@@ -35,3 +35,17 @@ export function spendingStats(records: SpendingRecord[]) {
 }
 export function periodDifference(current: number, previous: number) { return { difference: current - previous, percent: previous > 0 ? (current - previous) / previous * 100 : null }; }
 export const activityLabels: Record<string,string> = { creation: 'Task Creation', assignment: 'Task Assignment', submission: 'Submission', revision: 'Revision', completion: 'Completion', payment: 'Payment', refund: 'Refund', cancellation: 'Cancellation', dispute: 'Dispute', other: 'Other' };
+
+export type ActivityTransaction = { work?: number | null; fee?: number | null; hourly_rate?: number | null; hours?: number | null; paid_at?: string | null; received?: number | null; refund?: number | null; currency?: string | null; task_status?: string | null };
+export type ActivityRecord = { id: string; task_id: string; title: string; created_at: string; event: string; status: string; transaction_reference: string | null; category: string | null; pricing_type: string | null; worker_name: string | null; transaction: ActivityTransaction | null };
+/** The amounts shown in Transaction details. Stored figures only: the total is work plus service fee, and "received" is the provider-confirmed amount when one was recorded. */
+export function transactionAmounts(t: ActivityTransaction | null) {
+  if (!t) return [] as { label: string; amount: number }[];
+  if (t.refund != null) return [{ label: 'Refund', amount: Number(t.refund) }];
+  const rows: { label: string; amount: number }[] = [];
+  if (t.work != null) rows.push({ label: t.hours != null && t.hourly_rate != null ? `Work (${Number(t.hours)} h × ${Number(t.hourly_rate)}/hr)` : 'Work', amount: Number(t.work) });
+  if (t.fee != null) rows.push({ label: 'Service fee', amount: Number(t.fee) });
+  if (t.work != null && t.fee != null) rows.push({ label: 'Total', amount: Math.round((Number(t.work) + Number(t.fee)) * 100) / 100 });
+  if (t.received != null) rows.push({ label: 'Amount received', amount: Number(t.received) });
+  return rows;
+}
