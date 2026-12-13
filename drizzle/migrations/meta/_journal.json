@@ -820,6 +820,13 @@
       "when": 1797151709695,
       "tag": "0116_client_overdue_read_status",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1797175367741,
+      "tag": "0117_interest_chat_never_expires",
+      "breakpoints": true
     }
   ]
 }

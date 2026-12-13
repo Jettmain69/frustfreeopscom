@@ -49,6 +49,7 @@ describe('negotiation database enforcement', () => {
     `);
     await db.exec(readFileSync(new URL('../../drizzle/migrations/0022_task_negotiation_workflow.sql', import.meta.url), 'utf8'));
     await db.exec(readFileSync(new URL('../../drizzle/migrations/0023_premium_membership_access.sql', import.meta.url), 'utf8'));
+    await db.exec(readFileSync(new URL('../../drizzle/migrations/0117_interest_chat_never_expires.sql', import.meta.url), 'utf8'));
   }, 30000);
   beforeEach(async () => {
     await db.exec('RESET ROLE');
@@ -87,15 +88,23 @@ describe('negotiation database enforcement', () => {
     await asUser(worker);
     expect((await db.query('SELECT * FROM public.task_messages WHERE negotiation_id=$1',[n.id])).rows).toHaveLength(1);
   });
-  it('stops messages after five minutes but still allows client acceptance and continued chat', async () => {
+  it('keeps the interest chat open for both sides after the old five-minute mark, until the client decides', async () => {
     const n = await start();
-    await db.exec('RESET ROLE'); await db.query("UPDATE public.task_negotiations SET expires_at=now()-interval '1 second' WHERE id=$1",[n.id]);
-    await asUser(worker);
-    await expect(db.query('SELECT public.send_negotiation_message($1,$2)',[n.id,'Too late'])).rejects.toThrow('waiting for the client decision');
+    await db.exec('RESET ROLE'); await db.query("UPDATE public.task_negotiations SET expires_at=now()-interval '1 hour' WHERE id=$1",[n.id]);
+    await asUser(worker); await db.query('SELECT public.send_negotiation_message($1,$2)',[n.id,'Still interested']);
+    await asUser(client); await db.query('SELECT public.send_negotiation_message($1,$2)',[n.id,'Thanks, reviewing']);
+    await asUser(other);
+    await expect(db.query('SELECT public.send_negotiation_message($1,$2)',[n.id,'Let me in'])).rejects.toThrow('Only negotiation participants');
     await asUser(client); await decide(n.id,true);
     await asUser(worker); await db.query('SELECT public.send_task_message($1,$2)',[task,'Started work']);
-    const m = (await db.query<{ negotiation_id: string }>('SELECT * FROM public.task_messages WHERE task_id=$1',[task])).rows[0];
-    expect(m.negotiation_id).toBe(n.id);
+    const sent = (await db.query<{ negotiation_id: string; sender_id: string }>('SELECT * FROM public.task_messages WHERE task_id=$1 ORDER BY created_at',[task])).rows;
+    expect(sent.map(m => m.sender_id)).toEqual([worker, client, worker]);
+    expect(sent.every(m => m.negotiation_id === n.id)).toBe(true);
+  });
+  it('closes the interest chat once the client declines the worker', async () => {
+    const n = await start();
+    await asUser(client); await decide(n.id,false);
+    await expect(db.query('SELECT public.send_negotiation_message($1,$2)',[n.id,'Hello?'])).rejects.toThrow('conversation is closed');
   });
   it('requires verified payouts before interest and keeps negotiation audit records', async () => {
     await db.exec('RESET ROLE'); await db.query("UPDATE public.profiles SET whop_verification_status='pending' WHERE user_id=$1",[worker]);
