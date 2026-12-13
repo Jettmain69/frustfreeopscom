@@ -184,7 +184,7 @@ Owner's second list of 6 Dec 2026:
 
 ## Client Tools implementation, 11 Dec 2026
 - [x] Hourly tasks show one whole-project delivery milestone, without generated or hour-based phases.
-- [ ] Featured workers — waiting on the owner's open question answer.
+- [x] Featured workers means Pro clients' own Preferred Workers list; existing page and Add option verified without changing saved workers.
 - [ ] Timer glitch clarification — waiting on the owner's open question answer.
 - [x] Move all five Client Tools into a client-only left-menu category; My Tasks sections, five tool links, legacy redirects, Free template upgrade popup and desktop/mobile navigation verified; six regression tests pass.
 - [x] Add secure template management and reuse in the existing posting form.
