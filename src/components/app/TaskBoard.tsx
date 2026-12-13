@@ -23,6 +23,8 @@ import { UserAvatar } from "./UserAvatar";
 import { PresenceDot } from "./WorkerCard";
 import { hourlyLabel, isHourly } from "@/lib/hourly";
 import { TaskPublicPlan } from "@/components/milestones/TaskPublicPlan";
+import { PostExpiryCountdown } from "@/components/tasks/PostExpiryCountdown";
+import { postExpiresAt } from "@/lib/tasks";
 
 type BoardTask = {
   id: string; title: string; description: string; category: string; price: number; deadline: string | null; created_at: string; tags: string[] | null;
@@ -51,6 +53,15 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   const [confirming, setConfirming] = useState<BoardTask | null>(null);
   const [sending, setSending] = useState(false);
   const [details, setDetails] = useState<BoardTask | null>(null);
+  const [expiredIds, setExpiredIds] = useState<Set<string>>(() => new Set());
+  const expirePost = async (id: string) => {
+    setExpiredIds(previous => new Set(previous).add(id));
+    setDetails(previous => previous?.id === id ? null : previous);
+    setConfirming(previous => previous?.id === id ? null : previous);
+    const { error } = await supabase.rpc("expire_dashtask_posts");
+    if (error) toast({ variant: "destructive", title: "Expired post cleanup will retry", description: "The post is no longer available. The next scheduled check will finish saving its expiry." });
+    void queryClient.invalidateQueries({ queryKey: ["open-task-board"] });
+  };
   // Tasks this worker marked "not interested"; the server leaves them out of the feed.
   const hidden = useQuery({
     queryKey: ["hidden-tasks", user?.id],
@@ -91,7 +102,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   const clearAll = () => setParams(prev => { const next = new URLSearchParams(prev); FILTER_KEYS.forEach(key => next.delete(key)); return next; }, { replace: true });
   const setDeadlineRange = (from: string, to: string) => setParams(prev => { const next = new URLSearchParams(prev); if (from) next.set("from", from); else next.delete("from"); if (to) next.set("to", to); else next.delete("to"); return next; }, { replace: true });
 
-  const all = data ?? [];
+  const all = (data ?? []).filter(task => !expiredIds.has(task.id));
   const shown = sortTasks(filterTasks(all, filters), sort);
   // AI keywords follow what is typed (and the worker's own skills); the open tasks' tags are only the fallback.
   const ai = useAiSuggestions("task_search", q, { context: [profile?.skills?.length ? `My skills: ${profile.skills.join(", ")}` : "", all.length ? `Tags on open tasks: ${searchSuggestions(all, "", 15).join(", ")}` : ""].filter(Boolean).join(". ") });
@@ -164,7 +175,10 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   const priceText = (t: BoardTask) => isHourly(t) ? hourlyLabel(t) : money(t.price);
   // An hourly task is not paid up front: the client's card is authorized and charged for the approved hours at the end.
   const funded = (t: BoardTask) => isHourly(t) ? <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Hourly · card authorized</Badge> : t.is_funded && <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Project funded</Badge>;
-  const due = (t: BoardTask) => <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />{t.deadline ? `Due ${fullDate(t.deadline)}` : "No deadline"}</p>;
+  const due = (t: BoardTask) => {
+    const expiry = postExpiresAt(t);
+    return <div className="space-y-1"><p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />{t.deadline ? `Due ${fullDate(t.deadline)}` : "No deadline"}</p>{expiry && <PostExpiryCountdown expiresAt={expiry} onExpire={() => void expirePost(t.id)} />}</div>;
+  };
   return (<>{controls}
     {loadProblem && <p role="alert" className="mb-6 text-sm text-destructive">{loadProblem}</p>}
     {noMatches && <p className="mb-6 text-sm text-muted-foreground">No tasks match your search and filters.</p>}

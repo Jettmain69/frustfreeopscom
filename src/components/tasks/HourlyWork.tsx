@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CreditCard, Pause, Play, Timer } from "lucide-react";
+import { CreditCard, Play, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
@@ -26,7 +26,7 @@ export function useTrackedSeconds(entries: TimeEntry[] | undefined) {
   return { seconds: trackedSeconds(entries ?? [], running ? now : Date.now()), running };
 }
 
-/** Start/stop timer for the assigned worker; the client sees the same total without the button. */
+/** Workers may start a stopped timer, but only submission/assignment changes stop it. */
 export function HourlyTimer({ taskId, canControl }: { taskId: string; canControl: boolean }) {
   const queryClient = useQueryClient();
   const timer = useTaskTimer(taskId);
@@ -34,7 +34,7 @@ export function HourlyTimer({ taskId, canControl }: { taskId: string; canControl
   const [busy, setBusy] = useState(false);
   const toggle = async () => {
     setBusy(true);
-    const { error } = await supabase.rpc("set_task_timer", { _task_id: taskId, _running: !running });
+    const { error } = await supabase.rpc("set_task_timer", { _task_id: taskId, _running: true });
     setBusy(false);
     if (error) toast({ title: "Timer could not be changed", description: error.message, variant: "destructive" });
     await queryClient.invalidateQueries({ queryKey: ["task-timer", taskId] });
@@ -42,7 +42,7 @@ export function HourlyTimer({ taskId, canControl }: { taskId: string; canControl
   return <div className="flex flex-wrap items-center gap-3 rounded-md border border-border p-3" role="group" aria-label="Work timer">
     <span className="inline-flex items-center gap-1.5 font-mono text-sm tabular-nums" aria-live="off"><Timer className="h-4 w-4 text-primary" aria-hidden="true" />{formatDuration(seconds)}</span>
     <span className="text-xs text-muted-foreground">{running ? "Timer running" : "Time worked"} · {formatHours(secondsToHours(seconds))}</span>
-    {canControl && <Button size="sm" variant={running ? "outline" : "default"} disabled={busy || timer.isLoading} onClick={() => void toggle()}>{running ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}{running ? "Stop timer" : "Start timer"}</Button>}
+    {canControl && !running && <Button size="sm" disabled={busy || timer.isLoading || timer.isError} onClick={() => void toggle()}><Play aria-hidden="true" />Start timer</Button>}
   </div>;
 }
 

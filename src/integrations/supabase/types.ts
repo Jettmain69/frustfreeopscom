@@ -7354,6 +7354,15 @@ export type Database = {
           title: string
         }[]
       }
+      task_post_expires_at: {
+        Args: {
+          _created_at: string
+          _deadline: string
+          _pricing_type: string
+          _urgent: boolean
+        }
+        Returns: string
+      }
       task_protection_fee: {
         Args: { _price: number; _protected: boolean }
         Returns: number

@@ -11,6 +11,8 @@ import { ProToolLocked } from "@/components/client-tools/ToolShared";
 import { WorkerProfileSummary } from "@/components/app/WorkerProfileSummary";
 import { isClientTool, toolNames, type TaskConfiguration } from "@/lib/client-tools";
 import { TaskPublicPlan } from "@/components/milestones/TaskPublicPlan";
+import { PostExpiryCountdown } from "@/components/tasks/PostExpiryCountdown";
+import { postExpiresAt } from "@/lib/tasks";
 import { LIVE_EVENT } from "@/hooks/use-live-updates";
 import { PostPlanReview } from "@/components/milestones/PostPlanReview";
 import { useCallback, useEffect, useState } from "react";
@@ -851,7 +853,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>
                   {task.tags.length > 0 && <div className="mt-2 flex flex-wrap gap-2">{task.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}</div>}
-                  {isClient && task.status === "taken_down" && task.taken_down_reason && <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-destructive pl-3 text-sm"><span className="font-semibold">Removed by admin:</span> {task.taken_down_reason}</p>}
+                  {isClient && task.status === "taken_down" && task.taken_down_reason && <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-destructive pl-3 text-sm"><span className="font-semibold">{task.expired_at ? "Post expired:" : "Removed by admin:"}</span> {task.taken_down_reason}</p>}
                   {isClient && task.pricing_review_comment && <p className="mt-3 whitespace-pre-wrap break-words border-l-2 border-primary pl-3 text-sm"><span className="font-semibold">{task.status === "declined" ? "Decline reason" : "Pricing review comment"}:</span> {task.pricing_review_comment}</p>}
                   {isClient && task.locked_by && badges[task.locked_by] && (
                     <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -882,6 +884,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   <p className="mt-1 break-words text-xl font-semibold tabular-nums">{isHourly(task) && !task.hours_approved_at ? hourlyLabel(task) : task.min_price !== null && task.max_price !== null && task.approved_price === null ? (task.min_price === task.max_price ? money(task.max_price) : `${money(task.min_price)} – ${money(task.max_price)}`) : task.approved_price === null && task.status === "scheduling_open" ? "Set after call" : money(task.approved_price ?? task.price)}</p>
                   {isClient && isHourly(task) && !task.hours_approved_at && <p className="mt-2 text-xs text-muted-foreground">No charge yet. Highest possible charge {money(Number(task.price) + marketplaceFee(Number(task.price)))} including the service fee.</p>}
                   {isClient && isHourly(task) && task.status === "locked" && <div className="mt-3 text-left"><HourlyTimer taskId={task.id} canControl={false} /></div>}
+                  {isClient && task.status === "open" && !task.locked_by && postExpiresAt(task) && <div className="mt-3"><p className="text-xs text-muted-foreground">Post expires in</p><PostExpiryCountdown expiresAt={postExpiresAt(task)!} onExpire={() => void loadTasks()} /></div>}
                   {isClient && task.approved_price !== null && (!isHourly(task) || task.hours_approved_at) && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))} · Total {money(task.approved_price + marketplaceFee(task.approved_price) + Number(task.protection_fee ?? 0))}</p>}
                   {isClient && <TaskClientActions task={task} onChanged={() => void loadTasks()} />}
                   {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ ...emptyTaskForm, title: task.title, description: task.description, category: task.category as TaskCategory, fixed_price: String(task.max_price ?? ""), deadline: toDeadlineInput(task.deadline), tags: task.tags, urgent: task.urgent }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}

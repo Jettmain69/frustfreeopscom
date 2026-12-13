@@ -40,6 +40,17 @@ export const URGENT_TAG = "Dashtask/Urgent";
 /** Mirrors fast_task_window() in the database. */
 export const URGENT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
+/** Posting window only; mirrors task_post_expires_at(), not the assigned worker's timer. */
+export const postExpiresAt = (task: { pricing_type?: string | null; urgent?: boolean | null; deadline?: string | null; created_at?: string | null }): string | null =>
+  task.pricing_type === "hourly" && task.created_at ? new Date(new Date(task.created_at).getTime() + URGENT_WINDOW_MS).toISOString()
+  : isUrgentTask(task) ? task.deadline ?? null : null;
+
+export const formatPostCountdown = (remaining: number): string => {
+  const seconds = Math.max(0, Math.ceil(remaining / 1000));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds % 3600 / 60))}:${pad(seconds % 60)}`;
+};
+
 /** Form value ("2026-12-04" or "2026-12-04T15:30") to an ISO time; a date alone means noon. Null when it is not a date. */
 export const deadlineToIso = (value: string): string | null => {
   if (!value) return null;

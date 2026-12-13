@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TASK_CATEGORIES, filterTasks, taskFormSchema, approvedPriceInRange, isOverdueTask, overdueTag, countPostedAfter, splitWorkerTasks } from "./tasks";
+import { TASK_CATEGORIES, filterTasks, taskFormSchema, approvedPriceInRange, isOverdueTask, overdueTag, countPostedAfter, splitWorkerTasks, postExpiresAt, formatPostCountdown } from "./tasks";
 
 const validTask = {
   title: "Clean up customer records",
@@ -10,6 +10,15 @@ const validTask = {
 };
 
 describe("task posting rules", () => {
+  it("expires hourly posts 24 hours after posting, including legacy deadlines", () => {
+    expect(postExpiresAt({ pricing_type: "hourly", created_at: "2026-12-13T10:00:00Z", deadline: "2026-12-25T10:00:00Z" })).toBe("2026-12-14T10:00:00.000Z");
+  });
+  it("keeps fixed Dashtask expiry at the client's deadline and reaches zero only at expiry", () => {
+    expect(postExpiresAt({ pricing_type: "fixed", urgent: true, deadline: "2026-12-13T11:00:00Z" })).toBe("2026-12-13T11:00:00Z");
+    expect(formatPostCountdown(1)).toBe("00:00:01");
+    expect(formatPostCountdown(0)).toBe("00:00:00");
+    expect(formatPostCountdown(-1000)).toBe("00:00:00");
+  });
   it("requires a fixed price of at least $5", () => {
     expect(taskFormSchema.safeParse({ ...validTask, fixed_price: "5" }).success).toBe(true);
     const low = taskFormSchema.safeParse({ ...validTask, fixed_price: "4.99" });
