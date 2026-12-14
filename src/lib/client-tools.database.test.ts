@@ -27,12 +27,15 @@ describe('Client Tools server permissions and persistence',()=>{
       CREATE FUNCTION public.set_favorite_worker(_worker_id uuid,_favorite boolean) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN IF _favorite THEN INSERT INTO public.favorite_workers VALUES(auth.uid(),_worker_id) ON CONFLICT DO NOTHING; ELSE DELETE FROM public.favorite_workers WHERE client_id=auth.uid() AND worker_id=_worker_id; END IF; RETURN _favorite;END $$;
       CREATE FUNCTION public.ring_users() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;
       CREATE FUNCTION public.start_task_post(_title text,_description text,_category text,_price numeric,_deadline timestamptz,_tags text[],_urgent boolean) RETURNS public.pending_task_posts LANGUAGE plpgsql AS $$ DECLARE p public.pending_task_posts; BEGIN IF _deadline<=now() THEN RAISE EXCEPTION 'Choose a future deadline'; END IF; INSERT INTO public.pending_task_posts(client_id,title,description,category,price,deadline,tags,urgent) VALUES(auth.uid(),_title,_description,_category,_price,_deadline,_tags,_urgent) RETURNING * INTO p; RETURN p; END $$;
-      CREATE FUNCTION public.post_hourly_task(_title text,_description text,_category text,_rate numeric,_max_hours numeric,_deadline timestamptz,_tags text[],_urgent boolean) RETURNS public.tasks LANGUAGE plpgsql AS $$ DECLARE t public.tasks;BEGIN INSERT INTO public.tasks(client_id,title,description,category,price,pricing_type) VALUES(auth.uid(),_title,_description,_category,_rate*_max_hours,'hourly') RETURNING * INTO t;RETURN t;END $$;
+      CREATE FUNCTION public.post_hourly_task(_title text,_description text,_category text,_rate numeric,_max_hours numeric,_deadline timestamptz,_tags text[],_urgent boolean) RETURNS public.tasks LANGUAGE plpgsql AS $$ DECLARE t public.tasks;BEGIN IF _max_hours < 0.25 OR _max_hours > 24 THEN RAISE EXCEPTION 'Enter the maximum hours (from 0.25 to 24)'; END IF; INSERT INTO public.tasks(client_id,title,description,category,price,pricing_type) VALUES(auth.uid(),_title,_description,_category,_rate*_max_hours,'hourly') RETURNING * INTO t;RETURN t;END $$;
     `);
     for(const file of ['0108_client_tools_templates_recurrence_activity_insights.sql','0109_client_tools_receipts_activity_and_preselection.sql','0110_preview_client_recurring_occurrences.sql'])await db.exec(readFileSync(new URL(`../../drizzle/migrations/${file}`,import.meta.url),'utf8'));
     await db.exec(`ALTER TABLE public.tasks ADD COLUMN hourly_rate numeric, ADD COLUMN hours_worked numeric; ALTER TABLE public.profiles ADD COLUMN name text; UPDATE public.profiles SET name='Asha Worker' WHERE user_id='${worker}';
       CREATE TABLE public.task_time_entries(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),task_id uuid,worker_id uuid,started_at timestamptz DEFAULT now(),ended_at timestamptz);`);
     await db.exec(readFileSync(new URL('../../drizzle/migrations/0113_activity_transactions_search_pro_favorites_hourly_timer.sql',import.meta.url),'utf8'));
+    await db.exec(readFileSync(new URL('../../drizzle/migrations/0119_remove_hourly_24_hour_ceiling.sql',import.meta.url),'utf8'));
+    const budgetSql=readFileSync(new URL('../../drizzle/migrations/0120_remove_task_budget_upper_limits.sql',import.meta.url),'utf8');
+    await db.exec(budgetSql.slice(budgetSql.indexOf('-- Saved configurations'),budgetSql.indexOf('-- Existing fixed-price placements')));
     await as(client);
   },30000);
   afterAll(async()=>{await db?.close();});
@@ -42,8 +45,8 @@ describe('Client Tools server permissions and persistence',()=>{
   it('strips payment references, assignments and authorization flags on the server',async()=>{
     const parsed=(await db.query<{c:Record<string,unknown>}>('SELECT public.clean_task_configuration($1) AS c',[{...config,payment_reference:'old',locked_by:worker,cardAuthorized:true,reserved_funds:100}])).rows[0].c;expect(parsed).not.toHaveProperty('payment_reference');expect(parsed).not.toHaveProperty('locked_by');expect(parsed).not.toHaveProperty('cardAuthorized');expect(parsed).not.toHaveProperty('reserved_funds');
   });
-  it('enforces the $5 floor and 24 billable-hour maximum in stored configuration',async()=>{
-    await expect(db.query('SELECT public.clean_task_configuration($1)',[{...config,fixed_price:'4.99'}])).rejects.toThrow('Fixed price');await expect(db.query('SELECT public.clean_task_configuration($1)',[{...config,pricing_type:'hourly',hourly_rate:'4',max_hours:'24.01'}])).rejects.toThrow('24');
+  it('enforces the $5 floor and accepts stored hourly configurations above 24 hours',async()=>{
+    await expect(db.query('SELECT public.clean_task_configuration($1)',[{...config,fixed_price:'4.99'}])).rejects.toThrow('Fixed price');expect((await db.query<{c:{max_hours:string}}>('SELECT public.clean_task_configuration($1) AS c',[{...config,pricing_type:'hourly',hourly_rate:'40',max_hours:'1000'}])).rows[0].c.max_hours).toBe('1000');
   });
   it('retains templates on downgrade but refuses Pro management and spending; Free activity works',async()=>{
     await as(client);await db.query("UPDATE public.profiles SET plan='free' WHERE user_id=$1",[client]);expect(await count('task_templates')).toBe(1);await expect(template('Free denied')).rejects.toThrow('Client Pro');await expect(db.query('SELECT public.client_spending_records()')).rejects.toThrow('Client Pro');expect((await db.query<{r:{total:number}}>('SELECT public.client_activity_records() AS r')).rows[0].r.total).toBe(0);await db.query("UPDATE public.profiles SET plan='pro' WHERE user_id=$1",[client]);

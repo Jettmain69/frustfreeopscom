@@ -15,11 +15,10 @@ export const TASK_CATEGORIES = [
 export type TaskCategory = (typeof TASK_CATEGORIES)[number];
 
 const optionalBudget = z.string().trim()
-  .refine(value => value === "" || (/^\d+(\.\d{1,2})?$/.test(value) && Number(value) > 0), "Enter a positive USD amount with no more than two decimals.")
+  .refine(value => value === "" || (/^\d+(\.\d{1,2})?$/.test(value) && Number.isFinite(Number(value)) && Number(value) > 0), "Enter a positive USD amount with no more than two decimals.")
   .transform(value => (value === "" ? null : Number(value)));
 
-// Clients set one fixed price under $400 (admin approves or rejects it). Empty or $400+ means a scheduled call sets the budget.
-export const FIXED_PRICE_LIMIT = 400;
+// Clients set one fixed price with no platform budget ceiling.
 /** Lowest fixed price a task can be posted at; mirrors start_task_post() and submit_task_for_pricing(). */
 export const FIXED_PRICE_MIN = 5;
 export const taskFormSchema = z.object({
@@ -31,7 +30,7 @@ export const taskFormSchema = z.object({
   tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
   urgent: z.boolean().default(false),
 }).transform(({ fixed_price, ...rest }) => {
-  const fixed = fixed_price !== null && fixed_price < FIXED_PRICE_LIMIT ? fixed_price : null;
+  const fixed = fixed_price;
   return { ...rest, fixed_price, min_price: fixed, max_price: fixed };
 });
 
@@ -97,16 +96,16 @@ export type TaskFilterValues = {
 /**
  * Price ranges offered in task searches and quotation briefs. A price belongs to exactly one band:
  * each band starts just above `over` and runs up to and including `upTo`. The keys are stored on quote_requests.budget_band.
- * `soon` bands ($400 and up) are not open to anyone yet: they are listed with a Soon tag and cannot be picked.
+ * All price bands are available to every plan.
  */
 export const PRICE_BANDS = [
   { key: "5-200", range: "$5 – $200", over: null, upTo: 200, soon: false },
   { key: "201-399", range: "$200 – $399", over: 200, upTo: 399.99, soon: false },
-  { key: "400-800", range: "$400 – $800", over: 399.99, upTo: 800, soon: true },
-  { key: "800-1200", range: "$800 – $1,200", over: 800, upTo: 1200, soon: true },
-  { key: "1200-5000", range: "$1,200 – $5,000", over: 1200, upTo: 5000, soon: true },
-  { key: "5000-10000", range: "$5,000 – $10,000", over: 5000, upTo: 10000, soon: true },
-  { key: "10000-plus", range: "$10,000+", over: 10000, upTo: null, soon: true },
+  { key: "400-800", range: "$400 – $800", over: 399.99, upTo: 800, soon: false },
+  { key: "800-1200", range: "$800 – $1,200", over: 800, upTo: 1200, soon: false },
+  { key: "1200-5000", range: "$1,200 – $5,000", over: 1200, upTo: 5000, soon: false },
+  { key: "5000-10000", range: "$5,000 – $10,000", over: 5000, upTo: 10000, soon: false },
+  { key: "10000-plus", range: "$10,000+", over: 10000, upTo: null, soon: false },
 ] as const;
 export type PriceBand = (typeof PRICE_BANDS)[number];
 export const priceBandByKey = (key: string | null | undefined): PriceBand | undefined => PRICE_BANDS.find(band => band.key === key);

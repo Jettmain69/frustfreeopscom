@@ -7,7 +7,7 @@ export const taskConfigurationSchema = z.object({
   pricing_type: z.enum(['fixed', 'hourly']), fixed_price: z.string().default(''), hourly_rate: z.string().default(''), max_hours: z.string().default(''),
   deadline: z.string().default(''), tags: z.array(z.string().trim().min(1).max(60)).max(20).default([]), urgent: z.boolean().default(false),
 }).superRefine((v, ctx) => {
-  const error = v.pricing_type === 'hourly' ? hourlyOfferError(v.hourly_rate, v.max_hours) : !/^\d+(\.\d{1,2})?$/.test(v.fixed_price) || Number(v.fixed_price) < 5 || Number(v.fixed_price) >= 400 ? 'Enter a fixed price from $5 to under $400.' : null;
+  const error = v.pricing_type === 'hourly' ? hourlyOfferError(v.hourly_rate, v.max_hours) : !/^\d+(\.\d{1,2})?$/.test(v.fixed_price) || Number(v.fixed_price) < 5 || !Number.isFinite(Number(v.fixed_price)) ? 'Enter a fixed price of at least $5.' : null;
   if (error) ctx.addIssue({ code: 'custom', message: error });
 }).transform((v): TaskConfiguration => ({ title: v.title ?? '', description: v.description ?? '', category: v.category ?? 'Other', pricing_type: v.pricing_type ?? 'fixed', fixed_price: v.pricing_type === 'hourly' ? '' : v.fixed_price ?? '', hourly_rate: v.pricing_type === 'hourly' ? v.hourly_rate ?? '' : '', max_hours: v.pricing_type === 'hourly' ? v.max_hours ?? '' : '', deadline: v.pricing_type === 'hourly' ? '' : v.deadline ?? '', tags: v.tags ?? [], urgent: v.pricing_type === 'hourly' || (v.urgent ?? false) }));
 export type TaskConfiguration = { title: string; description: string; category: (typeof TASK_CATEGORIES)[number]; pricing_type: 'fixed' | 'hourly'; fixed_price: string; hourly_rate: string; max_hours: string; deadline: string; tags: string[]; urgent: boolean };

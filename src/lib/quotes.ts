@@ -3,7 +3,7 @@ import { TASK_CATEGORIES, openPriceBand } from "./tasks";
 import { isSecureLink } from "./links";
 
 /** Limits mirror create_quote_request() and send_quote_message() in the database. */
-export const QUOTE_LIMITS = { titleMin: 5, titleMax: 140, briefMin: 100, briefMax: 8000, sectionMin: 20, sectionMax: 3000, messageMax: 5000, amountMax: 1_000_000, offerBelow: 400, detailsMin: 20, detailsMax: 5000 } as const;
+export const QUOTE_LIMITS = { titleMin: 5, titleMax: 140, briefMin: 100, briefMax: 8000, sectionMin: 20, sectionMax: 3000, messageMax: 5000, detailsMin: 20, detailsMax: 5000 } as const;
 
 const day = z.string().refine(v => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Choose a date.");
 export const todayIso = (now: Date = new Date()) => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -40,7 +40,7 @@ export const parseQuoteAmount = (value: string): { ok: true; amount: number | nu
   if (!text) return { ok: true, amount: null };
   if (!/^\d+(\.\d{1,2})?$/.test(text)) return { ok: false };
   const amount = Number(text);
-  return amount > 0 && amount <= QUOTE_LIMITS.amountMax ? { ok: true, amount } : { ok: false };
+  return Number.isFinite(amount) && amount > 0 ? { ok: true, amount } : { ok: false };
 };
 
 export type QuoteThread = { worker_id: string; worker_name: string; worker_avatar_url: string | null; last_message_at: string; message_count: number; latest_amount: number | null;
@@ -56,11 +56,10 @@ export type QuoteRequest = {
 /** Home highlights only open, Featured requests from other clients. */
 export const featuredForHome = (requests: QuoteRequest[]): QuoteRequest[] => requests.filter(r => r.featured && r.status === "open");
 
-/** A worker's quote needs a price under $400 (larger projects are not open yet) and a short description; mirrors submit_quote_offer(). */
+/** A worker's quote needs a positive USD price and a short description; mirrors submit_quote_offer(). */
 export const quoteOfferError = (amount: string, details: string): string => {
   const text = amount.trim();
-  if (!/^\d+(\.\d{1,2})?$/.test(text) || Number(text) <= 0) return "Enter your price in USD, such as 150 or 150.50.";
-  if (Number(text) >= QUOTE_LIMITS.offerBelow) return "Quotes must be under $400 for now.";
+  if (!/^\d+(\.\d{1,2})?$/.test(text) || !Number.isFinite(Number(text)) || Number(text) <= 0) return "Enter your price in USD, such as 150 or 150.50.";
   const length = details.trim().length;
   if (length < QUOTE_LIMITS.detailsMin) return "Describe what your quote covers in at least 20 characters.";
   if (length > QUOTE_LIMITS.detailsMax) return "Keep the details under 5,000 characters.";

@@ -12,11 +12,11 @@ describe("re-opening a finished task", () => {
     expect(canRequestReopen("approved", true, { status: "negotiating" })).toBe(false);
     expect(canRequestReopen("approved", true, { status: "declined" })).toBe(true);
   });
-  it("needs a detailed scope, a price under $400 and a deadline from the client", () => {
+  it("needs a detailed scope, a positive price with no ceiling and a deadline from the client", () => {
     expect(reopenRequestError(scope, "120", "2027-01-10", "2027-01-01")).toBe("");
     expect(reopenRequestError("too short", "120", "2027-01-10", "2027-01-01")).not.toBe("");
     expect(reopenRequestError(scope, "", "2027-01-10", "2027-01-01")).not.toBe("");
-    expect(reopenRequestError(scope, "400", "2027-01-10", "2027-01-01")).not.toBe("");
+    expect(reopenRequestError(scope, "40000", "2027-01-10", "2027-01-01")).toBe("");
     expect(reopenRequestError(scope, "120", "", "2027-01-01")).not.toBe("");
     expect(reopenRequestError(scope, "120", "2026-12-31", "2027-01-01")).not.toBe("");
   });
@@ -48,9 +48,9 @@ describe("re-opening a finished task", () => {
     expect(reopenTurn(agreed, "w")).toBe("wait");
     expect(reopenTurn({ ...agreed, status: "declined" }, "c")).toBe("none");
   });
-  it("accepts only prices under $400", () => {
+  it("accepts positive prices without an upper limit", () => {
     expect(reopenPriceError("120")).toBe("");
-    expect(reopenPriceError("400")).not.toBe("");
+    expect(reopenPriceError("40000")).toBe("");
     expect(reopenPriceError("0")).not.toBe("");
   });
 });

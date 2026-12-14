@@ -55,7 +55,7 @@ import { TaskTagsInput } from "@/components/tasks/TaskTagsInput";
 import { BrowseRatedWorkers } from '@/components/tasks/BrowseRatedWorkers';
 import { PaymentDue } from "@/components/tasks/PaymentDue";
 import { HourlyReview, HourlyTimer, useTaskTimer } from "@/components/tasks/HourlyWork";
-import { HOURLY_MAX_HOURS, formatHours, hourlyAmount, hourlyLabel, hourlyOfferError, isHourly, reportedHoursError, secondsToHours, trackedSeconds } from "@/lib/hourly";
+import { formatHours, hourlyAmount, hourlyLabel, hourlyOfferError, isHourly, reportedHoursError, secondsToHours, trackedSeconds } from "@/lib/hourly";
 import { workerPayoutVerified } from "@/lib/payouts";
 import { AppHeader } from "@/components/app/AppHeader";
 import { WorkerReputation } from "@/components/app/WorkerReputation";
@@ -72,9 +72,9 @@ import { LINK_SHARING_REMINDER, isSecureLink } from "@/lib/links";
 import { ClientSlotsEditor, ScheduledCallsPanel, WorkerScheduledBoard } from "@/components/tasks/ScheduledWorkflow";
 import { TaskClientActions } from "@/components/tasks/TaskClientActions";
 import { AuthorizePaymentMethodButton } from "@/components/app/AuthorizePaymentMethod";
-import { highValueBlocked, HIGH_VALUE_COMING_SOON, pricingTier, SCHEDULED_TIER_THRESHOLD } from "@/lib/task-lifecycle";
+import { highValueBlocked, HIGH_VALUE_COMING_SOON, pricingTier } from "@/lib/task-lifecycle";
 import { useHighValueEnabled } from "@/hooks/use-feature-flags";
-import { ComingSoonRoadmap, HighValueComingSoon } from "@/components/tasks/ComingSoon";
+import { ComingSoonRoadmap } from "@/components/tasks/ComingSoon";
 import { suggestTags } from "@/lib/tag-suggestions";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { workerHasFullAccess } from "@/lib/plans";
@@ -691,7 +691,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   // New fixed-price tasks go straight to payment; only scheduled (call-first) projects and returned tasks still submit without paying.
   const formPrice = form.fixed_price.trim() === "" ? null : Number(form.fixed_price);
   const hourlyForm = !editingTask && form.pricing_type === "hourly";
-  const payFirst = !editingTask && !hourlyForm && (!highValueEnabled || pricingTier(formPrice !== null && Number.isFinite(formPrice) ? formPrice : null) === "standard");
+  const payFirst = !editingTask && !hourlyForm;
   const autoUrgent = isUrgentDeadline(deadlineToIso(form.deadline));
   // Clients see their open (live) tasks first; workers see the filtered open feed.
   const visibleTasks = isClient ? [...tasks].sort((a, b) => Number(b.id === focusTaskId) - Number(a.id === focusTaskId) || Number(b.status === 'open') - Number(a.status === 'open')) : tasks.filter(t => negotiations.some(n => n.task_id === t.id && n.status === 'active'));
@@ -1043,7 +1043,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{editingTask ? "Edit and resubmit task" : "Post a task"}</DialogTitle>
-            <DialogDescription>{editingTask ? "Update the task details and send it again." : hourlyForm ? "Share the task details, your hourly rate and the most hours you will pay for. Next you authorize your card, the task goes live, and you pay at the end for the hours you approve." : highValueEnabled ? <>Share the task details and your fixed USD price. Tasks under {money(SCHEDULED_TIER_THRESHOLD)} are paid now and go live straight away; larger or open budgets start with a scheduled call.</> : <>Share the task details and your fixed USD price, under {money(SCHEDULED_TIER_THRESHOLD)}. Pay now and your task goes live as soon as the payment is confirmed.</>}</DialogDescription>
+            <DialogDescription>{editingTask ? "Update the task details and send it again." : hourlyForm ? "Share the task details, your hourly rate and the most hours you will pay for. Next you authorize your card, the task goes live, and you pay at the end for the hours you approve." : "Share the task details and your fixed USD price. Pay now and your task goes live as soon as the payment is confirmed."}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateTask} className="space-y-4">
             {form.preferredWorkerId && <WorkerProfileSummary workerId={form.preferredWorkerId} label="Preferred worker — invitation follows task review and payment" />}
@@ -1080,14 +1080,13 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             {hourlyForm ? <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2"><Label htmlFor="task-hourly-rate">Hourly rate (USD)</Label><CurrencyInput id="task-hourly-rate" min="4" value={form.hourly_rate} onChange={e => setForm({ ...form, hourly_rate: e.target.value })} /></div>
-                <div className="space-y-2"><Label htmlFor="task-max-hours">Maximum hours (up to {HOURLY_MAX_HOURS})</Label><Input id="task-max-hours" type="number" inputMode="decimal" min="0.25" max={HOURLY_MAX_HOURS} step="0.25" value={form.max_hours} onChange={e => setForm({ ...form, max_hours: e.target.value })} /></div>
+                <div className="space-y-2"><Label htmlFor="task-max-hours">Maximum hours</Label><Input id="task-max-hours" type="number" inputMode="decimal" min="0.25" step="0.25" value={form.max_hours} onChange={e => setForm({ ...form, max_hours: e.target.value })} /></div>
               </div>
               <p className="text-xs text-muted-foreground" aria-live="polite">Hourly tasks have no deadline date and are posted in Dashtask automatically. No milestone plan and no payment now. Your card is only authorized; at the end you approve the hours the worker reports (their work timer is shown beside them) and the card is charged for those hours. The worker can never bill more than your maximum.</p>
               {!hourlyOfferError(form.hourly_rate, form.max_hours) && <p className="rounded-md bg-muted/50 p-3 text-sm">Highest possible charge: <span className="font-semibold tabular-nums">{money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)) + marketplaceFee(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours))))}</span> ({money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)))} for {formatHours(Number(form.max_hours))} plus the service fee). You pay less if fewer hours are worked.</p>}
             </> : <>
             <div className="space-y-2"><Label htmlFor="task-fixed-price">Fixed price (USD, minimum {money(FIXED_PRICE_MIN)})</Label><CurrencyInput id="task-fixed-price" min={String(FIXED_PRICE_MIN)} value={form.fixed_price} onChange={e => setForm({ ...form, fixed_price: e.target.value })} /></div>
-            {!highValueEnabled && form.fixed_price.trim() !== "" && highValueBlocked(Number.isFinite(Number(form.fixed_price)) ? Number(form.fixed_price) : null, false) && <HighValueComingSoon />}
-            <p className="text-xs text-muted-foreground" aria-live="polite">{(() => { const v = form.fixed_price.trim() === "" ? null : Number(form.fixed_price); const standard = pricingTier(Number.isFinite(v) ? v : null) === "standard"; if (standard) return "Next you review the milestone plan prepared from these details, then pay. The task goes live as soon as the payment is confirmed."; return highValueEnabled ? "Over $399 or left empty: you offer call times, agree the final budget with a worker after the call, then pay." : `Enter a fixed price under ${money(SCHEDULED_TIER_THRESHOLD)}.`; })()}</p>
+            <p className="text-xs text-muted-foreground">Next, review your task details and any eligible milestone plan, then pay. The task goes live once payment is confirmed.</p>
             </>}
             {!hourlyForm && <div className="space-y-2">
               <Label htmlFor="task-deadline">Deadline</Label>
@@ -1097,7 +1096,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
               <Checkbox id="task-urgent" checked={autoUrgent || form.urgent} disabled={autoUrgent} onCheckedChange={v => setForm({ ...form, urgent: v === true })} />
               <div className="space-y-1"><Label htmlFor="task-urgent">Tag as {URGENT_TAG}</Label><p className="text-xs text-muted-foreground" aria-live="polite">{autoUrgent ? "This deadline is under 24 hours away, so the task is tagged automatically and listed only in Dashtask." : "Urgent tasks are listed only in Dashtask, not on Home. A deadline under 24 hours away is tagged automatically."}</p></div>
             </div>}
-            {payFirst && formPrice !== null && Number.isFinite(formPrice) && formPrice > 0 && formPrice < SCHEDULED_TIER_THRESHOLD && <p className="rounded-md bg-muted/50 p-3 text-sm">You pay <span className="font-semibold tabular-nums">{money(formPrice + marketplaceFee(formPrice))}</span> now: {money(formPrice)} task price plus {money(marketplaceFee(formPrice))} service fee. The task is created and goes live once the payment is confirmed.</p>}
+            {payFirst && formPrice !== null && Number.isFinite(formPrice) && formPrice > 0 && <p className="rounded-md bg-muted/50 p-3 text-sm">You pay <span className="font-semibold tabular-nums">{money(formPrice + marketplaceFee(formPrice))}</span> now: {money(formPrice)} task price plus {money(marketplaceFee(formPrice))} service fee. The task is created and goes live once the payment is confirmed.</p>}
             {!payFirst && !editingTask && !hourlyForm && !profile.payment_method_on_file && <p className="text-sm text-muted-foreground">Add a payment method to post this task. Your card is saved securely through Whop and is not charged now; your details here are kept.</p>}
             <DialogFooter>
               {isClient && isPro && !editingTask && <Button type="button" variant="outline" disabled={savingTask} onClick={() => setSaveTemplateOpen(true)}>Save as Template</Button>}

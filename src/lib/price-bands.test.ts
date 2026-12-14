@@ -10,11 +10,11 @@ describe("price bands", () => {
     expect(PRICE_BANDS.map(b => b.range)).toEqual(["$5 – $200", "$200 – $399", "$400 – $800", "$800 – $1,200", "$1,200 – $5,000", "$5,000 – $10,000", "$10,000+"]);
     for (const band of PRICE_BANDS) expect(priceBandLabel(band)).not.toMatch(/Normal|Advanced|Elite/);
   });
-  it("keeps every range from $400 – $800 up to $10,000+ locked as Soon", () => {
-    expect(PRICE_BANDS.filter(b => !b.soon).map(b => b.range)).toEqual(["$5 – $200", "$200 – $399"]);
-    expect(openPriceBand("201-399")?.range).toBe("$200 – $399");
-    for (const key of ["400-800", "800-1200", "1200-5000", "5000-10000", "10000-plus", "nope", ""]) expect(openPriceBand(key)).toBeUndefined();
-    expect(quoteRequestSchema.innerType().shape.budget_band.safeParse("400-800").success).toBe(false);
+  it("opens every price range, including $10,000+", () => {
+    expect(PRICE_BANDS.every(b => !b.soon)).toBe(true);
+    for (const band of PRICE_BANDS) expect(openPriceBand(band.key)).toEqual(band);
+    for (const key of ["nope", ""]) expect(openPriceBand(key)).toBeUndefined();
+    expect(quoteRequestSchema.innerType().shape.budget_band.safeParse("400-800").success).toBe(true);
     expect(quoteRequestSchema.innerType().shape.budget_band.safeParse("5-200").success).toBe(true);
   });
   it("puts every price in exactly one band", () => {
@@ -23,11 +23,11 @@ describe("price bands", () => {
     expect(priceInBand(399.5, priceBandByKey("201-399")!)).toBe(true);
     expect(priceInBand(400, priceBandByKey("400-800")!)).toBe(true);
   });
-  it("filters tasks by an open band and ignores a locked or unknown one", () => {
+  it("filters tasks by any price band and ignores unknown ones", () => {
     const tasks = [task(50), task(250), task(450), task(3000)];
     expect(filterTasks(tasks, { ...base, priceBand: "201-399" }).map(t => t.price)).toEqual([250]);
     expect(filterTasks(tasks, { ...base, priceBand: "5-200" }).map(t => t.price)).toEqual([50]);
-    expect(filterTasks(tasks, { ...base, priceBand: "1200-5000" })).toHaveLength(4);
+    expect(filterTasks(tasks, { ...base, priceBand: "1200-5000" }).map(t => t.price)).toEqual([3000]);
     expect(filterTasks(tasks, { ...base, priceBand: "nope" })).toHaveLength(4);
   });
 });

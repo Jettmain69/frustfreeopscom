@@ -202,3 +202,9 @@ Owner's second list of 6 Dec 2026:
 - [x] Add optional private milestone feedback attachments; browser-only upload/history/open checks and seven upload/revision tests pass; independent review clean.
 
 - [x] Replace the post-approval rehire prompt with Preferred Workers Yes/No, Pro-only; Free clients skip to rating. Five rule tests and browser-only fixed/hourly Yes/No checks pass; no real task or payment changed.
+
+- [x] Remove the selected account-menu Support option and update Dashtask heading/description; browser checks passed (Dashtask used temporary staff-access response); task filters and billing unchanged.
+
+- [x] Remove the platform 24-hour maximum from hourly posting and saved configurations; client-set maximum and worker reporting protections retained; browser and server tests pass.
+
+- [x] Remove budget ceilings from fixed/hourly posting, templates, quotations and re-opening, unlock price bands and remove High-Value Projects Coming Soon. 130 tests pass; browser-only $40,000 payment review and 10,000-hour form checks pass; no provider charge attempted.

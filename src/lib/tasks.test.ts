@@ -50,8 +50,8 @@ describe("task posting rules", () => {
     expect(result.min_price).toBe(399);
     expect(result.max_price).toBe(399);
   });
-  it("sends $400 or more, or no price, to a scheduled call", () => {
-    expect(taskFormSchema.parse({ ...validTask, fixed_price: "400" }).max_price).toBeNull();
+  it("retains larger fixed prices without turning them into unpriced tasks", () => {
+    expect(taskFormSchema.parse({ ...validTask, fixed_price: "40000" }).max_price).toBe(40000);
     expect(taskFormSchema.parse({ ...validTask, fixed_price: "" }).max_price).toBeNull();
   });
   it("rejects non-positive or sub-cent prices", () => {

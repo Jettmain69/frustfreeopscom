@@ -14,7 +14,7 @@ import type { Tables } from '@/integrations/supabase/types';
 export function PaymentDue({ tasks, onChanged }: { tasks: Tables<'tasks'>[]; onChanged?: () => void }) {
   const highValueEnabled = useHighValueEnabled();
   const [busy, setBusy] = useState<string | null>(null);
-  // Standard tasks have one fixed price under $400; scheduled projects are priced after a call and use a dynamic checkout.
+  // Standard tasks have an explicit fixed price of any amount; scheduled projects are priced after a call and use a dynamic checkout.
   const standard = (t: Tables<'tasks'>) => t.status !== 'price_finalized' && t.max_price !== null && pricingTier(t.max_price) === 'standard';
   const paused = (t: Tables<'tasks'>) => !highValueEnabled && !standard(t);
   const due = tasks.filter(t => t.status === 'payment_due' || t.status === 'price_finalized');

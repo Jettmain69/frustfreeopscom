@@ -8,7 +8,7 @@ const FastTasks = () => {
   // Dashtask is hidden from clients; only the team sees it from a client account.
   if (!loading && role === "client" && !teamRole) return <Navigate to="/dashboard" replace />;
   return (
-  <AppLayout eyebrow="Dashtask (Fast)" title="Urgent Tasks" description="Tasks with a deadline under 24 hours from posting, and tasks the client tagged Dashtask/Urgent. They are listed only here, never on Home.">
+  <AppLayout eyebrow="Dashtask (Fast)" title="Hourly-Based Tasks" description="All hourly-based tasks and projects will be posted here, with payment calculated on an hourly basis.">
     <TaskBoard fast />
   </AppLayout>
   );

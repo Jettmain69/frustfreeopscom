@@ -1,7 +1,6 @@
 /** Rules for re-opening a finished task with the same worker; the request/offer RPCs enforce the same checks. */
 export const REOPEN_SCOPE_MIN = 100;
 export const REOPEN_SCOPE_MAX = 5000;
-export const REOPEN_PRICE_LIMIT = 400;
 
 export type ReopenRequest = {
   id: string; task_id: string; client_id: string; worker_id: string; scope: string;
@@ -39,7 +38,6 @@ export const reopenNeedsMe = (r: Turnable | undefined | null, userId: string) =>
 export const reopenPriceError = (value: string) => {
   const text = value.trim(), n = Number(text);
   if (!text || !Number.isFinite(n) || n <= 0) return "Enter a price in USD.";
-  if (n >= REOPEN_PRICE_LIMIT) return "The price must be under $400.";
   if (!/^\d+(\.\d{1,2})?$/.test(text)) return "Use no more than two decimals.";
   return "";
 };

@@ -834,6 +834,20 @@
       "when": 1797253981119,
       "tag": "0118_milestone_feedback_file_upload",
       "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1797255532861,
+      "tag": "0119_remove_hourly_24_hour_ceiling",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797255731371,
+      "tag": "0120_remove_task_budget_upper_limits",
+      "breakpoints": true
     }
   ]
 }

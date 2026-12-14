@@ -47,6 +47,8 @@ describe('quotes on a quotation request', () => {
     // The payment step (0088) adds these two columns; the list reads them.
     await db.exec('ALTER TABLE public.quote_offers ADD COLUMN post_id uuid, ADD COLUMN task_id uuid;');
     await db.exec(readFileSync('drizzle/migrations/0089_quote_offer_price_cap_and_status.sql', 'utf8'));
+    const budgetSql=readFileSync('drizzle/migrations/0120_remove_task_budget_upper_limits.sql','utf8');
+    await db.exec(budgetSql.slice(budgetSql.indexOf('-- Quotation and re-opening prices'),budgetSql.indexOf('DO $$ DECLARE d text; BEGIN',budgetSql.indexOf('-- Quotation and re-opening prices'))).replace("d:=pg_get_functiondef(sig::regprocedure);","IF to_regprocedure(sig) IS NULL THEN CONTINUE; END IF; d:=pg_get_functiondef(sig::regprocedure);"));
     await db.exec(`
       INSERT INTO public.profiles(user_id,name,plan,business_name,typical_needs,payout_ok) VALUES
         ('${client}','Main Client','pro','Acme','Design work',false),
@@ -87,13 +89,13 @@ describe('quotes on a quotation request', () => {
     await expect(quote(request, 130)).rejects.toThrow(/already decided/);
   });
 
-  it('refuses quotes of $400 or more, quotes without details and quotes from the client', async () => {
+  it('accepts high-budget quotes but refuses invalid amounts, missing details and the client', async () => {
     await as(client);
     const request = (await createQuote('Limits check')).id;
     await expect(quote(request, 100)).rejects.toThrow(/own request/);
     await as(anna);
-    await expect(quote(request, 400)).rejects.toThrow(/under \$400/);
-    await expect(quote(request, 0)).rejects.toThrow(/under \$400/);
+    expect(Number((await quote(request, 40000)).amount)).toBe(40000);
+    await expect(quote(request, 0)).rejects.toThrow(/positive quote/);
     await expect(quote(request, 100, 'too short')).rejects.toThrow(/20 to 5,000/);
   });
 

@@ -51,17 +51,18 @@ describe('re-opening a finished task: price negotiation', () => {
     const start = base.indexOf('CREATE OR REPLACE FUNCTION public.accept_reopen_price');
     await db.exec(base.slice(start, base.indexOf('END $$;', start) + 7));
     await db.exec(readFileSync('drizzle/migrations/0087_reopen_client_price_open_negotiation.sql', 'utf8'));
+    const budgetSql=readFileSync('drizzle/migrations/0120_remove_task_budget_upper_limits.sql','utf8');
+    await db.exec(budgetSql.slice(budgetSql.indexOf('-- Quotation and re-opening prices'),budgetSql.indexOf('DO $$ DECLARE d text; BEGIN',budgetSql.indexOf('-- Quotation and re-opening prices'))).replace("d:=pg_get_functiondef(sig::regprocedure);","IF to_regprocedure(sig) IS NULL THEN CONTINUE; END IF; d:=pg_get_functiondef(sig::regprocedure);"));
   });
 
   it('starts with the client\'s price and deadline, which the worker can accept', async () => {
     const task = await finishedTask();
     await as(client);
-    await expect(ask(task, null)).rejects.toThrow(/under \$400/);
-    await expect(ask(task, 400)).rejects.toThrow(/under \$400/);
+    await expect(ask(task, null)).rejects.toThrow(/positive USD/);
     await expect(ask(task, 80, null)).rejects.toThrow(/future deadline/);
-    const r = await ask(task, 80);
+    const r = await ask(task, 40000);
     expect(r).toMatchObject({ status: 'negotiating', amount_by: client });
-    expect(Number(r.amount)).toBe(80);
+    expect(Number(r.amount)).toBe(40000);
     expect(r.deadline).toBeTruthy();
     // The client cannot accept their own price; the worker can.
     await expect(accept(r.id)).rejects.toThrow(/other side/);

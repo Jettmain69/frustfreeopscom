@@ -41,7 +41,7 @@ export const PLAN_OUTLINE: PlanOutlineItem[] = [
     { text: 'Apply to every open task' },
     { text: 'Search, deadline filter and sorting' },
     { text: 'Earn ratings and get invited by Pro clients' },
-    { text: 'Projects of $400 and above', soon: true },
+    { text: 'Projects of any budget' },
   ] },
   { key: 'worker-pro', audience: 'Workers', name: 'Worker Pro', price: 'Coming later', locked: true, features: [
     { text: 'Instant alerts' }, { text: 'Saved searches' }, { text: 'Application insights' },

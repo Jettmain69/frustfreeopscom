@@ -2,8 +2,7 @@ import type { Tables } from "@/integrations/supabase/types";
 
 type TaskStatus = Tables<"tasks">["status"];
 
-/** Budgets under this amount use the standard pricing-review flow; at or above it (or no budget) a scheduled call sets the price. */
-export const SCHEDULED_TIER_THRESHOLD = 400;
+/** Explicit budgets use the standard flow at every amount; legacy unpriced tasks retain their scheduled flow. */
 
 export const HIGH_VALUE_COMING_SOON = "High-value scheduled projects are launching soon. Standard tasks are live now.";
 /** True when a budget would send the task into the scheduled flow while that flow is switched off. */
@@ -11,7 +10,7 @@ export const highValueBlocked = (maxBudget: number | null | undefined, highValue
   !highValueEnabled && pricingTier(maxBudget) === "scheduled";
 
 export const pricingTier = (maxBudget: number | null | undefined): "standard" | "scheduled" =>
-  maxBudget !== null && maxBudget !== undefined && maxBudget < SCHEDULED_TIER_THRESHOLD ? "standard" : "scheduled";
+  maxBudget !== null && maxBudget !== undefined && Number.isFinite(maxBudget) ? "standard" : "scheduled";
 
 /** What task_cancellation_quote() returns: the server decides every cancellation amount. */
 export type CancellationQuote = {

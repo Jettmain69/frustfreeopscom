@@ -4,8 +4,8 @@ import { canClientCancel, canClientEdit, cancellationFeeRate, formatInZone, isMe
 import { taskFormSchema } from "./tasks";
 
 describe("high-value switch", () => {
-  it("blocks $400+ and open budgets while off, never standard tasks", () => {
-    expect(highValueBlocked(400, false)).toBe(true);
+  it("keeps unpriced scheduled work gated but never blocks an explicit budget", () => {
+    expect(highValueBlocked(400, false)).toBe(false);
     expect(highValueBlocked(null, false)).toBe(true);
     expect(highValueBlocked(399.99, false)).toBe(false);
   });
@@ -19,10 +19,10 @@ describe("high-value switch", () => {
 });
 
 describe("pricing tier", () => {
-  it("is standard under $400 and scheduled at $400, above, or with no budget", () => {
+  it("is standard at every explicit budget; only an unpriced task is scheduled", () => {
     expect(pricingTier(399.99)).toBe("standard");
-    expect(pricingTier(400)).toBe("scheduled");
-    expect(pricingTier(1200)).toBe("scheduled");
+    expect(pricingTier(400)).toBe("standard");
+    expect(pricingTier(1200)).toBe("standard");
     expect(pricingTier(null)).toBe("scheduled");
   });
   it("allows posting without any budget", () => {

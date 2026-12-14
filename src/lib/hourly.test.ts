@@ -11,17 +11,21 @@ describe("hourly tasks", () => {
       expect(hourlyProjectProgress(status)).toEqual({ done: 1, total: 1, percent: 100, reviewNeeded: false });
     }
   });
-  it("accepts a rate from $4 with a maximum that keeps the total under $400", () => {
+  it("accepts a rate from $4 with a client-set maximum and no budget ceiling", () => {
     expect(hourlyOfferError("20", "10")).toBeNull();
     expect(hourlyOfferError("3.99", "10")).toMatch(/at least \$4/);
     expect(hourlyOfferError("20", "")).toMatch(/maximum hours/);
-    expect(hourlyOfferError("40", "10")).toMatch(/under \$400/);
-    // Owner's rule: an hourly task allows at most 24 hours.
+    expect(hourlyOfferError("40", "10")).toBeNull();
+    // No platform hours ceiling; budget has no platform ceiling either.
     expect(hourlyOfferError("5", "24")).toBeNull();
-    expect(hourlyOfferError("5", "24.25")).toMatch(/24 hours/);
+    expect(hourlyOfferError("5", "24.25")).toBeNull();
+    expect(hourlyOfferError("4", "99.75")).toBeNull();
+    expect(hourlyOfferError("4", "10000")).toBeNull();
   });
   it("never lets a worker report more than the client's maximum hours", () => {
     expect(reportedHoursError("10", 10, 20)).toBeNull();
+    expect(reportedHoursError("1000", 1000, 40)).toBeNull();
+    expect(reportedHoursError("1000.25", 1000, 40)).toMatch(/maximum of 1000 hours/);
     expect(reportedHoursError("10.25", 10, 20)).toMatch(/maximum of 10 hours/);
     expect(reportedHoursError("0", 10, 20)).toMatch(/hours you worked/);
   });

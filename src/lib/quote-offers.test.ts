@@ -4,12 +4,12 @@ import { canDecideQuote, canSendQuote, quoteOfferError } from "./quotes";
 const details = "Logo, colour palette and two rounds of changes.";
 
 describe("worker quotes on a quotation request", () => {
-  it("needs a price under $400 and a description of what it covers", () => {
+  it("needs a positive price without an upper ceiling and a description of what it covers", () => {
     expect(quoteOfferError("150", details)).toBe("");
     expect(quoteOfferError("150.50", details)).toBe("");
     expect(quoteOfferError("", details)).not.toBe("");
     expect(quoteOfferError("0", details)).not.toBe("");
-    expect(quoteOfferError("400", details)).not.toBe("");
+    expect(quoteOfferError("40000", details)).toBe("");
     expect(quoteOfferError("150", "too short")).not.toBe("");
   });
   it("lets a worker quote or update only while the request is open and the client has not decided", () => {

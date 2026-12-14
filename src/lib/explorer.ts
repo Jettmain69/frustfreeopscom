@@ -32,13 +32,12 @@ export const postedAgo = (createdAt: string, now: number = Date.now()): string =
 };
 
 export const ROADMAP = [
-  { key: "high-value", audience: "worker", title: "High-Value Projects", body: "Projects of $400 and above, starting with a call to agree the budget." },
   { key: "managed-hiring", audience: "client", title: "Managed Hiring", body: "We find and manage the right people for your larger projects." },
 ] as const;
 
-/** Coming Soon items: High-Value Projects only for workers, Managed Hiring only for clients. */
-export const roadmapFor = (role: "client" | "worker" | null | undefined, highValueEnabled: boolean) =>
-  ROADMAP.filter(item => item.audience === role && (item.key !== "high-value" || !highValueEnabled));
+/** Managed Hiring remains a client-only preview; High-Value Projects is no longer listed. */
+export const roadmapFor = (role: "client" | "worker" | null | undefined, _highValueEnabled: boolean) =>
+  ROADMAP.filter(item => item.audience === role);
 
 /** Home rows: one per category that has tasks, in the given category order, then any other category alphabetically. Task order inside a row is kept. */
 export const groupByCategory = <T extends { category: string }>(tasks: T[], order: readonly string[]): { category: string; tasks: T[] }[] => {

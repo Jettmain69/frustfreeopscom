@@ -3,7 +3,7 @@ import { groupByCategory, postedAgo, roadmapFor, searchSuggestions } from "./exp
 import { filterTasks } from "./tasks";
 
 describe("Coming Soon on Home", () => {
-  it("shows High-Value Projects only to workers", () => expect(roadmapFor("worker", false).map(i => i.title)).toEqual(["High-Value Projects"]));
+  it("no longer shows the High-Value Projects box", () => expect(roadmapFor("worker", false).map(i => i.title)).toEqual([]));
   it("shows Managed Hiring only to clients", () => expect(roadmapFor("client", false).map(i => i.title)).toEqual(["Managed Hiring"]));
   it("drops High-Value Projects once that flow is live", () => expect(roadmapFor("worker", true)).toEqual([]));
 });
