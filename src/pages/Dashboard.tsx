@@ -36,7 +36,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { FIXED_PRICE_MIN, TASK_CATEGORIES, URGENT_TAG, autoApproveAt, clientTaskGroup, deadlineToIso, splitWorkerTasks, formatCountdown, isOverdueTask, isUrgentDeadline, isUrgentTask, overdueTag, taskFormSchema, toDeadlineInput, workTimerEnd } from "@/lib/tasks";
+import { FIXED_PRICE_MIN, TASK_CATEGORIES, autoApproveAt, clientTaskGroup, deadlineToIso, splitWorkerTasks, formatCountdown, isOverdueTask, isUrgentTask, overdueTag, taskFormSchema, toDeadlineInput, workTimerEnd } from "@/lib/tasks";
 import { UPLOAD_LIMIT_LABEL, UPLOAD_TOO_BIG, uploadTooBig } from "@/lib/task-files";
 import { ClientPresenceLine, useClientPresence } from "@/components/app/ClientPresence";
 import { startWhopCheckout } from "@/lib/checkout";
@@ -59,7 +59,6 @@ import { formatHours, hourlyAmount, hourlyLabel, hourlyOfferError, isHourly, rep
 import { workerPayoutVerified } from "@/lib/payouts";
 import { AppHeader } from "@/components/app/AppHeader";
 import { WorkerReputation } from "@/components/app/WorkerReputation";
-import { Checkbox } from "@/components/ui/checkbox";
 import { TaskProgressTrack } from "@/components/milestones/TaskProgressTrack";
 import { usePhaseOverview } from "@/hooks/use-blueprint";
 import { ProjectAgreements } from "@/components/tasks/ProjectAgreements";
@@ -475,7 +474,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         _price: result.data.max_price,
         _deadline: deadlineIso,
         _tags: form.tags,
-        _urgent: form.urgent,
+        _urgent: false,
       });
       if (postError || !post) { setSavingTask(false); setFormError(postError?.message ?? "Your task could not be saved. Try again."); return; }
       if (!form.sourceDraftId && form.preferredWorkerId) {
@@ -692,7 +691,6 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   const formPrice = form.fixed_price.trim() === "" ? null : Number(form.fixed_price);
   const hourlyForm = !editingTask && form.pricing_type === "hourly";
   const payFirst = !editingTask && !hourlyForm;
-  const autoUrgent = isUrgentDeadline(deadlineToIso(form.deadline));
   // Clients see their open (live) tasks first; workers see the filtered open feed.
   const visibleTasks = isClient ? [...tasks].sort((a, b) => Number(b.id === focusTaskId) - Number(a.id === focusTaskId) || Number(b.status === 'open') - Number(a.status === 'open')) : tasks.filter(t => negotiations.some(n => n.task_id === t.id && n.status === 'active'));
   const requestedTab = searchParams.get('tab');
@@ -1091,10 +1089,6 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             {!hourlyForm && <div className="space-y-2">
               <Label htmlFor="task-deadline">Deadline</Label>
               <DateTimePicker id="task-deadline" value={form.deadline} minDate={new Date()} onChange={deadline => setForm({ ...form, deadline })} />
-            </div>}
-            {!editingTask && !hourlyForm && <div className="flex items-start gap-3 rounded-md border border-border p-3">
-              <Checkbox id="task-urgent" checked={autoUrgent || form.urgent} disabled={autoUrgent} onCheckedChange={v => setForm({ ...form, urgent: v === true })} />
-              <div className="space-y-1"><Label htmlFor="task-urgent">Tag as {URGENT_TAG}</Label><p className="text-xs text-muted-foreground" aria-live="polite">{autoUrgent ? "This deadline is under 24 hours away, so the task is tagged automatically and listed only in Dashtask." : "Urgent tasks are listed only in Dashtask, not on Home. A deadline under 24 hours away is tagged automatically."}</p></div>
             </div>}
             {payFirst && formPrice !== null && Number.isFinite(formPrice) && formPrice > 0 && <p className="rounded-md bg-muted/50 p-3 text-sm">You pay <span className="font-semibold tabular-nums">{money(formPrice + marketplaceFee(formPrice))}</span> now: {money(formPrice)} task price plus {money(marketplaceFee(formPrice))} service fee. The task is created and goes live once the payment is confirmed.</p>}
             {!payFirst && !editingTask && !hourlyForm && !profile.payment_method_on_file && <p className="text-sm text-muted-foreground">Add a payment method to post this task. Your card is saved securely through Whop and is not charged now; your details here are kept.</p>}
