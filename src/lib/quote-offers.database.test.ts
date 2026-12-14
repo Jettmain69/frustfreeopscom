@@ -49,6 +49,9 @@ describe('quotes on a quotation request', () => {
     await db.exec(readFileSync('drizzle/migrations/0089_quote_offer_price_cap_and_status.sql', 'utf8'));
     const budgetSql=readFileSync('drizzle/migrations/0120_remove_task_budget_upper_limits.sql','utf8');
     await db.exec(budgetSql.slice(budgetSql.indexOf('-- Quotation and re-opening prices'),budgetSql.indexOf('DO $$ DECLARE d text; BEGIN',budgetSql.indexOf('-- Quotation and re-opening prices'))).replace("d:=pg_get_functiondef(sig::regprocedure);","IF to_regprocedure(sig) IS NULL THEN CONTINUE; END IF; d:=pg_get_functiondef(sig::regprocedure);"));
+    const msgBlock = budgetSql.slice(budgetSql.indexOf("d:=pg_get_functiondef('public.send_quote_message"));
+    await db.exec(`DO $$ DECLARE d text; BEGIN ${msgBlock}`);
+    await db.exec(readFileSync('drizzle/migrations/0121_reject_nonfinite_quote_message_amount.sql', 'utf8'));
     await db.exec(`
       INSERT INTO public.profiles(user_id,name,plan,business_name,typical_needs,payout_ok) VALUES
         ('${client}','Main Client','pro','Acme','Design work',false),
@@ -142,5 +145,15 @@ describe('quotes on a quotation request', () => {
     await as(client);
     await db.query('SELECT public.send_quote_message($1,$2,$3,NULL)', [request, ben, 'Paying now.']);
     await expect(db.query('SELECT public.send_quote_message($1,$2,$3,NULL)', [request, anna, 'Sorry'])).rejects.toThrow(/closed/);
+  });
+
+  it('accepts large positive quote message amounts and rejects NaN, Infinity and zero', async () => {
+    await as(client);
+    const request = (await createQuote('Finite amount check')).id;
+    await as(anna);
+    await db.query('SELECT public.send_quote_message($1,NULL,$2,$3)', [request, 'Large scope quote', 2500000]);
+    for (const bad of ['NaN', 'Infinity', '-Infinity', '0', '-50']) {
+      await expect(db.query('SELECT public.send_quote_message($1,NULL,$2,$3::numeric)', [request, 'Invalid quote', bad])).rejects.toThrow(/positive quote/);
+    }
   });
 });

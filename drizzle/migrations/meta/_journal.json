@@ -848,6 +848,13 @@
       "when": 1797255731371,
       "tag": "0120_remove_task_budget_upper_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1797261952281,
+      "tag": "0121_reject_nonfinite_quote_message_amount",
+      "breakpoints": true
     }
   ]
 }
