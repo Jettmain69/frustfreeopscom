@@ -200,3 +200,5 @@ Owner's second list of 6 Dec 2026:
 - [ ] Load-test before relying on 5,000 simultaneous members — needs a larger Lovable Cloud instance; not measured.
 - [ ] Email copies of pre-acceptance worker–client chats, notifications and support messages — waits on the owner setting up the email sending domain (emails must not quote chat text unless the owner says otherwise).
 - [x] Add optional private milestone feedback attachments; browser-only upload/history/open checks and seven upload/revision tests pass; independent review clean.
+
+- [x] Replace the post-approval rehire prompt with Preferred Workers Yes/No, Pro-only; Free clients skip to rating. Five rule tests and browser-only fixed/hourly Yes/No checks pass; no real task or payment changed.
