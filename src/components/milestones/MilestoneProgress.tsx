@@ -10,7 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { LINK_SHARING_REMINDER, isSecureLink } from "@/lib/links";
 import { MILESTONE_REVISION_LIMIT, canRequestMilestoneRevision, canReviewMilestone, canSubmitMilestone, isFinalPhase, milestoneEligible, phaseProgress, phaseUploadReady, type Milestone } from "@/lib/milestones";
-import { UPLOAD_LIMIT_LABEL, UPLOAD_TOO_BIG, uploadTooBig } from "@/lib/task-files";
+import { UPLOAD_LIMIT_LABEL, UPLOAD_TOO_BIG, safeFileName, uploadTooBig } from "@/lib/task-files";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Progress } from "@/components/ui/progress";
 import { MilestoneCard, PlanSummary } from "./MilestonePlan";
@@ -48,17 +48,32 @@ function SubmitForm({ milestone, final, onDone }: { milestone: Milestone; final:
 function ReviewForm({ milestone, taskStatus, onDone }: { milestone: Milestone; taskStatus: string; onDone: () => void }) {
   const [feedback, setFeedback] = useState("");
   const [problem, setProblem] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [fileInputVersion, setFileInputVersion] = useState(0);
   const review = useMutation({
-    mutationFn: async (verify: boolean) => { const { error } = await supabase.rpc("review_milestone", { _milestone_id: milestone.id, _verify: verify, _feedback: feedback.trim() || null }); if (error) throw error; return verify; },
-    onSuccess: verify => { setFeedback(""); toast({ title: verify ? "Milestone verified" : "Revision requested", description: "The worker has been notified." }); onDone(); },
+    mutationFn: async (verify: boolean) => {
+      let path: string | null = null;
+      if (file) {
+        if (uploadTooBig(file.size)) throw new Error(UPLOAD_TOO_BIG);
+        path = `${milestone.task_id}/feedback/${milestone.client_id}/${crypto.randomUUID()}-${safeFileName(file.name)}`;
+        const { error: uploadError } = await supabase.storage.from("submission-files").upload(path, file);
+        if (uploadError) throw new Error("Your file could not be uploaded. Try again.");
+      }
+      const { error } = await supabase.rpc("review_milestone_with_file", { _milestone_id: milestone.id, _verify: verify, _feedback: feedback.trim() || null, _attachment_path: path, _attachment_name: file ? file.name.slice(0, 200) : null });
+      if (error) throw error;
+      return verify;
+    },
+    onSuccess: verify => { setFeedback(""); setProblem(""); setFile(null); setFileInputVersion(v => v + 1); toast({ title: verify ? "Milestone verified" : "Revision requested", description: "The worker has been notified." }); onDone(); },
     onError: (e: Error) => toast({ variant: "destructive", title: "Could not save your review", description: e.message }),
   });
   const canRevise = canRequestMilestoneRevision(milestone, taskStatus);
+  const tooBig = !!file && uploadTooBig(file.size);
   return <div className="mt-4 space-y-3 border-t border-border pt-3">
-    <div><Label htmlFor={`fb-${milestone.id}`}>Feedback</Label><Textarea id={`fb-${milestone.id}`} className="mt-1" rows={3} maxLength={4000} value={feedback} onChange={e => setFeedback(e.target.value)} aria-invalid={problem !== ""} placeholder="Needed only when you request a revision: say what should change in this phase." /></div>
+    <div><Label htmlFor={`fb-${milestone.id}`}>Feedback</Label><Textarea id={`fb-${milestone.id}`} className="mt-1" rows={3} maxLength={4000} disabled={review.isPending} value={feedback} onChange={e => setFeedback(e.target.value)} aria-invalid={problem !== ""} placeholder="Needed only when you request a revision: say what should change in this phase." /></div>
+    <div><Label htmlFor={`feedback-file-${milestone.id}`}>Attach a file (optional)</Label><Input key={fileInputVersion} id={`feedback-file-${milestone.id}`} className="mt-1" type="file" disabled={review.isPending} onChange={e => setFile(e.target.files?.[0] ?? null)} aria-invalid={tooBig} /><p className="mt-1 text-xs text-muted-foreground">{tooBig ? UPLOAD_TOO_BIG : `One file, up to ${UPLOAD_LIMIT_LABEL}. The worker can open it with your feedback.`}</p>{file && <Button type="button" variant="link" size="sm" disabled={review.isPending} onClick={() => { setFile(null); setFileInputVersion(v => v + 1); }}>Remove attachment</Button>}</div>
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" disabled={review.isPending} onClick={() => review.mutate(true)}>Mark phase as checked</Button>
-      <Button size="sm" disabled={review.isPending || !canRevise} onClick={() => { if (feedback.trim().length < 10) { setProblem("Write what should change in the Feedback box (at least 10 characters), then press Request revision."); return; } setProblem(""); review.mutate(false); }}>Request revision</Button>
+      <Button size="sm" disabled={review.isPending || tooBig} onClick={() => review.mutate(true)}>{review.isPending ? "Saving…" : "Mark phase as checked"}</Button>
+      <Button size="sm" disabled={review.isPending || !canRevise || tooBig} onClick={() => { if (feedback.trim().length < 10) { setProblem("Write what should change in the Feedback box (at least 10 characters), then press Request revision."); return; } setProblem(""); review.mutate(false); }}>Request revision</Button>
     </div>
     {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
     <p className="text-xs text-muted-foreground">{canRevise ? `${MILESTONE_REVISION_LIMIT - milestone.revision_rounds_used} of ${MILESTONE_REVISION_LIMIT} revision rounds left. A revision needs at least 10 characters of feedback.` : "Both included revision rounds are used. You can mark the phase as checked, or raise a dispute."}</p>
@@ -119,6 +134,7 @@ export function MilestoneProgress({ taskId, taskStatus, userId, clientId }: { ta
             {s.evidence_url && <a className="mt-1 block break-all text-primary underline" href={s.evidence_url} target="_blank" rel="noopener noreferrer">{s.evidence_url}</a>}
             {s.evidence_file_path && <Button className="mt-1 h-auto p-0" variant="link" size="sm" onClick={() => void openFile(s.evidence_file_path!)}>Open uploaded file</Button>}
             {review && <p className="mt-2 whitespace-pre-wrap break-words text-muted-foreground">{review.decision === "verified" ? "Verified" : `Revision ${review.revision_round} requested`} · {stamp(review.created_at)}{review.feedback ? ` — ${review.feedback}` : ""}</p>}
+            {review?.attachment_path && <Button className="mt-1 h-auto whitespace-normal break-all p-0 text-left" variant="link" size="sm" onClick={() => void openFile(review.attachment_path!)}>Open feedback file: {review.attachment_name || "Attachment"}</Button>}
           </li>;
         })}</ol>}
         {!isClient && canSubmitMilestone(m, blueprint.status, taskStatus, milestones) && <><p className="mt-4 border-t border-border pt-3 text-sm font-medium">{m.status === "revision_requested" ? "The client asked for changes on this phase. Attach the revised work to send it back." : isFinalPhase(m, milestones) ? "Final phase: add the delivered work to complete it and send the whole project for review." : "Attach the work for this phase, as a link or a file, to mark it complete."}</p><SubmitForm milestone={m} final={isFinalPhase(m, milestones)} onDone={() => void refresh()} /></>}

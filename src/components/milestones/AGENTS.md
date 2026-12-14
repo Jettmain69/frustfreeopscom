@@ -1,1 +1,2 @@
 - Hourly progress uses hourlyProjectProgress for one display-only whole-project milestone in task cards and TaskWorkspaceTabs; final delivery completes it without generating a blueprint or changing hours review/payment.
+- Client feedback attachments use private submission-files objects under <task_id>/feedback/<client_id>/ and review_milestone_with_file; ownership checks and append-only review history keep the worker's saved reference secure.

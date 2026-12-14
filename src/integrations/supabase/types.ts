@@ -708,6 +708,8 @@ export type Database = {
       }
       milestone_reviews: {
         Row: {
+          attachment_name: string | null
+          attachment_path: string | null
           client_id: string
           created_at: string
           decision: string
@@ -721,6 +723,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachment_name?: string | null
+          attachment_path?: string | null
           client_id: string
           created_at?: string
           decision: string
@@ -733,6 +737,8 @@ export type Database = {
           worker_id: string
         }
         Update: {
+          attachment_name?: string | null
+          attachment_path?: string | null
           client_id?: string
           created_at?: string
           decision?: string
@@ -6104,6 +6110,44 @@ export type Database = {
       }
       review_milestone: {
         Args: { _feedback: string; _milestone_id: string; _verify: boolean }
+        Returns: {
+          acceptance_criteria: NonNullable<Json>
+          allocation_cents: number
+          blueprint_id: string
+          client_id: string
+          created_at: string
+          depends_on: NonNullable<Json>
+          description: string
+          estimated_hours: number
+          evidence_requirements: NonNullable<Json>
+          expected_output: string
+          id: string
+          revision_rounds_used: number
+          sequence: number
+          status: string
+          target_date: string | null
+          task_id: string
+          title: string
+          verified_at: string | null
+          work_package_ids: NonNullable<Json>
+          work_value: number
+          worker_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "blueprint_milestones"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      review_milestone_with_file: {
+        Args: {
+          _attachment_name: string
+          _attachment_path: string
+          _feedback: string
+          _milestone_id: string
+          _verify: boolean
+        }
         Returns: {
           acceptance_criteria: NonNullable<Json>
           allocation_cents: number

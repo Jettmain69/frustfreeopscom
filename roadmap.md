@@ -199,3 +199,4 @@ Owner's second list of 6 Dec 2026:
 - [x] Slow background refresh timers (My Tasks 5s → 60s, notifications 15s → 120s, reminders every 5 min) and spread shared board refreshes; live rings still update screens at once.
 - [ ] Load-test before relying on 5,000 simultaneous members — needs a larger Lovable Cloud instance; not measured.
 - [ ] Email copies of pre-acceptance worker–client chats, notifications and support messages — waits on the owner setting up the email sending domain (emails must not quote chat text unless the owner says otherwise).
+- [x] Add optional private milestone feedback attachments; browser-only upload/history/open checks and seven upload/revision tests pass; independent review clean.
