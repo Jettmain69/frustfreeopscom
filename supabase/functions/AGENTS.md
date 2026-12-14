@@ -7,3 +7,5 @@
 - Pro checkout sends `variant_id` (the plan of the owner's Whop Pro page, PRO_PLAN_ID) with kind 'pro' metadata; legacy `plan_id` is rejected. PRO_CHECKOUT_URL (pro-upsell.ts) is only the fallback page: an untagged payment carries no user_id, so the webhook cannot upgrade the account.
 - send-push accepts push endpoints only on the browser vendors' hosts (isPushEndpoint mirrors is_push_endpoint()); it reads the notification row itself, so callers pass only source + id and message text is never taken from the request.
 - reminder-sweep is called only by the managed hourly schedule (authenticateCronRequest) and only runs sync_all_reminders(); it sends nothing itself.
+
+- Auth emails use the managed SDK handler scaffold and retain its versioned imports; brand templates without replacing verification or delivery logic.
