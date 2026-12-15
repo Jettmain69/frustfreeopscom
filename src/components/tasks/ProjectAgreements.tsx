@@ -56,7 +56,7 @@ export function ProjectAgreements({ userId, role, refreshKey, onChanged }: { use
           <div><dt className="text-xs uppercase text-muted-foreground">Task</dt><dd className="mt-1 break-words text-base font-semibold">{open.title}</dd></div>
           <div><dt className="text-xs uppercase text-muted-foreground">Full description</dt><dd className="mt-1 whitespace-pre-wrap break-words">{open.description}</dd></div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div><dt className="text-xs uppercase text-muted-foreground">Finalized price</dt><dd className="mt-1 font-semibold tabular-nums">{money(open.price)}</dd></div>
+            <div><dt className="text-xs uppercase text-muted-foreground">Finalised price</dt><dd className="mt-1 font-semibold tabular-nums">{money(open.price)}</dd></div>
             <div><dt className="text-xs uppercase text-muted-foreground">Deadline</dt><dd className="mt-1">{open.deadline ? new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(new Date(open.deadline)) : "No deadline"}</dd></div>
             <div><dt className="text-xs uppercase text-muted-foreground">Client</dt><dd className="mt-1">{open.client_name}{open.client_agreed_at && " · Agreed"}</dd></div>
             <div><dt className="text-xs uppercase text-muted-foreground">Worker</dt><dd className="mt-1">{open.worker_name}{open.worker_agreed_at && " · Agreed"}</dd></div>

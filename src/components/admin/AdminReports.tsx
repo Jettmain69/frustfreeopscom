@@ -71,8 +71,8 @@ export function AdminReports() {
         {r.task_title && <p className="text-muted-foreground">Task: {r.task_title}</p>}
         <p className="whitespace-pre-wrap break-words">{r.description}</p>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs">
-          <Link to={`/messages?member=${r.reporter_id}`} className="font-medium text-primary hover:underline">Chat with who reported</Link>{r.reporter_messaged && <Badge variant="secondary">Messaged</Badge>}
-          <Link to={`/messages?member=${r.reported_user_id}`} className="font-medium text-primary hover:underline">Chat with who was reported</Link>{r.reported_messaged && <Badge variant="secondary">Messaged</Badge>}
+          <Link to={`/messages?member=${r.reporter_id}`} className="font-medium text-primary hover:underline">Chat with the reporter</Link>{r.reporter_messaged && <Badge variant="secondary">Messaged</Badge>}
+          <Link to={`/messages?member=${r.reported_user_id}`} className="font-medium text-primary hover:underline">Chat with the reported member</Link>{r.reported_messaged && <Badge variant="secondary">Messaged</Badge>}
         </p>
       </div>
       <div className="space-y-2">

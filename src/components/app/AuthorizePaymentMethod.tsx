@@ -11,5 +11,5 @@ export function AuthorizePaymentMethodButton({ onBeforeRedirect, size }: { onBef
     setBusy(true);
     try { onBeforeRedirect?.(); window.location.href = await startWhopCheckout({ kind: "payment_method" }); }
     catch (e) { setBusy(false); toast({ title: "Could not open payment setup", description: (e as Error).message, variant: "destructive" }); }
-  }}>{busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <CreditCard aria-hidden="true" />}Authorize Payment Method</Button>;
+  }}>{busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <CreditCard aria-hidden="true" />}Authorise Payment Method</Button>;
 }

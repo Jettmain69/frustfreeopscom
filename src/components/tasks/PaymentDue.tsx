@@ -39,7 +39,7 @@ export function PaymentDue({ tasks, onChanged }: { tasks: Tables<'tasks'>[]; onC
       <div className="flex items-center gap-3"><p className="text-lg font-semibold tabular-nums">{money(taskAmountOwed(t.approved_price, t.platform_fee))}</p>{!paused(t) && <Button disabled={busy !== null} onClick={() => void pay(t)}><CreditCard />{busy === t.id ? 'Opening…' : 'Pay Now'}</Button>}</div>
       {paused(t) && <HighValueComingSoon className="w-full" />}
       {t.status === 'price_finalized' && <div className="w-full space-y-3 border-t border-border pt-3">
-        {!paused(t) && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">Cancelling after price is finalized incurs a 5% fee charged to your payment method on file.</p>}
+        {!paused(t) && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">Cancelling after the price is finalised incurs a 5% fee charged to your payment method on file.</p>}
         <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => void cancel(t)}><Ban />Cancel Task</Button>
       </div>}
     </article>)}</div>

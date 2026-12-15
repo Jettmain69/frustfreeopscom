@@ -125,7 +125,7 @@ export function WorkerScheduledBoard({ canBook, isPro, onBooked }: { canBook: bo
 
 type Call = { id: string; task_id: string; task_title: string; task_status: string; client_id: string; worker_id: string; client_name: string; worker_name: string; scheduled_at: string; timezone: string; status: string; meeting_link: string | null; proposal: { id: string; amount: number; proposed_by: string; status: string } | null };
 
-/** Both parties: booked calls, then the Finalize Budget step once the call time has passed. */
+/** Both parties: booked calls, then the Finalise Budget step once the call time has passed. */
 export function ScheduledCallsPanel({ userId, role, refreshKey, onChanged }: { userId: string; role: DashboardRole; refreshKey?: number; onChanged: () => void }) {
   const highValueEnabled = useHighValueEnabled();
   const [calls, setCalls] = useState<Call[]>([]);
@@ -156,7 +156,7 @@ export function ScheduledCallsPanel({ userId, role, refreshKey, onChanged }: { u
     const { error } = await supabase.rpc("confirm_task_budget", { _proposal_id: proposalId });
     setBusy(null);
     if (error) { toast({ variant: "destructive", title: "Could not confirm", description: error.message }); return; }
-    toast({ title: "Price finalized", description: "The client can now pay to start the project." });
+    toast({ title: "Price finalised", description: "The client can now pay to start the project." });
     await load(); onChanged();
   };
   const saveLink = async (callId: string) => {
@@ -199,9 +199,9 @@ export function ScheduledCallsPanel({ userId, role, refreshKey, onChanged }: { u
               <Button size="sm" disabled={busy !== null} onClick={() => void saveLink(c.id)}>Save link</Button>{editingLink === c.id && <Button size="sm" variant="outline" onClick={() => setEditingLink(null)}>Cancel</Button>}</div>}
           {!c.meeting_link && <p className="mt-2 text-xs text-muted-foreground">Either of you can add the link. The other person gets a notification.</p>}
         </div>
-        {!passed && <p className="mt-2 text-sm text-muted-foreground">After the call, you’ll both finalize the budget here.</p>}
+        {!passed && <p className="mt-2 text-sm text-muted-foreground">After the call, you’ll both finalise the budget here.</p>}
         {passed && <div className="mt-4 border-t border-border pt-4">
-          <h4 className="font-semibold">Finalize Budget</h4>
+          <h4 className="font-semibold">Finalise Budget</h4>
           {p && <div className="mt-2 flex flex-wrap items-center gap-3"><p className="text-sm">{p.proposed_by === userId ? "You proposed" : `${isClient ? c.worker_name : c.client_name} proposed`} <span className="font-semibold tabular-nums">{money(p.amount)}</span></p>
             {p.proposed_by !== userId ? <Button size="sm" disabled={busy !== null} onClick={() => void confirm(p.id)}><Check />Confirm {money(p.amount)}</Button> : <span className="text-sm text-muted-foreground">Waiting for confirmation</span>}</div>}
           <div className="mt-3 flex flex-wrap items-end gap-2"><div className="space-y-1"><Label htmlFor={`budget-${c.id}`}>{p ? "Propose a different amount" : "Propose final amount (USD)"}</Label><CurrencyInput id={`budget-${c.id}`} min="0.01" value={amounts[c.id] ?? ""} onChange={e => setAmounts({ ...amounts, [c.id]: e.target.value })} /></div>

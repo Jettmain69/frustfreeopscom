@@ -14,7 +14,7 @@ export function TaskDrafts({ onUse }: { onUse: (configuration: TaskConfiguration
     <section className="space-y-5 py-6" aria-label="Drafts">
       <div>
         <h2 className="text-2xl font-semibold">Drafts</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Hourly posts that no worker picked within 24 hours are kept here. Re-use one to post it again.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Hourly posts that no worker picked within 24 hours are kept here. Reuse one to post it again.</p>
       </div>
       <ToolLoading loading={drafts.isLoading} error={drafts.isError} />
       {!drafts.isLoading && !drafts.isError && list.length === 0 && <p className="text-sm text-muted-foreground">No drafts yet.</p>}
@@ -32,7 +32,7 @@ export function TaskDrafts({ onUse }: { onUse: (configuration: TaskConfiguration
               <p className="line-clamp-3 break-words text-sm text-muted-foreground">{raw.description}</p>
               <div className="flex flex-wrap gap-2"><Badge variant="outline">{raw.category}</Badge>{(raw.tags ?? []).map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div>
               <p className="text-xs text-muted-foreground">Taken down {new Date(d.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}</p>
-              <Button size="sm" onClick={() => onUse(parsed.success ? parsed.data : raw)}><RotateCcw aria-hidden="true" />Re-use this post</Button>
+              <Button size="sm" onClick={() => onUse(parsed.success ? parsed.data : raw)}><RotateCcw aria-hidden="true" />Reuse this post</Button>
             </article>
           );
         })}

@@ -23,7 +23,7 @@ const Legal = () => {
             {privacy && <>
               <section className="space-y-3">
                 <h2 className="text-xl font-semibold text-foreground">Account and marketplace information</h2>
-                <p>Lovable Cloud stores your account information, profile details, optional country and work preferences, terms acceptance and acceptance time, tasks, submissions, uploaded files, messages, ratings, and wallet and payout records. These records support your account and marketplace activity. Sign-in session information is stored in your browser to keep you signed in. Task participants and authorized administrators can access information according to their marketplace permissions.</p>
+                <p>Lovable Cloud stores your account information, profile details, optional country and work preferences, terms acceptance and acceptance time, tasks, submissions, uploaded files, messages, ratings, and wallet and payout records. These records support your account and marketplace activity. Sign-in session information is stored in your browser to keep you signed in. Task participants and authorised administrators can access information according to their marketplace permissions.</p>
               </section>
               <section className="space-y-3">
                 <h2 className="text-xl font-semibold text-foreground">Visitor analytics</h2>

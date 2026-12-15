@@ -124,7 +124,7 @@ function ProfileRail() {
   const complete = Boolean(profile.bio);
   const percent = clientProfileCompletion(profile).percent;
   const quick = role === "client"
-    ? (profile.plan === "pro" ? [{ to: "/dashboard?tab=favorites", label: "Favorites", icon: Heart }] : [])
+    ? (profile.plan === "pro" ? [{ to: "/dashboard?tab=favorites", label: "Favourites", icon: Heart }] : [])
     : [{ to: "/fast", label: "Browse Dashtask", icon: Zap }, { to: "/payout-setup", label: "Payout Status", icon: Wallet }, { to: "/home", label: "Open tasks", icon: Briefcase }];
   const Pill = ({ ok, yes, no }: { ok: boolean; yes: string; no: string }) => (
     <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium", ok ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{ok ? <BadgeCheck className="h-3.5 w-3.5" /> : <CircleAlert className="h-3.5 w-3.5" />}{ok ? yes : no}</span>

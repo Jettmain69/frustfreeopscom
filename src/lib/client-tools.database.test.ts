@@ -88,7 +88,7 @@ describe('Client Tools server permissions and persistence',()=>{
     await as(client);await db.query('SELECT public.set_favorite_worker($1,true)',[worker]);expect(await count('favorite_workers')).toBeGreaterThan(0);
     await db.exec(`UPDATE public.profiles SET plan='free' WHERE user_id='${client}'`);
     await db.query('SELECT public.set_favorite_worker($1,false)',[worker]);
-    await expect(db.query('SELECT public.set_favorite_worker($1,true)',[worker])).rejects.toThrow('Favorites are part of Client Pro');
+    await expect(db.query('SELECT public.set_favorite_worker($1,true)',[worker])).rejects.toThrow('Favourites are part of Client Pro');
     await db.exec(`UPDATE public.profiles SET plan='pro' WHERE user_id='${client}'`);
   });
   it('starts the hourly timer when the worker is assigned and stops it when the work is sent in',async()=>{

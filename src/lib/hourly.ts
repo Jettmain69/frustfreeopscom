@@ -20,7 +20,7 @@ const twoDecimals = (value: string) => /^\d+(\.\d{1,2})?$/.test(value.trim());
 export const hourlyOfferError = (rate: string, maxHours: string): string | null => {
   if (!twoDecimals(rate) || !Number.isFinite(Number(rate)) || Number(rate) < HOURLY_MIN_RATE) return `Enter an hourly rate of at least ${money(HOURLY_MIN_RATE)}.`;
   if (!twoDecimals(maxHours) || !Number.isFinite(Number(maxHours)) || Number(maxHours) < 0.25) return "Enter the maximum hours (at least 0.25).";
-  if (!Number.isFinite(hourlyAmount(Number(rate), Number(maxHours)))) return "Enter valid hourly rate and maximum hours.";
+  if (!Number.isFinite(hourlyAmount(Number(rate), Number(maxHours)))) return "Enter a valid hourly rate and maximum hours.";
   return null;
 };
 

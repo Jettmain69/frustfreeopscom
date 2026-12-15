@@ -36,7 +36,7 @@ export function CompletionApproval({ taskId, title, workerId, clientId, hourly, 
   const approve = async () => {
     setBusy(true); setError('');
     if (hourly) {
-      // Hourly task: approving the hours charges the authorized card (or opens the payment page when the card cannot be charged).
+      // Hourly task: approving the hours charges the authorised card (or opens the payment page when the card cannot be charged).
       try {
         const result = await startHourlyCharge(taskId);
         if (result.url) { window.location.assign(result.url); return; }
@@ -68,7 +68,7 @@ export function CompletionApproval({ taskId, title, workerId, clientId, hourly, 
   const close = (open: boolean) => { if (!open && !busy) onClose(); };
 
   if (step === 'approve') return <Dialog key="approve" open onOpenChange={close}><DialogContent className={shell}>
-    <DialogHeader><DialogTitle>Approve completed work for “{title}”</DialogTitle><DialogDescription>{hourly ? `Approving confirms ${formatHours(hourly.hours)} at ${money(hourly.rate)}/hr. Your authorized card is charged ${money(hourlyAmount(hourly.rate, hourly.hours) + marketplaceFee(hourlyAmount(hourly.rate, hourly.hours)))} (${money(hourlyAmount(hourly.rate, hourly.hours))} work plus the service fee), and the worker is paid once the payment is confirmed. Decline to go back without approving.` : 'Approving confirms the work is complete and releases the payment to the worker. Decline to go back without approving; you can still request a revision or open a dispute from the task.'}</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle>Approve completed work for “{title}”</DialogTitle><DialogDescription>{hourly ? `Approving confirms ${formatHours(hourly.hours)} at ${money(hourly.rate)}/hr. Your authorised card is charged ${money(hourlyAmount(hourly.rate, hourly.hours) + marketplaceFee(hourlyAmount(hourly.rate, hourly.hours)))} (${money(hourlyAmount(hourly.rate, hourly.hours))} work plus the service fee), and the worker is paid once the payment is confirmed. Decline to go back without approving.` : 'Approving confirms the work is complete and releases the payment to the worker. Decline to go back without approving; you can still request a revision or open a dispute from the task.'}</DialogDescription></DialogHeader>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <DialogFooter className="gap-2"><Button variant="outline" disabled={busy} onClick={onClose}>Decline</Button><Button disabled={busy} onClick={() => void approve()}><CheckCircle2 aria-hidden="true" />{busy ? 'Approving…' : hourly ? 'Approve hours and pay' : 'Approve'}</Button></DialogFooter>
   </DialogContent></Dialog>;

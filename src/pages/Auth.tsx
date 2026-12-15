@@ -341,7 +341,7 @@ const Auth = () => {
             {successMessage && <Button variant="outline" className="w-full" onClick={() => changeMode("sign-in")}>Back to sign in</Button>}
             <Dialog open={linkSent} onOpenChange={setLinkSent}>
               <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-md">
-                <DialogHeader><DialogTitle>Check your email box for your login link</DialogTitle><DialogDescription>If an account exists for {email.trim()}, we've sent a login link. Open it on this device to sign in. It can take a minute to arrive, so check your spam folder too.</DialogDescription></DialogHeader>
+                <DialogHeader><DialogTitle>Check your inbox for your login link</DialogTitle><DialogDescription>If an account exists for {email.trim()}, we've sent a login link. Open it on this device to sign in. It can take a minute to arrive, so check your spam folder too.</DialogDescription></DialogHeader>
                 <DialogFooter><Button onClick={() => setLinkSent(false)}>OK</Button></DialogFooter>
               </DialogContent>
             </Dialog>

@@ -90,7 +90,7 @@ type TaskFormState = {
   category: TaskCategory | "";
   fixed_price: string;
   pricing_type: "fixed" | "hourly";
-  /** Set on the draft once the client is back from authorizing the card for this hourly post. */
+  /** Set on the draft once the client is back from authorising the card for this hourly post. */
   cardAuthorized?: boolean;
   sourceDraftId?: string;
   preferredWorkerId?: string;
@@ -154,7 +154,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     try {
       const saved = { ...emptyTaskForm, ...JSON.parse(draft) } as TaskFormState;
       setForm(saved); setCreateOpen(true);
-      // An hourly post that just went through card authorization is posted without another click.
+      // An hourly post that just went through card authorisation is posted without another click.
       if (saved.pricing_type === "hourly" && saved.cardAuthorized) setPendingHourly(saved);
     } catch { /* ignore bad draft */ }
     void refreshProfile?.();
@@ -358,7 +358,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     setSigningOut(false);
   };
 
-  /** Posts an hourly task. Right after card authorization the confirmation can arrive a few seconds late, so `attempts` retries only that refusal. */
+  /** Posts an hourly task. Right after card authorisation the confirmation can arrive a few seconds late, so `attempts` retries only that refusal. */
   const postHourly = async (f: TaskFormState, attempts = 1) => {
     setFormError("");
     setSavingTask(true);
@@ -375,7 +375,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         setSavingTask(false);
         setForm(emptyTaskForm);
         setCreateOpen(false);
-        toast({ title: "Card authorized, hourly task is live", description: "It is listed in Dashtask, where workers can now send their interest. Your card is charged only at the end, for the hours you approve." });
+        toast({ title: "Card authorised, hourly task is live", description: "It is listed in Dashtask, where workers can now send their interest. Your card is charged only at the end, for the hours you approve." });
         void refreshProfile?.();
         await loadTasks();
         return;
@@ -385,7 +385,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
       if (i < attempts - 1) await new Promise(resolve => window.setTimeout(resolve, 2500));
     }
     setSavingTask(false);
-    setFormError(/payment method/i.test(message) ? "Your card authorization is not confirmed yet. Wait a moment, then press Post hourly task." : message);
+    setFormError(/payment method/i.test(message) ? "Your card authorisation is not confirmed yet. Wait a moment, then press Post hourly task." : message);
   };
   useEffect(() => {
     if (!pendingHourly || !user || role !== "client") return;
@@ -434,12 +434,12 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
       return;
     }
 
-    // Hourly tasks go live without a payment or a milestone plan: the authorized card is charged at the end for the approved hours.
+    // Hourly tasks go live without a payment or a milestone plan: the authorised card is charged at the end for the approved hours.
     if (hourly) {
       const offerError = hourlyOfferError(form.hourly_rate, form.max_hours);
       // Hourly tasks have no deadline date and always go to Dashtask (post_hourly_task enforces the tag).
       if (offerError) { setFormError(offerError); return; }
-      // Owner's rule: the next step after rate and hours is always card authorization; the task is posted on the way back.
+      // Owner's rule: the next step after rate and hours is always card authorisation; the task is posted on the way back.
       if (!form.cardAuthorized) {
         setFormError("");
         setSavingTask(true);
@@ -449,7 +449,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         } catch (e) {
           sessionStorage.removeItem(TASK_DRAFT_KEY);
           setSavingTask(false);
-          setFormError((e as Error).message || "Card authorization could not be opened. Try again.");
+          setFormError((e as Error).message || "Card authorisation could not be opened. Try again.");
         }
         return;
       }
@@ -797,7 +797,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             {toolValue === 'activity' ? <ActivityCentre onOpenTask={openHistoryTask} /> : toolValue === 'drafts' ? <TaskDrafts onUse={c => openToolConfiguration(c)} /> : toolValue === 'preferred' ? isPro ? <PreferredWorkers onStart={workerId => { setEditingTask(null); setForm({ ...emptyTaskForm, preferredWorkerId: workerId }); setFormError(''); setCreateOpen(true); }} /> : <ProToolLocked name="Preferred Workers" /> : activeTool ? !isPro ? <ProToolLocked name={toolNames[activeTool]} /> : activeTool === 'templates' ? <TaskTemplates onUse={openToolConfiguration} /> : activeTool === 'recurring' ? <RecurringTasks onReview={(c, id) => openToolConfiguration(c, id)} /> : <SpendingInsights /> : <ClientTools />}
           </div>}
         </> : <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
-          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && isPro && <TabsTrigger value="favorites">Favorites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
+          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && isPro && <TabsTrigger value="favorites">Favourites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
           {isClient && isPro && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value={listTab}>
@@ -1042,7 +1042,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{editingTask ? "Edit and resubmit task" : "Post a task"}</DialogTitle>
-            <DialogDescription>{editingTask ? "Update the task details and send it again." : hourlyForm ? "Share the task details, your hourly rate and the most hours you will pay for. Next you authorize your card, the task goes live, and you pay at the end for the hours you approve." : "Share the task details and your fixed USD price. Pay now and your task goes live as soon as the payment is confirmed."}</DialogDescription>
+            <DialogDescription>{editingTask ? "Update the task details and send it again." : hourlyForm ? "Share the task details, your hourly rate and the most hours you will pay for. Next you authorise your card, the task goes live, and you pay at the end for the hours you approve." : "Share the task details and your fixed USD price. Pay now and your task goes live as soon as the payment is confirmed."}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateTask} className="space-y-4">
             {form.preferredWorkerId && <WorkerProfileSummary workerId={form.preferredWorkerId} label="Preferred worker — invitation follows task review and payment" />}
@@ -1081,7 +1081,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                 <div className="space-y-2"><Label htmlFor="task-hourly-rate">Hourly rate (USD)</Label><CurrencyInput id="task-hourly-rate" min="4" value={form.hourly_rate} onChange={e => setForm({ ...form, hourly_rate: e.target.value })} /></div>
                 <div className="space-y-2"><Label htmlFor="task-max-hours">Maximum hours</Label><Input id="task-max-hours" type="number" inputMode="decimal" min="0.25" step="0.25" value={form.max_hours} onChange={e => setForm({ ...form, max_hours: e.target.value })} /></div>
               </div>
-              <p className="text-xs text-muted-foreground" aria-live="polite">Hourly tasks have no deadline date and are posted in Dashtask automatically. No milestone plan and no payment now. Your card is only authorized; at the end you approve the hours the worker reports (their work timer is shown beside them) and the card is charged for those hours. The worker can never bill more than your maximum.</p>
+              <p className="text-xs text-muted-foreground" aria-live="polite">Hourly tasks have no deadline date and are posted in Dashtask automatically. No milestone plan and no payment now. Your card is only authorised; at the end you approve the hours the worker reports (their work timer is shown beside them) and the card is charged for those hours. The worker can never bill more than your maximum.</p>
               {!hourlyOfferError(form.hourly_rate, form.max_hours) && <p className="rounded-md bg-muted/50 p-3 text-sm">Highest possible charge: <span className="font-semibold tabular-nums">{money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)) + marketplaceFee(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours))))}</span> ({money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)))} for {formatHours(Number(form.max_hours))} plus the service fee). You pay less if fewer hours are worked.</p>}
             </> : <>
             <div className="space-y-2"><Label htmlFor="task-fixed-price">Fixed price (USD, minimum {money(FIXED_PRICE_MIN)})</Label><CurrencyInput id="task-fixed-price" min={String(FIXED_PRICE_MIN)} value={form.fixed_price} onChange={e => setForm({ ...form, fixed_price: e.target.value })} /></div>
@@ -1098,7 +1098,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
               <Button type="button" variant="outline" onClick={closeTaskForm} disabled={savingTask}>Cancel</Button>
               {!payFirst && !editingTask && !hourlyForm && !profile.payment_method_on_file ? <AuthorizePaymentMethodButton onBeforeRedirect={() => sessionStorage.setItem(TASK_DRAFT_KEY, JSON.stringify(form))} /> : <Button type="submit" disabled={savingTask}>
                 {savingTask ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : (payFirst || (hourlyForm && !form.cardAuthorized)) && <CreditCard aria-hidden="true" />}
-                {savingTask ? (payFirst ? "Saving…" : hourlyForm ? (form.cardAuthorized ? "Confirming card and posting…" : "Opening card authorization…") : "Submitting…") : payFirst ? "Proceed with milestones" : editingTask ? "Resubmit for review" : hourlyForm ? (form.cardAuthorized ? "Post hourly task" : "Authorize card") : "Post task"}
+                {savingTask ? (payFirst ? "Saving…" : hourlyForm ? (form.cardAuthorized ? "Confirming card and posting…" : "Opening card authorisation…") : "Submitting…") : payFirst ? "Proceed with milestones" : editingTask ? "Resubmit for review" : hourlyForm ? (form.cardAuthorized ? "Post hourly task" : "Authorise card") : "Post task"}
               </Button>}
             </DialogFooter>
           </form>

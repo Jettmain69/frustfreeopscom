@@ -173,8 +173,8 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
     </div>
   </div>;
   const priceText = (t: BoardTask) => isHourly(t) ? hourlyLabel(t) : money(t.price);
-  // An hourly task is not paid up front: the client's card is authorized and charged for the approved hours at the end.
-  const funded = (t: BoardTask) => isHourly(t) ? <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Hourly · card authorized</Badge> : t.is_funded && <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Project funded</Badge>;
+  // An hourly task is not paid up front: the client's card is authorised and charged for the approved hours at the end.
+  const funded = (t: BoardTask) => isHourly(t) ? <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Hourly · card authorised</Badge> : t.is_funded && <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Project funded</Badge>;
   const due = (t: BoardTask) => {
     const expiry = postExpiresAt(t);
     return <div className="space-y-1"><p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />{t.deadline ? `Due ${fullDate(t.deadline)}` : "No deadline"}</p>{expiry && <PostExpiryCountdown expiresAt={expiry} onExpire={() => void expirePost(t.id)} />}</div>;

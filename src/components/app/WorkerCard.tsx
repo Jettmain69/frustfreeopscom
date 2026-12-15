@@ -21,16 +21,16 @@ export function PresenceDot({ lastSeen }: { lastSeen: string | null }) {
   return <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span className={`h-2 w-2 rounded-full ${online ? "bg-primary" : "bg-muted-foreground/50"}`} aria-hidden="true" />{online ? "Online" : "Offline"} · {formatLastSeen(lastSeen)}</span>;
 }
 
-/** The heart that saves a worker to the client's Favorites. Only clients see it. */
+/** The heart that saves a worker to the client's Favourites. Only clients see it. */
 export function FavoriteWorkerButton({ workerId, name, withLabel, className }: { workerId: string; name: string; withLabel?: boolean; className?: string }) {
   const { enabled, userId, ids, busyId, setFavorite } = useFavoriteWorkers();
   if (!enabled || userId === workerId) return null;
   const saved = ids.has(workerId);
   return (
     <Button type="button" size={withLabel ? "sm" : "icon"} variant="outline" className={cn(!withLabel && "h-9 w-9 shrink-0", className)} disabled={busyId === workerId} aria-pressed={saved}
-      aria-label={saved ? `Remove ${name} from Favorites` : `Save ${name} to Favorites`} title={saved ? "Remove from Favorites" : "Save to Favorites"}
+      aria-label={saved ? `Remove ${name} from Favourites` : `Save ${name} to Favourites`} title={saved ? "Remove from Favourites" : "Save to Favourites"}
       onClick={() => setFavorite(workerId, !saved, name)}>
-      <Heart className={cn("h-4 w-4", saved && "fill-primary text-primary")} aria-hidden="true" />{withLabel && (saved ? "Saved" : "Save to Favorites")}
+      <Heart className={cn("h-4 w-4", saved && "fill-primary text-primary")} aria-hidden="true" />{withLabel && (saved ? "Saved" : "Save to Favourites")}
     </Button>
   );
 }
@@ -54,7 +54,7 @@ export function WorkerCard({ worker: w }: { worker: DirectoryWorker }) {
   );
 }
 
-/** The client's Favorites section: every saved worker, most recently saved first. */
+/** The client's Favourites section: every saved worker, most recently saved first. */
 export function FavoriteWorkers() {
   const { ids, order, loading, failed } = useFavoriteWorkers();
   const directory = useWorkerDirectory("rating");
@@ -62,10 +62,10 @@ export function FavoriteWorkers() {
   const saved = order.map(id => byId.get(id)).filter((w): w is DirectoryWorker => Boolean(w));
   return (
     <section className="space-y-5 pt-6" aria-labelledby="favorite-workers-heading">
-      <div><h2 id="favorite-workers-heading" className="text-xl font-semibold">Favorites</h2><p className="mt-1 text-sm text-muted-foreground">Workers you saved with the heart on their card or profile.</p></div>
-      {loading || directory.isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading favorites" />
-        : failed || directory.isError ? <p role="alert" className="text-sm text-destructive">Your favorites could not be loaded. Please refresh.</p>
-        : !ids.size ? <div className="rounded-lg border border-dashed border-border p-8 text-center"><p className="font-medium">No favorite workers yet</p><p className="mt-1 text-sm text-muted-foreground">Tap the heart on a worker to keep them here.</p><Button asChild className="mt-4" variant="outline"><Link to="/dashboard?tab=activity">View interested workers</Link></Button></div>
+      <div><h2 id="favorite-workers-heading" className="text-xl font-semibold">Favourites</h2><p className="mt-1 text-sm text-muted-foreground">Workers you saved with the heart on their card or profile.</p></div>
+      {loading || directory.isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading favourites" />
+        : failed || directory.isError ? <p role="alert" className="text-sm text-destructive">Your favourites could not be loaded. Please refresh.</p>
+        : !ids.size ? <div className="rounded-lg border border-dashed border-border p-8 text-center"><p className="font-medium">No favourite workers yet</p><p className="mt-1 text-sm text-muted-foreground">Tap the heart on a worker to keep them here.</p><Button asChild className="mt-4" variant="outline"><Link to="/dashboard?tab=activity">View interested workers</Link></Button></div>
         : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{saved.map(w => <WorkerCard key={w.user_id} worker={w} />)}</div>}
     </section>
   );
