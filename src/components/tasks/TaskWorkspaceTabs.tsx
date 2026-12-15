@@ -19,6 +19,7 @@ import { TaskDetails } from "./TaskDetails";
 import { WorkerProfileSummary } from "@/components/app/WorkerProfileSummary";
 import { hourlyProjectProgress, isHourly } from "@/lib/hourly";
 import { Checkbox } from "@/components/ui/checkbox";
+import { TaskMessageBadge } from './TaskMessageBadge';
 
 type WorkspaceTask = { id: string; status: string; client_id: string; locked_by: string | null; pricing_type?: string | null };
 
@@ -69,7 +70,7 @@ export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = fals
   {isClient && workers && workers.length > 0 && <div className="mb-4 space-y-3">{workers.map(id => <WorkerProfileSummary key={id} workerId={id} label={task.locked_by === id ? "Your worker" : "Interested worker"} />)}</div>}
   <Tabs value={tab} onValueChange={setTab}>
     <TabsList className="h-auto flex-wrap justify-start">
-      {!hideMessages && <TabsTrigger value="messages">{isClient ? "Chat with worker" : "Messages"}</TabsTrigger>}
+      {!hideMessages && <TabsTrigger value="messages">{isClient ? "Chat with worker" : "Messages"}<TaskMessageBadge taskId={task.id} /></TabsTrigger>}
       <TabsTrigger value="details">{isClient && clientTaskGroup(task.status) === "completed" ? "Task details" : "Timeline"}</TabsTrigger>
       {showProgress && <TabsTrigger value="progress">Progress</TabsTrigger>}
       {showRevision && <TabsTrigger value="revision">Revision Round{revisionNeedsMe(rounds.data ?? [], isClient) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>}

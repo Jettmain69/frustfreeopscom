@@ -1,5 +1,5 @@
 import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveReload } from "@/hooks/use-live-updates";
 import type { FormEvent } from 'react';
 import { Send, RefreshCw, Paperclip, FileText, X } from 'lucide-react';
@@ -12,6 +12,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { useAuth } from '@/contexts/auth-context';
 import { timestamp } from '@/lib/disputes';
+import { useQueryClient } from '@tanstack/react-query';
 
 export function MessageThread({ messages }: { messages: Tables<'task_messages'>[] }) {
   return <div className="max-h-96 space-y-4 overflow-y-auto py-3" aria-label="Task messages">
@@ -28,6 +29,7 @@ export function MessageThread({ messages }: { messages: Tables<'task_messages'>[
 /** `canAttach` adds file sharing; it is for the client and the assigned worker of a started task (storage rules check the same). */
 export function TaskChat({ taskId, canSend, negotiationId, canAttach = false }: { taskId: string; canSend: boolean; negotiationId?: string; canAttach?: boolean }) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [messages, setMessages] = useState<Tables<'task_messages'>[]>([]);
   const [body, setBody] = useState('');
   const [error, setError] = useState('');
@@ -35,7 +37,11 @@ export function TaskChat({ taskId, canSend, negotiationId, canAttach = false }: 
   const [busy, setBusy] = useState(false);
   const [warning, setWarning] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const visibleThread = useRef(false);
+  const generation = useRef(0);
+  const marked = useRef(new Set<string>());
   const load = useCallback(async () => {
+    const current = generation.current;
     const all: Tables<'task_messages'>[] = [];
     for (let offset = 0; ; offset += 500) {
       let query = supabase.from('task_messages').select('*').eq('task_id', taskId);
@@ -45,10 +51,33 @@ export function TaskChat({ taskId, canSend, negotiationId, canAttach = false }: 
       all.push(...result.data);
       if (result.data.length < 500) break;
     }
+    if (!visibleThread.current || current !== generation.current) return;
     setMessages(all); setError('');
     setLoading(false);
-  }, [taskId, negotiationId]);
-  useEffect(() => { void load(); const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, FALLBACK_REFRESH_MS); return () => window.clearInterval(timer); }, [load]);
+    // Mark only messages fetched by this visible conversation. A later arrival stays unread.
+    if (user && document.visibilityState === 'visible') {
+      const incoming = all.filter(m => m.sender_id !== user.id && !marked.current.has(m.id)).map(m => m.id);
+      for (let offset = 0; offset < incoming.length; offset += 500) {
+        if (!visibleThread.current || current !== generation.current || document.visibilityState !== 'visible') return;
+        const { error: readError } = await supabase.rpc('mark_task_messages_read', { _message_ids: incoming.slice(offset, offset + 500) });
+        if (readError) { setError('Messages loaded, but their unread count could not be updated. Try refreshing messages.'); return; }
+        incoming.slice(offset, offset + 500).forEach(id => marked.current.add(id));
+      }
+      if (incoming.length) await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['task-message-unread', user.id] }),
+        queryClient.invalidateQueries({ queryKey: ['notifications', user.id] }),
+      ]);
+    }
+  }, [taskId, negotiationId, user, queryClient]);
+  useEffect(() => {
+    const activeGeneration = generation.current + 1;
+    generation.current = activeGeneration;
+    visibleThread.current = true;
+    marked.current.clear();
+    void load();
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, FALLBACK_REFRESH_MS);
+    return () => { generation.current = activeGeneration + 1; visibleThread.current = false; window.clearInterval(timer); };
+  }, [load]);
   useLiveReload(() => void load());
   const send = async (event: FormEvent) => {
     event.preventDefault(); if ((!body.trim() && !file) || !user || busy || !canSend) return;

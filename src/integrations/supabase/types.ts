@@ -2520,6 +2520,33 @@ export type Database = {
           },
         ]
       }
+      task_message_reads: {
+        Row: {
+          message_id: string
+          read_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          message_id: string
+          read_at?: string
+          user_id: string
+        }
+        Update: {
+          message_id?: string
+          read_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_message_reads_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "task_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_messages: {
         Row: {
           attachment_name: string | null
@@ -3338,6 +3365,7 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          negotiation_id: string | null
           read_at: string | null
           task_id: string
           title: string
@@ -3350,6 +3378,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          negotiation_id?: string | null
           read_at?: string | null
           task_id: string
           title: string
@@ -3361,12 +3390,20 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          negotiation_id?: string | null
           read_at?: string | null
           task_id?: string
           title?: string
           worker_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "worker_notifications_negotiation_id_fkey"
+            columns: ["negotiation_id"]
+            isOneToOne: false
+            referencedRelation: "task_negotiations"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "worker_notifications_task_id_fkey"
             columns: ["task_id"]
@@ -5350,6 +5387,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      mark_task_messages_read: {
+        Args: { _message_ids: string[] }
+        Returns: undefined
       }
       mark_verification_reminder_read: {
         Args: { _id: string }
@@ -7431,6 +7472,14 @@ export type Database = {
         Returns: boolean
       }
       task_marketplace_fee: { Args: { _price: number }; Returns: number }
+      task_message_unread: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          negotiation_id: string
+          task_id: string
+          unread: number
+        }[]
+      }
       task_phase_overview: {
         Args: { _task_ids: string[] }
         Returns: {

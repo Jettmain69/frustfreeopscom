@@ -1,0 +1,2 @@
+- Task unread badges share useTaskMessageUnread (server aggregate over private receipts), not deduplicated alerts; only a visible TaskChat marks fetched incoming IDs so later arrivals and other threads stay unread.
+- Notification buttons use taskNotificationHref with task, messages panel and optional negotiation ID; participant-authorised deep links must work regardless of the active profile role.

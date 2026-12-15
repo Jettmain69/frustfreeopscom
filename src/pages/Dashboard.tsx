@@ -80,6 +80,7 @@ import { workerHasFullAccess } from "@/lib/plans";
 import { DateTimePicker } from "@/components/ui/date-picker";
 import { FavoriteWorkers } from "@/components/app/WorkerCard";
 import { activityForRole } from "@/lib/dashboard-activity";
+import { TaskMessageBadge } from '@/components/tasks/TaskMessageBadge';
 
 type Task = Tables<"tasks">;
 type Submission = Tables<"submissions">;
@@ -178,19 +179,31 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const setWorkspaceTab = (tab: string) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (tab === 'tasks') next.delete('tab'); else next.set('tab', tab); return next; }, { replace: true });
   const deepTaskId = searchParams.get('task');
+  const deepNegotiationId = searchParams.get('negotiation');
   useEffect(() => {
-    if (!deepTaskId || !user || role !== 'client') return;
+    if (!deepTaskId || !user || !role) return;
     let active = true;
-    void supabase.from('tasks').select('*').eq('id', deepTaskId).eq('client_id', user.id).maybeSingle().then(({ data, error }) => {
+    if (deepNegotiationId) {
+      void supabase.rpc('negotiation_conversations').then(({ data, error }) => {
+        if (!active) return;
+        const list = (data ?? []) as unknown as Negotiation[];
+        const requested = list.find(n => n.id === deepNegotiationId && n.task_id === deepTaskId && (n.client_id === user.id || n.worker_id === user.id));
+        if (error || !requested) { toast({ variant: 'destructive', title: 'Conversation could not be opened' }); return; }
+        setNegotiations(list); setChatTask(null); setSelectedNegotiationId(requested.id);
+      });
+      return () => { active = false; };
+    }
+    // RLS checks access for either participant, including completed and disputed projects.
+    void supabase.from('tasks').select('*').eq('id', deepTaskId).maybeSingle().then(({ data, error }) => {
       if (!active) return;
       if (error || !data) { toast({ variant: 'destructive', title: 'Task details could not be opened' }); return; }
-      // Opened from Activity: the same sections as any other task, starting on its details.
+      setSelectedNegotiationId(null);
       setChatTask(data); setWorkspaceNoChat(false);
-      setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('panel', 'details'); return next; }, { replace: true });
+      setSearchParams(prev => { const next = new URLSearchParams(prev); if (!next.has('panel')) next.set('panel', 'details'); return next; }, { replace: true });
     });
     return () => { active = false; };
-  }, [deepTaskId, user, role, setSearchParams]);
-  const selectedNegotiation = negotiations.find(n => n.id === selectedNegotiationId);
+  }, [deepTaskId, deepNegotiationId, user, role, setSearchParams]);
+  const selectedNegotiation = allNegotiations.find(n => n.id === selectedNegotiationId);
   // Accepting or declining an interested worker straight from the task post (confirmed in a pop-up first).
   const [decision, setDecision] = useState<{ id: string; taskId: string; worker: string; title: string; accept: boolean } | null>(null);
   const [decisionBusy, setDecisionBusy] = useState(false);
@@ -541,6 +554,8 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     const { data, error } = await supabase.from('tasks').select('*').eq('id', taskId).maybeSingle();
     if (error || !data) { toast({ variant: 'destructive', title: 'Task is no longer assigned to you' }); return; }
     setChatTask(data);
+    setWorkspaceNoChat(false);
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('panel', 'messages'); return next; }, { replace: true });
   };
 
   const handleSubmitWork = async (event: FormEvent<HTMLFormElement>) => {
@@ -757,7 +772,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                       {!task.hours_approved_at && <Button size="sm" disabled={reviewBusy === task.id} onClick={() => setApprovalTask(task)}><CheckCircle2 aria-hidden="true" /> {isHourly(task) ? "Approve hours" : "Approve"}</Button>}
                       {!task.hours_approved_at && <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>}
                       <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
-                      <Button size="sm" onClick={() => setChatTask(task)}><ClipboardList aria-hidden="true" />{task.worker_revision_proposal ? "Worker proposes changes" : "Worker details"}</Button>
+                      <Button size="sm" onClick={() => setChatTask(task)}><ClipboardList aria-hidden="true" />{task.worker_revision_proposal ? "Worker proposes changes" : "Worker details"}<TaskMessageBadge taskId={task.id} /></Button>
                     </div>
                   </article>
                 );
@@ -834,7 +849,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   <div className="flex flex-wrap items-center gap-4 sm:justify-end">
                     {task.status === "locked" && task.lock_expires_at && <span className="flex flex-col items-end gap-0.5"><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks(true)} />{task.locked_at && <span className="text-xs text-muted-foreground">Started {formatDateTime(task.locked_at)}</span>}</span>}
                     <Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><History aria-hidden="true" />Timeline</Button>
-                    <Button size="sm" variant="outline" onClick={() => setChatTask(task)}>Messages</Button>
+                    <Button size="sm" variant="outline" onClick={() => { setChatTask(task); setWorkspaceNoChat(false); setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('panel', 'messages'); return next; }, { replace: true }); }}>Messages<TaskMessageBadge taskId={task.id} /></Button>
                     {task.status === "locked" && <Button size="sm" onClick={() => { setSubmitError(""); setSubmitHours(""); setSubmitTask(task); }}>
                       <Send aria-hidden="true" /> Submit Work
                     </Button>}
@@ -913,7 +928,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   {isClient && task.approved_price !== null && (!isHourly(task) || task.hours_approved_at) && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))} · Total {money(task.approved_price + marketplaceFee(task.approved_price) + Number(task.protection_fee ?? 0))}</p>}
                   {isClient && <TaskClientActions task={task} onChanged={() => void loadTasks()} />}
                   {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ ...emptyTaskForm, title: task.title, description: task.description, category: task.category as TaskCategory, fixed_price: String(task.max_price ?? ""), deadline: toDeadlineInput(task.deadline), tags: task.tags, urgent: task.urgent }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
-                  {isClient && clientTaskGroup(task.status) === "ongoing" && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" onClick={() => setChatTask(task)}><ClipboardList aria-hidden="true" />Review worker</Button></div>}
+                  {isClient && clientTaskGroup(task.status) === "ongoing" && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" onClick={() => setChatTask(task)}><ClipboardList aria-hidden="true" />Review worker<TaskMessageBadge taskId={task.id} /></Button></div>}
                   {isClient && clientTaskGroup(task.status) === "ongoing" && task.locked_by && <div className="mt-2 flex flex-wrap gap-2 sm:justify-end"><ReportUserButton danger label="Report worker" userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
                   {isClient && task.locked_by && clientTaskGroup(task.status) === "completed" && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><FileText aria-hidden="true" />Task details</Button></div>}
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
@@ -983,7 +998,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
               {showNegotiationActions(n, isClient) && <div className="mt-auto flex flex-wrap gap-2">
                 {isClient && waiting && <Button size="sm" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: n.task_id, worker: n.worker_name, title: n.title, accept: true })}><CheckCircle2 aria-hidden="true" />Accept</Button>}
                 {isClient && waiting && <Button size="sm" variant="outline" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: n.task_id, worker: n.worker_name, title: n.title, accept: false })}>Decline</Button>}
-                <Button size="sm" variant="outline" onClick={() => n.status === 'accepted' ? void openSelectedTaskChat(n.task_id) : setSelectedNegotiationId(n.id)}>{n.status === 'accepted' ? "Messages" : isClient ? (waiting ? "Chat with worker" : "View request") : "View request"}</Button>
+                <Button size="sm" variant="outline" onClick={() => n.status === 'accepted' ? void openSelectedTaskChat(n.task_id) : setSelectedNegotiationId(n.id)}>{n.status === 'accepted' ? "Messages" : isClient ? (waiting ? "Chat with worker" : "View request") : "View request"}<TaskMessageBadge taskId={n.task_id} negotiationId={n.status === 'accepted' ? undefined : n.id} /></Button>
                 {isClient && <Button asChild size="sm" variant="ghost"><Link to={`/workers/${n.worker_id}`}>View profile</Link></Button>}
               </div>}
             </article>
@@ -1019,9 +1034,9 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
           <DialogFooter><Button variant="outline" disabled={lockingTaskId !== null} onClick={() => setInterestTask(null)}>No</Button><Button disabled={lockingTaskId !== null} onClick={() => { if (interestTask) void handleInterest(interestTask.id); }}>{lockingTaskId ? 'Starting…' : 'Yes'}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
-      <Dialog open={selectedNegotiationId !== null} onOpenChange={open => { if (!open) setSelectedNegotiationId(null); }}>
+      <Dialog open={selectedNegotiationId !== null} onOpenChange={open => { if (!open) { setSelectedNegotiationId(null); setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('negotiation'); next.delete('task'); next.delete('panel'); return next; }, { replace: true }); } }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
-          <DialogHeader><DialogTitle>{selectedNegotiation?.title ?? 'Worker interest'}</DialogTitle><DialogDescription>{isClient ? 'Review this worker, then accept or decline.' : 'Your request and conversation with the client.'}</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>{selectedNegotiation?.title ?? 'Worker interest'}</DialogTitle><DialogDescription>{selectedNegotiation?.client_id === user.id ? 'Review this worker, then accept or decline.' : 'Your request and conversation with the client.'}</DialogDescription></DialogHeader>
           {selectedNegotiation && <NegotiationPanel negotiation={selectedNegotiation} userId={user.id} onChanged={loadTasks} onAccepted={taskId => { setSelectedNegotiationId(null); setFocusTaskId(taskId); setWorkspaceTab('tasks'); toast({ title: "Worker accepted", description: "The task is locked to them and the work timer has started." }); }} />}
         </DialogContent>
       </Dialog>
@@ -1031,7 +1046,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         setChatTask(null);
         setWorkspaceNoChat(false);
         // Clear the task panel only on close, never when a tab changes.
-        setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("panel"); next.delete("task"); return next; }, { replace: true });
+        setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("panel"); next.delete("task"); next.delete('negotiation'); return next; }, { replace: true });
       }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
           <DialogHeader><DialogTitle>{chatTask?.title}</DialogTitle><DialogDescription>{chatTask ? formatStatus(chatTask.status) : "Task"}</DialogDescription></DialogHeader>
