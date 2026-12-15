@@ -3,10 +3,11 @@
 // generate-blueprint function (Deno) and the app's tests.
 
 export const MILESTONE_CONFIG = {
-  version: 'calc-v2',
-  maxPrice: 399, // tasks below this price are eligible (mirrors milestone_max_price())
-  minPhases: 3, // owner's rule: three phases, more only when the project and deadline allow
-  maxPhases: 6,
+  version: 'calc-v3',
+  largeTaskThreshold: 399, // projects/tasks above this price require at least 4 milestones
+  minPhases: 2, // flexible for tasks up to $399 (does not need to be exactly 3)
+  largeMinPhases: 4, // owner's rule: keep at least 4 milestones for projects/tasks above $399
+  maxPhases: 8,
   hoursPerDay: 8,
   confidence: { clarity: 0.6, deadline: 0.4 },
   presentAt: 50, // below this the plan is not finalized and clarification is requested
@@ -31,13 +32,18 @@ export type BuildResult = { ok: true; blueprint: Blueprint } | { ok: false; outc
 const clamp01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0)
 const round2 = (n: number) => Math.round(n * 100) / 100
 
-export const milestoneEligible = (price: number) => Number.isFinite(price) && price > 0 && price < MILESTONE_CONFIG.maxPrice
+export const milestoneEligible = (price: number) => Number.isFinite(price) && price > 0
 
-/** Most phases a task may have: three, plus one per full day beyond three until the deadline, capped at six. */
-export function phaseLimit(startMs: number, deadlineMs: number | null): number {
+/** Minimum milestones required for a given budget: at least 4 above $399, flexible (2+) up to $399. */
+export const minPhasesForPrice = (priceUsd: number) =>
+  priceUsd > MILESTONE_CONFIG.largeTaskThreshold ? MILESTONE_CONFIG.largeMinPhases : MILESTONE_CONFIG.minPhases
+
+/** Most phases a task may have: at least the price floor, plus extra phases when the deadline allows, capped at maxPhases. */
+export function phaseLimit(startMs: number, deadlineMs: number | null, priceUsd = 0): number {
   const c = MILESTONE_CONFIG
+  const floor = minPhasesForPrice(priceUsd)
   if (deadlineMs === null) return c.maxPhases
-  return Math.min(c.maxPhases, Math.max(c.minPhases, Math.floor((deadlineMs - startMs) / 86_400_000)))
+  return Math.min(c.maxPhases, Math.max(floor, Math.floor((deadlineMs - startMs) / 86_400_000)))
 }
 
 /** Exact split in minor units: round down, then hand the leftover cents to the largest fractional remainders. */
@@ -93,18 +99,19 @@ export function canonicalJson(value: unknown): string {
 
 export function buildBlueprint(input: { priceUsd: number; deadline: string | null; timezone?: string }, ai: AiProposal, nowMs: number): BuildResult {
   const fail = (reasons: string[], outcome: 'failed' | 'needs_clarification' | 'infeasible' = 'failed', confidence: number | null = null): BuildResult => ({ ok: false, outcome, confidence, reasons })
-  if (!milestoneEligible(input.priceUsd)) return fail(['Milestones are available only for tasks under $399.'])
+  if (!milestoneEligible(input.priceUsd)) return fail(['Enter a positive task price to prepare milestones.'])
   const budget = Math.round(input.priceUsd * 100)
   const c = MILESTONE_CONFIG
+  const minPhases = minPhasesForPrice(input.priceUsd)
   let phases = (ai.phases ?? []).map(p => ({ title: p.title.trim(), description: p.description.trim(), expected_output: p.expected_output.trim(), effort: Math.max(0, Number(p.effort) || 0) }))
-  if (phases.length < c.minPhases) return fail([`A plan needs at least ${c.minPhases} phases.`])
+  if (phases.length < minPhases) return fail([`A plan needs at least ${minPhases} phases.`])
   if (phases.some(p => !p.title || !p.expected_output || !(p.effort > 0))) return fail(['A phase has no title, hand-over or share of the work.'])
   const total = round2(Number(ai.total_hours))
   if (!(total > 0)) return fail(['The estimated effort is zero.'])
 
   // Keep to the phase limit by merging the smallest phase into its smaller neighbour.
   const deadlineMs = input.deadline ? Date.parse(input.deadline) : null
-  const limit = phaseLimit(nowMs, deadlineMs)
+  const limit = phaseLimit(nowMs, deadlineMs, input.priceUsd)
   while (phases.length > limit) {
     let i = 0
     phases.forEach((p, k) => { if (p.effort < phases[i].effort) i = k })

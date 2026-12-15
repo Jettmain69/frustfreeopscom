@@ -16,7 +16,7 @@ const plan = (cents: number[]) => ({
   milestones: cents.map((c, k) => ({ sequence: k + 1, title: `Part ${k + 1}`, description: 'Do it', expected_output: 'Done', work_package_ids: [], estimated_hours: 3, allocation_cents: c, work_value: 0.5, target_date: null, acceptance_criteria: [{ id: 'c1', text: 'Works', source_quote: '' }], evidence_requirements: [], depends_on: [] })),
 });
 const newPost = async (price = 100) => (await db.query<{ id: string }>(`INSERT INTO public.pending_task_posts(client_id,title,description,category,price,platform_fee,deadline) VALUES ($1,'Logo','Design a logo','Design',$2,5,now()+interval '9 days') RETURNING id`, [client, price])).rows[0].id;
-const pay = async (post: string) => (await db.query<{ id: string }>("SELECT (public.create_paid_task_internal($1, 105, 'whop:pay_abc')).id", [post])).rows[0].id;
+const pay = async (post: string, amount = 105) => (await db.query<{ id: string }>("SELECT (public.create_paid_task_internal($1, $2, 'whop:pay_abc')).id", [post, amount])).rows[0].id;
 const plans = async (task: string) => (await db.query<{ version: number; status: string; worker_id: string | null; confirmed: boolean; accepted: boolean }>('SELECT version, status, worker_id, client_confirmed_at IS NOT NULL AS confirmed, worker_accepted_at IS NOT NULL AS accepted FROM public.project_blueprints WHERE task_id=$1 ORDER BY version', [task])).rows;
 const publicPlan = async (task: string) => (await db.query<{ p: { milestones: { title: string }[] } | null }>('SELECT public.task_public_plan($1) AS p', [task])).rows[0].p;
 
@@ -41,6 +41,7 @@ describe('milestone plan prepared at posting', () => {
     await db.exec('CREATE UNIQUE INDEX project_blueprints_one_current ON public.project_blueprints(task_id) WHERE status IN (\'proposed\',\'agreed\');');
     for (const name of ['confirm_blueprint_internal', 'sync_blueprint_with_agreement']) await db.exec(slice(base, `CREATE OR REPLACE FUNCTION public.${name}(`, 'END $$;'));
     await db.exec(read('0081_milestone_plan_at_posting.sql').replace(/--> statement-breakpoint/g, ''));
+    await db.exec(read('0124_remove_milestone_price_limit.sql').replace(/--> statement-breakpoint/g, ''));
     for (const trigger of ['project_blueprints_immutable', 'blueprint_milestones_immutable', 'task_agreements_sync_blueprint', 'tasks_void_blueprint_on_reopen']) await db.exec(slice(base, `CREATE TRIGGER ${trigger} `, ';'));
   }, 30000);
   afterAll(async () => { await db?.close(); });
@@ -102,9 +103,15 @@ describe('milestone plan prepared at posting', () => {
     expect(await plans(task)).toEqual([]);
   });
 
-  it('opens payment only once a plan exists for a task under $399', () => {
+  it('opens payment only once a plan exists for fixed-price tasks of any price', async () => {
     expect(canPayForPost({ price: 120, hasPlan: false })).toBe(false);
     expect(canPayForPost({ price: 120, hasPlan: true })).toBe(true);
-    expect(canPayForPost({ price: 399.5, hasPlan: false })).toBe(true);
+    expect(canPayForPost({ price: 399.5, hasPlan: false })).toBe(false);
+    expect(canPayForPost({ price: 399.5, hasPlan: true })).toBe(true);
+    expect(canPayForPost({ price: 1500, hasPlan: false })).toBe(false);
+    const post = await newPost(1000);
+    await db.query('SELECT public.store_post_blueprint_internal($1,$2)', [post, plan([25000, 25000, 25000, 25000])]);
+    const task = await pay(post, 1005);
+    expect((await publicPlan(task))?.milestones).toHaveLength(4);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MILESTONE_CONFIG, allocateCents, buildBlueprint, canonicalJson, confidenceScore, milestoneEligible, phaseLimit, scheduleTargets, suggestedValuation, workloadLabel, workloadRatio, type AiProposal } from "../../supabase/functions/_shared/milestone-engine";
+import { MILESTONE_CONFIG, allocateCents, buildBlueprint, canonicalJson, confidenceScore, milestoneEligible, minPhasesForPrice, phaseLimit, scheduleTargets, suggestedValuation, workloadLabel, workloadRatio, type AiProposal } from "../../supabase/functions/_shared/milestone-engine";
 import { canRequestMilestoneRevision, canReviewMilestone, canSubmitMilestone, isFinalPhase, phaseProgress, phaseUploadReady, taskTrack } from "./milestones";
 
 const NOW = Date.parse("2026-12-01T00:00:00Z");
@@ -8,19 +8,28 @@ const phase = (n: number, effort = 1) => ({ title: `P${n}`, description: "d", ex
 const proposal = (over: Partial<AiProposal> = {}): AiProposal => ({ phases: [phase(1, 2), phase(2, 5), phase(3, 3)], total_hours: 16, clarity: 1, clarifications: [], ...over });
 
 describe("milestone eligibility", () => {
-  it("covers only tasks below $399", () => {
+  it("covers fixed-price tasks of any positive price", () => {
+    expect(milestoneEligible(0)).toBe(false);
+    expect(milestoneEligible(-10)).toBe(false);
     expect(milestoneEligible(398.99)).toBe(true);
-    expect(milestoneEligible(399)).toBe(false);
-    expect(milestoneEligible(1200)).toBe(false);
+    expect(milestoneEligible(399)).toBe(true);
+    expect(milestoneEligible(400)).toBe(true);
+    expect(milestoneEligible(1200)).toBe(true);
+    expect(milestoneEligible(25000)).toBe(true);
   });
 });
 
 describe("phase count", () => {
-  it("allows three phases, and more only when the deadline is longer, up to six", () => {
-    expect(phaseLimit(NOW, NOW + DAY)).toBe(3);
-    expect(phaseLimit(NOW, NOW + 4 * DAY)).toBe(4);
-    expect(phaseLimit(NOW, NOW + 30 * DAY)).toBe(6);
-    expect(phaseLimit(NOW, null)).toBe(6);
+  it("uses flexible phase counts up to $399 and keeps at least 4 milestones above $399, up to 8", () => {
+    expect(minPhasesForPrice(250)).toBe(2);
+    expect(minPhasesForPrice(399)).toBe(2);
+    expect(minPhasesForPrice(399.01)).toBe(4);
+    expect(minPhasesForPrice(1200)).toBe(4);
+    expect(phaseLimit(NOW, NOW + DAY, 250)).toBe(2);
+    expect(phaseLimit(NOW, NOW + DAY, 500)).toBe(4);
+    expect(phaseLimit(NOW, NOW + 4 * DAY, 250)).toBe(4);
+    expect(phaseLimit(NOW, NOW + 30 * DAY, 1200)).toBe(8);
+    expect(phaseLimit(NOW, null, 1200)).toBe(8);
   });
 });
 
@@ -69,8 +78,16 @@ describe("blueprint", () => {
     expect(r.blueprint.milestones[2].target_date).toBe(input.deadline);
     expect(r.blueprint.milestones[1].acceptance_criteria).toEqual([{ id: "P2", text: "o2", source_quote: "" }]);
   });
-  it("never plans fewer than three phases", () => {
-    expect(buildBlueprint(input, proposal({ phases: [phase(1), phase(2)] }), NOW)).toMatchObject({ ok: false, outcome: "failed" });
+  it("allows flexible phase counts (2+) up to $399 and requires at least 4 phases above $399", () => {
+    expect(buildBlueprint(input, proposal({ phases: [phase(1)] }), NOW)).toMatchObject({ ok: false, outcome: "failed" });
+    const two = buildBlueprint(input, proposal({ phases: [phase(1, 2), phase(2, 3)] }), NOW);
+    expect(two.ok && two.blueprint.milestones.length).toBe(2);
+    const largeShort = buildBlueprint({ ...input, priceUsd: 500 }, proposal(), NOW);
+    expect(largeShort).toMatchObject({ ok: false, outcome: "failed" });
+    const fourPhases = [phase(1, 2), phase(2, 3), phase(3, 3), phase(4, 2)];
+    const large = buildBlueprint({ ...input, priceUsd: 1200 }, proposal({ phases: fourPhases }), NOW);
+    expect(large.ok && large.blueprint.milestones.length).toBe(4);
+    expect(large.ok && large.blueprint.milestones.reduce((a, m) => a + m.allocation_cents, 0)).toBe(120_000);
   });
   it("merges extra phases down to what the deadline allows", () => {
     const five = [phase(1, 3), phase(2, 1), phase(3, 3), phase(4, 1), phase(5, 3)];
@@ -80,8 +97,10 @@ describe("blueprint", () => {
     const long = buildBlueprint(input, proposal({ phases: five }), NOW);
     expect(long.ok && long.blueprint.milestones.length).toBe(5);
   });
-  it("refuses tasks at or above $399", () => {
-    expect(buildBlueprint({ ...input, priceUsd: 399 }, proposal(), NOW).ok).toBe(false);
+  it("supports tasks at $399 and high-value complex projects above $399", () => {
+    expect(buildBlueprint({ ...input, priceUsd: 399 }, proposal(), NOW).ok).toBe(true);
+    const complex = buildBlueprint({ priceUsd: 5000, deadline: new Date(NOW + 20 * DAY).toISOString() }, proposal({ phases: [phase(1), phase(2), phase(3), phase(4), phase(5), phase(6)], total_hours: 100 }), NOW);
+    expect(complex.ok && complex.blueprint.milestones.length).toBe(6);
   });
   it("asks for clarification only when the description says almost nothing", () => {
     expect(buildBlueprint(input, proposal({ clarity: 0.1, clarifications: ["Which format?"] }), NOW)).toMatchObject({ ok: false, outcome: "needs_clarification", reasons: ["Which format?"] });

@@ -56,7 +56,7 @@ function Review({ postId, onClose, onEdit }: { postId: string; onClose: () => vo
       <div className="grid gap-3">{milestones.map(m => <MilestoneCard key={m.sequence} milestone={m} />)}</div>
       <p className="text-sm text-muted-foreground">After payment your task goes live on Home and every worker can read these milestones. They become active once you accept a worker.</p>
     </>}
-    {!eligible && <p className="rounded-md border border-border bg-muted/40 p-3 text-sm">Milestone plans are prepared for tasks under $399. This task will be posted without one.</p>}
+    {!eligible && <p className="rounded-md border border-border bg-muted/40 p-3 text-sm">This task will be posted without a milestone plan.</p>}
     {problem && <div role="alert" className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
       <p className="font-medium">{POST_PLAN_PROBLEM[problem] ?? POST_PLAN_PROBLEM.failed}</p>
       {reasons.length > 0 && <ul className="list-disc space-y-1 pl-5">{reasons.map(r => <li key={r} className="break-words">{r}</li>)}</ul>}
