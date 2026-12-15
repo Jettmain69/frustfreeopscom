@@ -56,19 +56,31 @@ export const canRequestMilestoneRevision = (m: Pick<Milestone, "status" | "revis
 
 export const asList = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
 
-export type TrackStep = { label: string; filled: boolean; review: boolean; revision: boolean };
+export type TrackStep = { label: string; filled: boolean; review: boolean; revision: boolean; disputed?: boolean };
 /**
  * The dotted progress line under a client's ongoing task. With a plan there is one dot per phase: it fills as soon as the
  * worker marks the phase complete and carries a review flag until the client checks it. Without a plan the dots are the
  * task's stages. `reviewNeeded` is true whenever something waits on the client.
  */
-export const taskTrack = (taskStatus: string, phases: Pick<Milestone, "sequence" | "title" | "status">[] = []): { steps: TrackStep[]; reviewNeeded: boolean } => {
+export const taskTrack = (taskStatus: string, phases: Pick<Milestone, "sequence" | "title" | "status">[] = []): { steps: TrackStep[]; reviewNeeded: boolean; disputed: boolean } => {
   const finalReview = taskStatus === "submitted";
+  const disputed = taskStatus === "disputed";
   if (phases.length) {
-    const steps = [...phases].sort((a, b) => a.sequence - b.sequence).map(m => ({ label: `Phase ${m.sequence}: ${m.title}`, filled: m.status === "submitted" || m.status === "verified", review: canReviewMilestone(m, taskStatus), revision: m.status === "revision_requested" }));
-    return { steps, reviewNeeded: finalReview || steps.some(s => s.review) };
+    const steps: TrackStep[] = [...phases].sort((a, b) => a.sequence - b.sequence).map(m => ({ label: `Phase ${m.sequence}: ${m.title}`, filled: m.status === "submitted" || m.status === "verified", review: canReviewMilestone(m, taskStatus), revision: m.status === "revision_requested" }));
+    if (disputed) {
+      const idx = steps.findIndex(s => !s.filled);
+      const target = idx === -1 ? steps.length - 1 : idx;
+      if (steps[target]) steps[target] = { ...steps[target], disputed: true };
+    }
+    return { steps, reviewNeeded: finalReview || steps.some(s => s.review), disputed };
   }
-  const reached = finalReview || taskStatus === "disputed" ? 3 : taskStatus === "locked" ? 2 : 1;
-  const steps = ["Posted", "Worker assigned", "Work submitted", "Approved"].map((label, i) => ({ label, filled: i < reached, review: i === 2 && finalReview, revision: false }));
-  return { steps, reviewNeeded: finalReview };
+  const reached = finalReview || disputed ? 3 : taskStatus === "locked" ? 2 : 1;
+  const steps: TrackStep[] = ["Posted", "Worker assigned", "Work submitted", "Approved"].map((label, i) => ({
+    label: disputed && i === 3 ? "Disputed" : label,
+    filled: i < reached,
+    review: i === 2 && finalReview,
+    revision: false,
+    ...(disputed && i === 3 ? { disputed: true } : {}),
+  }));
+  return { steps, reviewNeeded: finalReview, disputed };
 };

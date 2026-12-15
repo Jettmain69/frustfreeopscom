@@ -153,4 +153,13 @@ describe("milestone actions", () => {
     expect(submitted.steps.filter(s => s.filled)).toHaveLength(3);
     expect(submitted.reviewNeeded).toBe(true);
   });
+  it("marks disputed tasks with a disputed step with or without a phase plan", () => {
+    const staged = taskTrack("disputed");
+    expect(staged.disputed).toBe(true);
+    expect(staged.steps.map(s => Boolean(s.disputed))).toEqual([false, false, false, true]);
+    const partial = taskTrack("disputed", [{ sequence: 1, title: "Draft", status: "verified" }, { sequence: 2, title: "Final", status: "pending" }]);
+    expect(partial.steps.map(s => Boolean(s.disputed))).toEqual([false, true]);
+    const allDone = taskTrack("disputed", [{ sequence: 1, title: "Draft", status: "verified" }, { sequence: 2, title: "Final", status: "submitted" }]);
+    expect(allDone.steps.map(s => Boolean(s.disputed))).toEqual([false, true]);
+  });
 });

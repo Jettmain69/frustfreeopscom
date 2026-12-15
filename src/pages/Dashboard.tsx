@@ -932,6 +932,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   )}
                 </div>
                 {/* A task the worker asked for already shows the plan made at posting, one dot per phase. */}
+                {isClient && clientTaskGroup(task.status) === "ongoing" && !isOverdueTask(task) && <TaskProgressTrack taskStatus={task.status} pricingType={task.pricing_type} phases={isUrgentTask(task) ? undefined : phaseOverview.data?.[task.id]} onOpen={() => openTaskProgress(task)} />}
                 {!isClient && (isHourly(task) || (phaseOverview.data?.[task.id]?.length ?? 0) > 0) && <TaskProgressTrack viewer="worker" taskStatus={task.status} pricingType={task.pricing_type} phases={phaseOverview.data?.[task.id]} />}
               </article>
             ))}
