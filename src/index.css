@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* FrustFreeOps brand: black foundation, white/ivory workspaces, gold (#FAB235) accent, yellow (#FAE421) used sparingly. */
+/* FrustFreeOps brand: black foundation, white/ivory workspaces, bright gold (#FAE421) accent. */
 @layer base {
   :root {
     --background: 45 22% 96%;
@@ -14,10 +14,10 @@
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 13%;
 
-    --primary: 38 95% 59%;
+    --primary: 54 96% 55%;
     --primary-foreground: 0 0% 6%;
     /* Gold used as text or icon colour: deeper on light surfaces so it stays readable. */
-    --primary-text: 35 92% 30%;
+    --primary-text: 48 100% 24%;
     --brand-yellow: 54 96% 55%;
     --brand-black: 0 0% 6%;
 
@@ -37,7 +37,7 @@
     --muted: 0 0% 96%;
     --muted-foreground: 0 0% 44%;
 
-    --accent: 42 90% 93%;
+    --accent: 54 90% 92%;
     --accent-foreground: 0 0% 13%;
 
     --destructive: 0 84% 60%;
@@ -45,7 +45,7 @@
 
     --border: 0 0% 92%;
     --input: 0 0% 86%;
-    --ring: 38 95% 50%;
+    --ring: 50 96% 45%;
 
     --radius: 0.625rem;
 
@@ -65,12 +65,12 @@
 
     --sidebar-background: 0 0% 6%;
     --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 38 95% 59%;
+    --sidebar-primary: 54 96% 55%;
     --sidebar-primary-foreground: 0 0% 6%;
     --sidebar-accent: 0 0% 14.5%;
     --sidebar-accent-foreground: 0 0% 98%;
     --sidebar-border: 0 0% 18%;
-    --sidebar-ring: 38 95% 59%;
+    --sidebar-ring: 54 96% 55%;
   }
 
   /* Black surfaces: dark mode, plus the parts that are always black (left menu, public header, hero, footer). */
@@ -81,9 +81,9 @@
     --card-foreground: 0 0% 98%;
     --popover: 0 0% 9.5%;
     --popover-foreground: 0 0% 98%;
-    --primary: 38 95% 59%;
+    --primary: 54 96% 55%;
     --primary-foreground: 0 0% 6%;
-    --primary-text: 38 95% 62%;
+    --primary-text: 54 96% 58%;
     --secondary: 0 0% 14.5%;
     --secondary-foreground: 0 0% 98%;
     --muted: 0 0% 14.5%;
@@ -94,7 +94,7 @@
     --destructive-foreground: 0 0% 100%;
     --border: 0 0% 18%;
     --input: 0 0% 24%;
-    --ring: 38 95% 59%;
+    --ring: 54 96% 55%;
     --nav-foreground: 0 0% 74%;
   }
   .surface-dark, .glass-rail-left, .public-header, .public-footer { color: hsl(var(--foreground)); }
@@ -123,6 +123,26 @@
     /* Left menu: the selected row is flat gold with dark text. */
     --nav-active: hsl(var(--primary));
     --nav-active-foreground: 0 0% 6%;
+  }
+
+  /* Pro members: frosted-glass workspace (AppHeader sets .pro-glass on <html>). The black left menu keeps its own values. */
+  html.pro-glass {
+    --workspace-glass-surface: hsl(var(--card) / 0.58);
+    --workspace-glass-edge: hsl(0 0% 100% / 0.75);
+    --workspace-glass-shadow: 0 8px 28px hsl(0 0% 0% / 0.07), inset 0 1px 0 hsl(0 0% 100% / 0.6);
+    --workspace-glass-canvas:
+      radial-gradient(60rem 40rem at 88% -8%, hsl(var(--primary) / 0.28), transparent 62%),
+      radial-gradient(52rem 38rem at 4% 104%, hsl(var(--primary) / 0.18), transparent 62%),
+      hsl(var(--background));
+  }
+  html.pro-glass.dark {
+    --workspace-glass-surface: hsl(var(--card) / 0.55);
+    --workspace-glass-edge: hsl(0 0% 100% / 0.12);
+    --workspace-glass-shadow: 0 8px 28px hsl(0 0% 0% / 0.35), inset 0 1px 0 hsl(0 0% 100% / 0.06);
+    --workspace-glass-canvas:
+      radial-gradient(60rem 40rem at 88% -8%, hsl(var(--primary) / 0.16), transparent 62%),
+      radial-gradient(52rem 38rem at 4% 104%, hsl(var(--primary) / 0.1), transparent 62%),
+      hsl(var(--background));
   }
 
   @media (min-width: 1024px) {
@@ -238,6 +258,24 @@
     border-right: 1px solid hsl(var(--border));
   }
   .app-gradient { background: var(--app-gradient); }
+  html.pro-glass main.workspace-theme { background: var(--workspace-glass-canvas); background-attachment: fixed; }
+  html.pro-glass main.workspace-theme :is(.bg-card, .glass-panel) {
+    background: var(--workspace-glass-surface);
+    border-color: var(--workspace-glass-edge);
+    box-shadow: var(--workspace-glass-shadow);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+  }
+  /* "Upgrade to Pro" in the black left menu: outlined in gold with a crown. */
+  .upgrade-pro-button {
+    @apply flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    border: 1px solid hsl(var(--primary));
+    color: hsl(var(--primary));
+  }
+  .upgrade-pro-button:hover { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+  /* Search boxes and the Search button carry a clear outline. */
+  :is(input, button).search-outline { border: 1px solid hsl(var(--foreground) / 0.45); }
+  :is(input, button).search-outline:hover { border-color: hsl(var(--foreground) / 0.7); }
   /* Workspace cards: thin neutral border and a minimal shadow. */
   .workspace-theme .border.bg-card, .workspace-theme [class*="rounded"].border:not(input):not(textarea):not(button) {
     border-color: hsl(var(--border));

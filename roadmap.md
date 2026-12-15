@@ -211,3 +211,4 @@ Owner's second list of 6 Dec 2026:
 - [x] Recurring Tasks sections moved behind a View dropdown (Active Schedules, Paused Schedules, Upcoming Tasks, Past Recurrences); browser check confirms exactly one list shows at a time.
 
 - [x] Remove worker revision request/offer controls; five rule tests and browser checks with temporary submitted/approved tasks confirm client requests and worker responses remain.
+- Done (15 Dec): gold changed to #FAE421, outlined Upgrade to Pro button in the left menu, frosted glass for Pro members, outlined search boxes and Search button.

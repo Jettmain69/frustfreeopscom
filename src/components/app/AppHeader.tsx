@@ -1,9 +1,9 @@
 import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { disablePush } from "@/lib/push";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Briefcase, DoorOpen, ChevronsUpDown, Home, LayoutDashboard, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, Sparkles, User, Wallet, Zap, BadgeCheck, CircleAlert } from "lucide-react";
+import { Bell, Briefcase, DoorOpen, ChevronsUpDown, Crown, Home, LayoutDashboard, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, User, Wallet, Zap, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -94,7 +94,6 @@ function AccountMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => setProfileOpen(true)}><User />Profile</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => navigate("/settings")}><Settings />Settings</DropdownMenuItem>
-        {role === "client" && <DropdownMenuItem className="2xl:hidden" onSelect={() => navigate("/upgrade")}><Sparkles />Upgrade to Pro</DropdownMenuItem>}
         {roleSwitch.role && <DropdownMenuItem disabled={roleSwitch.busy} onSelect={() => void roleSwitch.run()}><Repeat />{roleSwitch.label}</DropdownMenuItem>}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => setConfirmSignOut(true)}><LogOut />Sign Out</DropdownMenuItem>
@@ -104,11 +103,13 @@ function AccountMenu() {
 }
 
 function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {
+  const { role } = useAuth();
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <Link to="/home" onClick={onNavigate} aria-label="FrustFreeOps Home" className="px-2 pt-3"><span className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-7" /><SantaHat className="-left-[2px] -top-[10px] h-[18px] w-[21px]" /></span></Link>
       <FestiveBells />
       <div className="flex flex-1 flex-col overflow-y-auto"><div className="my-auto p-2"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div></div>
+      {role === "client" && <Link to="/upgrade" onClick={onNavigate} className="upgrade-pro-button"><Crown className="h-4 w-4 shrink-0" aria-hidden="true" />Upgrade to Pro</Link>}
       <ThemeToggle />
       <div className="glass-panel rounded-xl p-1"><AccountMenu /></div>
     </div>
@@ -122,7 +123,7 @@ function ProfileRail() {
   const complete = Boolean(profile.bio);
   const percent = clientProfileCompletion(profile).percent;
   const quick = role === "client"
-    ? [...(profile.plan === "pro" ? [{ to: "/dashboard?tab=favorites", label: "Favorites", icon: Heart }] : []), { to: "/upgrade", label: "Upgrade to Pro", icon: Sparkles, pro: true }]
+    ? (profile.plan === "pro" ? [{ to: "/dashboard?tab=favorites", label: "Favorites", icon: Heart }] : [])
     : [{ to: "/fast", label: "Browse Dashtask", icon: Zap }, { to: "/payout-setup", label: "Payout Status", icon: Wallet }, { to: "/home", label: "Open tasks", icon: Briefcase }];
   const Pill = ({ ok, yes, no }: { ok: boolean; yes: string; no: string }) => (
     <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium", ok ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground")}>{ok ? <BadgeCheck className="h-3.5 w-3.5" /> : <CircleAlert className="h-3.5 w-3.5" />}{ok ? yes : no}</span>
@@ -140,10 +141,10 @@ function ProfileRail() {
             : <Pill ok={complete} yes="Profile complete" no="Profile incomplete" />}
         </div>
       </div>
-      <div className="glass-panel mt-4 rounded-xl p-3">
+      {quick.length > 0 && <div className="glass-panel mt-4 rounded-xl p-3">
         <p className="px-2 pb-2 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Quick links</p>
-        {quick.map(q => <Link key={q.label} to={q.to} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium hover:bg-primary/10"><q.icon className="h-4 w-4 text-primary" />{q.label}{"pro" in q && q.pro && <ProTag className="ml-auto" />}</Link>)}
-      </div>
+        {quick.map(q => <Link key={q.label} to={q.to} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium hover:bg-primary/10"><q.icon className="h-4 w-4 text-primary" />{q.label}</Link>)}
+      </div>}
     </aside>
   );
 }
@@ -156,6 +157,10 @@ export function AppHeader() {
   usePushOpen();
   useDirectMessageAlerts();
   const navigate = useNavigate();
+  const { profile } = useAuth();
+  const pro = profile?.plan === "pro";
+  // Pro members get the frosted-glass workspace; the class sits on <html> so every signed-in screen shares it.
+  useEffect(() => { document.documentElement.classList.toggle("pro-glass", pro); return () => document.documentElement.classList.remove("pro-glass"); }, [pro]);
   const { pathname } = useLocation();
   const parts = pathname.split("/").filter(Boolean);
   return (

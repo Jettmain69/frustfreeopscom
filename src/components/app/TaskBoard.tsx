@@ -124,7 +124,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
     <div className="flex flex-wrap gap-3">
       <div className="relative min-w-56 flex-1">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input className="pl-9" type="search" placeholder="Search by title, description, category or tag" aria-label="Search tasks" value={q} onChange={e => setParam("q", e.target.value)} />
+        <Input className="search-outline pl-9" type="search" placeholder="Search by title, description, category or tag" aria-label="Search tasks" value={q} onChange={e => setParam("q", e.target.value)} />
       </div>
       <Button variant="outline" disabled={isFetching} onClick={() => void refetch()}><RefreshCw className={isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden="true" />{isFetching ? "Refreshing…" : "Refresh"}</Button>
     </div>
@@ -142,7 +142,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
       <div className="flex flex-wrap gap-2">
         {(hidden.data ?? 0) > 0 && <Button variant="ghost" size="sm" onClick={() => void unhide()}>Restore {hidden.data} hidden {hidden.data === 1 ? "task" : "tasks"}</Button>}
         {filtersActive && <Button variant="ghost" size="sm" onClick={clearAll}>Clear search and filters</Button>}
-        <Button size="sm" disabled={isFetching} onClick={() => { void refetch(); document.getElementById("task-results")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><Search className="h-4 w-4" aria-hidden="true" />Search</Button>
+        <Button size="sm" className="search-outline" disabled={isFetching} onClick={() => { void refetch(); document.getElementById("task-results")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><Search className="h-4 w-4" aria-hidden="true" />Search</Button>
       </div>
     </div>
     <div id="task-results" className="scroll-mt-24" />
