@@ -9,3 +9,4 @@
 - SavedTemplatePicker fills the posting form from a saved template for Pro clients only; it reuses the template schema, so nothing is posted or charged by picking.
 - Recurring Tasks shows one list at a time behind a View dropdown (Active Schedules, Paused Schedules, Upcoming Tasks, Past Recurrences); the four lists are never stacked on the page.
 - Timezone pickers use TimezoneSelect (app/) over allTimeZones() in lib/timezones.ts; the stored value stays the IANA name, so schedule maths is unchanged.
+- The schedule form closes only through its 'leaving' confirmation (Cancel, X, Escape, outside click); its dates and ConfigurationFields' deadline use DateTimePicker (Set button), with Deadline placed after the fixed price.
