@@ -20,6 +20,7 @@ async function setup() {
     CREATE TABLE public.support_tickets(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, ticket_code text, subject text);
     CREATE TABLE public.support_ticket_replies(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), ticket_id uuid, author_id uuid, body text);`);
   await db.exec(readFileSync('drizzle/migrations/0122_email_copies_of_notifications.sql', 'utf8'));
+  await db.exec(readFileSync('drizzle/migrations/0123_email_burst_rule_only_for_chat_alerts.sql', 'utf8'));
   const sources = async () => (await db.query<{ source: string }>(`SELECT body->>'source' AS source FROM net.calls ORDER BY ctid`)).rows.map((r) => r.source);
   return { db, sources };
 }
@@ -72,6 +73,17 @@ describe('email copies of notifications', () => {
         INSERT INTO support_ticket_replies(ticket_id,author_id,body) VALUES ('${task}','${member}','Thanks');
         INSERT INTO support_ticket_replies(ticket_id,author_id,body) VALUES (gen_random_uuid(),'${staff}','No such ticket');`);
       expect(await sources()).toEqual(['quote', 'direct', 'support']);
+    } finally { await db.close(); }
+  });
+
+  it('always emails a different alert, even right after an unread chat alert', async () => {
+    const { db, sources } = await setup();
+    try {
+      await db.exec(`INSERT INTO quote_notifications(user_id,kind,title,body) VALUES ('${member}','quote_reply','Website','The client replied.');
+        UPDATE quote_notifications SET kind='quote_accepted', body='Your quote was accepted.', created_at=clock_timestamp(), read_at=NULL;
+        INSERT INTO worker_notifications(worker_id,task_id,kind,title,body) VALUES ('${member}','${task}','work_submitted','Logo','Work was submitted.');
+        UPDATE worker_notifications SET body='Work was submitted again.', created_at=clock_timestamp();`);
+      expect(await sources()).toEqual(['quote', 'quote', 'task', 'task']);
     } finally { await db.close(); }
   });
 

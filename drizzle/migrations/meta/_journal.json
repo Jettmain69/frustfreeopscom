@@ -862,6 +862,13 @@
       "when": 1797320058527,
       "tag": "0122_email_copies_of_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1797320268346,
+      "tag": "0123_email_burst_rule_only_for_chat_alerts",
+      "breakpoints": true
     }
   ]
 }
