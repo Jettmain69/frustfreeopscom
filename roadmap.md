@@ -216,3 +216,4 @@ Owner's second list of 6 Dec 2026:
 - Waiting on the owner: the Positec Bold Italic font file; the owner's font pack (15 Dec) held Inter Bold Italic, which headings now use (add an @font-face named 'Positec' and it takes over through --font-display).
 
 - [x] Add persistent incoming-message counts to task conversation buttons and exact notification links; 17 tests and browser-only client/worker, worker-request, switched-role and late-fetch checks pass. Real messages and existing read status were not changed by browser checks.
+- [x] Recurring Tasks: Timezone is a searchable dropdown of all timezones; list, search and selection checked in the form.

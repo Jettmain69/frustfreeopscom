@@ -8,3 +8,4 @@
 - Activity records carry their own transaction (payment confirmation and completion events of paid tasks) from client_activity_records; Transaction details renders it in place via transactionAmounts and never navigates, and a task opened from Activity uses the full workspace sections. Search is trimmed, case-insensitive and server-side (title, ID, worker, category, event).
 - SavedTemplatePicker fills the posting form from a saved template for Pro clients only; it reuses the template schema, so nothing is posted or charged by picking.
 - Recurring Tasks shows one list at a time behind a View dropdown (Active Schedules, Paused Schedules, Upcoming Tasks, Past Recurrences); the four lists are never stacked on the page.
+- Timezone pickers use TimezoneSelect (app/) over allTimeZones() in lib/timezones.ts; the stored value stays the IANA name, so schedule maths is unchanged.
