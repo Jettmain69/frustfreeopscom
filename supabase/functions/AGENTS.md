@@ -9,3 +9,4 @@
 - reminder-sweep is called only by the managed hourly schedule (authenticateCronRequest) and only runs sync_all_reminders(); it sends nothing itself.
 
 - Auth emails use the managed SDK handler scaffold and retain its versioned imports; brand templates without replacing verification or delivery logic.
+- send-notification-email is called only by the database with the push_config token; it reads the row and the member's address itself (emailFor in message.ts), never quotes chat or reply text, and returns EmailAPIError codes instead of retrying. App email templates share layout.tsx; redeploy it with preview-transactional-email after any template change.

@@ -1333,17 +1333,20 @@ export type Database = {
       push_config: {
         Row: {
           dispatch_token: string
+          email_function_url: string
           function_url: string
           id: boolean
         }
         ComputedFields: never
         Insert: {
           dispatch_token: string
+          email_function_url?: string
           function_url: string
           id?: boolean
         }
         Update: {
           dispatch_token?: string
+          email_function_url?: string
           function_url?: string
           id?: boolean
         }
@@ -5008,6 +5011,11 @@ export type Database = {
         Returns: undefined
       }
       dispute_window: { Args: Record<PropertyKey, never>; Returns: string }
+      email_copy_recipient: {
+        Args: { _new: Json; _old: Json; _op: string; _src: string }
+        Returns: string
+      }
+      email_refire_window: { Args: Record<PropertyKey, never>; Returns: string }
       expire_dashtask_posts: {
         Args: Record<PropertyKey, never>
         Returns: number

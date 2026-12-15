@@ -45,7 +45,7 @@
 - [x] Add 48h dispute window, Mark as Used/Delivered Final, worker revision-round proposals, all-admin dispute alerts with admin chat, and client-approved extra charges.
 - [ ] Verify the dispute window and extra-charge approval with live client/worker accounts — no authorized test task supplied.
 - [x] In-app worker deadline reminders at 50%, 24h and 2h before deadline, skipped once submitted.
-- [ ] Email copies of deadline reminders — waits on the user setting up an email sending domain.
+- [x] Email copies of deadline reminders — sent as email copies of notifications (see below).
 - [x] Client verification before posting; non-blocking worker payout banner, daily in-app reminder, withdrawals gated on verification.
 - [ ] Verify client sandbox verification end to end with a real client account.
 - [x] Expand Users with all accounts, role/verification filters and sorting, and complete filtered CSV export; live signed-in filtered CSV downloaded and desktop/mobile checked.
@@ -145,7 +145,7 @@ Owner's list of 6 Dec 2026:
 - [x] Workers section removed for workers.
 - [x] Set button on calendars.
 - [x] Milestones tab replaced by Progress tab: progress bar + phase checkboxes; client notified in app.
-- [ ] Email copy of phase notifications — waits on an email sending domain.
+- [x] Email copy of phase notifications — sent as email copies of notifications (see below).
 - [ ] Check with two live accounts: two workers interested at once, chat file, dispute evidence file, Reject, ticking phases in the Progress tab, and a real 24-hour automatic approval — the owner's account has no assigned task, so these screens were not exercised; rules are covered by tests.
 
 Owner's second list of 6 Dec 2026:
@@ -198,7 +198,7 @@ Owner's second list of 6 Dec 2026:
 - [x] Keep overdue client cards mounted during timer expiry refresh; clear the Expired / Overdue badge on viewing with owner-checked persisted read status. Browser-only task checks and 40 rule tests pass.
 - [x] Slow background refresh timers (My Tasks 5s → 60s, notifications 15s → 120s, reminders every 5 min) and spread shared board refreshes; live rings still update screens at once.
 - [ ] Load-test before relying on 5,000 simultaneous members — needs a larger Lovable Cloud instance; not measured.
-- [ ] Email copies of pre-acceptance worker–client chats, notifications and support messages — waits on the owner setting up the email sending domain (emails must not quote chat text unless the owner says otherwise).
+- [x] Email copies of task notifications (incl. pre-acceptance chats and reminders), quotation alerts, team messages and support replies from frustfreeops.com; 4 rule tests pass, designs rendered, sender refuses a wrong token. A real inbox delivery is not yet confirmed.
 - [x] Add optional private milestone feedback attachments; browser-only upload/history/open checks and seven upload/revision tests pass; independent review clean.
 
 - [x] Replace the post-approval rehire prompt with Preferred Workers Yes/No, Pro-only; Free clients skip to rating. Five rule tests and browser-only fixed/hourly Yes/No checks pass; no real task or payment changed.
