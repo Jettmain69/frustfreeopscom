@@ -66,7 +66,7 @@ export function ExtraCharges({ task, userId, canPropose, onChanged }: { task: Ta
 export function TaskAftercare({ taskId, userId, onChanged }: { taskId: string; userId: string; onChanged?: () => void }) {
   const [task, setTask] = useState<Task | null>(null);
   const [note, setNote] = useState('');
-  const [mode, setMode] = useState<'propose' | 'dispute' | null>(null);
+  const [mode, setMode] = useState<'dispute' | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
@@ -97,7 +97,6 @@ export function TaskAftercare({ taskId, userId, onChanged }: { taskId: string; u
       {isClient && <div className="mt-2 flex gap-2"><Button size="sm" disabled={busy} onClick={() => void run(() => supabase.rpc('decide_revision_round', { _task_id: task.id, _accept: true }))}>Accept revision round</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => supabase.rpc('decide_revision_round', { _task_id: task.id, _accept: false }))}>Decline</Button></div>}
       {isWorker && <p className="mt-2 text-xs text-muted-foreground">Waiting for the client to respond.</p>}
     </div>}
-    {isWorker && preApproval && !task.worker_revision_proposal && mode !== 'propose' && <Button size="sm" variant="outline" onClick={() => setMode('propose')}>Request Revision Round</Button>}
     {task.status === 'approved' && isClient && <div className="space-y-2 text-sm">
       {canDispute(task, now)
         ? <><p className="text-muted-foreground">You can raise a dispute until {new Date(task.dispute_deadline!).toLocaleString()}.</p>
@@ -107,9 +106,9 @@ export function TaskAftercare({ taskId, userId, onChanged }: { taskId: string; u
         : <p className="text-muted-foreground">{task.auto_approved_at ? 'Approved automatically because the work was not reviewed within 24 hours. No further revisions or disputes are possible.' : task.delivered_final_at ? 'Marked as used/delivered final. Dispute rights were forfeited.' : 'The dispute window has closed.'}</p>}
     </div>}
     {mode && <div className="space-y-2">
-      <Label htmlFor="aftercare-note">{mode === 'propose' ? 'What changes do you propose?' : 'Dispute reason (optional)'}</Label>
+      <Label htmlFor="aftercare-note">Dispute reason (optional)</Label>
       <Textarea id="aftercare-note" maxLength={2000} value={note} onChange={e => setNote(e.target.value)} />
-      <div className="flex gap-2"><Button size="sm" disabled={busy || (mode === 'propose' && !note.trim())} onClick={() => void run(() => mode === 'propose' ? supabase.rpc('propose_revision_round', { _task_id: task.id, _note: note }) : supabase.rpc('review_submission', { _task_id: task.id, _action: 'dispute', _comment: note }))}>{mode === 'propose' ? 'Send proposal' : 'Raise dispute'}</Button><Button size="sm" variant="ghost" onClick={() => setMode(null)}>Cancel</Button></div>
+      <div className="flex gap-2"><Button size="sm" disabled={busy} onClick={() => void run(() => supabase.rpc('review_submission', { _task_id: task.id, _action: 'dispute', _comment: note }))}>Raise dispute</Button><Button size="sm" variant="ghost" onClick={() => setMode(null)}>Cancel</Button></div>
     </div>}
     {sentBack && <div className="rounded-md border border-border bg-muted/40 p-3 text-sm"><p className="font-semibold">{task.rejected_at ? 'The client rejected the work' : 'The client asked for changes'}</p><p className="mt-1 whitespace-pre-wrap break-words">{task.revision_note}</p><p className="mt-2 text-xs text-muted-foreground">{isWorker ? 'If these changes go beyond the original task, propose an extra charge below before you start; the client approves or declines it, and you can send a new amount if it is declined. Changes within the original task carry no extra charge.' : 'If the worker proposes an extra charge for these changes, you approve or decline it here before the work continues.'}</p></div>}
     {(task.status === 'approved' || task.status === 'resolved' || sentBack) && <ExtraCharges task={task} userId={userId} canPropose={isWorker} onChanged={onChanged} />}

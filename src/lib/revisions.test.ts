@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canOfferRevision, canRequestRevision, revisionNeedsMe, revisionStatusLabel, revisionTabVisible } from "./revisions";
+import { canRequestRevision, revisionNeedsMe, revisionStatusLabel, revisionTabVisible } from "./revisions";
 
 describe("revision round rules", () => {
   it("shows the tab only once work has been approved, or when a round already exists", () => {
@@ -18,12 +18,11 @@ describe("revision round rules", () => {
     expect(canRequestRevision("approved", [{ status: "declined" }, { status: "approved" }], true)).toBe(true);
   });
 
-  it("lets the worker offer a revision on approved work, one round at a time", () => {
-    expect(canOfferRevision("approved", [], false)).toBe(true);
-    expect(canOfferRevision("approved", [], true)).toBe(false);
-    expect(canOfferRevision("submitted", [], false)).toBe(false);
-    expect(canOfferRevision("approved", [{ status: "responded" }], false)).toBe(false);
-    expect(canOfferRevision("approved", [{ status: "declined" }], false)).toBe(true);
+  it("never lets workers initiate revisions after submission or approval", () => {
+    for (const status of ["locked", "submitted", "approved", "resolved"]) {
+      expect(canRequestRevision(status, [], false)).toBe(false);
+      expect(canRequestRevision(status, [{ status: "approved" }], false)).toBe(false);
+    }
   });
 
   it("asks the worker to respond first, then the client to decide", () => {

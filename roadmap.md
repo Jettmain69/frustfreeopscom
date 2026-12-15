@@ -209,3 +209,5 @@ Owner's second list of 6 Dec 2026:
 
 - [x] Remove budget ceilings from fixed/hourly posting, templates, quotations and re-opening, unlock price bands and remove High-Value Projects Coming Soon. 130 tests pass; browser-only $40,000 payment review and 10,000-hour form checks pass; no provider charge attempted.
 - [x] Recurring Tasks sections moved behind a View dropdown (Active Schedules, Paused Schedules, Upcoming Tasks, Past Recurrences); browser check confirms exactly one list shows at a time.
+
+- [x] Remove worker revision request/offer controls; five rule tests and browser checks with temporary submitted/approved tasks confirm client requests and worker responses remain.
