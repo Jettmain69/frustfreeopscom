@@ -212,3 +212,5 @@ Owner's second list of 6 Dec 2026:
 
 - [x] Remove worker revision request/offer controls; five rule tests and browser checks with temporary submitted/approved tasks confirm client requests and worker responses remain.
 - Done (15 Dec): gold changed to #FAE421, outlined Upgrade to Pro button in the left menu, frosted glass for Pro members, outlined search boxes and Search button.
+- Done (15 Dec): dark black-and-gold glass theme from the owner's brand board is the default look (gold gradient buttons, glass cards, bold italic headings); Light stays in the theme switch.
+- Waiting on the owner: the Positec Bold Italic font file; Exo 2 Bold Italic stands in for headings until it arrives (add an @font-face named 'Positec' and it takes over through --font-display).

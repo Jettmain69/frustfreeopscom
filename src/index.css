@@ -19,6 +19,10 @@
     /* Gold used as text or icon colour: deeper on light surfaces so it stays readable. */
     --primary-text: 48 100% 24%;
     --brand-yellow: 54 96% 55%;
+    /* Second gold (#FAB235): the far end of the brand gradient and the warm glow. */
+    --primary-deep: 38 95% 59%;
+    --gradient-gold: linear-gradient(135deg, hsl(54 96% 55%), hsl(38 95% 59%));
+    --font-display: 'Positec', 'Exo 2', 'Inter', system-ui, sans-serif;
     --brand-black: 0 0% 6%;
 
     --festive-red: 356 78% 56%;
@@ -75,27 +79,27 @@
 
   /* Black surfaces: dark mode, plus the parts that are always black (left menu, public header, hero, footer). */
   .dark, .surface-dark, .glass-rail-left, .public-header, .public-footer {
-    --background: 0 0% 6%;
+    --background: 40 12% 3.5%;
     --foreground: 0 0% 98%;
-    --card: 0 0% 9.5%;
+    --card: 42 16% 7.5%;
     --card-foreground: 0 0% 98%;
-    --popover: 0 0% 9.5%;
+    --popover: 42 16% 7.5%;
     --popover-foreground: 0 0% 98%;
     --primary: 54 96% 55%;
     --primary-foreground: 0 0% 6%;
-    --primary-text: 54 96% 58%;
-    --secondary: 0 0% 14.5%;
+    --primary-text: 52 96% 60%;
+    --secondary: 42 12% 13%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.5%;
-    --muted-foreground: 0 0% 68%;
-    --accent: 0 0% 16%;
+    --muted: 42 12% 12%;
+    --muted-foreground: 42 6% 68%;
+    --accent: 44 22% 15%;
     --accent-foreground: 0 0% 98%;
     --destructive: 0 72% 55%;
     --destructive-foreground: 0 0% 100%;
-    --border: 0 0% 18%;
-    --input: 0 0% 24%;
+    --border: 44 26% 17%;
+    --input: 44 22% 24%;
     --ring: 54 96% 55%;
-    --nav-foreground: 0 0% 74%;
+    --nav-foreground: 42 6% 74%;
   }
   .surface-dark, .glass-rail-left, .public-header, .public-footer { color: hsl(var(--foreground)); }
 
@@ -121,27 +125,37 @@
     --workspace-glass-shadow: 0 1px 2px hsl(0 0% 0% / 0.04);
     --workspace-glass-canvas: hsl(var(--background));
     /* Left menu: the selected row is flat gold with dark text. */
-    --nav-active: hsl(var(--primary));
+    --nav-active: var(--gradient-gold);
     --nav-active-foreground: 0 0% 6%;
   }
 
-  /* Pro members: frosted-glass workspace (AppHeader sets .pro-glass on <html>). The black left menu keeps its own values. */
+  /* Dark theme (the brand look): black canvas lit by gold glows, with frosted-glass cards edged in soft gold. */
+  html.dark {
+    --workspace-glass-surface: hsl(var(--card) / 0.55);
+    --workspace-glass-edge: hsl(46 70% 62% / 0.2);
+    --workspace-glass-shadow: 0 10px 30px hsl(0 0% 0% / 0.4), inset 0 1px 0 hsl(46 80% 80% / 0.07);
+    --workspace-glass-canvas:
+      radial-gradient(56rem 36rem at 0% 100%, hsl(var(--primary-deep) / 0.26), transparent 62%),
+      radial-gradient(48rem 32rem at 100% 0%, hsl(var(--primary) / 0.16), transparent 62%),
+      hsl(var(--background));
+  }
+  /* Pro members (AppHeader sets .pro-glass on <html>): brighter gold edges and a soft glow; frosted cards in light mode too. */
   html.pro-glass {
     --workspace-glass-surface: hsl(var(--card) / 0.58);
     --workspace-glass-edge: hsl(0 0% 100% / 0.75);
     --workspace-glass-shadow: 0 8px 28px hsl(0 0% 0% / 0.07), inset 0 1px 0 hsl(0 0% 100% / 0.6);
     --workspace-glass-canvas:
       radial-gradient(60rem 40rem at 88% -8%, hsl(var(--primary) / 0.28), transparent 62%),
-      radial-gradient(52rem 38rem at 4% 104%, hsl(var(--primary) / 0.18), transparent 62%),
+      radial-gradient(52rem 38rem at 4% 104%, hsl(var(--primary-deep) / 0.18), transparent 62%),
       hsl(var(--background));
   }
   html.pro-glass.dark {
-    --workspace-glass-surface: hsl(var(--card) / 0.55);
-    --workspace-glass-edge: hsl(0 0% 100% / 0.12);
-    --workspace-glass-shadow: 0 8px 28px hsl(0 0% 0% / 0.35), inset 0 1px 0 hsl(0 0% 100% / 0.06);
+    --workspace-glass-surface: hsl(var(--card) / 0.5);
+    --workspace-glass-edge: hsl(48 90% 62% / 0.42);
+    --workspace-glass-shadow: 0 10px 30px hsl(0 0% 0% / 0.4), 0 0 22px hsl(var(--primary-deep) / 0.1), inset 0 1px 0 hsl(46 80% 80% / 0.12);
     --workspace-glass-canvas:
-      radial-gradient(60rem 40rem at 88% -8%, hsl(var(--primary) / 0.16), transparent 62%),
-      radial-gradient(52rem 38rem at 4% 104%, hsl(var(--primary) / 0.1), transparent 62%),
+      radial-gradient(56rem 36rem at 0% 100%, hsl(var(--primary-deep) / 0.32), transparent 62%),
+      radial-gradient(48rem 32rem at 100% 0%, hsl(var(--primary) / 0.2), transparent 62%),
       hsl(var(--background));
   }
 
@@ -258,8 +272,12 @@
     border-right: 1px solid hsl(var(--border));
   }
   .app-gradient { background: var(--app-gradient); }
-  html.pro-glass main.workspace-theme { background: var(--workspace-glass-canvas); background-attachment: fixed; }
-  html.pro-glass main.workspace-theme :is(.bg-card, .glass-panel) {
+  html.dark body { background: var(--workspace-glass-canvas); background-attachment: fixed; }
+  html.dark :is(main.workspace-theme, main.public-theme, div.public-theme, .app-gradient) { background: transparent; }
+  html.dark .public-theme > section.bg-muted\/40 { background: hsl(var(--card) / 0.45); }
+  html.dark .hero-dark { background: radial-gradient(ellipse 70% 60% at 50% 100%, hsl(var(--primary-deep) / 0.3), transparent 70%); }
+  html.pro-glass:not(.dark) main.workspace-theme { background: var(--workspace-glass-canvas); background-attachment: fixed; }
+  :is(html.dark, html.pro-glass) main :is(.bg-card, .glass-panel), html.dark :is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]) {
     background: var(--workspace-glass-surface);
     border-color: var(--workspace-glass-edge);
     box-shadow: var(--workspace-glass-shadow);
@@ -361,6 +379,8 @@
     font-family: var(--font-sans);
     @apply font-semibold tracking-tight text-foreground;
   }
+  /* Brand display type for the main headings. */
+  h1, h2 { font-family: var(--font-display); font-style: italic; font-weight: 700; letter-spacing: 0; }
 }
 
 @layer utilities {
@@ -382,10 +402,12 @@
   .font-sans {
     font-family: var(--font-sans);
   }
+  /* Solid gold surfaces (buttons, tags, selected tabs, progress) carry the brand gradient #FAE421 to #FAB235. */
+  .bg-primary, .pro-tag, [data-state="active"][class*="data-[state=active]:bg-primary"] { background-image: var(--gradient-gold); }
 
   /* Legacy names kept for older sections; all now use the brand palette. */
   .text-gradient-purple {
-    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--brand-yellow)));
+    background: var(--gradient-gold);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
