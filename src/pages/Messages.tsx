@@ -122,7 +122,7 @@ const Messages = () => {
   const raw = params.get("member") ?? "";
   const selected = staff && (raw === "me" || UUID.test(raw)) ? raw : null;
   const select = (id: string) => setParams(prev => { const next = new URLSearchParams(prev); next.set("member", id); return next; });
-  if (!staff) return <AppLayout eyebrow="Messages" title="Messages" description="Your private conversation with the FrustFreeOps team. Notices and warnings from the team arrive here.">
+  if (!staff) return <AppLayout eyebrow="Messages" title="How can we help you ?" description="Your private conversation with the FrustFreeOps team. Notices and warnings from the team arrive here.">
     <div className="max-w-3xl"><Conversation memberId={null} /></div>
   </AppLayout>;
   return <AppLayout eyebrow="Messages" title="Member messages" description="Private conversations between the team and individual clients or workers. Members can only write to the team, never to each other.">
