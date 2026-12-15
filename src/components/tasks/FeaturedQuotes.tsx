@@ -3,6 +3,7 @@ import { ArrowRight, CheckCircle2, EyeOff, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { useHiddenQuotes, useQuoteCenter } from "@/hooks/use-quotes";
 import { toast } from "@/hooks/use-toast";
+import { payoutPopup, usePayoutGate } from "@/hooks/use-payout-gate";
 import { ToastAction } from "@/components/ui/toast";
 import { featuredForHome, quoteStatusLabel } from "@/lib/quotes";
 import { postedAgo } from "@/lib/explorer";
@@ -14,6 +15,7 @@ import { UserAvatar } from "@/components/app/UserAvatar";
 /** Home: Pro clients' open quotation requests, highlighted above the task rows. Workers get "I am interested" to send a quote. Shows nothing when there are none. */
 export function FeaturedQuotes() {
   const { role } = useAuth();
+  const { verified } = usePayoutGate();
   const { data } = useQuoteCenter();
   const { hiddenIds, hide, restore } = useHiddenQuotes();
   const featured = featuredForHome(data ?? []).filter(r => !hiddenIds.has(r.id)).slice(0, 6);
@@ -40,7 +42,7 @@ export function FeaturedQuotes() {
               <p className="mt-2 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{r.brief}</p>
               <div className="mt-4 flex flex-wrap gap-2"><Badge variant="secondary">{r.category}</Badge>{band && <Badge variant="outline">{priceBandLabel(band)}</Badge>}</div>
               <div className="mt-auto flex flex-wrap items-center gap-2 pt-4">
-                {canQuote && !mine && <Button size="sm" asChild><Link to={`/quotes?request=${r.id}&interested=1`}><CheckCircle2 aria-hidden="true" />I am interested</Link></Button>}
+                {canQuote && !mine && <Button size="sm" asChild><Link to={verified ? `/quotes?request=${r.id}&interested=1` : "/payout-setup"} onClick={() => { if (!verified) payoutPopup(); }}><CheckCircle2 aria-hidden="true" />I am interested</Link></Button>}
                 {canQuote && !mine && <Button size="sm" variant="ghost" onClick={() => void notInterested(r.id, r.title)}><EyeOff aria-hidden="true" />Not Interested</Button>}
                 {canQuote && mine && <p className="text-sm font-medium text-muted-foreground">{quoteStatusLabel(mine)}</p>}
                 <Button size="sm" variant="outline" asChild><Link to={`/quotes?request=${r.id}`}>{r.mine ? `View quotes (${r.threads.length})` : canQuote && mine ? "Open your quote" : "View brief"}</Link></Button>

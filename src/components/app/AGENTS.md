@@ -1,4 +1,4 @@
-- Use WorkerOnboardingGate with shared auth: unverified workers go to payout setup, while staff go to Admin without fabricating verification or bypassing financial eligibility.
+- WorkerOnboardingGate only requires sign-in; workers browse without payout setup. Every "I am interested" action calls usePayoutGate().requirePayout() (pop-up, then /payout-setup) and PayoutSetupNotice reminds unverified workers; the RPCs that commit a worker still check worker_payout_verified, so reading is open and taking work is not.
 - Clients have no onboarding gate (profile completion never blocks posting); worker eligibility is authoritative Whop payout approval, never a return-URL flag.
 - AppHeader renders the fixed left sidebar, 2xl right profile rail, mobile sheet and breadcrumbs; .workspace-theme pads for them so pages keep their own containers.
 - Clients need profiles.payment_method_on_file (set only by whop-webhook setup events or admin_set_payment_method) to post call-first projects or add/book call slots; DB triggers enforce it. Pay-first fixed-price tasks need no saved card.

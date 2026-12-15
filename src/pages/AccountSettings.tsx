@@ -35,7 +35,7 @@ export default function AccountSettings() {
     {role === 'worker' && profile && <ProfessionalProfileForm key={profile.user_id} />}
     {role === 'worker' && <section className="mt-8 border-y border-border py-6" aria-labelledby="verification-heading">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="verification-heading" className="text-xl font-semibold">Payout verification</h2><Badge variant={verified ? 'default' : 'outline'}><ShieldCheck className="mr-1 h-4 w-4" />{verified ? 'Verified' : 'Not verified'}</Badge></div>
-      <p className="mt-4 text-sm text-muted-foreground">{verified ? 'Your Whop payout verification is approved.' : 'Complete automated payout verification to start taking tasks.'}</p>
+      <p className="mt-4 text-sm text-muted-foreground">{verified ? 'Your Whop payout verification is approved.' : 'Add your payout details and link your bank account to take tasks and receive funds.'}</p>
       <Button asChild className="mt-4" variant="outline"><Link to="/payout-setup">{verified ? 'View verification' : 'Complete Payout Verification'}</Link></Button>
     </section>}
   </div></main>;

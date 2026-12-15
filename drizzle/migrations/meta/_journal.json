@@ -897,6 +897,13 @@
       "when": 1797347116559,
       "tag": "0127_avoid_repeated_message_read_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1797362775356,
+      "tag": "0128_worker_browse_before_payout_setup",
+      "breakpoints": true
     }
   ]
 }

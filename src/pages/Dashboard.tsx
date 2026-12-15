@@ -57,6 +57,8 @@ import { PaymentDue } from "@/components/tasks/PaymentDue";
 import { HourlyReview, HourlyTimer, useTaskTimer } from "@/components/tasks/HourlyWork";
 import { formatHours, hourlyAmount, hourlyLabel, hourlyOfferError, isHourly, reportedHoursError, secondsToHours, trackedSeconds } from "@/lib/hourly";
 import { workerPayoutVerified } from "@/lib/payouts";
+import { usePayoutGate } from "@/hooks/use-payout-gate";
+import { PayoutSetupNotice } from "@/components/app/PayoutSetupNotice";
 import { AppHeader } from "@/components/app/AppHeader";
 import { WorkerReputation } from "@/components/app/WorkerReputation";
 import { TaskProgressTrack } from "@/components/milestones/TaskProgressTrack";
@@ -256,6 +258,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   const isAdmin = teamRole !== null;
   const [chatTask, setChatTask] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by"> | null>(null);
   const workerQualified = workerPayoutVerified(profile);
+  const { requirePayout } = usePayoutGate();
   // Workers see when the client behind each task was last active.
   // Timeline opens the task workspace without the conversation; Messages opens it with it.
   const [workspaceNoChat, setWorkspaceNoChat] = useState(false);
@@ -789,7 +792,8 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         <div className="flex flex-col justify-between gap-6 border-b border-border pb-7 sm:flex-row sm:items-end">
           <div>
             <p className="mb-3 text-xs font-semibold uppercase text-primary">{isClient ? "Client workspace" : "Worker workspace"}</p>
-            <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl sm:text-4xl">{toolsOnly ? 'Client Tools' : 'My Tasks'}</h1>{!isClient && <Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge>}{isClient && <span className="flex flex-wrap items-center gap-2"><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>{!toolsOnly && <span className="text-sm text-muted-foreground">Unlimited task posts</span>}{!isPro && <Button asChild variant="outline" size="sm"><Link to="/upgrade">View Pro options</Link></Button>}</span>}</div>
+            {!toolsOnly && <PayoutSetupNotice />}
+            <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl sm:text-4xl">{toolsOnly ? 'Client Tools' : 'My Tasks'}</h1>{!isClient && workerQualified && <Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge>}{isClient && <span className="flex flex-wrap items-center gap-2"><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>{!toolsOnly && <span className="text-sm text-muted-foreground">Unlimited task posts</span>}{!isPro && <Button asChild variant="outline" size="sm"><Link to="/upgrade">View Pro options</Link></Button>}</span>}</div>
             {!toolsOnly && <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
               {isClient ? "Keep your posted work and deadlines together." : "The tasks you chose and the tasks you are working on. Find new tasks on Home and in Dashtask."}
             </p>}
@@ -939,9 +943,8 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   {!isClient && negotiations.some(n => n.task_id === task.id && n.status === 'active') && <p className="mt-4 text-sm font-medium text-primary">Interest sent · awaiting client decision</p>}
                   {!isClient && negotiations.some(n => n.task_id === task.id && n.status === 'declined') && <p className="mt-4 text-sm text-muted-foreground">The client declined your interest in this task</p>}
                   {!isClient && <div className="mt-3 sm:flex sm:justify-end"><ClientPresenceLine row={clientPresence[task.id]} /></div>}
-                  {!isClient && !workerQualified && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48">Complete automated payout verification to start taking tasks.</p>}
-                  {!isClient && workerQualified && canExpressInterest(negotiations.some(n => n.task_id === task.id && n.status === 'active'), negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
-                    <Button className="mt-4 w-full" size="sm" onClick={() => setInterestTask(task)} disabled={lockingTaskId !== null}>
+                  {!isClient && canExpressInterest(negotiations.some(n => n.task_id === task.id && n.status === 'active'), negotiations.some(n => n.task_id === task.id && n.status === 'declined')) && (
+                    <Button className="mt-4 w-full" size="sm" onClick={() => { if (requirePayout()) setInterestTask(task); }} disabled={lockingTaskId !== null}>
                       <CheckCircle2 aria-hidden="true" />I'm Interested
                     </Button>
                   )}

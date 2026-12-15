@@ -23,6 +23,8 @@ import { UserAvatar } from "./UserAvatar";
 import { PresenceDot } from "./WorkerCard";
 import { hourlyLabel, isHourly } from "@/lib/hourly";
 import { TaskPublicPlan } from "@/components/milestones/TaskPublicPlan";
+import { usePayoutGate } from "@/hooks/use-payout-gate";
+import { PayoutSetupNotice } from "./PayoutSetupNotice";
 import { PostExpiryCountdown } from "@/components/tasks/PostExpiryCountdown";
 import { postExpiresAt } from "@/lib/tasks";
 
@@ -40,6 +42,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   const { role, user, profile } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { requirePayout } = usePayoutGate();
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ["open-task-board", !!fast],
     queryFn: async () => {
@@ -120,7 +123,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
     navigate("/dashboard?tab=activity");
   };
 
-  const controls = <div className="mb-6 rounded-lg border border-border bg-card p-4 sm:p-5">
+  const controls = <><PayoutSetupNotice /><div className="mb-6 rounded-lg border border-border bg-card p-4 sm:p-5">
     <div className="flex flex-wrap gap-3">
       <div className="relative min-w-56 flex-1">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -146,7 +149,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
       </div>
     </div>
     <div id="task-results" className="scroll-mt-24" />
-  </div>;
+  </div></>;
 
   if (isLoading) return <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading tasks" />;
   const loadProblem = error ? (/payout verification/i.test((error as { message?: string }).message ?? "") ? "Complete payout verification to see open tasks here." : "Tasks could not be loaded. Please refresh.") : "";
@@ -161,7 +164,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
     ? <p className="text-sm font-medium text-primary">Interest sent · awaiting the client's decision</p>
     : t.declined ? <p className="text-sm font-medium text-muted-foreground">The client declined your interest in this task</p>
     : <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => { setDetails(null); setConfirming(t); }}><CheckCircle2 aria-hidden="true" />I'm Interested</Button>
+        <Button size="sm" onClick={() => { if (!requirePayout()) return; setDetails(null); setConfirming(t); }}><CheckCircle2 aria-hidden="true" />I'm Interested</Button>
         <Button size="sm" variant="outline" onClick={() => void hide(t)}><EyeOff aria-hidden="true" />Not Interested</Button>
       </div>);
   const poster = (t: BoardTask) => <div className="flex min-w-0 items-center gap-3">

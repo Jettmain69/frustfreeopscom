@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useNotifications } from "@/hooks/use-notifications";
 import { quoteCenterKey, useHiddenQuotes, useQuoteCenter } from "@/hooks/use-quotes";
 import { toast } from "@/hooks/use-toast";
+import { usePayoutGate } from "@/hooks/use-payout-gate";
 import { money } from "@/lib/currency";
 import { postedAgo } from "@/lib/explorer";
 import { QUOTE_LIMITS, canDecideQuote, canSendQuote, canUseQuotations, quoteOfferError, quoteStatusLabel, todayIso, type QuoteRequest, type QuoteThread } from "@/lib/quotes";
@@ -147,7 +148,8 @@ function WorkerQuote({ request, startOpen }: { request: QuoteRequest; startOpen:
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const mine = request.threads.find(t => t.worker_id === user?.id);
-  const [editing, setEditing] = useState(startOpen && !mine?.offer_id);
+  const { verified, requirePayout } = usePayoutGate();
+  const [editing, setEditing] = useState(startOpen && !mine?.offer_id && verified);
   const [amount, setAmount] = useState(mine?.offer_amount != null ? String(mine.offer_amount) : "");
   const [details, setDetails] = useState(mine?.offer_details ?? "");
   const [formError, setFormError] = useState("");
@@ -180,7 +182,7 @@ function WorkerQuote({ request, startOpen }: { request: QuoteRequest; startOpen:
       </div>}
       {!mine?.offer_id && canQuote && !editing && <div className="rounded-lg border border-primary/40 bg-primary/5 p-5">
         <p className="text-sm text-muted-foreground">Tell the client you want this project and send your price. Other workers can quote too; the client picks one.</p>
-        <Button className="mt-3" onClick={() => setEditing(true)}>I am interested</Button>
+        <Button className="mt-3" onClick={() => { if (requirePayout()) setEditing(true); }}>I am interested</Button>
       </div>}
       {canQuote && editing && <form className="space-y-3 rounded-lg border border-primary/40 bg-card p-5" onSubmit={submit} noValidate>
         <div className="w-full space-y-2 sm:w-56"><Label htmlFor="quote-offer-amount">Your price in USD</Label><CurrencyInput id="quote-offer-amount" min="0" placeholder="0.00" value={amount} onChange={e => setAmount(e.target.value)} /></div>

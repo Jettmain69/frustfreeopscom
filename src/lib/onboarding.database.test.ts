@@ -65,6 +65,7 @@ it('synchronizes verified identity only for live Whop-approved workers', async (
   expect((await db.query<{v:boolean}>('SELECT public.worker_payout_verified($1) v',[approved])).rows[0].v).toBe(true);
   expect((await db.query<{v:boolean}>('SELECT public.worker_payout_verified($1) v',[pending])).rows[0].v).toBe(false);
 });
+// Historic rule of migration 0042. Since 0128 workers browse before payout setup: see worker-browse.database.test.ts.
 it('blocks pending workers from both feeds and direct open-task reads', async () => {
   await asUser(pending);
   await expect(db.query('SELECT public.worker_task_feed()')).rejects.toThrow('Complete automated payout verification');
