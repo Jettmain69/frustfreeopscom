@@ -1001,7 +1001,6 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
               {showNegotiationActions(n, isClient) && <div className="mt-auto flex flex-wrap gap-2">
                 {isClient && waiting && <Button size="sm" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: n.task_id, worker: n.worker_name, title: n.title, accept: true })}><CheckCircle2 aria-hidden="true" />Accept</Button>}
                 {isClient && waiting && <Button size="sm" variant="outline" disabled={decisionBusy} onClick={() => setDecision({ id: n.id, taskId: n.task_id, worker: n.worker_name, title: n.title, accept: false })}>Decline</Button>}
-                <Button size="sm" variant="outline" onClick={() => n.status === 'accepted' ? void openSelectedTaskChat(n.task_id) : setSelectedNegotiationId(n.id)}>{n.status === 'accepted' ? "Messages" : isClient ? (waiting ? "Chat with worker" : "View request") : "View request"}<TaskMessageBadge taskId={n.task_id} negotiationId={n.status === 'accepted' ? undefined : n.id} /></Button>
                 {isClient && <Button asChild size="sm" variant="ghost"><Link to={`/workers/${n.worker_id}`}>View profile</Link></Button>}
               </div>}
             </article>
