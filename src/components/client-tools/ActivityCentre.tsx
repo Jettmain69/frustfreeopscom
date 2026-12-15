@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { activityLabels, transactionAmounts, type ActivityRecord } from '@/lib/client-tools';
+import { activityLabels, activityStatusLabel, activityStatuses, transactionAmounts, type ActivityRecord } from '@/lib/client-tools';
 import { money } from '@/lib/currency';
 import { ToolLoading } from './ToolShared';
 
@@ -45,7 +45,7 @@ export function ActivityCentre({ onOpenTask }: { onOpenTask: (id: string) => voi
       <div className="relative"><Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" aria-hidden="true" /><Input aria-label="Search activity" placeholder="Search by task, worker, category or task ID" className="search-outline pl-9" value={typed} onChange={e => setTyped(e.target.value)} /></div>
       <Select value={f.range} onValueChange={v => update('range', v)}><SelectTrigger aria-label="Activity date range"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="today">Today</SelectItem><SelectItem value="7">Last 7 Days</SelectItem><SelectItem value="30">Last 30 Days</SelectItem><SelectItem value="custom">Custom Range</SelectItem><SelectItem value="all">All Time</SelectItem></SelectContent></Select>
       <Select value={f.type} onValueChange={v => update('type', v)}><SelectTrigger aria-label="Activity type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All event types</SelectItem>{eventTypes.map(t => <SelectItem key={t} value={t}>{activityLabels[t]}</SelectItem>)}</SelectContent></Select>
-      <Select value={f.status} onValueChange={v => update('status', v)}><SelectTrigger aria-label="Activity status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{['successful', 'pending', 'failed', 'cancelled'].map(s => <SelectItem key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>)}</SelectContent></Select>
+      <Select value={f.status} onValueChange={v => update('status', v)}><SelectTrigger aria-label="Activity status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{activityStatuses.map(s => <SelectItem key={s} value={s}>{activityStatusLabel(s)}</SelectItem>)}</SelectContent></Select>
       <Select value={f.sort} onValueChange={v => update('sort', v)}><SelectTrigger aria-label="Activity sort"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="newest">Newest First</SelectItem><SelectItem value="oldest">Oldest First</SelectItem></SelectContent></Select>
       <Button variant="outline" disabled={!filtered && typed === ''} onClick={clear}>Clear All Filters</Button>
     </div>
@@ -55,13 +55,13 @@ export function ActivityCentre({ onOpenTask }: { onOpenTask: (id: string) => voi
     {query.data && !list.length && <p className="py-6 text-muted-foreground">No activity matches these filters.</p>}
     <div className={`divide-y divide-border ${query.isPlaceholderData ? 'opacity-60' : ''}`}>{list.map(r => <article key={r.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{activityLabels[r.event] ?? r.event}</h3><Badge variant="outline" className="capitalize">{r.status}</Badge></div>
+        <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{activityLabels[r.event] ?? r.event}</h3><Badge variant="outline">{activityStatusLabel(r.status)}</Badge></div>
         <Button variant="link" className="h-auto max-w-full whitespace-normal p-0 text-left" onClick={() => onOpenTask(r.task_id)}>{r.title}</Button>
         <p className="text-xs text-muted-foreground">{[r.category, r.pricing_type === 'hourly' ? 'Hourly' : r.pricing_type === 'fixed' ? 'Fixed price' : null, r.worker_name ? `Worker: ${r.worker_name}` : null].filter(Boolean).join(' · ')}</p>
         <p className="break-all text-xs text-muted-foreground">Task {r.task_id}</p>
         <time className="mt-1 block text-xs text-muted-foreground" dateTime={r.created_at}>{new Date(r.created_at).toLocaleString()}</time>
       </div>
-      {r.transaction_reference && <Button variant="outline" size="sm" onClick={() => setTransaction(r)}><Receipt aria-hidden="true" />Transaction details</Button>}
+      {r.transaction && <Button variant="outline" size="sm" onClick={() => setTransaction(r)}><Receipt aria-hidden="true" />Transaction details</Button>}
     </article>)}</div>
     {total > 30 && <div className="flex flex-wrap items-center justify-between gap-3"><Button variant="outline" disabled={page === 0 || query.isFetching} onClick={() => setPage(page - 1)}>Previous</Button><p className="text-sm">Page {page + 1} of {Math.ceil(total / 30)}</p><Button variant="outline" disabled={(page + 1) * 30 >= total || query.isFetching} onClick={() => setPage(page + 1)}>Next</Button></div>}
     <Dialog open={!!transaction} onOpenChange={o => { if (!o) setTransaction(null); }}>
@@ -70,12 +70,12 @@ export function ActivityCentre({ onOpenTask }: { onOpenTask: (id: string) => voi
         {transaction && <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           {amounts.map(a => <div key={a.label} className={a.label === 'Total' ? 'font-semibold' : ''}><dt className="text-muted-foreground">{a.label}</dt><dd className="tabular-nums">{money(a.amount)} {currency}</dd></div>)}
           <div><dt className="text-muted-foreground">Event</dt><dd>{activityLabels[transaction.event] ?? transaction.event}</dd></div>
-          <div><dt className="text-muted-foreground">Status</dt><dd className="capitalize">{transaction.status}</dd></div>
+          <div><dt className="text-muted-foreground">Status</dt><dd>{activityStatusLabel(transaction.status)}</dd></div>
           {transaction.transaction?.paid_at && <div><dt className="text-muted-foreground">Paid on</dt><dd>{new Date(transaction.transaction.paid_at).toLocaleString()}</dd></div>}
           <div><dt className="text-muted-foreground">Recorded at</dt><dd>{new Date(transaction.created_at).toLocaleString()}</dd></div>
           {transaction.worker_name && <div><dt className="text-muted-foreground">Worker</dt><dd className="break-words">{transaction.worker_name}</dd></div>}
           {transaction.category && <div><dt className="text-muted-foreground">Category</dt><dd className="break-words">{transaction.category}</dd></div>}
-          <div className="sm:col-span-2"><dt className="text-muted-foreground">Payment reference</dt><dd className="break-all">{transaction.transaction_reference}</dd></div>
+          <div className="sm:col-span-2"><dt className="text-muted-foreground">Payment reference</dt><dd className="break-all">{transaction.transaction_reference ?? 'Not recorded'}</dd></div>
           <div className="sm:col-span-2"><dt className="text-muted-foreground">Task ID</dt><dd className="break-all">{transaction.task_id}</dd></div>
         </dl>}
         <Button variant="outline" onClick={() => { if (transaction) onOpenTask(transaction.task_id); setTransaction(null); }}>Open the task</Button>

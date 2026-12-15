@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { taskConfigurationSchema, filterSpending, spendingStats, periodDifference, type SpendingRecord } from './client-tools';
+import { taskConfigurationSchema, filterSpending, spendingStats, spendingReportCsv, periodDifference, activityStatusLabel, type SpendingRecord } from './client-tools';
 import { noPickDrafts, NO_PICK_DRAFT_TAG } from './client-tools';
 const fixed={title:'Banner',description:'Create a banner',category:'Design',pricing_type:'fixed',fixed_price:'100',hourly_rate:'',max_hours:'',deadline:'2027-01-01T12:00',tags:['Design'],urgent:false};
 describe('reusable task configuration',()=>{
@@ -12,6 +12,19 @@ describe('spending insights',()=>{
   it('combines date, category, pricing type and currency filters',()=>{const f=filterSpending(records,{from:'2026-12-01',to:'2026-12-31',category:'Design',type:'fixed',currency:'USD'});expect(f.map(r=>r.id)).toEqual(['payment:1','refund:1']);expect(spendingStats(f).total).toBe(88);});
   it('accounts for returned funds without counting a task twice',()=>{const stats=spendingStats(records.filter(r=>r.currency==='USD'));expect(stats.total).toBe(138);expect(stats.completed).toBe(2);expect(stats.averageCost).toBe(69);});
   it('does not invent a percentage with zero previous spending',()=>{expect(periodDifference(108,0)).toEqual({difference:108,percent:null});expect(periodDifference(150,100)).toEqual({difference:50,percent:50});});
+  it('downloads the filtered totals, chart figures and transactions as a CSV report',()=>{
+    const filters={from:'2026-12-01',to:'2026-12-31',category:'Design',type:'fixed',currency:'USD'};
+    const filtered=filterSpending(records,filters);
+    const csv=spendingReportCsv(filtered,filters,44,{label:'This Month vs Last Month',current:88,previous:50,difference:38,percent:76},new Date('2026-12-15T20:00:00Z'));
+    expect(csv).toContain('"Total Actual Spending","88","USD"');expect(csv).toContain('"Average Monthly Spending","44","USD"');
+    expect(csv).toContain('"Period Comparison","This Month vs Last Month"');expect(csv).toContain('"Difference (%)","76"');
+    expect(csv).toContain('"2026-12","88","USD"');expect(csv).toContain('"Monthly Spending Trend"');expect(csv).toContain('"Fixed vs Hourly Spending"');
+    expect(csv).toContain('"whop:pay_1"');expect(csv).toContain('"pay_1","-20","USD"');expect(csv).not.toContain('"Research"');expect(csv).not.toContain('"Foreign"');
+  });
+});
+
+describe('activity status wording',()=>{
+  it('never displays taken_down as a raw code or as successful',()=>{expect(activityStatusLabel('taken_down')).toBe('Taken down');expect(activityStatusLabel('disputed')).toBe('Disputed');});
 });
 
 describe('No pick drafts', () => {

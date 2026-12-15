@@ -34,7 +34,35 @@ export function spendingStats(records: SpendingRecord[]) {
   return { total, completed: completedIds.size, averageCost: completedIds.size ? completedCost / completedIds.size : 0, months: [...months].sort(([a], [b]) => a.localeCompare(b)).map(([name, amount]) => ({ name, amount })), categories: [...categories].map(([name, amount]) => ({ name, amount })).sort((a,b) => b.amount-a.amount), types: ['fixed','hourly'].map(name => ({ name, amount: types.get(name) ?? 0 })) };
 }
 export function periodDifference(current: number, previous: number) { return { difference: current - previous, percent: previous > 0 ? (current - previous) / previous * 100 : null }; }
+
+export type SpendingReportComparison = { label: string; current: number; previous: number; difference: number; percent: number | null };
+// Quote every field and neutralise formulas in user-supplied text before opening the report in a spreadsheet.
+function reportCell(value: string | number | null) {
+  const text = String(value ?? '');
+  const safe = typeof value === 'string' && (/^[\s]*[=+\-@]/.test(text) || /^[\t\r\n]/.test(text)) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+export function spendingReportCsv(records: SpendingRecord[], filters: SpendingFilters, averageMonthlySpending: number, comparison: SpendingReportComparison, generatedAt = new Date()) {
+  const stats = spendingStats(records);
+  const thisMonth = generatedAt.toISOString().slice(0, 7);
+  const monthTotal = records.filter(r => r.at.slice(0, 7) === thisMonth).reduce((sum, r) => sum + Number(r.amount), 0);
+  const rows: (string | number | null)[][] = [
+    ['Spending Insights report'], ['Generated (UTC)', generatedAt.toISOString()],
+    ['From', filters.from || 'All time'], ['To', filters.to || 'All time'], ['Category', filters.category === 'all' ? 'All categories' : filters.category], ['Payment type', filters.type === 'all' ? 'All payment types' : filters.type], ['Currency', filters.currency],
+    [], ['Summary'], ['Total Actual Spending', stats.total, filters.currency], ['Current-Month Spending', monthTotal, filters.currency], ['Average Monthly Spending', averageMonthlySpending, filters.currency], ['Completed Tasks', stats.completed], ['Average Cost per Completed Task', stats.averageCost, filters.currency], ['Highest-Spending Category', stats.categories[0]?.name ?? '—'],
+    [], ['Period Comparison', comparison.label], ['Current period', comparison.current, filters.currency], ['Previous period', comparison.previous, filters.currency], ['Difference', comparison.difference, filters.currency], ['Difference (%)', comparison.percent],
+    [], ['Monthly Spending Trend'], ['Month', 'Amount', 'Currency'], ...stats.months.map(row => [row.name, row.amount, filters.currency]),
+    [], ['Spending by Category'], ['Category', 'Amount', 'Currency'], ...stats.categories.map(row => [row.name, row.amount, filters.currency]),
+    [], ['Fixed vs Hourly Spending'], ['Payment type', 'Amount', 'Currency'], ...stats.types.map(row => [row.name, row.amount, filters.currency]),
+    [], ['Transactions'], ['Date (UTC)', 'Task', 'Task ID', 'Category', 'Payment type', 'Task status', 'Reference', 'Amount', 'Currency'],
+    ...records.map(r => [r.at, r.title, r.task_id, r.category, r.pricing_type, r.task_status, r.reference ?? 'Confirmed payment', Number(r.amount), r.currency]),
+  ];
+  return '\uFEFF' + rows.map(row => row.map(reportCell).join(',')).join('\r\n');
+}
+
 export const activityLabels: Record<string,string> = { creation: 'Task Creation', assignment: 'Task Assignment', submission: 'Submission', revision: 'Revision', completion: 'Completion', payment: 'Payment', refund: 'Refund', cancellation: 'Cancellation', dispute: 'Dispute', other: 'Other' };
+export const activityStatuses = ['successful', 'pending', 'failed', 'cancelled', 'disputed', 'taken_down'];
+export const activityStatusLabel = (status: string) => status === 'taken_down' ? 'Taken down' : status.charAt(0).toUpperCase() + status.slice(1);
 
 export type ActivityTransaction = { work?: number | null; fee?: number | null; hourly_rate?: number | null; hours?: number | null; paid_at?: string | null; received?: number | null; refund?: number | null; currency?: string | null; task_status?: string | null };
 export type ActivityRecord = { id: string; task_id: string; title: string; created_at: string; event: string; status: string; transaction_reference: string | null; category: string | null; pricing_type: string | null; worker_name: string | null; transaction: ActivityTransaction | null };

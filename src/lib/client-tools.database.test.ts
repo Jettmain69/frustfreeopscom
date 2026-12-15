@@ -33,9 +33,12 @@ describe('Client Tools server permissions and persistence',()=>{
     await db.exec(`ALTER TABLE public.tasks ADD COLUMN hourly_rate numeric, ADD COLUMN hours_worked numeric; ALTER TABLE public.profiles ADD COLUMN name text; UPDATE public.profiles SET name='Asha Worker' WHERE user_id='${worker}';
       CREATE TABLE public.task_time_entries(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),task_id uuid,worker_id uuid,started_at timestamptz DEFAULT now(),ended_at timestamptz);`);
     await db.exec(readFileSync(new URL('../../drizzle/migrations/0113_activity_transactions_search_pro_favorites_hourly_timer.sql',import.meta.url),'utf8'));
+    const spellingSql=readFileSync(new URL('../../drizzle/migrations/0125_british_spelling_messages.sql',import.meta.url),'utf8');
+    await db.exec(spellingSql.slice(spellingSql.indexOf('CREATE OR REPLACE FUNCTION public.set_favorite_worker')));
     await db.exec(readFileSync(new URL('../../drizzle/migrations/0119_remove_hourly_24_hour_ceiling.sql',import.meta.url),'utf8'));
     const budgetSql=readFileSync(new URL('../../drizzle/migrations/0120_remove_task_budget_upper_limits.sql',import.meta.url),'utf8');
     await db.exec(budgetSql.slice(budgetSql.indexOf('-- Saved configurations'),budgetSql.indexOf('-- Existing fixed-price placements')));
+    await db.exec(readFileSync(new URL('../../drizzle/migrations/0129_accurate_activity_statuses_and_transactions.sql',import.meta.url),'utf8'));
     await as(client);
   },30000);
   afterAll(async()=>{await db?.close();});
@@ -83,6 +86,19 @@ describe('Client Tools server permissions and persistence',()=>{
     expect(found.total).toBe(1);expect(found.records[0]).toMatchObject({event:'completion',transaction_reference:'whop:pay_done',worker_name:'Asha Worker'});expect(Number(found.records[0].transaction?.work)).toBe(50);expect(Number(found.records[0].transaction?.fee)).toBe(4);
     expect((await db.query<R>("SELECT public.client_activity_records(NULL,NULL,NULL,'asha',NULL,false,0) AS r")).rows[0].r.total).toBeGreaterThan(0);
     expect((await db.query<R>("SELECT public.client_activity_records(NULL,NULL,NULL,'no such task',NULL,false,0) AS r")).rows[0].r.total).toBe(0);
+  });
+  it('labels disputed and taken-down tasks correctly and keeps transaction details without an old payment reference',async()=>{
+    await as(client);
+    const disputed=(await db.query<{id:string}>("INSERT INTO public.tasks(client_id,title,category,price,paid_at,payment_reference,status) VALUES($1,'Disputed work','Design',60,now(),'whop:pay_disputed','disputed') RETURNING id",[client])).rows[0].id;
+    const takenDown=(await db.query<{id:string}>("INSERT INTO public.tasks(client_id,title,category,price,status) VALUES($1,'Taken down work','Design',60,'taken_down') RETURNING id",[client])).rows[0].id;
+    const legacy=(await db.query<{id:string}>("INSERT INTO public.tasks(client_id,title,category,price,platform_fee,paid_at,status) VALUES($1,'Legacy completion','Design',40,2.4,now(),'resolved') RETURNING id",[client])).rows[0].id;
+    await db.query("INSERT INTO public.task_events(task_id,event,task_state,previous_state) VALUES($1,'changed',$2,$3),($4,'changed',$5,$6),($7,'changed',$8,$9)",[disputed,{status:'disputed',paid_at:'2026-12-01',payment_reference:'whop:pay_disputed'},{status:'locked'},takenDown,{status:'taken_down'},{status:'open'},legacy,{status:'resolved',paid_at:'2026-12-01'},{status:'submitted',paid_at:'2026-12-01'}]);
+    type R={r:{records:{title:string;status:string;transaction_reference:string|null;transaction:{work:number}|null}[]}};
+    const records=(await db.query<R>('SELECT public.client_activity_records() AS r')).rows[0].r.records;
+    expect(records.find(r=>r.title==='Disputed work')?.status).toBe('disputed');
+    expect(records.find(r=>r.title==='Taken down work')?.status).toBe('taken_down');
+    const completion=records.find(r=>r.title==='Legacy completion');
+    expect(completion?.status).toBe('successful');expect(completion?.transaction_reference).toBeNull();expect(Number(completion?.transaction?.work)).toBe(40);
   });
   it('lets only Pro clients add favorites, while a Free client can still remove one',async()=>{
     await as(client);await db.query('SELECT public.set_favorite_worker($1,true)',[worker]);expect(await count('favorite_workers')).toBeGreaterThan(0);
