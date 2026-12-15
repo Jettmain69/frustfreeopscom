@@ -19,6 +19,10 @@ export default {
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
       },
+      textColor: {
+        // Gold as text uses a deeper shade on light surfaces (see --primary-text).
+        primary: { DEFAULT: "hsl(var(--primary-text))", foreground: "hsl(var(--primary-foreground))" },
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

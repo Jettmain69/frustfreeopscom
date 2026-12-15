@@ -106,11 +106,11 @@ function AccountMenu() {
 function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {
   return (
     <div className="flex h-full flex-col gap-6 p-4">
-      <Link to="/home" onClick={onNavigate} aria-label="FrustFreeOps Home" className="px-2 pt-3"><span className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-7 brightness-0 dark:invert" /><SantaHat className="-left-[2px] -top-[10px] h-[18px] w-[21px]" /></span></Link>
+      <Link to="/home" onClick={onNavigate} aria-label="FrustFreeOps Home" className="px-2 pt-3"><span className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-7" /><SantaHat className="-left-[2px] -top-[10px] h-[18px] w-[21px]" /></span></Link>
       <FestiveBells />
       <div className="flex flex-1 flex-col overflow-y-auto"><div className="my-auto p-2"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div></div>
       <ThemeToggle />
-      <div className="glass-panel glass-shine rounded-2xl p-1"><AccountMenu /></div>
+      <div className="glass-panel rounded-xl p-1"><AccountMenu /></div>
     </div>
   );
 }
@@ -129,7 +129,7 @@ function ProfileRail() {
   );
   return (
     <aside aria-label="Your profile" className="glass-rail fixed inset-y-0 right-0 z-30 hidden w-72 overflow-y-auto p-6 2xl:block">
-      <div className="glass-panel glass-shine rounded-2xl p-5 text-center">
+      <div className="glass-panel rounded-xl p-5 text-center">
         <UserAvatar name={profile.name} path={profile.avatar_url} className="mx-auto h-16 w-16" fallbackClassName="text-lg" />
         <p className="mt-3 truncate font-semibold">{profile.name}</p>
         <p className="text-xs capitalize text-muted-foreground">{teamRole ? `Admin · ${role ?? ""}` : role}{profile.plan === "pro" ? " · Pro" : ""}</p>
@@ -140,7 +140,7 @@ function ProfileRail() {
             : <Pill ok={complete} yes="Profile complete" no="Profile incomplete" />}
         </div>
       </div>
-      <div className="glass-panel mt-4 rounded-2xl p-3">
+      <div className="glass-panel mt-4 rounded-xl p-3">
         <p className="px-2 pb-2 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Quick links</p>
         {quick.map(q => <Link key={q.label} to={q.to} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium hover:bg-primary/10"><q.icon className="h-4 w-4 text-primary" />{q.label}{"pro" in q && q.pro && <ProTag className="ml-auto" />}</Link>)}
       </div>
@@ -163,9 +163,9 @@ export function AppHeader() {
       <aside className="panel-gradient glass-rail-left fixed inset-y-0 left-0 z-40 hidden w-60 shadow-sm lg:block"><SidebarBody onNotifications={() => setNotificationsOpen(true)} /></aside>
       <ProfileRail />
       <FestiveSnow />
-      <div className="sticky top-0 z-30 flex h-14 items-center gap-3 bg-background/90 px-4 backdrop-blur lg:hidden">
+      <div className="surface-dark sticky top-0 z-30 flex h-14 items-center gap-3 bg-background px-4 lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" /></button>
-        <Link to="/home" aria-label="FrustFreeOps Home" className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-6 brightness-0 dark:invert" /><SantaHat className="-left-[2px] -top-[9px] h-[15px] w-[18px]" /></Link>
+        <Link to="/home" aria-label="FrustFreeOps Home" className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-6" /><SantaHat className="-left-[2px] -top-[9px] h-[15px] w-[18px]" /></Link>
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="panel-gradient glass-rail-left w-64 p-0"><SheetTitle className="sr-only">Navigation</SheetTitle><SidebarBody onNavigate={() => setOpen(false)} onNotifications={() => setNotificationsOpen(true)} /></SheetContent>

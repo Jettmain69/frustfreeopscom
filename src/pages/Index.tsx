@@ -31,9 +31,9 @@ const Index = () => (
   <main className="public-theme min-h-screen bg-background text-foreground">
     <SEO title="FrustFreeOps | Post a Task. Get It Done Fast." description="FrustFreeOps is a task marketplace for quick paid work where clients post paid tasks and available workers lock and complete them to earn money, without monthly retainers or a hiring process." path="/" />
     <Header />
-    <section id="hero" className="container scroll-mt-16 px-6 pb-16 pt-28 lg:pb-20 lg:pt-32">
-      <div className="mx-auto max-w-4xl text-center">
-        <img src={logoIcon} alt="" aria-hidden="true" className="mx-auto mb-4 h-12 w-12" />
+    <section id="hero" className="surface-dark hero-dark scroll-mt-16">
+      <div className="container px-6 pb-16 pt-28 lg:pb-20 lg:pt-32"><div className="mx-auto max-w-4xl text-center">
+        <img src={logoIcon} alt="" aria-hidden="true" className="mx-auto mb-4 h-14 w-14 rounded-xl" />
         <p className="mb-3 text-xl font-semibold">FrustFreeOps</p>
         <p className="mb-5 text-sm font-medium text-muted-foreground">The task marketplace for quick paid work</p>
         <h1 className="text-4xl font-bold leading-tight md:text-5xl lg:text-6xl">Connecting <span className="text-primary">Intent</span> with <span className="text-primary">Impact</span></h1>
@@ -42,7 +42,7 @@ const Index = () => (
           <Button asChild size="lg" className="px-8 text-base"><Link to="/auth?mode=signup&role=client">Post a Task <ArrowRight className="h-4 w-4" /></Link></Button>
           <Button asChild size="lg" variant="outline" className="px-8 text-base"><Link to="/auth?mode=signup&role=worker">Find Work <Search className="h-4 w-4" /></Link></Button>
         </div>
-      </div>
+      </div></div>
     </section>
     <section aria-label="Task marketplace benefits" className="border-y border-border bg-muted/40">
       <dl className="container grid gap-8 px-6 py-10 sm:grid-cols-3">

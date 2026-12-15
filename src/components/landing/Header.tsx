@@ -52,7 +52,7 @@ export const Header = () => {
       <div className="container px-4 sm:px-6">
         <div className="flex h-16 items-center justify-between gap-4">
           <Link to="/#hero" aria-label="FrustFreeOps home" onClick={() => onNavigate("/#hero")} className="shrink-0">
-            <img src={logoFull} alt="FrustFreeOps" className="h-6 brightness-0 dark:invert sm:h-7" />
+            <img src={logoFull} alt="FrustFreeOps" className="h-6 sm:h-7" />
           </Link>
           <nav aria-label="Main navigation" className="hidden items-center gap-2 md:flex">
             {navLinks.map(link => <Link key={link.label} to={link.href} onClick={() => onNavigate(link.href)} aria-current={active(link.href) ? "page" : undefined} className="public-nav-link px-3 py-2 text-sm font-medium">{link.label}</Link>)}

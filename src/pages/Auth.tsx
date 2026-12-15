@@ -185,11 +185,11 @@ const Auth = () => {
   };
 
   return (
-    <main className="workspace-theme min-h-screen bg-background text-foreground">
-      <header className="border-b border-border">
+    <main className="workspace-theme min-h-screen bg-background text-foreground lg:pl-0 2xl:pr-0">
+      <header className="surface-dark border-b border-border bg-background">
         <div className="container flex h-16 items-center justify-between px-6">
           <Link to="/" aria-label="FrustFreeOps home" className="flex items-center">
-            <img src={logoFull} alt="FrustFreeOps" className="h-7 brightness-0 invert" />
+            <img src={logoFull} alt="FrustFreeOps" className="h-7" />
           </Link>
           <Button asChild variant="outline" size="sm">
             <Link to="/">Back to site</Link>
