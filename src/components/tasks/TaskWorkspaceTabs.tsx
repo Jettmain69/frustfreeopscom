@@ -51,7 +51,7 @@ export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = fals
   const hourlyProgress = hourlyProjectProgress(task.status);
   const showMilestones = !hourly && (Boolean(plan.data?.blueprint) || (task.status === "locked" && plan.data?.price != null && milestoneEligible(plan.data.price)));
   const started = task.locked_by !== null && ["locked", "submitted", "approved", "disputed", "resolved"].includes(task.status);
-  // A client opening "Worker details" before a worker is on the task still sees every section, each saying when it opens.
+  // A client opening "Review worker" before a worker is on the task still sees every section, each saying when it opens.
   const awaitingWorker = isClient && !started && !hideMessages;
   // A post that closed without a worker (expired, taken down, cancelled) keeps the same sections, worded for the past.
   const neverStarted = awaitingWorker && clientTaskGroup(task.status) !== "ongoing";
