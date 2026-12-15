@@ -5,6 +5,7 @@ import { SEO } from "@/components/SEO";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import logoIcon from "@/assets/logo-icon.svg";
+import logoFull from "@/assets/logo-full.svg";
 
 const clientSteps = [
   { icon: ClipboardList, title: "Post what you need", text: "Describe the task, choose a category, and set your budget and deadline. Pay securely and it goes live right away." },
@@ -34,7 +35,8 @@ const Index = () => (
     <section id="hero" className="surface-dark hero-dark scroll-mt-16">
       <div className="container px-6 pb-16 pt-28 lg:pb-20 lg:pt-32"><div className="mx-auto max-w-4xl text-center">
         <img src={logoIcon} alt="" aria-hidden="true" className="mx-auto mb-4 h-14 w-14 rounded-xl" />
-        <p className="mb-3 text-xl font-semibold">FrustFreeOps</p>
+        {/* The name in the logo's own lettering: the wordmark part of the original logo file, cropped, not re-typed. */}
+        <svg role="img" aria-label="FrustFreeOps" viewBox="905 145 1681 258" className="mx-auto mb-3 h-7 w-auto"><image href={logoFull} width="2586" height="488" /></svg>
         <p className="mb-5 text-sm font-medium text-muted-foreground">The task marketplace for quick paid work</p>
         <h1 className="text-4xl font-bold leading-tight md:text-5xl lg:text-6xl">Connecting <span className="text-primary">Intent</span> with <span className="text-primary">Impact</span></h1>
         <p className="mx-auto mt-5 max-w-2xl text-lg leading-7 text-muted-foreground md:text-xl">Your Next Move Starts Here</p>
