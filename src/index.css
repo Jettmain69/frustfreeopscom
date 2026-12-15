@@ -22,7 +22,7 @@
     /* Second gold (#FAB235): the far end of the brand gradient and the warm glow. */
     --primary-deep: 38 95% 59%;
     --gradient-gold: linear-gradient(135deg, hsl(54 96% 55%), hsl(38 95% 59%));
-    --font-display: 'Positec', 'Exo 2', 'Inter', system-ui, sans-serif;
+    --font-display: 'Positec', 'Inter', system-ui, sans-serif;
     --brand-black: 0 0% 6%;
 
     --festive-red: 356 78% 56%;
