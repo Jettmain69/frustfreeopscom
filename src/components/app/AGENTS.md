@@ -26,3 +26,4 @@
 - Sign-up warns on an email that already has an account (isDuplicateSignup); the owner asked for this, so it intentionally reveals existence there only.
 - Push is per device: PushSettings (Settings #notifications) uses src/lib/push.ts; public/push-sw.js is a notification-only worker registered at scope /push/ (no fetch handler, never an app-shell cache), and sign-out removes the device first.
 - The dark theme is the brand look: glass surfaces, gold edges and glows come only from the --workspace-glass-* values and --gradient-gold in index.css (html.dark, html.pro-glass); components keep using bg-card / bg-primary and never hard-code them. Headings h1/h2 read --font-display.
+- The left-menu **Upgrade to Pro** button renders only for clients whose plan is not `pro`; Pro members never see it.

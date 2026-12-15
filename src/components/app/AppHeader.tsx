@@ -103,13 +103,14 @@ function AccountMenu() {
 }
 
 function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {
-  const { role } = useAuth();
+  const { role, profile } = useAuth();
+  const pro = profile?.plan === "pro";
   return (
     <div className="flex h-full flex-col gap-6 p-4">
       <Link to="/home" onClick={onNavigate} aria-label="FrustFreeOps Home" className="px-2 pt-3"><span className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-7" /><SantaHat className="-left-[2px] -top-[10px] h-[18px] w-[21px]" /></span></Link>
       <FestiveBells />
       <div className="flex flex-1 flex-col overflow-y-auto"><div className="my-auto p-2"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div></div>
-      {role === "client" && <Link to="/upgrade" onClick={onNavigate} className="upgrade-pro-button"><Crown className="h-4 w-4 shrink-0" aria-hidden="true" />Upgrade to Pro</Link>}
+      {role === "client" && !pro && <Link to="/upgrade" onClick={onNavigate} className="upgrade-pro-button"><Crown className="h-4 w-4 shrink-0" aria-hidden="true" />Upgrade to Pro</Link>}
       <ThemeToggle />
       <div className="glass-panel rounded-xl p-1"><AccountMenu /></div>
     </div>
