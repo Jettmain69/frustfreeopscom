@@ -48,6 +48,6 @@ export function ClientPlanComparison({ className = "" }: { className?: string })
       <dt className="font-medium">{row.feature}{row.soon && <Badge variant="outline" className="soon-glow ml-2 px-1.5 py-0 text-[10px]">Soon</Badge>}</dt>
       <dd className="mt-1 text-sm leading-6 text-muted-foreground">{row.detail}</dd>
     </div>)}</dl>
-    <p className="mt-4 text-xs text-muted-foreground">Features marked Soon are on the way and are not part of Pro yet.</p>
+    <p className="mt-4 text-xs text-muted-foreground">These Pro tools are available in Client Tools.</p>
   </div>;
 }

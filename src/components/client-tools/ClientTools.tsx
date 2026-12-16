@@ -44,7 +44,7 @@ export function TaskTemplatesButton() {
             <DialogTitle className="text-2xl">Upgrade to Pro</DialogTitle>
             <DialogDescription>Unlock Task Templates with Client Pro for {PRO_PRICE_LABEL}.</DialogDescription>
           </DialogHeader>
-          <ul className="space-y-3">{['Task Templates', 'Recurring Tasks', 'Spending Insights', 'Preferred Workers', ...proBenefits('client')].map(benefit => (
+          <ul className="space-y-3">{proBenefits('client').map(benefit => (
             <li key={benefit} className="flex items-start gap-3 text-sm"><Check aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" /><span>{benefit}</span></li>
           ))}</ul>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

@@ -23,11 +23,10 @@ export const CLIENT_PLAN_COMPARISON: PlanComparisonRow[] = [
   { feature: 'Secure payments and transactions', free: true },
   { feature: 'Project tracking and management', free: true },
   { feature: 'Reviews, ratings and dispute support', free: true },
-  { feature: 'Featured Task Placement', detail: 'A featured badge on every task you post, for extra visibility.', free: false, soon: true },
-  { feature: 'Direct Worker Invitations', detail: 'Browse rated workers and invite the one you want to your task.', free: false },
-  { feature: 'Flexible Project Scheduling', detail: 'Milestones, individual deadlines and progress tracking.', free: false, soon: true },
-  { feature: 'Priority Worker Support', detail: 'Our support team handles your requests first.', free: false, soon: true },
-  { feature: 'Free Worker Replacement Assistance', detail: 'Help reassigning your task if a worker fails to deliver.', free: false, soon: true },
+  { feature: 'Task Templates', detail: 'Save reusable task templates and use them when posting similar work.', free: false },
+  { feature: 'Recurring Tasks', detail: 'Create recurring schedules and prepare task drafts for upcoming work.', free: false },
+  { feature: 'Spending Insights', detail: 'Track your spending, filter transactions and download a report.', free: false },
+  { feature: 'Preferred Workers', detail: 'Save workers, add private notes and start a task with a preferred worker.', free: false },
 ];
 /** The one description of every plan. `locked` plans are previews only: nothing can be bought or used. `soon` features are not available yet. */
 export const PLAN_OUTLINE: PlanOutlineItem[] = [
