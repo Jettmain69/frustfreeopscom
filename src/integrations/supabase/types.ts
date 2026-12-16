@@ -1359,6 +1359,7 @@ export type Database = {
           endpoint: string
           id: string
           p256dh: string
+          session_id: string | null
           updated_at: string
           user_agent: string | null
           user_id: string
@@ -1370,6 +1371,7 @@ export type Database = {
           endpoint: string
           id?: string
           p256dh: string
+          session_id?: string | null
           updated_at?: string
           user_agent?: string | null
           user_id: string
@@ -1380,6 +1382,7 @@ export type Database = {
           endpoint?: string
           id?: string
           p256dh?: string
+          session_id?: string | null
           updated_at?: string
           user_agent?: string | null
           user_id?: string
@@ -3454,6 +3457,15 @@ export type Database = {
       activate_task_blueprint_internal: {
         Args: { _task_id: string }
         Returns: undefined
+      }
+      active_push_subscriptions: {
+        Args: { _user_id: string }
+        Returns: {
+          auth: string
+          endpoint: string
+          id: string
+          p256dh: string
+        }[]
       }
       active_role: {
         Args: { _user_id: string }

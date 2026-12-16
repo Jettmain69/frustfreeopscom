@@ -28,7 +28,7 @@ type Admin = ReturnType<typeof createClient>
 type Message = { title: string; body: string; url: string; tag: string }
 
 async function deliver(admin: Admin, userId: string, message: Message) {
-  const { data: devices, error } = await admin.from('push_subscriptions').select('id,endpoint,p256dh,auth').eq('user_id', userId)
+  const { data: devices, error } = await admin.rpc('active_push_subscriptions', { _user_id: userId })
   if (error) throw error
   const k = await keys()
   let sent = 0

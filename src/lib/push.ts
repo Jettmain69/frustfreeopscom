@@ -48,7 +48,13 @@ const activated = (reg: ServiceWorkerRegistration) => new Promise<void>((resolve
 export async function pushEnabledHere(): Promise<boolean> {
   if (pushSupport() !== "ok" || Notification.permission !== "granted") return false;
   const sub = await (await registration())?.pushManager.getSubscription();
-  return Boolean(sub);
+  if (!sub) return false;
+  const { data: claims, error: claimError } = await supabase.auth.getClaims();
+  const sessionId = claims?.claims?.session_id;
+  if (claimError || typeof sessionId !== "string") return false;
+  const { data, error } = await supabase.from("push_subscriptions").select("session_id").eq("endpoint", sub.endpoint).eq("session_id", sessionId).maybeSingle();
+  if (error) throw new Error("Notification settings could not be loaded. Please try again.");
+  return Boolean(data);
 }
 
 export async function enablePush(): Promise<void> {
