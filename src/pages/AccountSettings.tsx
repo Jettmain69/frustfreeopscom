@@ -2,6 +2,7 @@ import { TrackRecord } from "@/components/app/TrackRecord";
 import { SubscriptionSettings } from "@/components/app/SubscriptionSettings";
 import { TwoFactorSettings } from "@/components/app/TwoFactorSettings";
 import { PushSettings } from "@/components/app/PushSettings";
+import { LoginSessionsSettings } from "@/components/app/LoginSessionsSettings";
 import { AppHeader } from '@/components/app/AppHeader';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { ArrowLeft, LoaderCircle, ShieldCheck } from 'lucide-react';
@@ -31,6 +32,7 @@ export default function AccountSettings() {
     <TrackRecord />
     <SubscriptionSettings />
     <PushSettings />
+    <LoginSessionsSettings />
     <TwoFactorSettings />
     {role === 'worker' && profile && <ProfessionalProfileForm key={profile.user_id} />}
     {role === 'worker' && <section className="mt-8 border-y border-border py-6" aria-labelledby="verification-heading">

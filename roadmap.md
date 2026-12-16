@@ -1,3 +1,4 @@
+- [x] Add Settings login-session tracker with per-device, other-device and all-device log-out; 9 rule/display tests and live/simulated signed-in controls verified without ending real sessions.
 - [x] Create Cloud tables, signup profile/role provisioning, and row-level access rules.
 - [x] Add five-factor ratings, 48-hour moderation, completion rehire prompt and public rehire percentage.
 - [x] Add automatic protected admin activity logging and filterable admin review/log screens.

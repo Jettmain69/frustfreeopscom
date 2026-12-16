@@ -21,7 +21,7 @@ export const Header = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   // Same sign-out as the workspace header: this device stops receiving push notifications first.
-  const signOut = async () => { setMenuOpen(false); await disablePush().catch(() => undefined); await supabase.auth.signOut(); navigate("/"); };
+  const signOut = async () => { setMenuOpen(false); await disablePush().catch(() => undefined); await supabase.auth.signOut({ scope: "local" }); navigate("/"); };
 
   useEffect(() => {
     setMenuOpen(false);

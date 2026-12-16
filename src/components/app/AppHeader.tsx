@@ -73,7 +73,7 @@ function AccountMenu() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const roleSwitch = useRoleSwitch();
-  const signOut = async () => { await disablePush().catch(() => undefined); await supabase.auth.signOut(); navigate("/auth"); };
+  const signOut = async () => { await disablePush().catch(() => undefined); await supabase.auth.signOut({ scope: "local" }); navigate("/auth"); };
   return (<>
     <ProfileDialog open={profileOpen} onOpenChange={setProfileOpen} />
     <AlertDialog open={confirmSignOut} onOpenChange={setConfirmSignOut}>

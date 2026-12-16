@@ -370,7 +370,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
 
   const handleSignOut = async () => {
     setSigningOut(true);
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     setSigningOut(false);
   };
 

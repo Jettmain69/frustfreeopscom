@@ -21,7 +21,7 @@ export function TermsGate({ onAccepted }: { onAccepted: () => Promise<void> }) {
   };
   const decline = async () => {
     setBusy("decline");
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     navigate("/auth", { replace: true, state: { notice: TERMS_DECLINED_MESSAGE } });
   };
 

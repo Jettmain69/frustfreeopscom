@@ -911,6 +911,20 @@
       "when": 1797367357527,
       "tag": "0129_accurate_activity_statuses_and_transactions",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1797400823242,
+      "tag": "0130_login_session_tracker",
+      "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1797401039463,
+      "tag": "0131_guard_unidentified_login_sessions",
+      "breakpoints": true
     }
   ]
 }

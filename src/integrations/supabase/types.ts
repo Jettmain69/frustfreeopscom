@@ -5413,6 +5413,7 @@ export type Database = {
       }
       milestone_task_worker: { Args: { _task_id: string }; Returns: string }
       milestone_valuation: { Args: { _task_id: string }; Returns: Json }
+      my_login_sessions: { Args: Record<PropertyKey, never>; Returns: Json }
       my_scheduled_calls: { Args: Record<PropertyKey, never>; Returns: Json }
       my_track_record: { Args: Record<PropertyKey, never>; Returns: Json }
       my_worker_task_history: {
@@ -6338,6 +6339,7 @@ export type Database = {
         }
       }
       review_window: { Args: Record<PropertyKey, never>; Returns: string }
+      revoke_login_session: { Args: { _session_id: string }; Returns: boolean }
       save_client_profile: {
         Args: { _business_name: string; _typical_needs: string }
         Returns: undefined

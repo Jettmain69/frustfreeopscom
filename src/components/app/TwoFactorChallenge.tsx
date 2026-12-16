@@ -30,7 +30,7 @@ export function TwoFactorChallenge({ onVerified }: { onVerified: () => void }) {
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="space-y-2"><Label htmlFor="totp-code">Authenticator code</Label><Input id="totp-code" autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="tracking-widest" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ""))} /></div>
       <Button type="submit" className="w-full" disabled={busy}>{busy && <LoaderCircle className="animate-spin" />}Verify and continue</Button>
-      <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => void supabase.auth.signOut()}>Sign out</Button>
+      <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => void supabase.auth.signOut({ scope: "local" })}>Sign out</Button>
     </form>
   </main>;
 }
