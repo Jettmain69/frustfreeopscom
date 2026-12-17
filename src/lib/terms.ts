@@ -118,9 +118,7 @@ export const TERMS_SECTIONS: { title: string; items: TermsItem[] }[] = [
         "sub": [
           "Before scheduling a call, the Client must add and authorize a valid payment method on file with the Platform.",
           "After the call, the Client enters a finalized price for the task.",
-          "Cancelling the task after a price has been finalized — whether before or after payment is completed — incurs a mandatory 5% service fee, charged to the Client's authorized payment method. This fee covers the Platform's matching, scheduling, and call services already provided, and the Worker's time already spent.",
-          "This 5% fee applies even if the Client does not complete payment and instead attempts to proceed with the Worker outside the Platform. Scheduling a call on the Platform constitutes agreement to this fee if payment is not completed within [X days] of the finalized price being entered.",
-          "[Note: the enforceability of a fee charged without full payment varies by country and depends on how clearly it is disclosed to the Client at the point of booking a call, not only in this document. This clause requires legal review before enforcement, and the fee must be disclosed again at the moment of booking, not only here.]"
+          "Cancelling the task after a price has been finalized does not incur a cancellation fee."
         ]
       },
       {

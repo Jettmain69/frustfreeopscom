@@ -25,11 +25,11 @@ export function PaymentDue({ tasks, onChanged }: { tasks: Tables<'tasks'>[]; onC
     catch (e) { toast({ title: 'Payment unavailable', description: e instanceof Error ? e.message : 'Try again later.', variant: 'destructive' }); setBusy(null); }
   };
   const cancel = async (t: Tables<'tasks'>) => {
-    if (!window.confirm(`Cancel this task? A 5% service fee (${money(Math.round(Number(t.finalized_price ?? t.approved_price ?? 0) * 5) / 100)}) will be charged to your payment method on file.`)) return;
+    if (!window.confirm('Cancel this task? Nothing will be charged.')) return;
     setBusy(t.id);
     const { error } = await supabase.rpc('client_cancel_finalized_task', { _task_id: t.id });
     setBusy(null);
-    if (error) toast({ title: 'Task could not be cancelled', description: error.message, variant: 'destructive' }); else { toast({ title: 'Task cancelled', description: 'The 5% service fee was recorded and the worker was notified.' }); onChanged?.(); }
+    if (error) toast({ title: 'Task could not be cancelled', description: error.message, variant: 'destructive' }); else { toast({ title: 'Task cancelled', description: 'Nothing was charged and the worker was notified.' }); onChanged?.(); }
   };
   return <section className="mt-8" aria-labelledby="payment-due-heading">
     <h2 id="payment-due-heading" className="text-xl font-semibold">Payment Due</h2>
@@ -39,7 +39,6 @@ export function PaymentDue({ tasks, onChanged }: { tasks: Tables<'tasks'>[]; onC
       <div className="flex items-center gap-3"><p className="text-lg font-semibold tabular-nums">{money(taskAmountOwed(t.approved_price, t.platform_fee))}</p>{!paused(t) && <Button disabled={busy !== null} onClick={() => void pay(t)}><CreditCard />{busy === t.id ? 'Opening…' : 'Pay Now'}</Button>}</div>
       {paused(t) && <HighValueComingSoon className="w-full" />}
       {t.status === 'price_finalized' && <div className="w-full space-y-3 border-t border-border pt-3">
-        {!paused(t) && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">Cancelling after the price is finalised incurs a 5% fee charged to your payment method on file.</p>}
         <Button variant="ghost" size="sm" disabled={busy !== null} onClick={() => void cancel(t)}><Ban />Cancel Task</Button>
       </div>}
     </article>)}</div>

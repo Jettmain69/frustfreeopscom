@@ -939,6 +939,13 @@
       "when": 1797506227183,
       "tag": "0133_remove_cancellation_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1797506351388,
+      "tag": "0134_remove_finalised_cancellation_fee",
+      "breakpoints": true
     }
   ]
 }

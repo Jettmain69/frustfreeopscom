@@ -14,7 +14,7 @@ beforeAll(async () => {
   await db.exec(`CREATE ROLE authenticated; CREATE ROLE anon; CREATE ROLE service_role BYPASSRLS; CREATE SCHEMA auth;
     CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql AS $$ SELECT nullif(current_setting('app.uid',true),'')::uuid $$;
     GRANT USAGE ON SCHEMA auth TO authenticated,service_role; GRANT USAGE ON SCHEMA public TO authenticated;
-    CREATE TYPE public.task_status AS ENUM ('open','locked','submitted','approved','cancelled','agreement_pending','payment_due');
+    CREATE TYPE public.task_status AS ENUM ('open','locked','submitted','approved','cancelled','agreement_pending','payment_due','price_finalized','cancelled_fee_charged');
     CREATE TABLE public.profiles(user_id uuid PRIMARY KEY,name text,wallet_balance numeric NOT NULL DEFAULT 0);
     CREATE TABLE public.tasks(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),client_id uuid,status public.task_status,paid_at timestamptz,payment_reference text,finalized_price numeric,approved_price numeric,price numeric,platform_fee numeric,pricing_type text DEFAULT 'fixed',project_protection boolean DEFAULT false,protection_fee numeric,locked_by uuid,locked_at timestamptz,deadline timestamptz,active_negotiation_id uuid,cancelled_at timestamptz,cancellation_fee numeric,refund_amount numeric,refund_status text,lock_expires_at timestamptz,title text);
     CREATE TABLE public.task_refunds(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),task_id uuid UNIQUE,client_id uuid,payment_id text,amount numeric CHECK (amount>0),status text DEFAULT 'pending');
@@ -24,6 +24,7 @@ beforeAll(async () => {
     CREATE TABLE public.earnings_ledger(worker_id uuid,task_id uuid,amount numeric,type text,gross_amount numeric,commission_amount numeric,client_fee_amount numeric,client_total_amount numeric,UNIQUE(task_id,type));
     CREATE TABLE public.project_blueprints(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),task_id uuid,worker_id uuid,status text,version int DEFAULT 1);
     CREATE TABLE public.blueprint_milestones(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),blueprint_id uuid,status text,allocation_cents int);
+    CREATE TABLE public.scheduled_calls(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),task_id uuid,worker_id uuid,status text,created_at timestamptz DEFAULT now());
     CREATE TABLE public.task_reopen_requests(id uuid PRIMARY KEY, post_id uuid, new_task_id uuid);
     CREATE FUNCTION public.task_marketplace_fee(_price numeric) RETURNS numeric LANGUAGE sql IMMUTABLE STRICT AS $$ SELECT CASE WHEN _price < 20 THEN greatest(1::numeric,round(_price*0.10,2)) WHEN _price < 100 THEN round(_price*0.08,2) WHEN _price < 500 THEN round(_price*0.06,2) ELSE round(_price*0.05,2) END $$;
     INSERT INTO public.profiles(user_id,name) VALUES('${client}','Client'),('${worker}','Worker'),('${other}','Other');
@@ -32,6 +33,7 @@ beforeAll(async () => {
   await db.exec(migration('0084_free_cancellation_refunds_platform_fee.sql'));
   await db.exec(migration('0096_retire_project_protection.sql'));
   await db.exec(migration('0133_remove_cancellation_fee.sql'));
+  await db.exec(migration('0134_remove_finalised_cancellation_fee.sql'));
 }, 30000);
 afterAll(async () => { await db?.close(); });
 
@@ -97,4 +99,16 @@ it('refuses while a submitted milestone waits for review, after delivery, and fo
   await expect(db.query('SELECT public.task_cancellation_quote($1)', [task])).rejects.toThrow('Task not found');
   await expect(db.query('SELECT public.cancellation_terms_internal($1)', [task])).rejects.toThrow('permission denied');
   await db.exec('RESET ROLE');
+});
+it('cancels a finalised, unpaid scheduled task with no fee and tells the worker from the call', async () => {
+  await db.exec('RESET ROLE');
+  const task = (await db.query<{ id: string }>(`INSERT INTO public.tasks(client_id,status,finalized_price,price,title) VALUES($1,'price_finalized',600,600,'Finalised') RETURNING id`, [client])).rows[0].id;
+  await db.query(`INSERT INTO public.scheduled_calls(task_id,worker_id,status) VALUES($1,$2,'completed')`, [task, worker]);
+  await asUser(other);
+  await expect(db.query('SELECT public.client_cancel_finalized_task($1)', [task])).rejects.toThrow('Task not found');
+  await asUser(client);
+  const r = (await db.query<{ status: string; cancellation_fee: string; refund_amount: string }>('SELECT * FROM public.client_cancel_finalized_task($1)', [task])).rows[0];
+  await db.exec('RESET ROLE');
+  expect(r.status).toBe('cancelled'); expect(Number(r.cancellation_fee)).toBe(0); expect(Number(r.refund_amount)).toBe(0);
+  expect((await db.query('SELECT 1 FROM public.worker_notifications WHERE task_id=$1 AND worker_id=$2', [task, worker])).rows.length).toBe(1);
 });
