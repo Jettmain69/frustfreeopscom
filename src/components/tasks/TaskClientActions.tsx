@@ -25,7 +25,7 @@ export function TaskClientActions({ task, onChanged }: { task: Task; onChanged: 
   const [deadline, setDeadline] = useState(task.deadline?.slice(0, 10) ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  // The server works out the fee, the worker's pay and the refund; this only shows them.
+  // The server works out the worker's pay and the refund; this only shows them.
   const quote = useQuery({
     queryKey: ["cancellation-quote", task.id, task.status],
     enabled: cancelOpen,
@@ -82,7 +82,7 @@ export function TaskClientActions({ task, onChanged }: { task: Task; onChanged: 
     </Dialog>
     <Dialog open={cancelOpen} onOpenChange={o => { if (!busy) setCancelOpen(o); }}>
       <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
-        <DialogHeader><DialogTitle>Cancel this task?</DialogTitle><DialogDescription>Cancelling is free until a worker is assigned. After that a 3% to 5% fee applies, depending on how close the deadline is.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Cancel this task?</DialogTitle><DialogDescription>There is no cancellation fee. Before a worker is assigned you get the task price and platform fee back; after that you pay only for the milestones your worker has completed.</DialogDescription></DialogHeader>
         {quote.isLoading ? <p role="status" className="text-sm text-muted-foreground">Working out your refund…</p>
           : quote.error || !q ? <p role="alert" className="text-sm text-destructive">The refund could not be worked out. Close this and try again.</p>
           : !q.allowed ? <p role="alert" className="text-sm text-destructive">{q.reason}</p>
@@ -91,7 +91,7 @@ export function TaskClientActions({ task, onChanged }: { task: Task; onChanged: 
             <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Task price</dt><dd className="tabular-nums">{money(q.base ?? 0)}</dd></div>
             {Number(q.platform_fee_refund) > 0 && <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Platform fee returned</dt><dd className="tabular-nums">{money(q.platform_fee_refund ?? 0)}</dd></div>}
             {Number(q.worker_pay) > 0 && <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Paid to the worker for completed milestones</dt><dd className="tabular-nums">−{money(q.worker_pay ?? 0)}</dd></div>}
-            <div className="flex justify-between gap-4"><dt className="text-muted-foreground">{q.stage === "before_assignment" ? "Cancellation fee (no worker assigned yet)" : `Cancellation fee (${Math.round((q.rate ?? 0) * 100)}%)`}</dt><dd className="tabular-nums">{Number(q.fee) > 0 ? `−${money(q.fee ?? 0)}` : "Free"}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-muted-foreground">Cancellation fee</dt><dd className="tabular-nums">{Number(q.fee) > 0 ? `−${money(q.fee ?? 0)}` : "None"}</dd></div>
             <div className="flex justify-between gap-4 border-t border-border pt-2 font-semibold"><dt>Refund to you</dt><dd className="tabular-nums">{money(q.refund ?? 0)}</dd></div>
           </dl>}
         <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setCancelOpen(false)}>Keep task</Button><Button variant="destructive" disabled={busy || !q?.allowed} onClick={() => void cancel()}>{busy ? "Cancelling…" : "Cancel Task"}</Button></DialogFooter>

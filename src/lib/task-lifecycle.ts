@@ -18,20 +18,13 @@ export type CancellationQuote = {
   base?: number; rate?: number; fee?: number; worker_pay?: number; worker_fee?: number; refund?: number; platform_fee_refund?: number;
 };
 
-/** Mirrors cancellation_fee_rate(): once a worker is assigned the fee is 3%, 4% or 5% by thirds of the time from assignment to the deadline. */
-export const cancellationFeeRate = (assignedAt: Date | null, deadline: Date | null, at: Date) => {
-  if (!assignedAt || !deadline || deadline <= assignedAt || at >= deadline) return 0.05;
-  const passed = (at.getTime() - assignedAt.getTime()) / (deadline.getTime() - assignedAt.getTime());
-  return passed < 1 / 3 ? 0.03 : passed < 2 / 3 ? 0.04 : 0.05;
-};
-
 export const EDITABLE_STATUSES: TaskStatus[] = ["pending_price_review", "needs_client_revision", "payment_due", "scheduling_open"];
 export const canClientEdit = (status: TaskStatus) => EDITABLE_STATUSES.includes(status);
 export const LIVE_STATUSES: TaskStatus[] = ["open", "agreement_pending", "locked", "submitted", "approved", "disputed", "resolved"];
 export const isLive = (status: TaskStatus) => LIVE_STATUSES.includes(status);
 export const LIVE_EDIT_MESSAGE = "This task is already live. Use the task chat to discuss any changes with your worker.";
 
-/** Cancel is offered until the final work is delivered: free before a worker is assigned, with a fee afterwards. */
+/** Cancel is offered until the final work is delivered and never carries a fee; after assignment only completed milestones are paid. */
 export const canClientCancel = (task: Pick<Tables<"tasks">, "status" | "paid_at" | "locked_by">) =>
   // A task that is not paid for is not live yet and can be withdrawn at no charge.
   (task.status === "payment_due" && task.paid_at === null && !task.locked_by)

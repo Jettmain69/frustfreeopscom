@@ -932,6 +932,13 @@
       "when": 1797401209115,
       "tag": "0132_bind_push_to_login_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1797506227183,
+      "tag": "0133_remove_cancellation_fee",
+      "breakpoints": true
     }
   ]
 }

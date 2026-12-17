@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { highValueBlocked, HIGH_VALUE_COMING_SOON } from "./task-lifecycle";
-import { canClientCancel, canClientEdit, cancellationFeeRate, formatInZone, isMeetingLink, pricingTier, zonedTimeToIso } from "./task-lifecycle";
+import { canClientCancel, canClientEdit, formatInZone, isMeetingLink, pricingTier, zonedTimeToIso } from "./task-lifecycle";
 import { taskFormSchema } from "./tasks";
 
 describe("high-value switch", () => {
@@ -31,14 +31,6 @@ describe("pricing tier", () => {
 });
 
 describe("cancellation", () => {
-  it("charges 3%, 4% then 5% by thirds of the time from assignment to the deadline", () => {
-    const assigned = new Date("2030-01-01T00:00:00Z"), deadline = new Date("2030-01-10T00:00:00Z");
-    expect(cancellationFeeRate(assigned, deadline, new Date("2030-01-02T00:00:00Z"))).toBe(0.03);
-    expect(cancellationFeeRate(assigned, deadline, new Date("2030-01-05T00:00:00Z"))).toBe(0.04);
-    expect(cancellationFeeRate(assigned, deadline, new Date("2030-01-08T00:00:00Z"))).toBe(0.05);
-    expect(cancellationFeeRate(assigned, deadline, new Date("2030-01-11T00:00:00Z"))).toBe(0.05);
-    expect(cancellationFeeRate(assigned, null, new Date("2030-01-02T00:00:00Z"))).toBe(0.05);
-  });
   it("offers cancel on a funded task before and after a worker is assigned, until the work is delivered", () => {
     const base = { status: "open" as const, paid_at: "2026-01-01", locked_by: null };
     expect(canClientCancel(base)).toBe(true);
