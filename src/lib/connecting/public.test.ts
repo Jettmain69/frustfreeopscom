@@ -53,7 +53,7 @@ describe("sample journey", () => {
   it("runs for 20 seconds through the seven steps in order", () => {
     expect(DEMO_SECONDS).toBe(20);
     expect([0, 3, 6, 9, 12, 15, 18].map(demoStepAt)).toEqual([0, 1, 2, 3, 4, 5, 6]);
-    expect(DEMO_STEPS[5].caption).toBe("$475 net earnings credited to the worker's wallet.");
+    expect(DEMO_STEPS[5].caption).toBe("$475 net earnings are credited to the professional's wallet.");
     expect(DEMO_STEPS[6].caption).toBe("Your next connection starts here.");
   });
   it("shows three interest connections, then the selected one in green, then earnings travelling to India", () => {

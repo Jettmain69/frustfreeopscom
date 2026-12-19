@@ -18,11 +18,11 @@ export const DEMO_SECONDS = 20;
 export const DEMO_LABEL = "Sample project — See how it works";
 export const DEMO_STEPS = [
   { from: 0, caption: `A client in the United States publishes a $${DEMO_BUDGET} website development project.` },
-  { from: 3, caption: "Freelancers from India, Canada and the United Kingdom express interest." },
-  { from: 6, caption: "Three connections appear — one for each interested freelancer." },
-  { from: 9, caption: "The client selects a freelancer from India." },
+  { from: 3, caption: "Professionals from India, Canada, and the United Kingdom express interest." },
+  { from: 6, caption: "Three connections appear — one for each interested professional." },
+  { from: 9, caption: "The client selects a professional from India." },
   { from: 12, caption: "The project is delivered and approved." },
-  { from: 15, caption: `$${DEMO_NET} net earnings credited to the worker's wallet.` },
+  { from: 15, caption: `$${DEMO_NET} net earnings are credited to the professional's wallet.` },
   { from: 18, caption: "Your next connection starts here." },
 ] as const;
 export const demoStepAt = (sec: number) => { let i = 0; DEMO_STEPS.forEach((s, k) => { if (sec >= s.from) i = k; }); return i; };
