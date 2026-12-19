@@ -7,7 +7,7 @@ import { emailFor, type Row, type Source } from './message.ts'
 
 // Called only by the database (email_notify triggers) with the private dispatch token.
 // It reads the row itself, so the caller chooses neither the recipient nor the text.
-const Deliver = z.object({ source: z.enum(['task', 'quote', 'direct', 'support']), id: z.string().uuid() })
+const Deliver = z.object({ source: z.enum(['task', 'quote', 'direct', 'support', 'founding']), id: z.string().uuid() })
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const same = (a: string, b: string) => {
   if (a.length !== b.length) return false
@@ -15,7 +15,7 @@ const same = (a: string, b: string) => {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
   return diff === 0
 }
-const TABLES: Record<Source, string> = { task: 'worker_notifications', quote: 'quote_notifications', direct: 'direct_messages', support: 'support_ticket_replies' }
+const TABLES: Record<Source, string> = { task: 'worker_notifications', quote: 'quote_notifications', direct: 'direct_messages', support: 'support_ticket_replies', founding: 'founding_members' }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -38,8 +38,12 @@ Deno.serve(async (req) => {
     const planned = emailFor(source, row as Row | null, ticket)
     if (!planned) return json({ sent: false, reason: 'nothing_to_send' })
 
-    const { data: profile } = await admin.from('profiles').select('access_revoked').eq('user_id', planned.userId).maybeSingle()
+    const { data: profile } = await admin.from('profiles').select('access_revoked,banned_at,name').eq('user_id', planned.userId).maybeSingle()
     if (profile?.access_revoked) return json({ sent: false, reason: 'access_revoked' })
+    if (source === 'founding') {
+      if (profile?.banned_at) return json({ sent: false, reason: 'access_revoked' })
+      planned.data.firstName = String(profile?.name ?? '').trim().split(/\s+/)[0]?.slice(0, 60) ?? ''
+    }
     const { data: account } = await admin.auth.admin.getUserById(planned.userId)
     const email = account?.user?.email
     if (!email) return json({ sent: false, reason: 'no_address' })

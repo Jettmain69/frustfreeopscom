@@ -1,5 +1,5 @@
 // Which email a stored row becomes. Text comes only from the row, never from the request.
-export type Source = 'task' | 'quote' | 'direct' | 'support'
+export type Source = 'task' | 'quote' | 'direct' | 'support' | 'founding'
 export type Row = Record<string, unknown>
 export type Planned = { userId: string; template: string; data: Record<string, string>; key: string }
 
@@ -21,6 +21,11 @@ export function emailFor(source: Source, row: Row | null, ticket?: Row | null): 
       // A re-fired alert has a new time, so it is a new email; a retry of the same one is not.
       key: `${source}-${row.id}-${stamp(row.created_at)}`,
     }
+  }
+  if (source === 'founding') {
+    // One welcome per award; a staff resend raises welcome_requests, which makes it a new delivery.
+    if (row.status !== 'active' || !row.user_id || !row.membership_code) return null
+    return { userId: String(row.user_id), template: 'founding-welcome', data: { membershipId: text(row.membership_code, 20) }, key: `founding-welcome-${row.id}-${Number(row.welcome_requests) || 1}` }
   }
   if (source === 'direct') {
     if (!row.from_staff || row.read_at || !row.member_id) return null

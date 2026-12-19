@@ -622,37 +622,172 @@ export type Database = {
           },
         ]
       }
+      feature_flags: {
+        Row: {
+          allowed_roles: Database["public"]["Enums"]["app_role"][]
+          audience: string
+          created_at: string
+          description: string
+          enabled: boolean
+          ends_at: string | null
+          feature_key: string
+          feature_name: string
+          requires_pro: boolean
+          selected_users: string[]
+          starts_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          allowed_roles?: Database["public"]["Enums"]["app_role"][]
+          audience?: string
+          created_at?: string
+          description?: string
+          enabled?: boolean
+          ends_at?: string | null
+          feature_key: string
+          feature_name: string
+          requires_pro?: boolean
+          selected_users?: string[]
+          starts_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          allowed_roles?: Database["public"]["Enums"]["app_role"][]
+          audience?: string
+          created_at?: string
+          description?: string
+          enabled?: boolean
+          ends_at?: string | null
+          feature_key?: string
+          feature_name?: string
+          requires_pro?: boolean
+          selected_users?: string[]
+          starts_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       founding_members: {
         Row: {
+          account_hold: boolean
           awarded_at: string
+          celebrated_at: string | null
+          id: string
+          membership_code: string | null
+          notice_cleared_at: string | null
+          notice_read_at: string | null
           qualified_at: string
           revoke_reason: string | null
           revoked_at: string | null
           revoked_by: string | null
           role: Database["public"]["Enums"]["app_role"]
           seat: number
+          status: string
+          status_reason: string | null
+          suspended_at: string | null
           user_id: string
+          welcome_requests: number
         }
         ComputedFields: never
         Insert: {
+          account_hold?: boolean
           awarded_at?: string
+          celebrated_at?: string | null
+          id?: string
+          membership_code?: never
+          notice_cleared_at?: string | null
+          notice_read_at?: string | null
           qualified_at: string
           revoke_reason?: string | null
           revoked_at?: string | null
           revoked_by?: string | null
           role: Database["public"]["Enums"]["app_role"]
           seat: number
+          status?: string
+          status_reason?: string | null
+          suspended_at?: string | null
           user_id: string
+          welcome_requests?: number
         }
         Update: {
+          account_hold?: boolean
           awarded_at?: string
+          celebrated_at?: string | null
+          id?: string
+          membership_code?: never
+          notice_cleared_at?: string | null
+          notice_read_at?: string | null
           qualified_at?: string
           revoke_reason?: string | null
           revoked_at?: string | null
           revoked_by?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           seat?: number
+          status?: string
+          status_reason?: string | null
+          suspended_at?: string | null
           user_id?: string
+          welcome_requests?: number
+        }
+        Relationships: []
+      }
+      founding_membership_audit: {
+        Row: {
+          action: string
+          created_at: string
+          id: number
+          membership_code: string | null
+          new_status: string | null
+          performed_by: string | null
+          previous_status: string | null
+          reason: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          created_at?: string
+          id?: never
+          membership_code?: string | null
+          new_status?: string | null
+          performed_by?: string | null
+          previous_status?: string | null
+          reason?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          id?: never
+          membership_code?: string | null
+          new_status?: string | null
+          performed_by?: string | null
+          previous_status?: string | null
+          reason?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      founding_membership_counters: {
+        Row: {
+          last_assigned_number: number
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_assigned_number?: number
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+        }
+        Update: {
+          last_assigned_number?: number
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
         }
         Relationships: []
       }
@@ -3823,7 +3958,24 @@ export type Database = {
       }
       admin_direct_threads: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_dto_waitlist: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_feature_flags: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_flagged_messages: { Args: { _page?: number }; Returns: Json }
+      admin_founding_audit: { Args: { _user: string }; Returns: Json }
+      admin_founding_backfill_preview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      admin_founding_memberships: {
+        Args: {
+          _from?: string
+          _page?: number
+          _role?: string
+          _search?: string
+          _status?: string
+          _to?: string
+        }
+        Returns: Json
+      }
       admin_founding_overview: { Args: { _search?: string }; Returns: Json }
       admin_funnel_report: { Args: { _days?: number }; Returns: Json }
       admin_identity_verification_queue: {
@@ -3950,6 +4102,10 @@ export type Database = {
         }
       }
       admin_report_list: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_resend_founding_welcome: {
+        Args: { _user: string }
+        Returns: undefined
+      }
       admin_resolve_dispute: {
         Args: {
           _action: string
@@ -4088,6 +4244,24 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      admin_run_founding_backfill: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      admin_save_feature_flag: {
+        Args: {
+          _audience: string
+          _description: string
+          _enabled: boolean
+          _ends_at: string
+          _key: string
+          _name: string
+          _requires_pro: boolean
+          _roles: string[]
+          _starts_at: string
+        }
+        Returns: undefined
+      }
       admin_set_admin: {
         Args: { _make_admin: boolean; _user_id: string }
         Returns: undefined
@@ -4100,6 +4274,10 @@ export type Database = {
         Args: { _enabled: boolean; _key: string }
         Returns: undefined
       }
+      admin_set_feature_user: {
+        Args: { _add: boolean; _email: string; _key: string }
+        Returns: undefined
+      }
       admin_set_founding_campaign: {
         Args: {
           _client_cap: number
@@ -4107,6 +4285,10 @@ export type Database = {
           _enabled: boolean
           _worker_cap: number
         }
+        Returns: undefined
+      }
+      admin_set_founding_membership: {
+        Args: { _action: string; _reason: string; _user: string }
         Returns: undefined
       }
       admin_set_payment_method: {
@@ -4428,6 +4610,10 @@ export type Database = {
       award_founding_backlog: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      award_founding_membership_if_eligible: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       begin_hourly_charge_internal: {
         Args: { _client_id: string; _task_id: string }
@@ -5431,6 +5617,10 @@ export type Database = {
         Returns: undefined
       }
       fast_task_window: { Args: Record<PropertyKey, never>; Returns: string }
+      feature_access_for: {
+        Args: { _key: string; _user: string }
+        Returns: boolean
+      }
       feature_enabled: { Args: { _key: string }; Returns: boolean }
       finish_task_refund_internal: {
         Args: {
@@ -5461,9 +5651,30 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      founding_backfill_plan: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          proposed: number
+          qualified_at: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }[]
+      }
       founding_check: { Args: { _user: string }; Returns: Json }
       founding_close_if_full: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      founding_identity_key: { Args: { _email: string }; Returns: string }
+      founding_log: {
+        Args: {
+          _action: string
+          _by: string
+          _from: string
+          _reason: string
+          _to: string
+          _user: string
+        }
         Returns: undefined
       }
       founding_role_for: {
@@ -5471,10 +5682,12 @@ export type Database = {
         Returns: Database["public"]["Enums"]["app_role"]
       }
       founding_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      founding_welcome_dispatch: { Args: { _id: string }; Returns: undefined }
       generate_recurring_drafts_internal: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      has_feature_access: { Args: { feature_key: string }; Returns: boolean }
       has_premium_membership: { Args: { _user_id: string }; Returns: boolean }
       initialize_worker_task_access: {
         Args: Record<PropertyKey, never>
@@ -5683,6 +5896,7 @@ export type Database = {
         Args: { _member_id?: string }
         Returns: undefined
       }
+      mark_founding_seen: { Args: { _what: string }; Returns: undefined }
       mark_overdue_tasks_read: {
         Args: { _task_ids: string[] }
         Returns: string
