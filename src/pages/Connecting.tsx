@@ -17,6 +17,7 @@ import { FiltersPanel, Legend, SettingsPanel, loadSettings, saveSettings, type G
 import { ConnectionCard, ConnectionsList, CountryCard, EarningCard, HistoryList, MyTaskCard, Panel, TaskCard, TaskList, WithdrawalCard, useEarning, useWithdrawal } from "@/components/connecting/panels";
 import type { GlobeApi, GlobeArc, GlobeMarker, GlobeRipple, GlobeSelection } from "@/components/connecting/GlobeScene";
 import { cn } from "@/lib/utils";
+import { clearIntent, loadIntent, markIntentResumed } from "@/lib/intent";
 
 // The 3D libraries load only when this page opens, so no other screen carries them.
 const GlobeScene = lazy(() => import("@/components/connecting/GlobeScene"));
@@ -76,6 +77,21 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   const tasks = useMemo(() => filterGlobeTasks(allTasks, filters, myCountry, (price, key) => { const band = priceBandByKey(key); return band ? priceInBand(price, band) : true; }), [allTasks, filters, myCountry]);
   const selectedTask = isWorker ? allTasks.find(t => t.id === taskId) : undefined, myTask = !isWorker ? myTasks.find(t => t.id === taskId) : undefined;
   const selectedConnection = connections.find(c => c.id === connectionId);
+  // A task chosen on the public globe before registering: its public number is turned back into the task only if it is still public.
+  const publicId = isUuid(params.get("public")) ? params.get("public") : null;
+  const [intentTask, setIntentTask] = useState(() => loadIntent()?.task ?? null);
+  const resolved = useQuery({
+    queryKey: ["resolve-public-task", publicId, user?.id], enabled: Boolean(publicId) && isWorker, retry: false,
+    queryFn: async () => { const { data: id, error: failed } = await supabase.rpc("resolve_public_task", { _public_id: publicId! }); if (failed) throw failed; return (id as string | null) ?? null; },
+  });
+  // Arriving here is the one automatic return; after it only the "continue" link remains. Interest is never sent for the member.
+  useEffect(() => { markIntentResumed(); }, []);
+  const resolvedTask = resolved.data ?? null, resolvedDone = resolved.isFetched;
+  useEffect(() => {
+    if (!publicId || !resolvedDone) return;
+    if (resolvedTask) { setNonce(n => n + 1); patch({ public: null, task: resolvedTask, view: null, list: null }); }
+    else { clearIntent(); setIntentTask(null); }
+  }, [publicId, resolvedDone, resolvedTask, patch]);
   const withdrawal = useWithdrawal(view === "withdrawal" ? transaction : null, user?.id), earning = useEarning(view === "earnings" ? transaction : null);
 
   // Back from paying for a new task: wait for the payment provider's confirmation, then show the task. Nothing is assumed paid.
@@ -189,6 +205,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
     const { error: failed } = await supabase.rpc("start_task_negotiation", { _task_id: task.id });
     if (failed) { void queryClient.invalidateQueries({ queryKey: ["connecting-overview"] }); return failed.message; }
     toast({ title: "Connection requested successfully.", description: "You can now see this task in My Connections." });
+    clearIntent(); setIntentTask(null);
     await queryClient.invalidateQueries({ queryKey: ["connecting-overview"] });
     void queryClient.invalidateQueries({ queryKey: ["open-task-board"] });
     return null;
@@ -210,6 +227,8 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   if (maintenance) panel = <Panel title="Connecting is being updated"><p className="text-muted-foreground">The globe is paused for maintenance. Your tasks, wallet and messages work as usual.</p><Button asChild size="sm"><Link to="/dashboard">Go to My Tasks</Link></Button></Panel>;
   else if (view === "withdrawal") panel = minimised ? null : <WithdrawalCard row={withdrawal.data} loading={Boolean(transaction) && withdrawal.isLoading} country={myCountry} onMinimise={() => setMinimised(true)} />;
   else if (view === "earnings") panel = minimised ? null : <EarningCard earning={earning.data} loading={Boolean(transaction) && earning.isLoading} onExplore={() => goView("explore")} onClose={() => setMinimised(true)} />;
+  else if (publicId && !isWorker) panel = <Panel title="Switch to your Worker role" onClose={() => patch({ public: null })}><p className="text-muted-foreground">Expressing interest in a project is done from a Worker account.</p></Panel>;
+  else if (publicId && resolvedDone && !resolvedTask) panel = <Panel title="This project is no longer available" onClose={() => patch({ public: null })}><p className="text-muted-foreground">It may have been assigned, cancelled or removed since you chose it.</p><Button size="sm" onClick={() => patch({ public: null, list: "1" })}>See other open projects</Button></Panel>;
   else if (selectedTask) panel = <TaskCard key={selectedTask.id} task={selectedTask} payoutReady={payoutReady} onInterest={sendInterest} onClose={() => select(null)} />;
   else if (myTask) panel = <MyTaskCard task={myTask} live={live} interests={connections.filter(c => c.kind === "interest" && c.task_id === myTask.id)} selectedConnection={connectionId} onSelectConnection={id => patch({ connection: id })} onClose={() => select(null)} />;
   else if (selectedConnection) panel = <ConnectionCard c={selectedConnection} historical={!isOpenState(selectedConnection.state)} onReplay={!isOpenState(selectedConnection.state) ? startReplay : undefined} canReplay={canReplay} replaying={replay.playing && replay.id === selectedConnection.id} onClose={() => select(null)} />;
@@ -224,7 +243,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
     <section ref={stage} className="connect-stage surface-dark relative h-[calc(100dvh-3.5rem)] overflow-hidden text-foreground lg:h-dvh">
       <CosmicBackground effects={effectsAllowed && settings.effects} motion={!settings.reducedMotion} dimmed={view === "withdrawal"} />
       {!maintenance && (webgl
-        ? <div tabIndex={0} role="application" aria-label="Interactive globe. Use the arrow keys to rotate, plus and minus to zoom, zero to reset and Escape to close a selection. Every task is also in the list view." onKeyDown={onKey} className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary/60">
+        ? <div tabIndex={0} role="application" data-panel-open={panel ? "" : undefined} aria-label="Interactive globe. Use the arrow keys to rotate, plus and minus to zoom, zero to reset and Escape to close a selection. Every task is also in the list view." onKeyDown={onKey} className={cn("absolute inset-y-0 left-0 right-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary/60", panel && "md:right-[20rem]")}>
             <GlobeBoundary onFail={() => setWebgl(false)}><Suspense fallback={<p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">Loading the globe…</p>}>
               <GlobeScene markers={scene.markers} arcs={scene.arcs} ripples={scene.ripples} hub={scene.hub} focus={focus} selectedCountry={countrySel ?? (selectedTask ? countryCode(selectedTask.country) : null)} autoRotate={autoRotate} motion={!settings.reducedMotion} quality={settings.quality} apiRef={api} onPick={select} onHover={setHover} onInteract={interact} />
             </Suspense></GlobeBoundary>
@@ -252,6 +271,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
       <div className="pointer-events-none absolute inset-x-0 top-[6.5rem] z-10 flex flex-col items-center gap-2 px-4 lg:top-20" aria-live="polite">
         {hover && <span className="connect-chip">{countryName(hover)}</span>}
         {published && !publishedTask && <p className="connect-glass pointer-events-auto max-w-md px-4 py-3 text-center text-sm">{slowPayment ? "Your payment is not confirmed yet. Your task appears in My Tasks as soon as it is." : "Thanks — confirming your payment. Your task goes live as soon as it is confirmed."} <Link to="/dashboard" className="font-medium text-primary underline-offset-4 hover:underline">Return to My Tasks</Link></p>}
+        {isWorker && intentTask && !publicId && !taskId && <p className="connect-glass pointer-events-auto flex items-center gap-3 px-4 py-2 text-sm"><button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={() => patch({ public: intentTask })}>Continue with the project you chose</button><button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => { clearIntent(); setIntentTask(null); }}>Dismiss</button></p>}
         {error && <p role="alert" className="connect-glass px-4 py-3 text-sm text-destructive">Connecting could not be loaded. Please refresh.</p>}
         {isLoading && !maintenance && <p className="text-sm text-muted-foreground">Loading marketplace activity…</p>}
       </div>
@@ -261,7 +281,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
       {!maintenance && data && view === "explore" && !panel && <p className="pointer-events-none absolute inset-x-0 bottom-16 z-10 px-4 text-center text-xs text-muted-foreground md:bottom-5">
         {isWorker ? (allTasks.length ? `${tasks.length} open ${tasks.length === 1 ? "task" : "tasks"}${noCountry ? ` · ${noCountry} without a country ${noCountry === 1 ? "is" : "are"} in the list view` : ""}` : "No open opportunities right now. Check back soon to discover new projects.")
           : myTasks.length ? `${myTasks.length} live ${myTasks.length === 1 ? "task" : "tasks"}` : "Explore the globe to establish your first connection."}
-        {!myCountry && " · Your country is not set, so your own marker is hidden."}
+        {!myCountry && " · Your country is missing, so your own marker is hidden."}
       </p>}
       {!maintenance && <Legend />}
       {!maintenance && webgl && <div className={cn("absolute bottom-4 right-4 z-20 flex flex-col gap-2", panel && "max-md:hidden")}>

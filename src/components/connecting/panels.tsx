@@ -9,6 +9,10 @@ import { hourlyLabel, isHourly } from "@/lib/hourly";
 import { postedAgo } from "@/lib/explorer";
 import { STATE_META, countryCode, countryName, connectionJourney, locationName, historyStats, isOpenState, withdrawalView, type Connection, type ConnectionState, type CountryStat, type GlobeTask, type MyTask, type WithdrawalRow } from "@/lib/connecting/geo";
 import { cn } from "@/lib/utils";
+import { TaskPublicToggle } from "@/components/tasks/TaskPublicToggle";
+import { ShareRow } from "./ShareRow";
+import { journeyPath } from "@/lib/intent";
+import { useQueryClient } from "@tanstack/react-query";
 
 const fullDate = (v: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(v));
 const STATE_ICON: Record<ConnectionState, typeof Clock> = { interest: CircleDot, agreement: Hourglass, active: Sparkles, review: Clock, revision: Undo2, dispute: AlertTriangle, completed: CheckCircle2, resolved: BadgeCheck };
@@ -26,7 +30,7 @@ export function useNow(step = 30_000) { const [now, setNow] = useState(Date.now(
 
 export function Panel({ title, eyebrow, onClose, children }: { title: string; eyebrow?: ReactNode; onClose?: () => void; children: ReactNode }) {
   return (
-    <aside aria-label={title} className="connect-glass absolute inset-x-2 bottom-2 z-20 flex max-h-[58%] flex-col overflow-hidden animate-in fade-in-0 slide-in-from-bottom-4 md:inset-x-auto md:bottom-4 md:right-[4.25rem] md:top-20 md:max-h-none md:w-[22rem] md:slide-in-from-right-4">
+    <aside aria-label={title} className="connect-glass absolute inset-x-2 bottom-2 z-20 flex max-h-[58%] flex-col overflow-hidden animate-in fade-in-0 slide-in-from-bottom-4 md:inset-x-auto md:bottom-auto md:right-[4.25rem] md:top-20 md:max-h-[calc(100%-6rem)] md:w-[22rem] md:slide-in-from-right-4">
       <header className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3">
         <div className="min-w-0">{eyebrow && <div className="mb-1 text-xs font-medium text-primary">{eyebrow}</div>}<h2 className="break-words font-sans text-base font-semibold not-italic leading-snug">{title}</h2></div>
         {onClose && <button type="button" onClick={onClose} aria-label="Close panel" className="rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X className="h-4 w-4" /></button>}
@@ -49,7 +53,7 @@ export function TaskCard({ task, payoutReady, onInterest, onClose }: { task: Glo
     <Panel title={task.title} eyebrow={task.category} onClose={onClose}>
       <p className="text-2xl font-semibold text-primary">{priceText(task)}</p>
       <div className="space-y-2">
-        <Fact icon={MapPin}>{task.country ? `Client in ${locationName(task.country, task.state)}` : "Client country not set"} · {task.client_name}</Fact>
+        <Fact icon={MapPin}>{task.country ? `Client in ${locationName(task.country, task.state)}` : "Client location unavailable"} · {task.client_name}</Fact>
         <Fact icon={FileText}>{isHourly(task) ? "Hourly project · USD" : "Fixed-price project · USD"}</Fact>
         <Fact icon={CalendarDays}>{task.deadline ? `Due ${fullDate(task.deadline)}` : "No deadline"} · {postedAgo(task.created_at)}</Fact>
         {isHourly(task) ? <Fact icon={ShieldCheck}>Hourly · card authorised</Fact> : task.is_funded && <Fact icon={ShieldCheck}>Project funded</Fact>}
@@ -90,6 +94,7 @@ export function MyTaskCard({ task, interests, live, selectedConnection, onSelect
             <div className="mt-2 flex flex-wrap gap-2">{c.other_id && <Button asChild size="sm" variant="outline"><Link to={`/workers/${c.other_id}`}>View Profile</Link></Button>}<Button asChild size="sm"><Link to={`/dashboard?negotiation=${c.id}`}>Review Interest</Link></Button></div>
           </li>))}</ul>}
       </div>
+      <TaskPublicToggle taskId={task.id} title={task.title} />
       <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4"><Button asChild size="sm"><Link to={`/dashboard?task=${task.id}`}>Manage Task</Link></Button><Button asChild size="sm" variant="outline"><Link to="/dashboard">Return to My Tasks</Link></Button></div>
     </Panel>
   );
@@ -137,9 +142,38 @@ export function ConnectionCard({ c, historical, onReplay, canReplay = true, repl
         {c.state === "completed" && worker && <Button asChild size="sm" variant="outline"><Link to="/wallet">View Wallet</Link></Button>}
         {onReplay && canReplay && <Button size="sm" variant="outline" onClick={onReplay} disabled={replaying}><RotateCcw className={replaying ? "animate-spin [animation-direction:reverse]" : undefined} aria-hidden="true" />{replaying ? "Replaying…" : "Replay journey"}</Button>}
       </div>
+      {c.state === "completed" && c.kind === "task" && <JourneyShare c={c} />}
       {historical && <p className="text-xs text-muted-foreground" role="status">{!canReplay ? ((worker ? c.worker_country : c.client_country) ? `This journey cannot be drawn on the globe because the ${worker ? "client" : "worker"} has no country on record.` : "This journey cannot be drawn on the globe because your account has no country yet.")
         : replaying ? "Replaying the journey from the worker to the client…" : "Replaying is a visual only. It never sends interest, notifications or payments."}</p>}
     </Panel>
+  );
+}
+
+/**
+ * Optional public card for one completed project: category, "completed" and the two countries only.
+ * Nothing is published until the member confirms the preview, and the link can be switched off again.
+ */
+function JourneyShare({ c }: { c: Connection }) {
+  const queryClient = useQueryClient(), key = ["journey-share", c.task_id];
+  const [preview, setPreview] = useState(false), [busy, setBusy] = useState(false), [problem, setProblem] = useState("");
+  const { data: shareId } = useQuery({ queryKey: key, queryFn: async () => { const { data, error } = await supabase.rpc("my_journey_share", { _task_id: c.task_id }); if (error) throw error; return (data as string | null) ?? null; } });
+  const run = async (action: "create" | "revoke") => {
+    setBusy(true); setProblem("");
+    const { error } = action === "create" ? await supabase.rpc("create_journey_share", { _task_id: c.task_id }) : await supabase.rpc("revoke_journey_share", { _id: shareId! });
+    setBusy(false);
+    if (error) { setProblem(error.message); return; }
+    setPreview(false); await queryClient.invalidateQueries({ queryKey: key });
+  };
+  return (
+    <div className="space-y-3 rounded-lg border border-white/10 p-3">
+      {shareId ? <><p className="font-medium">This journey is shared publicly.</p><ShareRow path={journeyPath(shareId)} title="A completed project on FrustFreeOps" /><Button size="sm" variant="outline" disabled={busy} onClick={() => void run("revoke")}>Stop sharing</Button></>
+        : preview ? <><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Preview of the public card</p>
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-3"><p className="font-semibold text-primary">Project completed</p><p className="mt-1">{c.category}</p><p className="mt-1 text-muted-foreground">{countryName(countryCode(c.worker_country))} → {countryName(countryCode(c.client_country))}</p><p className="mt-2 text-xs text-muted-foreground">FrustFreeOps · with a link to join</p></div>
+            <p className="text-xs text-muted-foreground">Not included: names, the project title, amounts, descriptions, messages, states or cities.</p>
+            <div className="flex gap-2"><Button size="sm" disabled={busy} onClick={() => void run("create")}>{busy ? "Creating…" : "Create public link"}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => setPreview(false)}>Cancel</Button></div></>
+        : <Button size="sm" variant="outline" onClick={() => setPreview(true)}>Share Journey</Button>}
+      {problem && <p role="alert" className="text-destructive">{problem}</p>}
+    </div>
   );
 }
 
@@ -171,7 +205,7 @@ export function TaskList({ tasks, total, onTask, onClose }: { tasks: GlobeTask[]
   return (
     <Panel title="Open tasks" eyebrow={`${tasks.length} of ${total}`} onClose={onClose}>
       {!total ? <Empty>No open opportunities right now.<br />Check back soon to discover new projects.</Empty> : !tasks.length ? <Empty>No tasks match your search and filters.</Empty>
-        : <ul className="space-y-2">{tasks.map(t => <li key={t.id}><button type="button" className={itemClass} onClick={() => onTask(t.id)}><p className="font-medium">{t.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{t.category} · {t.country ? countryName(countryCode(t.country)) : "Country not set"} · {priceText(t)}</p>{t.awaiting_decision && <p className="mt-1 text-xs font-medium text-primary">Interest sent</p>}</button></li>)}</ul>}
+        : <ul className="space-y-2">{tasks.map(t => <li key={t.id}><button type="button" className={itemClass} onClick={() => onTask(t.id)}><p className="font-medium">{t.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{t.category} · {countryName(countryCode(t.country))} · {priceText(t)}</p>{t.awaiting_decision && <p className="mt-1 text-xs font-medium text-primary">Interest sent</p>}</button></li>)}</ul>}
     </Panel>
   );
 }

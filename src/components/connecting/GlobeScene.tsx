@@ -19,6 +19,10 @@ type Props = {
   focus: { lat: number; lng: number; close?: boolean; regional?: boolean; key: string } | null;
   selectedCountry: string | null; autoRotate: boolean; motion: boolean; quality: GlobeQuality;
   apiRef: MutableRefObject<GlobeApi | null>;
+  /** Inside a scrolling page: the wheel and vertical swipes scroll the page; zoom is by the buttons only. */
+  passive?: boolean;
+  /** Stops drawing while the globe is off-screen or the tab is hidden. */
+  paused?: boolean;
   onPick: (selection: GlobeSelection | null) => void; onHover: (code: string | null) => void; onInteract: () => void;
 };
 
@@ -111,7 +115,7 @@ function Ripple({ ripple, motion }: { ripple: GlobeRipple; motion: boolean }) {
   return <mesh ref={mesh} position={position} raycast={() => null}><ringGeometry args={[0.86, 1, 64]} /><meshBasicMaterial color={ripple.color} transparent depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} /></mesh>;
 }
 
-function Scene({ markers, arcs, ripples, hub, focus, selectedCountry, autoRotate, motion, apiRef, onPick, onHover, onInteract, onReady }: Props & { onReady: () => void }) {
+function Scene({ markers, arcs, ripples, hub, focus, selectedCountry, autoRotate, motion, apiRef, passive, onPick, onHover, onInteract, onReady }: Props & { onReady: () => void }) {
   const { camera, size, gl, raycaster } = useThree();
   const controls = useRef<OrbitControlsImpl>(null);
   const [land, setLand] = useState<Land | null>(null);
@@ -180,14 +184,16 @@ function Scene({ markers, arcs, ripples, hub, focus, selectedCountry, autoRotate
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
       zoomed.current = true; distance.current = clampDistance((distance.current ?? camera.position.length()) * Math.exp(dy * 0.0015));
     };
-    el?.addEventListener("wheel", onWheel, { passive: false, capture: true });
+    if (!passive) el?.addEventListener("wheel", onWheel, { passive: false, capture: true });
     return () => { el?.removeEventListener("wheel", onWheel, { capture: true }); apiRef.current = null; };
-  }, [apiRef, camera, fit, gl]);
+  }, [apiRef, camera, fit, gl, passive]);
 
   useFrame(({ clock }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05), t = clock.elapsedTime;
     dotMaterial.uniforms.uTime.value = t; markerMaterial.uniforms.uTime.value = t;
     dotMaterial.uniforms.uMotion.value = markerMaterial.uniforms.uMotion.value = motion ? 1 : 0;
+    // The controls claim every touch gesture; inside a scrolling page vertical swipes must still scroll it.
+    if (passive && gl.domElement.style.touchAction !== "pan-y") gl.domElement.style.touchAction = "pan-y";
     const ratio = gl.getPixelRatio();
     dotMaterial.uniforms.uSize.value = size.height * ratio * 0.0128; markerMaterial.uniforms.uPx.value = 30 * ratio; particleMaterial.size = 5 * ratio;
     dotMaterial.uniforms.uSelected.value = land?.indexOf(selectedCountry) ?? 0;
@@ -237,7 +243,7 @@ function Scene({ markers, arcs, ripples, hub, focus, selectedCountry, autoRotate
   const leave = () => { hovered.current = null; dotMaterial.uniforms.uHover.value = 0; gl.domElement.style.cursor = "grab"; onHover(null); };
 
   return (<>
-    <OrbitControls ref={controls} makeDefault enablePan={false} enableDamping dampingFactor={0.08} rotateSpeed={0.45} zoomSpeed={0.6} autoRotateSpeed={0.5} minDistance={MIN_DISTANCE} maxDistance={fit * 1.08} minPolarAngle={Math.PI * 0.14} maxPolarAngle={Math.PI * 0.86}
+    <OrbitControls ref={controls} makeDefault enablePan={false} enableZoom={!passive} enableDamping dampingFactor={0.08} rotateSpeed={0.45} zoomSpeed={0.6} autoRotateSpeed={0.5} minDistance={MIN_DISTANCE} maxDistance={fit * 1.08} minPolarAngle={Math.PI * 0.14} maxPolarAngle={Math.PI * 0.86}
       onStart={() => { travel.current = null; distance.current = null; onInteract(); }} />
     <mesh raycast={() => null}><sphereGeometry args={[1.2, 48, 48]} /><shaderMaterial args={[ATMOSPHERE]} side={THREE.BackSide} transparent depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>
     <mesh onPointerMove={move} onPointerOut={leave} onClick={e => { if (e.delta > 5) return; e.stopPropagation(); onPick(hit(e.point)); }}><sphereGeometry args={[1, 96, 96]} /><shaderMaterial args={[OCEAN]} /></mesh>
@@ -261,8 +267,8 @@ export default function GlobeScene(props: Props) {
   const wrap = useRef<HTMLDivElement>(null), down = useRef<[number, number] | null>(null);
   const dpr: [number, number] = props.quality === "high" ? [1, 2] : props.quality === "standard" ? [1, 1.5] : [1, 1];
   return (
-    <div ref={wrap} className="absolute inset-0 touch-none" onPointerDown={e => { down.current = [e.clientX, e.clientY]; }}>
-      <Canvas dpr={dpr} camera={{ fov: FOV, near: 0.1, far: 40, position: [1.2, 1.3, 4.1] }} gl={{ antialias: props.quality !== "reduced", alpha: true, powerPreference: "high-performance" }} style={{ cursor: "grab" }}
+    <div ref={wrap} className={props.passive ? "absolute inset-0 touch-pan-y" : "absolute inset-0 touch-none"} onPointerDown={e => { down.current = [e.clientX, e.clientY]; }}>
+      <Canvas frameloop={props.paused ? "never" : "always"} dpr={dpr} camera={{ fov: FOV, near: 0.1, far: 40, position: [1.2, 1.3, 4.1] }} gl={{ antialias: props.quality !== "reduced", alpha: true, powerPreference: "high-performance" }} style={{ cursor: "grab" }}
         // A click on empty space closes the selection; the end of a drag does not.
         onPointerMissed={e => { const d = down.current; if (d && Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 5) return; props.onPick(null); }}>
         <Scene {...props} onReady={() => wrap.current?.setAttribute("data-scene-ready", "")} />

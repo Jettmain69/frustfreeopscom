@@ -9,6 +9,7 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 import { WorkerOnboardingGate } from "@/components/app/WorkerOnboardingGate";
 import { ProUpsellPopup } from "@/components/ProUpsellPopup";
+import { CountryPrompt } from "@/components/app/CountryPrompt";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 const About = lazy(() => import("./pages/About"));
@@ -30,6 +31,7 @@ const FastTasks = lazy(() => import("./pages/FastTasks"));
 const Suggestions = lazy(() => import("./pages/Suggestions"));
 const AdminSuggestions = lazy(() => import("./pages/Suggestions").then(m => ({ default: m.AdminSuggestions })));
 const Connecting = lazy(() => import("./pages/Connecting"));
+const Explore = lazy(() => import("./pages/Explore"));
 const Dto = lazy(() => import("./pages/Dto"));
 const UpgradePro = lazy(() => import("./pages/UpgradePro"));
 const Support = lazy(() => import("./pages/Support"));
@@ -52,6 +54,9 @@ const App = () => (
               <Route path="/scaling" element={<Navigate to="/#how-it-works" replace />} />
               <Route path="/about" element={<About />} />
               <Route path="/book-call" element={<Navigate to="/auth?mode=signup" replace />} />
+              <Route path="/explore" element={<Explore />} />
+              <Route path="/explore/task/:publicId" element={<Explore />} />
+              <Route path="/explore/journey/:shareId" element={<Explore />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route element={<WorkerOnboardingGate />}>
@@ -86,6 +91,7 @@ const App = () => (
           </Suspense>
           </ErrorBoundary>
           <ProUpsellPopup />
+          <CountryPrompt />
         </AuthProvider>
       </BrowserRouter>
     </TooltipProvider>

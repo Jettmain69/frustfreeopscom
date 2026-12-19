@@ -18,7 +18,7 @@ export const countryCode = (value: string | null | undefined) => {
   return COUNTRIES[code] ? code : null;
 };
 export const countryName = (code: string | null | undefined) => {
-  if (!code) return "Country not set";
+  if (!code) return "Location unavailable";
   try { return new Intl.DisplayNames(undefined, { type: "region" }).of(code) ?? code; } catch { return code; }
 };
 

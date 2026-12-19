@@ -489,3 +489,14 @@
     background: radial-gradient(ellipse at top, hsl(var(--primary) / 0.1), transparent 60%);
   }
 }
+
+@layer components {
+  /* Stand-in for the globe while the 3D scene loads, and where WebGL is unavailable. */
+  .connect-orb {
+    width: min(72%, 26rem); aspect-ratio: 1; border-radius: 9999px;
+    background:
+      radial-gradient(circle at 38% 34%, hsl(45 100% 60% / 0.16), transparent 46%),
+      radial-gradient(circle at 50% 50%, hsl(0 0% 4%) 62%, hsl(42 100% 50% / 0.55) 70%, transparent 72%);
+    box-shadow: 0 0 80px hsl(42 100% 50% / 0.28), inset 0 0 60px hsl(42 100% 50% / 0.18);
+  }
+}

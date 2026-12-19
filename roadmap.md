@@ -233,3 +233,8 @@ Owner's second list of 6 Dec 2026:
 
 - [x] Require a recognised country for Client and Worker registration, including skipped preferences; saved owner location India / Karnataka / Dharwar. 22 tests pass; registration gate and real Connecting replay checked in browser.
 - [x] Show recorded states (not cities) in Connecting and keep same-state replay within conservative state interiors; 22 geography/privacy tests pass, live History and simulated same-state replay checked. The current connection’s worker has no recorded state, so it explicitly falls back to country-level.
+
+## Public Connecting (19 Dec brief)
+- [ ] Public globe on the homepage hero and /explore, public navigation, sample journey, trust section, registration intent and return journeys, share links, funnel report, feature switch.
+- [ ] Owner's rule (19 Dec): new standard tasks get a public preview by default with an opt-out toggle at posting; existing tasks need client opt-in; clients can switch it off any time; previews vanish when assigned, cancelled, expired or removed.
+- [ ] Owner's country rule (19 Dec): registered country is the single source of truth; no country choice in Settings or Connecting; legacy accounts without a country get a one-time prompt that then locks; corrections only through Support with admin approval; missing country shows "Location unavailable".

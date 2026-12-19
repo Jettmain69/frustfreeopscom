@@ -72,6 +72,9 @@ import { DisputeEvidenceLinks, addEvidenceFile } from "@/components/tasks/Disput
 import { LINK_SHARING_REMINDER, isSecureLink } from "@/lib/links";
 import { ClientSlotsEditor, ScheduledCallsPanel, WorkerScheduledBoard } from "@/components/tasks/ScheduledWorkflow";
 import { TaskClientActions } from "@/components/tasks/TaskClientActions";
+import { TaskPublicToggle } from "@/components/tasks/TaskPublicToggle";
+import { Checkbox } from "@/components/ui/checkbox";
+import { clearDraft, clearIntent, loadDraft } from "@/lib/intent";
 import { AuthorizePaymentMethodButton } from "@/components/app/AuthorizePaymentMethod";
 import { highValueBlocked, HIGH_VALUE_COMING_SOON, pricingTier } from "@/lib/task-lifecycle";
 import { useHighValueEnabled } from "@/hooks/use-feature-flags";
@@ -97,6 +100,8 @@ type TaskFormState = {
   cardAuthorized?: boolean;
   sourceDraftId?: string;
   preferredWorkerId?: string;
+  /** New fixed-price posts show a public preview unless the client switches it off here. */
+  publicPreview?: boolean;
   hourly_rate: string;
   max_hours: string;
   deadline: string;
@@ -226,7 +231,10 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   useEffect(() => {
     if (!searchParams.has('new') || role !== 'client') return;
     setEditingTask(null); setFormError(""); setCreateOpen(true);
-    setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('new'); return next; }, { replace: true });
+    // Notes a visitor wrote on the public globe before registering: restored once for review, never posted automatically.
+    if (searchParams.get('draft') === 'explore') { const d = loadDraft(); if (d) setForm({ ...emptyTaskForm, title: d.title, description: d.description, fixed_price: d.budget, deadline: d.deadline }); }
+    clearIntent();
+    setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('new'); next.delete('draft'); return next; }, { replace: true });
   }, [searchParams, setSearchParams, role]);
   // After accepting a worker the client lands on that task in My Tasks.
   useEffect(() => {
@@ -503,6 +511,11 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         const { error: preferenceError } = await supabase.rpc('set_task_preferred_worker', { _post_id: post.id, _task_id: null, _worker_id: form.preferredWorkerId });
         if (preferenceError) toast({ variant: 'destructive', title: 'Task saved, but worker selection was not saved', description: preferenceError.message });
       }
+      if (form.publicPreview === false) {
+        const { error: previewError } = await supabase.rpc('set_post_public_preview', { _post_id: post.id, _on: false });
+        if (previewError) toast({ variant: 'destructive', title: 'Task saved, but the public preview is still on', description: 'You can switch it off on the task once it is live.' });
+      }
+      clearDraft();
       // Next step: the milestone plan is prepared from these details and reviewed before payment (PostPlanReview).
       setSavingTask(false);
       setCreateOpen(false);
@@ -937,6 +950,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   {isClient && task.status === "open" && !task.locked_by && postExpiresAt(task) && <div className="mt-3"><p className="text-xs text-muted-foreground">Post expires in</p><PostExpiryCountdown expiresAt={postExpiresAt(task)!} onExpire={() => void loadTasks(true)} /></div>}
                   {isClient && task.approved_price !== null && (!isHourly(task) || task.hours_approved_at) && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))} · Total {money(task.approved_price + marketplaceFee(task.approved_price) + Number(task.protection_fee ?? 0))}</p>}
                   {isClient && <TaskClientActions task={task} onChanged={() => void loadTasks()} />}
+                  {isClient && task.status === "open" && !task.preferred_worker_id && <div className="mt-4 max-w-xl"><TaskPublicToggle taskId={task.id} title={task.title} compact /></div>}
                   {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ ...emptyTaskForm, title: task.title, description: task.description, category: task.category as TaskCategory, fixed_price: String(task.max_price ?? ""), deadline: toDeadlineInput(task.deadline), tags: task.tags, urgent: task.urgent }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
                   {isClient && clientTaskGroup(task.status) === "ongoing" && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" onClick={() => setChatTask(task)}><ClipboardList aria-hidden="true" />Review worker<TaskMessageBadge taskId={task.id} /></Button></div>}
                   {isClient && clientTaskGroup(task.status) === "ongoing" && task.locked_by && <div className="mt-2 flex flex-wrap gap-2 sm:justify-end"><ReportUserButton danger label="Report worker" userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
@@ -1114,6 +1128,10 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
               <Label htmlFor="task-deadline">Deadline</Label>
               <DateTimePicker id="task-deadline" value={form.deadline} minDate={new Date()} onChange={deadline => setForm({ ...form, deadline })} />
             </div>}
+            {payFirst && !form.preferredWorkerId && <label className="flex items-start gap-3 rounded-md border border-border p-3 text-sm">
+              <Checkbox checked={form.publicPreview !== false} onCheckedChange={v => setForm({ ...form, publicPreview: v === true })} className="mt-0.5" />
+              <span><span className="font-medium">Show a public preview of this task</span><span className="mt-1 block text-xs text-muted-foreground">Visitors without an account see only the title, category, budget, deadline, your country and a short description with contact details removed. Your name is never shown, and they must register to express interest. You can switch this off at any time.</span></span>
+            </label>}
             {payFirst && formPrice !== null && Number.isFinite(formPrice) && formPrice > 0 && <p className="rounded-md bg-muted/50 p-3 text-sm">You pay <span className="font-semibold tabular-nums">{money(formPrice + marketplaceFee(formPrice))}</span> now: {money(formPrice)} task price plus {money(marketplaceFee(formPrice))} service fee. The task is created and goes live once the payment is confirmed.</p>}
             {!payFirst && !editingTask && !hourlyForm && !profile.payment_method_on_file && <p className="text-sm text-muted-foreground">Add a payment method to post this task. Your card is saved securely through Whop and is not charged now; your details here are kept.</p>}
             <DialogFooter>

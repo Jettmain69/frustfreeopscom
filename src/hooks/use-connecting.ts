@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import type { Overview } from "@/lib/connecting/geo";
 
-const KEYS = ["connecting_enabled", "connecting_effects_enabled", "connecting_maintenance"] as const;
+const KEYS = ["connecting_enabled", "connecting_effects_enabled", "connecting_maintenance", "public_connecting_enabled"] as const;
 export type ConnectingFlagKey = (typeof KEYS)[number];
 
 /** The three Connecting switches (platform_config). Everything reads as off until the server answers. */
@@ -20,7 +20,7 @@ export function useConnectingFlags() {
       return Object.fromEntries((data ?? []).map(row => [row.key, row.enabled === true])) as Partial<Record<ConnectingFlagKey, boolean>>;
     },
   });
-  return { loading: isLoading, enabled: data?.connecting_enabled === true, effects: data?.connecting_effects_enabled === true, maintenance: data?.connecting_maintenance === true, refetch };
+  return { loading: isLoading, enabled: data?.connecting_enabled === true, effects: data?.connecting_effects_enabled === true, maintenance: data?.connecting_maintenance === true, publicSite: data?.public_connecting_enabled === true, refetch };
 }
 
 /**

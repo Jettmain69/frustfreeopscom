@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import logoFull from "@/assets/logo-full.svg";
 import { SignupPreferences } from "@/components/tasks/SignupPreferences";
+import { intentDestination, loadIntent } from "@/lib/intent";
 import { retryAfterSeconds } from "@/lib/auth-wait";
 import { addSkill, COUNTRIES, DUPLICATE_EMAIL_MESSAGE, isDuplicateSignup, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences } from "@/lib/signup";
 
@@ -67,7 +68,8 @@ const Auth = () => {
     );
   }
 
-  if (user && role) return <Navigate to={teamRole ? "/admin" : "/dashboard"} replace />;
+  // A visitor who chose a task or started a draft before registering continues there; everyone else opens their workspace.
+  if (user && role) return <Navigate to={teamRole ? "/admin" : intentDestination(loadIntent(), role) ?? "/dashboard"} replace />;
 
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode);

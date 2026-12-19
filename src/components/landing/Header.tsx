@@ -9,9 +9,11 @@ import { useAuth } from "@/contexts/auth-context";
 import logoFull from "@/assets/logo-full.svg";
 
 const navLinks = [
-  { label: "Home", href: "/#hero" },
   { label: "How it works", href: "/#how-it-works" },
-  { label: "About", href: "/about" },
+  { label: "Connecting", href: "/explore" },
+  { label: "For Clients", href: "/#for-clients" },
+  { label: "For Freelancers", href: "/#for-freelancers" },
+  { label: "Pricing", href: "/#pricing" },
 ];
 
 export const Header = () => {
@@ -28,7 +30,7 @@ export const Header = () => {
     if (location.pathname !== "/") return;
     const id = location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-    const elements = ["hero", "how-it-works"].map(id => document.getElementById(id)).filter((el): el is HTMLElement => Boolean(el));
+    const elements = ["hero", "how-it-works", "pricing"].map(id => document.getElementById(id)).filter((el): el is HTMLElement => Boolean(el));
     const observer = new IntersectionObserver(entries => {
       const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
       if (visible[0]) setActiveSection(visible[0].target.id);
@@ -45,7 +47,7 @@ export const Header = () => {
   };
   const active = (href: string) => href.startsWith("/#")
     ? location.pathname === "/" && activeSection === href.slice(2)
-    : location.pathname === href;
+    : location.pathname === href || location.pathname.startsWith(`${href}/`);
 
   return (
     <header className="public-theme public-header fixed inset-x-0 top-0 z-50 border-b text-foreground">
@@ -54,10 +56,10 @@ export const Header = () => {
           <Link to="/#hero" aria-label="FrustFreeOps home" onClick={() => onNavigate("/#hero")} className="shrink-0">
             <img src={logoFull} alt="FrustFreeOps" className="h-6 sm:h-7" />
           </Link>
-          <nav aria-label="Main navigation" className="hidden items-center gap-2 md:flex">
+          <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
             {navLinks.map(link => <Link key={link.label} to={link.href} onClick={() => onNavigate(link.href)} aria-current={active(link.href) ? "page" : undefined} className="public-nav-link px-3 py-2 text-sm font-medium">{link.label}</Link>)}
           </nav>
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             {user ? <div className="flex items-center">
               <Button asChild size="sm" className="rounded-r-none"><Link to="/dashboard">Dashboard</Link></Button>
               <DropdownMenu>
@@ -65,22 +67,20 @@ export const Header = () => {
                 <DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => void signOut()}><LogOut aria-hidden="true" />Sign out</DropdownMenuItem></DropdownMenuContent>
               </DropdownMenu>
             </div> : <>
-              <Button asChild size="sm" variant="outline"><Link to="/auth">Sign in</Link></Button>
-              <Button asChild size="sm"><Link to="/auth?mode=signup&role=client">Post a Task</Link></Button>
-              <Button asChild size="sm" variant="outline"><Link to="/auth?mode=signup&role=worker">Find Work</Link></Button>
+              <Button asChild size="sm" variant="outline"><Link to="/auth">Log in</Link></Button>
+              <Button asChild size="sm"><Link to="/auth?mode=signup">Get Started</Link></Button>
             </>}
           </div>
-          <Button variant="ghost" size="icon" className="md:hidden" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</Button>
+          <Button variant="ghost" size="icon" className="lg:hidden" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X /> : <Menu />}</Button>
         </div>
-        {menuOpen && <nav id="mobile-navigation" aria-label="Mobile navigation" className="flex flex-col gap-3 border-t border-border py-4 md:hidden">
+        {menuOpen && <nav id="mobile-navigation" aria-label="Mobile navigation" className="flex flex-col gap-3 border-t border-border py-4 lg:hidden">
           {navLinks.map(link => <Link key={link.label} to={link.href} onClick={() => onNavigate(link.href)} aria-current={active(link.href) ? "page" : undefined} className="public-nav-link px-3 py-2 text-sm font-medium">{link.label}</Link>)}
           {user ? <>
             <Button asChild><Link to="/dashboard">Dashboard</Link></Button>
             <Button variant="outline" onClick={() => void signOut()}><LogOut aria-hidden="true" />Sign out</Button>
           </> : <>
-            <Button asChild variant="outline"><Link to="/auth">Sign in</Link></Button>
-            <Button asChild><Link to="/auth?mode=signup&role=client">Post a Task</Link></Button>
-            <Button asChild variant="outline"><Link to="/auth?mode=signup&role=worker">Find Work</Link></Button>
+            <Button asChild variant="outline"><Link to="/auth">Log in</Link></Button>
+            <Button asChild><Link to="/auth?mode=signup">Get Started</Link></Button>
           </>}
         </nav>}
       </div>

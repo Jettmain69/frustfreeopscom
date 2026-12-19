@@ -600,6 +600,37 @@ export type Database = {
           },
         ]
       }
+      funnel_events: {
+        Row: {
+          campaign: string | null
+          created_at: string
+          id: number
+          name: string
+          role: string | null
+          source: string | null
+          visitor: string
+        }
+        ComputedFields: never
+        Insert: {
+          campaign?: string | null
+          created_at?: string
+          id?: never
+          name: string
+          role?: string | null
+          source?: string | null
+          visitor: string
+        }
+        Update: {
+          campaign?: string | null
+          created_at?: string
+          id?: never
+          name?: string
+          role?: string | null
+          source?: string | null
+          visitor?: string
+        }
+        Relationships: []
+      }
       hidden_quote_requests: {
         Row: {
           created_at: string
@@ -703,6 +734,48 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      journey_shares: {
+        Row: {
+          category: string
+          client_country: string | null
+          created_at: string
+          id: string
+          revoked_at: string | null
+          task_id: string
+          user_id: string
+          worker_country: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          client_country?: string | null
+          created_at?: string
+          id?: string
+          revoked_at?: string | null
+          task_id: string
+          user_id: string
+          worker_country?: string | null
+        }
+        Update: {
+          category?: string
+          client_country?: string | null
+          created_at?: string
+          id?: string
+          revoked_at?: string | null
+          task_id?: string
+          user_id?: string
+          worker_country?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "journey_shares_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -990,6 +1063,7 @@ export type Database = {
           platform_fee: number
           preferred_worker_id: string | null
           price: number
+          public_preview: boolean
           quote_offer_id: string | null
           reopen_request_id: string | null
           status: string
@@ -1015,6 +1089,7 @@ export type Database = {
           platform_fee: number
           preferred_worker_id?: string | null
           price: number
+          public_preview?: boolean
           quote_offer_id?: string | null
           reopen_request_id?: string | null
           status?: string
@@ -1039,6 +1114,7 @@ export type Database = {
           platform_fee?: number
           preferred_worker_id?: string | null
           price?: number
+          public_preview?: boolean
           quote_offer_id?: string | null
           reopen_request_id?: string | null
           status?: string
@@ -1415,6 +1491,39 @@ export type Database = {
             foreignKeyName: "project_blueprints_task_id_fkey"
             columns: ["task_id"]
             isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      public_task_listings: {
+        Row: {
+          created_at: string
+          listed: boolean
+          public_id: string
+          task_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          listed?: boolean
+          public_id?: string
+          task_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          listed?: boolean
+          public_id?: string
+          task_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "public_task_listings_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
             referencedRelation: "tasks"
             referencedColumns: ["id"]
           },
@@ -3628,6 +3737,7 @@ export type Database = {
       admin_direct_threads: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_dto_waitlist: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_flagged_messages: { Args: { _page?: number }; Returns: Json }
+      admin_funnel_report: { Args: { _days?: number }; Returns: Json }
       admin_identity_verification_queue: {
         Args: { _page?: number }
         Returns: Json
@@ -4564,6 +4674,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      complete_missing_country: { Args: { _country: string }; Returns: string }
       confirm_blueprint: {
         Args: { _blueprint_id: string }
         Returns: {
@@ -4807,6 +4918,7 @@ export type Database = {
       }
       connecting_earning: { Args: { _id: string }; Returns: Json }
       connecting_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      create_journey_share: { Args: { _task_id: string }; Returns: string }
       create_paid_task_internal: {
         Args: { _amount: number; _post_id: string; _reference: string }
         Returns: {
@@ -5561,6 +5673,7 @@ export type Database = {
       }
       milestone_task_worker: { Args: { _task_id: string }; Returns: string }
       milestone_valuation: { Args: { _task_id: string }; Returns: Json }
+      my_journey_share: { Args: { _task_id: string }; Returns: string }
       my_login_sessions: { Args: Record<PropertyKey, never>; Returns: Json }
       my_scheduled_calls: { Args: Record<PropertyKey, never>; Returns: Json }
       my_track_record: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -6099,6 +6212,9 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      public_explore: { Args: Record<PropertyKey, never>; Returns: Json }
+      public_journey: { Args: { _id: string }; Returns: Json }
+      public_text: { Args: { _max: number; _t: string }; Returns: string }
       public_worker_rating: { Args: { _worker_id: string }; Returns: number }
       quote_access: { Args: { _user_id: string }; Returns: boolean }
       quote_center: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -6373,6 +6489,7 @@ export type Database = {
         }
       }
       require_client_tools: { Args: { _pro?: boolean }; Returns: string }
+      resolve_public_task: { Args: { _public_id: string }; Returns: string }
       respond_revision_round: {
         Args: { _note: string; _round_id: string; _url?: string }
         Returns: {
@@ -6513,6 +6630,7 @@ export type Database = {
           platform_fee: number
           preferred_worker_id: string | null
           price: number
+          public_preview: boolean
           quote_offer_id: string | null
           reopen_request_id: string | null
           status: string
@@ -6606,6 +6724,7 @@ export type Database = {
         }
       }
       review_window: { Args: Record<PropertyKey, never>; Returns: string }
+      revoke_journey_share: { Args: { _id: string }; Returns: undefined }
       revoke_login_session: { Args: { _session_id: string }; Returns: boolean }
       save_client_profile: {
         Args: { _business_name: string; _typical_needs: string }
@@ -7003,6 +7122,10 @@ export type Database = {
         Args: { _preference: string }
         Returns: undefined
       }
+      set_post_public_preview: {
+        Args: { _on: boolean; _post_id: string }
+        Returns: undefined
+      }
       set_preferred_worker: {
         Args: { _preferred: boolean; _worker_id: string }
         Returns: boolean
@@ -7092,6 +7215,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      set_task_public_listing: {
+        Args: { _listed: boolean; _task_id: string }
+        Returns: Json
       }
       set_task_time_slots: {
         Args: { _slots: Json; _task_id: string }
@@ -7196,6 +7323,7 @@ export type Database = {
           platform_fee: number
           preferred_worker_id: string | null
           price: number
+          public_preview: boolean
           quote_offer_id: string | null
           reopen_request_id: string | null
           status: string
@@ -7229,6 +7357,7 @@ export type Database = {
           platform_fee: number
           preferred_worker_id: string | null
           price: number
+          public_preview: boolean
           quote_offer_id: string | null
           reopen_request_id: string | null
           status: string
@@ -7262,6 +7391,7 @@ export type Database = {
           platform_fee: number
           preferred_worker_id: string | null
           price: number
+          public_preview: boolean
           quote_offer_id: string | null
           reopen_request_id: string | null
           status: string
@@ -7323,6 +7453,7 @@ export type Database = {
           platform_fee: number
           preferred_worker_id: string | null
           price: number
+          public_preview: boolean
           quote_offer_id: string | null
           reopen_request_id: string | null
           status: string
@@ -7416,6 +7547,7 @@ export type Database = {
           platform_fee: number
           preferred_worker_id: string | null
           price: number
+          public_preview: boolean
           quote_offer_id: string | null
           reopen_request_id: string | null
           status: string
@@ -7736,6 +7868,7 @@ export type Database = {
         }[]
       }
       task_conversations: { Args: Record<PropertyKey, never>; Returns: Json }
+      task_is_public: { Args: { _task_id: string }; Returns: boolean }
       task_is_urgent: {
         Args: { _deadline: string; _posted: string; _urgent: boolean }
         Returns: boolean
@@ -7771,9 +7904,20 @@ export type Database = {
         Args: { _price: number; _protected: boolean }
         Returns: number
       }
+      task_public_listing: { Args: { _task_id: string }; Returns: Json }
       task_public_plan: { Args: { _task_id: string }; Returns: Json }
       task_timeline: { Args: { _task_id: string }; Returns: Json }
       touch_last_seen: { Args: Record<PropertyKey, never>; Returns: undefined }
+      track_funnel_event: {
+        Args: {
+          _campaign?: string
+          _name: string
+          _role?: string
+          _source?: string
+          _visitor: string
+        }
+        Returns: undefined
+      }
       whop_mode: { Args: Record<PropertyKey, never>; Returns: string }
       worker_badges: {
         Args: { _worker_ids: string[] }
