@@ -113,7 +113,7 @@ export function CountryCard({ code, stat, tasks, connections, isWorker, onTask, 
   );
 }
 
-export function ConnectionCard({ c, historical, onReplay, onClose }: { c: Connection; historical?: boolean; onReplay?: () => void; onClose: () => void }) {
+export function ConnectionCard({ c, historical, onReplay, canReplay = true, replaying, onClose }: { c: Connection; historical?: boolean; onReplay?: () => void; canReplay?: boolean; replaying?: boolean; onClose: () => void }) {
   const now = useNow(), meta = STATE_META[c.state], worker = c.side === "worker";
   const note = c.state === "completed" ? (worker ? "Congratulations! Your project is complete." : "Project completed successfully.") : meta.note;
   return (
@@ -134,9 +134,10 @@ export function ConnectionCard({ c, historical, onReplay, onClose }: { c: Connec
         {c.kind === "interest" ? (worker ? <Button asChild size="sm"><Link to="/dashboard?tab=activity">Open in My Tasks</Link></Button> : <><Button asChild size="sm"><Link to={`/dashboard?negotiation=${c.id}`}>Review Interest</Link></Button>{c.other_id && <Button asChild size="sm" variant="outline"><Link to={`/workers/${c.other_id}`}>View Profile</Link></Button>}</>)
           : <Button asChild size="sm"><Link to={`/dashboard?task=${c.task_id}`}>{c.state === "dispute" ? "Open Dispute" : "Open Project"}</Link></Button>}
         {c.state === "completed" && worker && <Button asChild size="sm" variant="outline"><Link to="/wallet">View Wallet</Link></Button>}
-        {onReplay && <Button size="sm" variant="outline" onClick={onReplay}><RotateCcw aria-hidden="true" />Replay journey</Button>}
+        {onReplay && canReplay && <Button size="sm" variant="outline" onClick={onReplay} disabled={replaying}><RotateCcw className={replaying ? "animate-spin [animation-direction:reverse]" : undefined} aria-hidden="true" />{replaying ? "Replaying…" : "Replay journey"}</Button>}
       </div>
-      {historical && <p className="text-xs text-muted-foreground">Replaying is a visual only. It never sends interest, notifications or payments.</p>}
+      {historical && <p className="text-xs text-muted-foreground" role="status">{!canReplay ? ((worker ? c.worker_country : c.client_country) ? `This journey cannot be drawn on the globe because the ${worker ? "client" : "worker"} has no country on record.` : "This journey cannot be drawn on the globe because your account has no country yet.")
+        : replaying ? "Replaying the journey from the worker to the client…" : "Replaying is a visual only. It never sends interest, notifications or payments."}</p>}
     </Panel>
   );
 }

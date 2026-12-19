@@ -10,7 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { useConnectingFlags, useConnectingOverview } from "@/hooks/use-connecting";
 import { workerPayoutVerified } from "@/lib/payouts";
 import { priceBandByKey, priceInBand } from "@/lib/tasks";
-import { COUNTRIES, EMPTY_FILTERS, MARKER_COLORS, STATE_META, countryCode, countryName, filterGlobeTasks, filtersActive, isOpenState, isUuid, latLngToVec, markerLatLng, parseView, type Connection, type ConnectingView, type GlobeFilters, type GlobeTask, type Vec3 } from "@/lib/connecting/geo";
+import { COUNTRIES, EMPTY_FILTERS, MARKER_COLORS, STATE_META, countryCode, countryName, filterGlobeTasks, filtersActive, isOpenState, isUuid, latLngToVec, markerLatLng, parseView, vecToLatLng, type Connection, type ConnectingView, type GlobeFilters, type GlobeTask, type Vec3 } from "@/lib/connecting/geo";
 import { CosmicBackground } from "@/components/connecting/CosmicBackground";
 import { webglAvailable } from "@/components/connecting/land";
 import { FiltersPanel, Legend, SettingsPanel, loadSettings, saveSettings, type GlobeSettings } from "@/components/connecting/controls";
@@ -52,6 +52,9 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   const [resting, setResting] = useState(false);
   const [webgl, setWebgl] = useState(webglAvailable);
   const [nonce, setNonce] = useState(0);
+  // Replay is a visual only: it redraws the stored connection's arc and never writes anything.
+  const [replay, setReplay] = useState<{ id: string | null; n: number; playing: boolean }>({ id: null, n: 0, playing: false });
+  const replayTimer = useRef<number>();
   const [manual, setManual] = useState<{ lat: number; lng: number; key: string } | null>(null);
   const [minimised, setMinimised] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -99,7 +102,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   }, [data, isWorker]);
 
   useEffect(() => { saveSettings(settings); }, [settings]);
-  useEffect(() => { const on = () => setFullscreen(Boolean(document.fullscreenElement)); document.addEventListener("fullscreenchange", on); return () => { document.removeEventListener("fullscreenchange", on); window.clearTimeout(restTimer.current); }; }, []);
+  useEffect(() => { const on = () => setFullscreen(Boolean(document.fullscreenElement)); document.addEventListener("fullscreenchange", on); return () => { document.removeEventListener("fullscreenchange", on); window.clearTimeout(restTimer.current); window.clearTimeout(replayTimer.current); }; }, []);
   useEffect(() => { setMinimised(false); }, [transaction, view]);
 
   const scene = useMemo(() => {
@@ -130,7 +133,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
       const w = markerLatLng(countryCode(c.worker_country), `w:${c.id}`), t = markerLatLng(countryCode(c.client_country), c.task_id);
       if (!w || !t) return; // a missing country keeps the connection in the lists only
       const selected = c.id === connectionId, dim = Boolean((connectionId && !selected) || (focusTask && c.task_id !== focusTask));
-      arcs.push({ id: c.id, from: vec(w), to: vec(t), color: STATE_META[c.state].color, style: STATE_META[c.state].style, selected, dim, select: { type: "connection", id: c.id } });
+      arcs.push({ id: c.id, from: vec(w), to: vec(t), color: STATE_META[c.state].color, style: STATE_META[c.state].style, selected, dim, select: { type: "connection", id: c.id }, replay: replay.id === c.id ? replay.n : 0 });
       if (!isWorker) markers.push({ id: `w:${c.id}`, kind: "worker", lat: w[0], lng: w[1], color: MARKER_COLORS.worker, dim, select: { type: "connection", id: c.id } });
       else if (c.kind === "task") markers.push({ id: `c:${c.id}`, kind: "client", lat: t[0], lng: t[1], color: MARKER_COLORS.client, dim, select: { type: "connection", id: c.id } });
       if (selected && c.state === "completed") { ripples.push({ id: `rw:${c.id}`, lat: w[0], lng: w[1], color: MARKER_COLORS.hub }, { id: `rt:${c.id}`, lat: t[0], lng: t[1], color: MARKER_COLORS.hub }); }
@@ -152,19 +155,32 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
       }
     }
     return { markers, arcs, ripples, hub };
-  }, [view, myCountry, isWorker, withdrawal.data, earning.data, connections, selectedConnection, connectionId, tasks, myTasks, myTask, selectedTask, taskId, countrySel]);
+  }, [view, myCountry, isWorker, withdrawal.data, earning.data, connections, selectedConnection, connectionId, tasks, myTasks, myTask, selectedTask, taskId, countrySel, replay.id, replay.n]);
 
   const focus = useMemo(() => {
     const at = (p: [number, number] | null | undefined, key: string, close = false) => (p ? { lat: p[0], lng: p[1], key, close } : null);
     const centre = (code: string | null) => (code ? ([COUNTRIES[code][0], COUNTRIES[code][1]] as [number, number]) : null);
     if (view === "withdrawal" || view === "earnings") return at(centre(myCountry), `${view}:${transaction}`);
-    if (selectedConnection) return at(markerLatLng(countryCode(isWorker ? selectedConnection.client_country : selectedConnection.worker_country), isWorker ? selectedConnection.task_id : `w:${selectedConnection.id}`), `c:${selectedConnection.id}:${nonce}`);
+    if (selectedConnection) {
+      // With both ends known, look at the middle of the route so the whole journey is in view.
+      const w = markerLatLng(countryCode(selectedConnection.worker_country), `w:${selectedConnection.id}`), t = markerLatLng(countryCode(selectedConnection.client_country), selectedConnection.task_id);
+      if (w && t) { const a = latLngToVec(w[0], w[1]), b = latLngToVec(t[0], t[1]), mid: Vec3 = [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; if (Math.hypot(...mid) > 0.2) return at(vecToLatLng(mid), `c:${selectedConnection.id}:${nonce}`); }
+      return at(w ?? t, `c:${selectedConnection.id}:${nonce}`);
+    }
     if (selectedTask) return at(markerLatLng(countryCode(selectedTask.country), selectedTask.id), `t:${selectedTask.id}:${nonce}`, true);
     if (myTask) return at(markerLatLng(myCountry, myTask.id), `t:${myTask.id}:${nonce}`, true);
     if (countrySel) return at(centre(countrySel), `k:${countrySel}:${nonce}`, true);
     return manual ?? at(centre(myCountry) ?? [15, 22], "home");
   }, [view, transaction, myCountry, selectedConnection, selectedTask, myTask, countrySel, isWorker, nonce, manual]);
 
+  const canReplay = Boolean(webgl && !maintenance && selectedConnection && countryCode(selectedConnection.worker_country) && countryCode(selectedConnection.client_country));
+  const startReplay = () => {
+    if (!selectedConnection) return;
+    setNonce(n => n + 1);
+    setReplay(r => ({ id: selectedConnection.id, n: r.n + 1, playing: true }));
+    window.clearTimeout(replayTimer.current);
+    replayTimer.current = window.setTimeout(() => setReplay(r => ({ ...r, playing: false })), settings.reducedMotion ? 600 : 3000);
+  };
   const hasSelection = Boolean(taskId || countrySel || connectionId);
   const autoRotate = settings.rotate && !resting && !hasSelection && view !== "withdrawal" && view !== "earnings";
   const interact = useCallback(() => { setResting(true); window.clearTimeout(restTimer.current); restTimer.current = window.setTimeout(() => setResting(false), 8000); }, []);
@@ -195,7 +211,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   else if (view === "earnings") panel = minimised ? null : <EarningCard earning={earning.data} loading={Boolean(transaction) && earning.isLoading} onExplore={() => goView("explore")} onClose={() => setMinimised(true)} />;
   else if (selectedTask) panel = <TaskCard key={selectedTask.id} task={selectedTask} payoutReady={payoutReady} onInterest={sendInterest} onClose={() => select(null)} />;
   else if (myTask) panel = <MyTaskCard task={myTask} live={live} interests={connections.filter(c => c.kind === "interest" && c.task_id === myTask.id)} selectedConnection={connectionId} onSelectConnection={id => patch({ connection: id })} onClose={() => select(null)} />;
-  else if (selectedConnection) panel = <ConnectionCard c={selectedConnection} historical={!isOpenState(selectedConnection.state)} onReplay={!isOpenState(selectedConnection.state) ? () => setNonce(n => n + 1) : undefined} onClose={() => select(null)} />;
+  else if (selectedConnection) panel = <ConnectionCard c={selectedConnection} historical={!isOpenState(selectedConnection.state)} onReplay={!isOpenState(selectedConnection.state) ? startReplay : undefined} canReplay={canReplay} replaying={replay.playing && replay.id === selectedConnection.id} onClose={() => select(null)} />;
   else if (taskId && data) panel = <Panel title="Task not available" onClose={() => select(null)}><p className="text-muted-foreground">This task is no longer open, or it is not available to your account.</p></Panel>;
   else if (countrySel) panel = <CountryCard code={countrySel} stat={data?.countries.find(c => c.code === countrySel)} tasks={countryTasks(countrySel)} connections={connections.filter(c => isOpenState(c.state) && countryCode(c.other_country) === countrySel).length} isWorker={isWorker} onTask={id => select({ type: "task", id })} onExplore={() => { setFilters({ ...filters, country: countrySel }); patch({ list: "1", country: null }); }} onConnections={() => goView("my-connections")} onReset={() => { select(null); api.current?.reset(); }} onClose={() => select(null)} />;
   else if (view === "my-connections") panel = <ConnectionsList connections={connections} myTasks={myTasks} isWorker={isWorker} onSelect={id => select({ type: "connection", id })} onTask={id => select({ type: "task", id })} onExplore={() => goView("explore")} />;

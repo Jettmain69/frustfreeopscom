@@ -9,7 +9,7 @@ import { loadLand, type Land } from "./land";
 
 export type GlobeSelection = { type: "task" | "country" | "connection"; id: string };
 export type GlobeMarker = { id: string; kind: "task" | "worker" | "client"; lat: number; lng: number; color: string; count?: number; label?: string; dim?: boolean; select: GlobeSelection };
-export type GlobeArc = { id: string; from: Vec3; to: Vec3; color: string; style: ArcStyle; dim?: boolean; selected?: boolean; select?: GlobeSelection };
+export type GlobeArc = { id: string; from: Vec3; to: Vec3; color: string; style: ArcStyle; dim?: boolean; selected?: boolean; select?: GlobeSelection; replay?: number };
 export type GlobeRipple = { id: string; lat: number; lng: number; color: string };
 export type GlobeApi = { zoom: (factor: number) => void; reset: () => void; nudge: (lng: number, lat: number) => void };
 export type GlobeQuality = "high" | "standard" | "reduced";
@@ -67,21 +67,35 @@ function graticule() {
 const DASH: Partial<Record<ArcStyle, [number, number]>> = { dotted: [0.012, 0.022], dashed: [0.05, 0.04], suspended: [0.025, 0.05] };
 const PARTICLES: Partial<Record<ArcStyle, number>> = { solid: 2, returning: 2, stream: 7, dotted: 1 };
 
+const REPLAY_SECONDS = 2.8;
 function Arc({ arc, motion, onPick }: { arc: GlobeArc; motion: boolean; onPick: Props["onPick"] }) {
   const points = useMemo(() => arcPoints(arc.from, arc.to), [arc.from, arc.to]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const line = useRef<any>(null);
+  const line = useRef<any>(null), glow = useRef<any>(null);
+  const head = useRef<THREE.Mesh>(null), replayStart = useRef<number | null>(null);
   const dash = DASH[arc.style], base = arc.dim ? 0.12 : arc.selected ? 1 : 0.85;
+  // A replay redraws the line from the worker to the client; -1 means "start on the next frame".
+  useEffect(() => { if (arc.replay) replayStart.current = -1; }, [arc.replay]);
   useFrame(({ clock }, delta) => {
     const m = line.current?.material;
-    if (!m || !motion) return;
+    if (!m) return;
+    if (replayStart.current !== null) {
+      if (replayStart.current < 0) replayStart.current = clock.elapsedTime;
+      const raw = motion ? Math.min(1, (clock.elapsedTime - replayStart.current) / REPLAY_SECONDS) : 1, p = raw * raw * (3 - 2 * raw);
+      const done = raw >= 1, at = Math.max(1, Math.round(p * (points.length - 1)));
+      for (const l of [line.current, glow.current]) if (l?.geometry) l.geometry.instanceCount = done ? Infinity : at;
+      if (head.current) { head.current.visible = !done; head.current.position.set(...points[at]); head.current.scale.setScalar(1 + 0.35 * Math.sin(clock.elapsedTime * 14)); }
+      if (done) replayStart.current = null;
+    }
+    if (!motion) return;
     if (dash && arc.style !== "suspended") m.dashOffset -= delta * (arc.style === "dotted" ? 0.05 : 0.02);
     if (arc.style === "breathing") m.opacity = base * (0.55 + 0.45 * Math.sin(clock.elapsedTime * 1.3));
   });
   return (<>
-    <Line points={points} color={arc.color} lineWidth={arc.selected ? 6 : 4.5} transparent opacity={base * 0.14} depthWrite={false} raycast={() => null} />
+    <Line ref={glow} points={points} color={arc.color} lineWidth={arc.selected ? 6 : 4.5} transparent opacity={base * 0.14} depthWrite={false} raycast={() => null} />
     <Line ref={line} points={points} color={arc.color} lineWidth={arc.selected ? 2.4 : 1.5} transparent opacity={base} depthWrite={false} dashed={Boolean(dash)} dashSize={dash?.[0]} gapSize={dash?.[1]}
       onClick={arc.select ? (e: ThreeEvent<MouseEvent>) => { if (e.delta > 5) return; e.stopPropagation(); onPick(arc.select!); } : undefined} raycast={arc.select ? undefined : () => null} />
+    <mesh ref={head} visible={false} raycast={() => null}><sphereGeometry args={[0.014, 16, 16]} /><meshBasicMaterial color="#FFF1BF" transparent depthWrite={false} blending={THREE.AdditiveBlending} /></mesh>
   </>);
 }
 
