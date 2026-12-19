@@ -35,12 +35,13 @@ function useLinks() {
   const { role, teamRole } = useAuth();
   const { data: unreadMessages = 0 } = useDirectUnread();
   const dashtaskNew = useDashtaskNew();
-  // Connecting sits directly below Home (first for clients, who have no Home) and disappears when the team switches it off.
+  // Connecting follows My Tasks for clients and Home for workers; the team can switch it off.
   const connecting = useConnectingFlags().enabled;
   return [
     ...(role === "client" ? [] : [{ to: "/home", label: "Home", icon: Home }]),
-    ...(connecting ? [{ to: "/connecting", label: "Connecting", icon: Earth, globe: true }] : []),
+    ...(connecting && role !== "client" ? [{ to: "/connecting", label: "Connecting", icon: Earth, globe: true }] : []),
     { to: "/dashboard", label: "My Tasks", icon: LayoutDashboard },
+    ...(connecting && role === "client" ? [{ to: "/connecting", label: "Connecting", icon: Earth, globe: true }] : []),
     ...(role === "client" ? [{ to: "/client-tools", label: "Client Tools", icon: Briefcase }] : []),
     // No Workers entry in the menu for anyone (owner, 6 Dec 2026); the team opens the directory from Admin or /workers.
     { to: "/quotes", label: "Quotations", icon: FileText, pro: true },
