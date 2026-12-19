@@ -35,6 +35,9 @@ class GlobeBoundary extends Component<{ onFail: () => void; children: ReactNode 
 export default function Connecting() {
   const { user, role, loading } = useAuth();
   const flags = useConnectingFlags();
+  // With Connecting switched off the member is sent on below; the one automatic return still counts as used, so the homepage stops redirecting.
+  const off = Boolean(user) && !flags.loading && !flags.enabled;
+  useEffect(() => { if (off) markIntentResumed(); }, [off]);
   if (loading || (user && flags.loading)) return <main className="workspace-theme flex min-h-screen items-center justify-center bg-background"><LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading" /></main>;
   if (!user) return <Navigate to="/auth" replace />;
   // Switched off by the team: every other section keeps working without it.

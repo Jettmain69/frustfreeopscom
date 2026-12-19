@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Play } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { COUNTRIES, MARKER_COLORS, countryCode, countryName } from "@/lib/connecting/geo";
-import { DEMO_BUDGET, DEMO_LABEL } from "@/lib/connecting/public";
+import { DEMO_BUDGET, DEMO_LABEL, demoScene } from "@/lib/connecting/public";
 import { publicTaskPath } from "@/lib/intent";
 import { usePublicExplore } from "@/hooks/use-public-explore";
 import { useRegisterIntent } from "@/hooks/use-register-intent";
@@ -35,16 +35,20 @@ export default function HomeGlobe({ demo }: { demo: number }) {
     else if (s.type === "country") { track("country_selected"); navigate(`/explore?country=${s.id}`); }
   };
   const scene = journey.scene;
+  // At rest the globe carries the sample project's connection, named as a sample by the card beside it.
+  const restingArcs = useMemo(() => demoScene(13).arcs.map(a => ({ ...a, id: `rest-${a.id}`, selected: false })), []);
   return (
     <div className="absolute inset-0">
-      <PublicStage markers={scene?.markers ?? markers} arcs={scene?.arcs ?? []} ripples={scene?.ripples ?? []} focus={scene?.focus ?? { lat: 22, lng: 20, key: "home" }} selectedCountry={null}
-        autoRotate={!journey.on} motion={!reduced} passive apiRef={api} onPick={pick} onHover={setHover} />
+      <PublicStage markers={scene?.markers ?? markers} arcs={scene?.arcs ?? restingArcs} ripples={scene?.ripples ?? []} focus={scene?.focus ?? { lat: 40, lng: 40, key: "home" }} selectedCountry={null}
+        autoRotate={!journey.on} motion={!reduced} passive apiRef={api} onPick={pick} onHover={setHover} controlsClassName="absolute right-2 top-2 z-20 flex flex-col gap-2 max-sm:hidden" />
       {hover && !journey.on && <span className="connect-chip pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2">{countryName(hover)}</span>}
       {journey.on
-        ? <SampleJourneyCard journey={journey} reducedMotion={reduced} className="absolute bottom-3 left-2 sm:left-3" onHire={() => register({ role: "client" }, "post_task_cta_clicked")} onWork={() => register({ role: "worker" }, "find_work_cta_clicked")} />
-        : <button type="button" onClick={journey.start} className="connect-glass absolute bottom-3 left-2 z-20 flex max-w-[calc(100%-4.5rem)] items-center gap-3 p-3 text-left text-sm transition-colors hover:border-primary/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:left-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground"><Play className="h-4 w-4" aria-hidden="true" /></span>
-            <span className="min-w-0"><span className="block text-xs font-semibold text-primary">{DEMO_LABEL}</span><span className="block truncate text-foreground/90">Website development · ${DEMO_BUDGET} · United States</span></span>
+        ? <SampleJourneyCard journey={journey} reducedMotion={reduced} className="absolute bottom-2 right-0 sm:right-2" onHire={() => register({ role: "client" }, "post_task_cta_clicked")} onWork={() => register({ role: "worker" }, "find_work_cta_clicked")} />
+        : <button type="button" onClick={journey.start} aria-label={`${DEMO_LABEL}: view journey`} className="connect-glass absolute bottom-2 right-0 z-20 w-[min(17rem,calc(100%-0.5rem))] border-primary/60 p-4 text-left transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:right-2">
+            <span className="block text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-primary">Sample project</span>
+            <span className="mt-1.5 block text-lg font-semibold leading-snug">Website development</span>
+            <span className="mt-1 block text-sm text-muted-foreground">${DEMO_BUDGET} · United States</span>
+            <span className="mt-3 flex items-center gap-1.5 border-t border-white/10 pt-3 text-sm font-semibold text-primary">View journey <ArrowRight className="h-4 w-4" aria-hidden="true" /></span>
           </button>}
     </div>
   );

@@ -64,18 +64,18 @@ const Index = () => {
     <Header />
     <section id="hero" className="connect-stage surface-dark relative scroll-mt-16 overflow-hidden">
       {globeOn && <CosmicBackground effects motion={!reduced} />}
-      <div className="container relative grid items-center gap-6 px-6 pb-10 pt-24 lg:min-h-[min(100dvh,52rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-4 lg:pb-12 lg:pt-24">
+      <div className="container relative grid items-center gap-6 px-6 pb-10 pt-24 lg:min-h-[min(100dvh,52rem)] lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)] lg:gap-2 lg:pb-12 lg:pt-24">
         <div className="relative z-10 text-center lg:text-left">
           <p className="text-sm font-semibold uppercase tracking-wide text-primary">Connecting Intent with Impact</p>
-          <h1 className="mt-4 text-4xl font-bold leading-[1.08] sm:text-5xl xl:text-6xl">Hire a freelancer.<br /><span className="text-primary">Find paid work.</span></h1>
+          <h1 className="mt-4 text-4xl font-bold leading-[1.06] sm:text-5xl lg:text-[3.25rem] xl:text-6xl 2xl:text-7xl"><span className="lg:whitespace-nowrap">Hire a freelancer.</span><br /><span className="text-primary lg:whitespace-nowrap">Find paid work.</span></h1>
           <p className="mx-auto mt-5 max-w-xl text-lg leading-7 text-muted-foreground lg:mx-0">Post a task and compare interested freelancers, or explore projects that match your skills.</p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
             <Button asChild size="lg" className="px-8 text-base"><Link to="/auth?mode=signup&role=client" onClick={post}>Post a Task <ArrowRight className="h-4 w-4" /></Link></Button>
             <Button asChild size="lg" variant="outline" className="px-8 text-base"><Link to="/auth?mode=signup&role=worker" onClick={work}>Find Work <Search className="h-4 w-4" /></Link></Button>
           </div>
-          {globeOn && <Button variant="link" className="mt-4 px-0 text-base" onClick={() => { setDemo(n => n + 1); document.getElementById("hero-globe")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" }); }}><Play className="h-4 w-4" aria-hidden="true" />Watch a sample project</Button>}
+          {globeOn && <button type="button" className="group mx-auto mt-6 flex items-center gap-3 text-base font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:mx-0" onClick={() => { setDemo(n => n + 1); document.getElementById("hero-globe")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" }); }}><span className="flex h-10 w-10 items-center justify-center rounded-full border border-foreground/70 transition-colors group-hover:border-primary group-hover:text-primary"><Play className="h-4 w-4 fill-current" aria-hidden="true" /></span>Watch a sample project</button>}
         </div>
-        {globeOn && <div id="hero-globe" className="relative mx-auto h-[22rem] w-full max-w-[40rem] sm:h-[28rem] lg:h-[36rem] lg:max-w-none">
+        {globeOn && <div id="hero-globe" className="relative mx-auto h-[23rem] w-full max-w-[42rem] sm:h-[30rem] lg:-mr-6 lg:h-[42rem] lg:max-w-none xl:-mr-10">
           <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center"><div className="connect-orb" aria-hidden="true" /></div>}><HomeGlobe demo={demo} /></Suspense>
         </div>}
       </div>
