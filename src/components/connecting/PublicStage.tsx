@@ -21,11 +21,11 @@ type Props = {
   markers: GlobeMarker[]; arcs: GlobeArc[]; ripples: GlobeRipple[]; focus: StageFocus; selectedCountry: string | null;
   autoRotate: boolean; motion: boolean; passive?: boolean; apiRef: MutableRefObject<GlobeApi | null>;
   onPick: (s: GlobeSelection | null) => void; onHover: (code: string | null) => void; onAvailability?: (webgl: boolean) => void;
-  controlsClassName?: string; showZoomControls?: boolean;
+  controlsClassName?: string; showZoomControls?: boolean; showResetControl?: boolean;
 };
 
 /** The shared golden globe for public pages: same scene as the member's Connecting, fed only with public or sample data. */
-export function PublicStage({ markers, arcs, ripples, focus, selectedCountry, autoRotate, motion, passive, apiRef, onPick, onHover, onAvailability, controlsClassName, showZoomControls = true }: Props) {
+export function PublicStage({ markers, arcs, ripples, focus, selectedCountry, autoRotate, motion, passive, apiRef, onPick, onHover, onAvailability, controlsClassName, showZoomControls = true, showResetControl = true }: Props) {
   const [webgl, setWebgl] = useState(webglAvailable), [resting, setResting] = useState(false), [visible, setVisible] = useState(true), [tabHidden, setTabHidden] = useState(() => document.hidden);
   const box = useRef<HTMLDivElement>(null), timer = useRef<number>();
   useEffect(() => { onAvailability?.(webgl); }, [webgl, onAvailability]);
@@ -47,10 +47,10 @@ export function PublicStage({ markers, arcs, ripples, focus, selectedCountry, au
           passive={passive} paused={!visible || tabHidden} apiRef={apiRef} onPick={onPick} onHover={onHover} onInteract={interact} />
         <Loaded />
       </Suspense></Boundary> : <GlobeOrb label="The 3D globe is not available on this device. Everything is also listed below." />}
-      {webgl && <div className={controlsClassName ?? "absolute bottom-3 right-3 z-20 flex flex-col gap-2"}>
+      {webgl && (showZoomControls || showResetControl) && <div className={controlsClassName ?? "absolute bottom-3 right-3 z-20 flex flex-col gap-2"}>
         {showZoomControls && <><button type="button" className="connect-icon-btn" aria-label="Zoom in" onClick={() => { interact(); apiRef.current?.zoom(0.8); }}><Plus className="h-4 w-4" /></button>
         <button type="button" className="connect-icon-btn" aria-label="Zoom out" onClick={() => { interact(); apiRef.current?.zoom(1.25); }}><Minus className="h-4 w-4" /></button></>}
-        <button type="button" className="connect-icon-btn" aria-label="Reset view" onClick={() => { onPick(null); apiRef.current?.reset(); }}><RefreshCw className="h-4 w-4" /></button>
+        {showResetControl && <button type="button" className="connect-icon-btn" aria-label="Reset view" onClick={() => { onPick(null); apiRef.current?.reset(); }}><RefreshCw className="h-4 w-4" /></button>}
       </div>}
     </div>
   );
