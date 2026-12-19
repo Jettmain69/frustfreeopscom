@@ -11,7 +11,6 @@ import logoFull from "@/assets/logo-full.svg";
 const navLinks = [
   { label: "How it works", href: "/#how-it-works" },
   { label: "Connecting", href: "/explore" },
-  { label: "Pricing", href: "/#pricing" },
 ];
 
 export const Header = () => {
@@ -28,7 +27,7 @@ export const Header = () => {
     if (location.pathname !== "/") return;
     const id = location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
-    const elements = ["hero", "how-it-works", "pricing"].map(id => document.getElementById(id)).filter((el): el is HTMLElement => Boolean(el));
+    const elements = ["hero", "how-it-works"].map(id => document.getElementById(id)).filter((el): el is HTMLElement => Boolean(el));
     const observer = new IntersectionObserver(entries => {
       const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio);
       if (visible[0]) setActiveSection(visible[0].target.id);

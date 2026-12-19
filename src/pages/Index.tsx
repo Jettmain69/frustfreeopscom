@@ -50,7 +50,6 @@ const trustPoints = [
   { icon: LifeBuoy, title: "Access dispute support", text: "If something goes wrong, raise a dispute and our team will review it with both sides." },
   { icon: Globe2, title: "Connect locally and internationally", text: "Work with people in your own country or around the world." },
 ];
-const feeTiers = [["Under $20", "10% (minimum $1)"], ["$20 to $100", "8%"], ["$100 to $500", "6%"], ["$500 and above", "5%"]];
 const STAT_LABELS = { countries: "Countries connected", open: "Open public projects", completed: "Completed projects" } as const;
 
 const Index = () => {
@@ -118,16 +117,6 @@ const Index = () => {
       <div className="container px-6 py-20">
         <div className="mx-auto max-w-2xl text-center"><h2 id="categories-heading" className="text-3xl font-semibold">Explore Popular Categories</h2><p className="mt-3 text-muted-foreground">Find the right skills for your next project or discover opportunities that match your expertise.</p></div>
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{popularCategories.map(c => <li key={c.name} className="flex items-center gap-4 rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/50"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><c.icon className="h-5 w-5" aria-hidden="true" /></span><span className="font-medium">{c.name}</span></li>)}</ul>
-      </div>
-    </section>
-    <section id="pricing" aria-labelledby="pricing-heading" className="scroll-mt-16 border-t border-border bg-muted/40">
-      <div className="container px-6 py-20">
-        <div className="mx-auto max-w-2xl text-center"><h2 id="pricing-heading" className="text-3xl font-semibold">Pricing</h2><p className="mt-3 text-muted-foreground">Joining is free. A service fee applies only when a project is paid for, and it depends on the project price. All amounts are in US dollars.</p></div>
-        <div className="mx-auto mt-10 max-w-2xl overflow-hidden rounded-lg border border-border bg-card">
-          <table className="w-full text-left text-sm"><thead><tr className="border-b border-border"><th scope="col" className="px-5 py-3 font-semibold">Project price</th><th scope="col" className="px-5 py-3 font-semibold">Service fee (each side)</th></tr></thead>
-            <tbody>{feeTiers.map(([price, fee]) => <tr key={price} className="border-b border-border last:border-0"><td className="px-5 py-3">{price}</td><td className="px-5 py-3 tabular-nums">{fee}</td></tr>)}</tbody></table>
-        </div>
-        <p className="mx-auto mt-5 max-w-2xl text-center text-sm text-muted-foreground">Clients pay the fee on top of the project price. Professionals have their fee deducted from their earnings. Client Pro is optional at $97 per month.</p>
       </div>
     </section>
     <section id="about" aria-labelledby="about-heading" className="scroll-mt-16 border-t border-border">
