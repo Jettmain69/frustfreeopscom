@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatLastSeen, isOnline } from "@/lib/presence";
 import { useFavoriteWorkers } from "@/hooks/use-favorite-workers";
 import { cn } from "@/lib/utils";
+import { FoundingBadge } from "@/components/FoundingBadge";
 
 export type DirectoryWorker = { user_id: string; name: string; rating_avg: number; last_seen_at: string | null; verified: boolean; completed_count: number; rating_count: number; work_categories: string[]; skills: string[]; bio: string | null; years_experience: number | null };
 
@@ -40,7 +41,7 @@ export function WorkerCard({ worker: w }: { worker: DirectoryWorker }) {
     <article className="relative">
       <Link to={`/workers/${w.user_id}`} className="block h-full rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary">
         <div className="flex items-start justify-between gap-2"><h2 className="truncate text-lg font-semibold">{w.name}</h2>{w.verified && <Badge className="shrink-0 gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Verified</Badge>}</div>
-        <div className="mt-2"><PresenceDot lastSeen={w.last_seen_at} /></div>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1"><PresenceDot lastSeen={w.last_seen_at} /><FoundingBadge userId={w.user_id} /></div>
         {w.bio && <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{w.bio}</p>}
         {w.years_experience != null && <p className="mt-2 text-xs text-muted-foreground">{w.years_experience} {w.years_experience === 1 ? "year" : "years"} of experience</p>}
         {(w.skills ?? []).length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{w.skills.slice(0, 4).map(s => <Badge key={s} variant="outline">{s}</Badge>)}{w.skills.length > 4 && <Badge variant="outline">+{w.skills.length - 4}</Badge>}</div>}

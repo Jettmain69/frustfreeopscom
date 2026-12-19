@@ -320,6 +320,28 @@ export type Database = {
           },
         ]
       }
+      community_exclusions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          reason: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          reason: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          reason?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       direct_messages: {
         Row: {
           body: string
@@ -599,6 +621,71 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
+      }
+      founding_members: {
+        Row: {
+          awarded_at: string
+          qualified_at: string
+          revoke_reason: string | null
+          revoked_at: string | null
+          revoked_by: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          seat: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          awarded_at?: string
+          qualified_at: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role: Database["public"]["Enums"]["app_role"]
+          seat: number
+          user_id: string
+        }
+        Update: {
+          awarded_at?: string
+          qualified_at?: string
+          revoke_reason?: string | null
+          revoked_at?: string | null
+          revoked_by?: string | null
+          role?: Database["public"]["Enums"]["app_role"]
+          seat?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      founding_settings: {
+        Row: {
+          client_cap: number
+          completed_at: string | null
+          enabled: boolean
+          id: boolean
+          updated_at: string
+          updated_by: string | null
+          worker_cap: number
+        }
+        ComputedFields: never
+        Insert: {
+          client_cap?: number
+          completed_at?: string | null
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          worker_cap?: number
+        }
+        Update: {
+          client_cap?: number
+          completed_at?: string | null
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          worker_cap?: number
+        }
+        Relationships: []
       }
       funnel_events: {
         Row: {
@@ -3737,6 +3824,7 @@ export type Database = {
       admin_direct_threads: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_dto_waitlist: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_flagged_messages: { Args: { _page?: number }; Returns: Json }
+      admin_founding_overview: { Args: { _search?: string }; Returns: Json }
       admin_funnel_report: { Args: { _days?: number }; Returns: Json }
       admin_identity_verification_queue: {
         Args: { _page?: number }
@@ -3894,6 +3982,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      admin_review_founding_member: {
+        Args: { _reason: string; _restore: boolean; _user: string }
+        Returns: undefined
+      }
       admin_review_identity_verification: {
         Args: { _reason?: string; _submission_id: string; _verified: boolean }
         Returns: {
@@ -4000,8 +4092,21 @@ export type Database = {
         Args: { _make_admin: boolean; _user_id: string }
         Returns: undefined
       }
+      admin_set_community_exclusion: {
+        Args: { _excluded: boolean; _reason: string; _user: string }
+        Returns: undefined
+      }
       admin_set_connecting_flag: {
         Args: { _enabled: boolean; _key: string }
+        Returns: undefined
+      }
+      admin_set_founding_campaign: {
+        Args: {
+          _client_cap: number
+          _completed: boolean
+          _enabled: boolean
+          _worker_cap: number
+        }
         Returns: undefined
       }
       admin_set_payment_method: {
@@ -4317,6 +4422,10 @@ export type Database = {
         Returns: string
       }
       auto_approve_overdue_submissions: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      award_founding_backlog: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
@@ -4674,6 +4783,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      community_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       complete_missing_country: { Args: { _country: string }; Returns: string }
       confirm_blueprint: {
         Args: { _blueprint_id: string }
@@ -5351,6 +5461,16 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      founding_check: { Args: { _user: string }; Returns: Json }
+      founding_close_if_full: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      founding_role_for: {
+        Args: { _user: string }
+        Returns: Database["public"]["Enums"]["app_role"]
+      }
+      founding_status: { Args: Record<PropertyKey, never>; Returns: Json }
       generate_recurring_drafts_internal: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -7918,6 +8038,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      try_award_founding: { Args: { _user: string }; Returns: boolean }
       whop_mode: { Args: Record<PropertyKey, never>; Returns: string }
       worker_badges: {
         Args: { _worker_ids: string[] }

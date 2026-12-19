@@ -1,10 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, Briefcase, CheckCircle2, ClipboardList, Code2, Coins, Database, Globe2, Headphones, Languages, LifeBuoy, ListChecks, Palette, PenLine, Play, Search, Target, UserRoundCheck, Users, WalletCards, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
+import { CommunityStats } from "@/components/landing/CommunityStats";
 import { CosmicBackground } from "@/components/connecting/CosmicBackground";
 import { useAuth } from "@/contexts/auth-context";
 import { usePublicExplore } from "@/hooks/use-public-explore";
@@ -50,18 +51,19 @@ const trustPoints = [
   { icon: LifeBuoy, title: "Access dispute support", text: "If something goes wrong, raise a dispute and our team will review it with both sides." },
   { icon: Globe2, title: "Connect locally and internationally", text: "Work with people in your own country or around the world." },
 ];
-const STAT_LABELS = { countries: "Countries connected", open: "Open public projects", completed: "Completed projects" } as const;
 
 const Index = () => {
   const { user, role, teamRole } = useAuth();
   const { data } = usePublicExplore();
   const [demo, setDemo] = useState(0);
+  const navigate = useNavigate();
   useEffect(() => { captureAttribution(window.location.search); track("homepage_view"); }, []);
   // Back from confirming an email or signing in: continue what the visitor set out to do.
   const resume = user && role && !teamRole ? intentDestination(loadIntent(), role) : null;
   if (resume) return <Navigate to={resume} replace />;
   const globeOn = data?.enabled === true, reduced = typeof window !== "undefined" && (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
-  const stats = (Object.keys(STAT_LABELS) as (keyof typeof STAT_LABELS)[]).filter(k => typeof data?.stats?.[k] === "number");
+  // The labelled sample journey on the hero globe; without the globe, the public Connecting page.
+  const sample = () => { if (!globeOn) { navigate("/explore"); return; } setDemo(n => n + 1); document.getElementById("hero-globe")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" }); };
   const post = () => { saveIntent({ role: "client" }); track("post_task_cta_clicked", "client"); if (!user) track("registration_started", "client"); };
   const work = () => { saveIntent({ role: "worker" }); track("find_work_cta_clicked", "worker"); if (!user) track("registration_started", "worker"); };
   return (
@@ -79,7 +81,7 @@ const Index = () => {
             <Button asChild size="lg" className="px-8 text-base"><Link to="/auth?mode=signup&role=client" onClick={post}>Post a Task <ArrowRight className="h-4 w-4" /></Link></Button>
             <Button asChild size="lg" variant="outline" className="px-8 text-base"><Link to="/auth?mode=signup&role=worker" onClick={work}>Find Work <Search className="h-4 w-4" /></Link></Button>
           </div>
-          {globeOn && <button type="button" className="group mx-auto mt-6 flex items-center gap-3 text-base font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:mx-0" onClick={() => { setDemo(n => n + 1); document.getElementById("hero-globe")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" }); }}><span className="flex h-10 w-10 items-center justify-center rounded-full border border-foreground/70 transition-colors group-hover:border-primary group-hover:text-primary"><Play className="h-4 w-4 fill-current" aria-hidden="true" /></span>Watch a sample project</button>}
+          {globeOn && <button type="button" className="group mx-auto mt-6 flex items-center gap-3 text-base font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:mx-0" onClick={sample}><span className="flex h-10 w-10 items-center justify-center rounded-full border border-foreground/70 transition-colors group-hover:border-primary group-hover:text-primary"><Play className="h-4 w-4 fill-current" aria-hidden="true" /></span>Watch a sample project</button>}
         </div>
         {globeOn && <div id="hero-globe" className="relative mx-auto h-[23rem] w-full max-w-[42rem] sm:h-[30rem] lg:-mr-6 lg:h-[42rem] lg:max-w-none xl:-mr-10">
           <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center"><div className="connect-orb" aria-hidden="true" /></div>}><HomeGlobe demo={demo} /></Suspense>
@@ -90,10 +92,9 @@ const Index = () => {
       <div className="container px-6 py-14">
         <h2 id="trust-heading" className="text-center text-2xl font-semibold">Everything a project needs, in one workspace</h2>
         <ul className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">{trustPoints.map(item => <li key={item.title} className="text-center"><span className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><item.icon className="h-5 w-5" aria-hidden="true" /></span><p className="mt-3 font-semibold">{item.title}</p><p className="mt-2 text-sm leading-6 text-muted-foreground">{item.text}</p></li>)}</ul>
-        {/* Real totals only, and only once they are large enough to mean something. */}
-        {stats.length > 0 && <dl className="mx-auto mt-12 flex max-w-3xl flex-wrap justify-center gap-x-14 gap-y-6 border-t border-border pt-8">{stats.map(k => <div key={k} className="text-center"><dd className="text-3xl font-semibold tabular-nums text-primary">{data!.stats[k]}</dd><dt className="mt-1 text-sm text-muted-foreground">{STAT_LABELS[k]}</dt></div>)}</dl>}
       </div>
     </section>
+    <CommunityStats onSample={sample} onRegister={r => { if (r) saveIntent({ role: r }); track("registration_started", r); }} />
     <section id="how-it-works" className="scroll-mt-16">
       <div className="container px-6 py-20">
         <h2 className="mb-12 text-center text-3xl font-semibold">One marketplace. Two ways to get moving.</h2>

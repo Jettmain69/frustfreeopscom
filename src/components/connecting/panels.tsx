@@ -1,3 +1,4 @@
+import { FoundingBadge } from "@/components/FoundingBadge";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -125,6 +126,7 @@ export function ConnectionCard({ c, historical, onReplay, canReplay = true, repl
     <Panel title={c.title} eyebrow={historical ? "Historical connection" : <StateBadge state={c.state} />} onClose={onClose}>
       {historical && <StateBadge state={c.state} />}
       <p className="text-foreground/85">{note}</p>
+      <FoundingBadge userId={c.other_id} />
       <div className="space-y-2">
         <Fact icon={Users}>{worker ? "Client" : "Worker"}: {c.other_name}</Fact>
         <Fact icon={MapPin}><span className="inline-flex flex-wrap items-center gap-1">{locationName(c.worker_country, c.worker_state)}<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />{locationName(c.client_country, c.client_state)}{connectionJourney(c).sameState ? " · same state" : c.worker_country && c.worker_country === c.client_country ? " · domestic" : ""}</span></Fact>

@@ -1,3 +1,4 @@
+import { FoundingBadge } from "@/components/FoundingBadge";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LoaderCircle, ShieldCheck, Star, UserRound } from "lucide-react";
@@ -36,6 +37,7 @@ export function ClientProfileButton({ clientId, taskId, size = "sm" }: { clientI
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="gap-1"><Star className="h-3 w-3 fill-primary text-primary" aria-hidden="true" />{data.rating_count > 0 && data.rating_avg !== null ? `${Number(data.rating_avg).toFixed(1)} from ${data.rating_count} worker ${data.rating_count === 1 ? "rating" : "ratings"}` : "No ratings yet"}</Badge>
                 {data.verified && <Badge className="gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Identity verified</Badge>}
+                <FoundingBadge userId={data.user_id} />
               </div>
             </div>
             <dl className="divide-y divide-border border-y border-border">

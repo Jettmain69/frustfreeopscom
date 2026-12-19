@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import logoFull from "@/assets/logo-full.svg";
 import { cn } from "@/lib/utils";
 import { ProTag } from "@/components/ProTag";
+import { FoundingBadge } from "@/components/FoundingBadge";
 import { CompletionRing } from "@/components/app/ProfileCompletion";
 import { clientProfileCompletion } from "@/lib/client-profile";
 import { Badge } from "@/components/ui/badge";
@@ -140,6 +141,7 @@ function ProfileRail() {
         <p className="mt-3 truncate font-semibold">{profile.name}</p>
         <p className="text-xs capitalize text-muted-foreground">{teamRole ? `Admin · ${role ?? ""}` : role}{profile.plan === "pro" ? " · Pro" : ""}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <FoundingBadge userId={profile.user_id} className="py-1" />
           {role === "worker" && <Pill ok={verified} yes="Verified" no="Not verified" />}
           {role === "client"
             ? <Link to="/settings#client-profile" className="inline-flex items-center gap-2 rounded-full bg-muted px-2 py-1 text-xs font-medium hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><CompletionRing percent={percent} className="h-8 w-8" /><span className="pr-1.5">{percent === 100 ? "Profile complete" : "Complete your profile"}</span></Link>

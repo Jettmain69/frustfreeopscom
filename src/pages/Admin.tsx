@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ConnectingSettings } from '@/components/admin/ConnectingSettings';
+import { FoundingSettings } from '@/components/admin/FoundingSettings';
 import { RevenueOverview } from '@/components/admin/RevenueOverview';
 import { ActivityLog } from '@/components/admin/ActivityLog';
 import { AppHeader } from '@/components/app/AppHeader';
@@ -141,6 +142,7 @@ export default function Admin() {
         {!unverified ? <p className="py-5 text-sm text-muted-foreground">Loading workers…</p> : !unverified.length && <p className="py-5 text-sm text-muted-foreground">Everyone is verified.</p>}
         {unverified?.map(w => <div key={w.user_id} className="flex flex-wrap items-center justify-between gap-4 py-5 text-sm"><div className="min-w-0"><p className="break-words font-medium">{w.name}</p><p className="break-all text-muted-foreground">{w.email} · ★ {Number(w.rating_avg).toFixed(1)}</p></div><span className="text-muted-foreground">Whop verification required</span></div>)}
       </div></div> },
+      { id: 'founding', label: 'Founding members', content: <FoundingSettings /> },
     ]} />,
     disputes: <Views views={[
       { id: 'open', label: `Open disputes (${disputedCount ?? '—'})`, content: <AdminTasks mode="disputed" refresh={refresh} onResolved={resolved} /> },

@@ -18,6 +18,7 @@ import { LIVE_EVENT } from "@/hooks/use-live-updates";
 import { PostPlanReview } from "@/components/milestones/PostPlanReview";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ProTag } from "@/components/ProTag";
+import { FoundingBadge } from "@/components/FoundingBadge";
 import type { FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, History } from "lucide-react";
@@ -812,7 +813,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
           <div>
             <p className="mb-3 text-xs font-semibold uppercase text-primary">{isClient ? "Client workspace" : "Worker workspace"}</p>
             {!toolsOnly && <PayoutSetupNotice />}
-            <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl sm:text-4xl">{toolsOnly ? 'Client Tools' : 'My Tasks'}</h1>{!isClient && workerQualified && <Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge>}{isClient && <span className="flex flex-wrap items-center gap-2"><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>{!toolsOnly && <span className="text-sm text-muted-foreground">Unlimited task posts</span>}{!isPro && <Button asChild variant="outline" size="sm"><Link to="/upgrade">View Pro options</Link></Button>}</span>}</div>
+            <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl sm:text-4xl">{toolsOnly ? 'Client Tools' : 'My Tasks'}</h1><FoundingBadge userId={user?.id} />{!isClient && workerQualified && <Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge>}{isClient && <span className="flex flex-wrap items-center gap-2"><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>{!toolsOnly && <span className="text-sm text-muted-foreground">Unlimited task posts</span>}{!isPro && <Button asChild variant="outline" size="sm"><Link to="/upgrade">View Pro options</Link></Button>}</span>}</div>
             {!toolsOnly && <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
               {isClient ? "Keep your posted work and deadlines together." : "The tasks you chose and the tasks you are working on. Find new tasks on Home and in Dashtask."}
             </p>}

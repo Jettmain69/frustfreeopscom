@@ -1,3 +1,4 @@
+import { FoundingBadge } from "@/components/FoundingBadge";
 import { PreferredWorkerProfileButton } from "@/components/client-tools/PreferredWorkerProfileButton";
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
@@ -39,6 +40,7 @@ const WorkerProfile = () => {
             <span className="inline-flex items-center gap-1 text-sm"><Star className="h-4 w-4 fill-primary text-primary" aria-hidden="true" />{Number(data.rating_avg).toFixed(1)} average rating</span>
             <span className="text-sm"><strong>{completed}</strong> tasks completed</span>
             {data.verified && <Badge className="gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Identity verified</Badge>}
+            <FoundingBadge userId={data.user_id} />
             {data.years_experience != null && <span className="text-sm"><strong>{data.years_experience}</strong> {data.years_experience === 1 ? "year" : "years"} of experience</span>}
             <span className="ml-auto flex flex-wrap items-center gap-2"><FavoriteWorkerButton workerId={data.user_id} name={data.name} withLabel /><PreferredWorkerProfileButton workerId={data.user_id} name={data.name} /><ReportUserButton userId={data.user_id} userName={data.name} targetRole="worker" /></span>
           </div>

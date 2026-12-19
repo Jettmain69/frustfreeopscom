@@ -241,3 +241,10 @@ Owner's second list of 6 Dec 2026:
 - [ ] Public Connecting, not yet verified live: a real visitor registering as a worker, confirming the email and landing on the chosen task; a real paid post appearing publicly; creating and revoking a real shared journey; the country prompt on a real legacy account; a device without 3D. No test account or payment was available.
 - [ ] Public Connecting, not built: link previews (title/image) for social apps on shared task and journey links, because pages are drawn in the browser; funnel events email_verified/onboarding as browser events (counted from records instead); hourly tasks are not public by default (opt-in on the task); Lovable visitor-analytics custom events (not available in this workspace run, a first-party report is used).
 - [ ] Homepage shows "Completed projects: 29" from real approved tasks; confirm with the owner whether test projects should count.
+
+## Founding Members and live community totals (19 Dec brief)
+- [x] Homepage section (three live counters, progress, CTA), server-side founding memberships with 500 + 500 caps, badge on profiles/cards/Connecting/dashboard, admin controls with audit log. 14 rule and database tests pass; visitor view checked on desktop and phone, admin and signed-in homepage checked as the owner, live refresh confirmed with a test signal.
+- [x] Owner confirmed: the 13 existing accounts are test accounts; marked, counters start from zero (un-markable in Admin).
+- [ ] Not verified live: a real new registration raising a counter and receiving the badge, and two people competing for the last place at the same instant (the rule is covered by an isolated database test run one request at a time). No real member account exists yet.
+- [ ] Email confirmation alone does not ring the live bell (no trigger on the sign-in records); that change shows on the next two-minute refresh.
+- [ ] Old homepage rule tension: pre-existing test in pricing.database.test.ts still fails (unrelated).

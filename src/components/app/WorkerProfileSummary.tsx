@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { LoaderCircle, ShieldCheck, Star } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Badge } from "@/components/ui/badge";
+import { FoundingBadge } from "@/components/FoundingBadge";
 import { UserAvatar } from "@/components/app/UserAvatar";
 
 type Summary = { user_id: string; name: string; rating_avg: number; verified: boolean; history: { status: string }[]; avatar_url?: string | null; bio: string | null; years_experience: number | null; work_categories: string[]; skills: string[] };
@@ -30,6 +31,7 @@ export function WorkerProfileSummary({ workerId, label }: { workerId: string; la
         </p>
       </div>
       {data.verified && <Badge className="gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Identity verified</Badge>}
+      <FoundingBadge userId={data.user_id} />
     </div>
     <p className="mt-3 line-clamp-4 whitespace-pre-wrap break-words text-sm text-muted-foreground">{data.bio || "This worker hasn't added a bio yet."}</p>
     {tags.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{tags.slice(0, 12).map(t => <Badge key={t} variant="outline">{t}</Badge>)}</div>}

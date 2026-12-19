@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/auth-context";
 /** Fired on window when the server says something this member can see has changed. */
 export const LIVE_EVENT = "ffo:live";
 /** Lists that do not change when a task or a message does; they are left alone on a ring. */
-const QUIET_KEYS = new Set(["avatar-url", "platform-flag", "admin-revenue", "worker-directory"]);
+const QUIET_KEYS = new Set(["avatar-url", "platform-flag", "admin-revenue", "worker-directory", "founding-member", "community-stats"]);
 
 /**
  * Joins the member's private doorbell and the shared open-task bell (rung by the ring_users database trigger).

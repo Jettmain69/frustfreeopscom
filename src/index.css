@@ -187,6 +187,14 @@
     .blueprint-shine::after { animation: none; display: none; }
   }
   /* "Pro" tag: one look for everything that needs the Pro plan, with a restrained gold glow. */
+  /* Homepage totals: a changed number glows gold once. */
+  .stat-pulse { animation: stat-pulse 0.9s ease-out 1; }
+  @keyframes stat-pulse {
+    0% { text-shadow: 0 0 0 hsl(var(--primary) / 0); }
+    35% { text-shadow: 0 0 18px hsl(var(--primary) / 0.75); }
+    100% { text-shadow: 0 0 0 hsl(var(--primary) / 0); }
+  }
+  @media (prefers-reduced-motion: reduce) { .stat-pulse { animation: none; } }
   .pro-tag {
     @apply inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[0.6875rem] font-semibold uppercase leading-4 tracking-wide text-primary-foreground;
     animation: pro-glow 2.4s ease-in-out infinite;
