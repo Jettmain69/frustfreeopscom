@@ -1,4 +1,8 @@
 import { z } from "zod";
+import registrationStates from "./registration-states.json";
+
+export const statesForCountry = (country: string): string[] =>
+  (registrationStates as Record<string, string[]>)[country] ?? [];
 
 export const SIGNUP_CATEGORIES = ["Data Entry", "Customer Support", "Research", "Content Writing", "Design", "Virtual Assistance", "Social Media", "Translation", "Other"] as const;
 
@@ -10,6 +14,11 @@ export const signupBasicsSchema = z.object({
   password: z.string().min(1, "Enter a password."),
   role: z.enum(["client", "worker"], { errorMap: () => ({ message: "Choose Client or Worker." }) }),
   country: z.string().refine((code) => REGION_CODES.includes(code), "Select your country."),
+  state: z.string().trim().min(1, "Select your state."),
+}).superRefine((details, context) => {
+  if (details.state && !statesForCountry(details.country).includes(details.state)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["state"], message: "Select a valid state for your country." });
+  }
 });
 
 export const addSkill = (skills: string[], value: string) => {

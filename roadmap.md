@@ -248,3 +248,5 @@ Owner's second list of 6 Dec 2026:
 - [ ] Not verified live: a real new registration raising a counter and receiving the badge, and two people competing for the last place at the same instant (the rule is covered by an isolated database test run one request at a time). No real member account exists yet.
 - [ ] Email confirmation alone does not ring the live bell (no trigger on the sign-in records); that change shows on the next two-minute refresh.
 - [ ] Old homepage rule tension: pre-existing test in pricing.database.test.ts still fails (unrelated).
+
+- [x] Require country-dependent State / Region below Country for Client and Worker registration; changing country clears state, both validation layers enforce it and the profile retains it. Desktop/mobile registration steps and isolated account creation checked; no real new account was created.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { addSkill, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences } from "./signup";
+import { addSkill, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences, statesForCountry, COUNTRIES } from "./signup";
 
-const basic = { name: "Alex", email: "alex@example.com", password: "example-password", role: "client", country: "IN" };
+const basic = { name: "Alex", email: "alex@example.com", password: "example-password", role: "client", country: "IN", state: "Karnataka" };
 describe("required signup consent", () => {
   it.each(["client", "worker"])("requires explicit acceptance for %s, including skipped preferences", (role) => {
     expect(signupBasicsSchema.safeParse({ ...basic, role }).success).toBe(true);
@@ -12,7 +12,7 @@ describe("required signup consent", () => {
   });
 });
 describe("signup rules", () => {
-  it.each(["name", "email", "password", "role", "country"])("requires %s before continuing", (field) => {
+  it.each(["name", "email", "password", "role", "country", "state"])("requires %s before continuing", (field) => {
     expect(signupBasicsSchema.safeParse({ ...basic, [field]: "" }).success).toBe(false);
   });
   it.each(["client", "worker"] as const)("allows %s signup without preferences", (role) => {
@@ -61,4 +61,29 @@ describe("one account per email", () => {
     expect(isDuplicateSignup(null, undefined)).toBe(false);
     expect(isDuplicateSignup("Password should be at least 6 characters", null)).toBe(false);
   });
+});
+
+
+describe("registration state", () => {
+  it.each(["client", "worker"])("requires a state belonging to the selected country for %s", (role) => {
+    for (const state of [undefined, null, "", "California", "Not a state"]) {
+      expect(signupBasicsSchema.safeParse({ ...basic, role, state }).success).toBe(false);
+    }
+    expect(signupBasicsSchema.safeParse({ ...basic, role, state: "Karnataka" }).success).toBe(true);
+    expect(signupBasicsSchema.safeParse({ ...basic, role, country: "US", state: "California" }).success).toBe(true);
+    expect(signupBasicsSchema.safeParse({ ...basic, role, country: "US" }).success).toBe(false);
+  });
+  it("offers unique state or region choices for every registration country", () => {
+    for (const { code } of COUNTRIES) {
+      const states = statesForCountry(code);
+      expect(states.length).toBeGreaterThan(0);
+      expect(new Set(states).size).toBe(states.length);
+    }
+    expect(statesForCountry("")).toEqual([]);
+  });
+});
+
+it("allows District of Columbia as a United States registration region", () => {
+  expect(statesForCountry("US")).toContain("District of Columbia");
+  expect(signupBasicsSchema.safeParse({ ...basic, country: "US", state: "District of Columbia" }).success).toBe(true);
 });

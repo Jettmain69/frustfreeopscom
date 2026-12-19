@@ -8039,6 +8039,10 @@ export type Database = {
         Returns: undefined
       }
       try_award_founding: { Args: { _user: string }; Returns: boolean }
+      valid_registration_state: {
+        Args: { country_code: string; state_name: string }
+        Returns: boolean
+      }
       whop_mode: { Args: Record<PropertyKey, never>; Returns: string }
       worker_badges: {
         Args: { _worker_ids: string[] }

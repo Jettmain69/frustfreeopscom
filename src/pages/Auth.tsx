@@ -17,7 +17,7 @@ import logoFull from "@/assets/logo-full.svg";
 import { SignupPreferences } from "@/components/tasks/SignupPreferences";
 import { intentDestination, loadIntent } from "@/lib/intent";
 import { retryAfterSeconds } from "@/lib/auth-wait";
-import { addSkill, COUNTRIES, DUPLICATE_EMAIL_MESSAGE, isDuplicateSignup, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences } from "@/lib/signup";
+import { addSkill, COUNTRIES, DUPLICATE_EMAIL_MESSAGE, isDuplicateSignup, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences, statesForCountry } from "@/lib/signup";
 
 type AuthMode = "sign-in" | "sign-up";
 type SignupRole = "client" | "worker";
@@ -36,6 +36,7 @@ const Auth = () => {
   const [skillDraft, setSkillDraft] = useState("");
   const [otherTasks, setOtherTasks] = useState("");
   const [country, setCountry] = useState("");
+  const [state, setState] = useState("");
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const reducedMotion = useReducedMotion();
   const [email, setEmail] = useState("");
@@ -84,7 +85,7 @@ const Auth = () => {
 
   const createAccount = async (skip = false) => {
     if (!signupRole || busy) return;
-    const basics = signupBasicsSchema.safeParse({ name, email, password, role: signupRole, country });
+    const basics = signupBasicsSchema.safeParse({ name, email, password, role: signupRole, country, state });
     if (!basics.success) {
       setErrorMessage(basics.error.issues[0]?.message ?? "Check your details.");
       return;
@@ -109,6 +110,7 @@ const Auth = () => {
             role: signupRole,
             agreed_to_terms: consent.data,
             country: signupCountry(country),
+            state: basics.data.state,
             ...signupPreferences(signupRole, categories, addSkill(skills, skillDraft), otherTasks, skip),
           },
         },
@@ -156,7 +158,7 @@ const Auth = () => {
     setErrorMessage("");
     setSuccessMessage("");
     if (mode === "sign-up") {
-      const result = signupBasicsSchema.safeParse({ name, email, password, role: signupRole, country });
+      const result = signupBasicsSchema.safeParse({ name, email, password, role: signupRole, country, state });
       if (!result.success) { setErrorMessage(result.error.issues[0]?.message ?? "Check your details."); return; }
       if (step === 1) { setStep(2); return; }
       await createAccount();
@@ -299,9 +301,16 @@ const Auth = () => {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="country">Country</Label>
-                    <select id="country" autoComplete="country" value={country} required disabled={busy} onChange={(event) => setCountry(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <select id="country" autoComplete="country" value={country} required disabled={busy} onChange={(event) => { setCountry(event.target.value); setState(""); }} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       <option value="" disabled>Select your country</option>
                       {COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
+                    </select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="state">State / Region</Label>
+                    <select id="state" autoComplete="address-level1" value={state} required disabled={busy || !country} onChange={(event) => setState(event.target.value)} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50">
+                      <option value="" disabled>{country ? "Select your state or region" : "Select your country first"}</option>
+                      {statesForCountry(country).map((name) => <option key={name} value={name}>{name}</option>)}
                     </select>
                   </div>
                 </>
