@@ -4,3 +4,4 @@
 - Worker qualification review is removed; profiles.worker_stage and the qualification_* tables are deprecated history and gate nothing.
 - Administrative changes are logged by database triggers, not screen callbacks, so every write path preserves the audit trail.
 - Support tickets are inserted by members under self-RLS (status open, attachment under <user_id>/ in the private support-attachments bucket); status changes and staff replies go only through admin_update_support_ticket so members cannot edit tickets.
+- Financial reconciliation (FinanceReconciliation, Payouts section) is for is_finance_admin() only (super_admin or finance team role; canReconcilePayouts mirrors it): admin_payout_reconciliation lists, admin_reconcile_payout settles with a required reason and a payout_ledger entry. Other staff keep only the read-only withdrawals list.

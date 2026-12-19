@@ -1,7 +1,9 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
-import { whop, whopKey, payoutOutcome } from '../_shared/whop-payouts.ts'
+import { whop, whopKey } from '../_shared/whop-payouts.ts'
+import { handlePayoutEvent, payoutStore, whopProvider, StoreError, type Withdrawal } from '../_shared/payout-flow.ts'
+import { WHOP_MODE } from '../_shared/whop-env.ts'
 import { moneyAmount, refundMatches, type RefundRecord, type RefundRequest } from '../_shared/whop-refunds.ts'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -46,40 +48,34 @@ Deno.serve(async (req) => {
     const { error: confirmError } = await admin.rpc('finish_task_refund_internal', { _id: request.id, _payment_id: request.payment_id, _currency: 'usd', _refunded_amount: refund.status === 'succeeded' ? Number(request.amount) : 0, _error: failure })
     return confirmError ? json({ error: 'Could not confirm refund' }, 500) : json({ ok: true })
   }
-  if (['payout.created', 'payout.updated', 'payout.reversed', 'transfer.failed'].includes(type)) {
-    const md = (data.metadata ?? {}) as Record<string, unknown>
-    const byMeta = typeof md.payout_request_id === 'string' && /^[0-9a-f-]{36}$/i.test(md.payout_request_id) ? md.payout_request_id : null
-    const q = admin.from('payout_requests').select('id,status,amount,worker_id,whop_payout_id,whop_transfer_id')
-    const { data: request, error } = byMeta ? await q.eq('id', byMeta).maybeSingle() : typeof data.id === 'string' && type !== 'transfer.failed' ? await q.eq('whop_payout_id', data.id).maybeSingle() : { data: null, error: null }
-    if (error) return json({ error: 'Could not read withdrawal' }, 500)
-    if (!request || ['completed', 'failed'].includes(request.status)) return json({ ignored: true })
-    if (type === 'transfer.failed') {
-      const { error: e } = await admin.rpc('payout_finish_internal', { _id: request.id, _completed: false, _reason: 'Whop transfer failed; balance returned to wallet.' })
-      return e ? json({ error: 'Could not update withdrawal' }, 500) : json({ ok: true })
-    }
-    const payoutId = typeof data.id === 'string' ? data.id : null
-    if (request.whop_payout_id && payoutId && request.whop_payout_id !== payoutId) return json({ error: 'Payout mismatch' }, 400)
-    const outcome = type === 'payout.reversed' ? 'failed' : payoutOutcome(data.status)
-    if (outcome === 'completed') {
-      const { error: e } = await admin.rpc('payout_finish_internal', { _id: request.id, _completed: true, _reason: null })
-      return e ? json({ error: 'Could not update withdrawal' }, 500) : json({ ok: true })
-    }
-    if (outcome === 'processing') {
-      if (!request.whop_payout_id && payoutId) await admin.rpc('payout_mark_processing_internal', { _id: request.id, _transfer_id: null, _payout_id: payoutId, _note: null })
-      return json({ ok: true })
-    }
-    // Failed bank payout: funds return to the worker's Whop balance. Pull them back to the platform, then refund the wallet,
-    // so the worker is never paid twice.
+  if (['payout.created', 'payout.updated', 'payout.reversed', 'transfer.failed', 'transfer.completed'].includes(type)) {
+    // Every rule (permitted status changes, duplicates, late reversals, recovery before any wallet return) lives in payout-flow.ts.
     const key = whopKey(), companyId = Deno.env.get('WHOP_COMPANY_ID')
-    const { data: prof } = await admin.from('profiles').select('whop_account_id').eq('user_id', request.worker_id).maybeSingle()
+    if (!key || !companyId) return json({ error: 'Not configured' }, 503)
+    const cols = 'id,status,amount,worker_id,requested_at,whop_transfer_id,whop_payout_id,recovery_transfer_id,wallet_restored_at'
     try {
-      if (!key || !companyId || !prof?.whop_account_id) throw new Error('not configured')
-      await whop('/transfers', key, { method: 'POST', headers: { 'Idempotency-Key': `wdr-${request.id}` }, body: JSON.stringify({ type: 'balance', amount: Number(request.amount), currency: 'usd', origin_id: prof.whop_account_id, destination_id: companyId, idempotence_key: `wdr-${request.id}`, notes: 'Failed withdrawal returned', metadata: { payout_return_id: request.id } }) })
-      const { error: e } = await admin.rpc('payout_finish_internal', { _id: request.id, _completed: false, _reason: 'Bank payout failed; balance returned to wallet.' })
-      return e ? json({ error: 'Could not update withdrawal' }, 500) : json({ ok: true })
-    } catch {
-      await admin.rpc('payout_mark_processing_internal', { _id: request.id, _transfer_id: null, _payout_id: payoutId, _note: 'Bank payout failed. The money is in your Whop payout balance; update your bank details on Whop and withdraw from there.' })
-      return json({ ok: true })
+      const result = await handlePayoutEvent(type, data, {
+        provider: whopProvider((path, init) => whop(path, key, init), companyId),
+        store: payoutStore((fn, args) => admin.rpc(fn, args)),
+        find: async by => {
+          const q = admin.from('payout_requests').select(cols)
+          const safe = by.transferId && /^[A-Za-z0-9_]+$/.test(by.transferId) ? by.transferId : null
+          const r = by.id ? await q.eq('id', by.id).maybeSingle() : by.payoutId ? await q.eq('whop_payout_id', by.payoutId).maybeSingle()
+            : safe ? await q.or(`whop_transfer_id.eq.${safe},recovery_transfer_id.eq.${safe}`).maybeSingle() : { data: null, error: null }
+          if (r.error) throw new StoreError('Could not read withdrawal')
+          return r.data as Withdrawal | null
+        },
+        accountFor: async workerId => {
+          const { data: prof, error } = await admin.from('profiles').select('whop_account_id,whop_account_environment').eq('user_id', workerId).maybeSingle()
+          if (error) throw new StoreError('Could not read payout account')
+          return prof?.whop_account_environment === WHOP_MODE ? prof.whop_account_id : null
+        },
+      })
+      return json(result.body, result.http)
+    } catch (e) {
+      // A failed database write or Whop lookup: answer with an error so Whop delivers the event again.
+      console.error('payout event', type, e instanceof Error ? e.message : 'failed')
+      return json({ error: 'Could not update withdrawal' }, 500)
     }
   }
   const meta = Meta.safeParse(data.metadata ?? (data.checkout_configuration as Record<string, unknown> | undefined)?.metadata ?? (data.membership as Record<string, unknown> | undefined)?.metadata)
@@ -113,7 +109,7 @@ Deno.serve(async (req) => {
       const methodId = type === 'payment_method.created' ? data.id : data.payment_method_id ?? (data.payment_method as Record<string, unknown> | undefined)?.id
       if (typeof memberId === 'string' && /^mber_[A-Za-z0-9]+$/.test(memberId) && typeof methodId === 'string' && /^payt_[A-Za-z0-9]+$/.test(methodId)) {
         const { error: saveError } = await admin.from('client_payment_methods').upsert({ user_id: meta.data.user_id, whop_member_id: memberId, whop_payment_method_id: methodId, updated_at: new Date().toISOString() })
-        if (saveError) console.error('payment method reference', saveError.message)
+        if (saveError) { console.error('payment method reference', saveError.message); return json({ error: 'Could not save payment method' }, 500) }
       }
     } else if (meta.data.kind === 'hourly_task' && meta.data.task_id && type === 'payment.succeeded') {
       // Hourly task: this payment for the approved hours is what completes the task and credits the worker.
@@ -135,7 +131,10 @@ Deno.serve(async (req) => {
       const inactive = ['membership.deactivated', 'membership.went_invalid'].includes(type) || ['canceled', 'expired', 'completed'].includes(updated)
       // Remember which Whop membership backs Pro so the account owner can see and cancel it in Settings.
       const membershipId = type.startsWith('membership.') ? data.id : data.membership_id ?? (data.membership as Record<string, unknown> | undefined)?.id
-      if (active && typeof membershipId === 'string' && /^mem_[A-Za-z0-9]+$/.test(membershipId)) await admin.from('profiles').update({ whop_membership_id: membershipId }).eq('user_id', meta.data.user_id)
+      if (active && typeof membershipId === 'string' && /^mem_[A-Za-z0-9]+$/.test(membershipId)) {
+        const { error: memberError } = await admin.from('profiles').update({ whop_membership_id: membershipId }).eq('user_id', meta.data.user_id)
+        if (memberError) { console.error('pro membership', memberError.message); return json({ error: 'Could not update plan' }, 500) }
+      }
       if (active || inactive) {
         const { error } = await admin.rpc('confirm_pro_payment_internal', { _user_id: meta.data.user_id, _active: active })
         if (error) { console.error('pro', error); return json({ error: 'Could not update plan' }, 500) }

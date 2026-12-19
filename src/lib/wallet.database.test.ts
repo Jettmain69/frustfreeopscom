@@ -29,7 +29,7 @@ describe.skipIf(!process.env.SUPABASE_DB_URL)('deployed wallet rules', () => {
   expect(fn.definition).toContain('FOR UPDATE');
   expect(fn.definition).toContain('_amount > p.wallet_balance');
   expect(fn.definition).toContain('wallet_balance=wallet_balance-_amount');
-  expect(fn.definition).toContain('_amount <= 0');
+  expect(fn.definition).toContain('_amount < 10');
   expect(fn.definition).toContain('_amount <> round(_amount,2)');
  }));
  it('restricts wallet writes to checked functions', async () => read(async sql => {
@@ -41,10 +41,10 @@ describe.skipIf(!process.env.SUPABASE_DB_URL)('deployed wallet rules', () => {
   const [gone] = await sql`select to_regprocedure('public.admin_mark_payout_paid(uuid)') as fn`;
   expect(gone.fn).toBeNull();
  }));
- it('includes pending and processing requests in newest-first payout ledger', async () => read(async sql => {
+ it('counts every still-reserved request in newest-first payout ledger', async () => read(async sql => {
   const [fn] = await sql`select pg_get_functiondef('public.admin_payout_requests(integer)'::regprocedure) as definition`;
   expect(fn.definition).toContain('sum(amount)');
-  expect(fn.definition).toContain("status IN ('pending','processing')");
+  expect(fn.definition).toContain("wallet_restored_at IS NULL AND status <> 'completed'");
   expect(fn.definition).toContain('ORDER BY q.requested_at DESC,q.id');
  }));
 });

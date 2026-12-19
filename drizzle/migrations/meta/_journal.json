@@ -946,6 +946,27 @@
       "when": 1797506351388,
       "tag": "0134_remove_finalised_cancellation_fee",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1797664099575,
+      "tag": "0135_add_finance_team_role",
+      "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1797664201764,
+      "tag": "0136_payout_reconciliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1797664857223,
+      "tag": "0137_payout_reconciliation_check_signature",
+      "breakpoints": true
     }
   ]
 }

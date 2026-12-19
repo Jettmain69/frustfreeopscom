@@ -220,3 +220,5 @@ Owner's second list of 6 Dec 2026:
 - [x] Recurring Tasks: Timezone is a searchable dropdown of all timezones; list, search and selection checked in the form.
 - [x] Activity Centre: every successful paid-task activity shows Transaction details; disputed and taken-down tasks use their own statuses. 28 focused tests pass; signed-in successful/disputed cards and transaction dialog checked, with taken-down rules covered by the isolated database test.
 - [x] Spending Insights: Download report exports the active filters, summary, comparison, chart figures and transactions as CSV; signed-in download matched the three visible transactions and produced no browser errors.
+
+- [ ] Payout reconciliation (19 Dec brief): withdrawal state machine + ledger in the database, uncertain-transfer handling in withdraw-funds, late reversals in whop-webhook, checked RPC errors, Finance role + reconciliation admin section, mocked-provider tests, verification report.

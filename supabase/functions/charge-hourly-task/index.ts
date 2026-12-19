@@ -44,7 +44,9 @@ Deno.serve(async (req) => {
       // Never log the response body: it can hold buyer details.
       console.error(`Whop saved-card charge failed [${res.status}]`)
       await res.body?.cancel()
-      await admin.rpc('fail_hourly_charge_internal', { _task_id: taskId })
+      const { error: failError } = await admin.rpc('fail_hourly_charge_internal', { _task_id: taskId })
+      // Without this record the task would stay "processing" and offer no way to pay, so stop here rather than report a payment page.
+      if (failError) { console.error('hourly charge failure', failError.message); return json({ error: 'The card could not be charged and the task could not be updated. Please try again.' }, 500) }
     }
     const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers,
       body: JSON.stringify({ account_id: companyId, mode: 'payment', variant, metadata, redirect_url: `${allowedOrigin(parsed.data.app_origin)}/dashboard?paid=${taskId}` }) })

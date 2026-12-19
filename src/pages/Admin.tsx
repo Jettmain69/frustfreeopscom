@@ -22,6 +22,8 @@ import { DisputeEvidence } from '@/components/tasks/DisputeEvidence';
 import { TASK_STATUSES, money, timestamp } from '@/lib/disputes';
 import type { AdminTask } from '@/lib/disputes';
 import { AdminPayouts } from '@/components/wallet/AdminPayouts';
+import { FinanceReconciliation } from '@/components/wallet/FinanceReconciliation';
+import { canReconcilePayouts } from '@/lib/payouts';
 import { FlaggedMessages } from '@/components/tasks/FlaggedMessages';
 import { AdminUsers } from '@/components/admin/AdminUsers';
 import { PricingReview } from '@/components/admin/PricingReview';
@@ -159,7 +161,10 @@ export default function Admin() {
       { id: 'payments', label: 'Payments & take-downs', content: <TaskPayments /> },
       { id: 'pricing', label: 'Pricing review', content: <PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /> },
     ]} />,
-    payouts: <AdminPayouts />,
+    payouts: canReconcilePayouts(teamRole) ? <Views views={[
+      { id: 'all', label: 'All withdrawals', content: <AdminPayouts /> },
+      { id: 'reconciliation', label: 'Reconciliation', content: <FinanceReconciliation /> },
+    ]} /> : <AdminPayouts />,
     waitlist: <AdminWaitlist />,
     support: <div><div className="flex justify-end"><Link to="/admin/suggestions" className="text-sm font-medium text-primary hover:underline">View Suggestion Box →</Link></div><SupportTickets /></div>,
   };

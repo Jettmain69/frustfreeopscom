@@ -2,7 +2,7 @@ import type { AppRole } from '@/contexts/auth-context';
 import type { Enums } from '@/integrations/supabase/types';
 
 export type TeamRole = Enums<'team_role'>;
-export const TEAM_ROLES: TeamRole[] = ['super_admin', 'support', 'verifier', 'moderator'];
+export const TEAM_ROLES: TeamRole[] = ['super_admin', 'support', 'verifier', 'moderator', 'finance'];
 export const teamRoleLabel = (role: string) => role === 'super_admin' ? 'Super-admin' : role.charAt(0).toUpperCase() + role.slice(1);
 export type AdminUser = {
   user_id: string; name: string; email: string; role: AppRole | null;

@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { WHOP_MODE } from '../_shared/whop-env.ts'
 import { whop, whopKey, pickPayoutMethod, type PayoutMethod } from '../_shared/whop-payouts.ts'
+import { payoutStore, sendWithdrawal, whopProvider, type Withdrawal } from '../_shared/payout-flow.ts'
 
 const Body = z.object({ amount: z.number().min(10).max(1_000_000).multipleOf(0.01), app_origin: z.string().url().optional() })
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -25,7 +26,8 @@ Deno.serve(async (req) => {
   if (!key || !companyId) return json({ error: 'Withdrawals are not configured yet.' }, 503)
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
 
-  const { data: profile } = await admin.from('profiles').select('whop_account_id, whop_account_environment').eq('user_id', userId).maybeSingle()
+  const { data: profile, error: profileError } = await admin.from('profiles').select('whop_account_id, whop_account_environment').eq('user_id', userId).maybeSingle()
+  if (profileError) return json({ error: 'Your payout details could not be read. Please try again.' }, 500)
   const accountId = profile?.whop_account_environment === WHOP_MODE ? profile.whop_account_id : null
   if (!accountId) return json({ error: 'Complete payout verification before withdrawing.' }, 400)
 
@@ -42,28 +44,10 @@ Deno.serve(async (req) => {
     // 2. Reserve the amount (checks $10 minimum, verification and balance).
     const { data: request, error: reserveError } = await userClient.rpc('request_withdrawal', { _amount: amount })
     if (reserveError || !request) return json({ error: reserveError?.message ?? 'Could not start withdrawal' }, 400)
-    const meta = { payout_request_id: request.id }
-    // 3. Move funds from the platform balance to the worker's Whop account.
-    let transfer
-    try {
-      transfer = await whop('/transfers', key, { method: 'POST', headers: { 'Idempotency-Key': `wd-${request.id}` }, body: JSON.stringify({ type: 'balance', amount, currency: 'usd', origin_id: companyId, destination_id: accountId, idempotence_key: `wd-${request.id}`, notes: 'FrustFreeOps withdrawal', metadata: meta }) })
-    } catch (e) {
-      // Whop's own error message (never the response body) is kept so a failed withdrawal can be explained later.
-      const why = (e instanceof Error ? e.message : 'Whop error').slice(0, 200)
-      await admin.rpc('payout_finish_internal', { _id: request.id, _completed: false, _reason: `Transfer could not be started (${why}); balance returned to wallet.` })
-      return json({ error: `Withdrawal failed and your balance was returned: ${why}` }, 502)
-    }
-    const transferId = typeof transfer.id === 'string' ? transfer.id : null
-    // 4. Send it from the worker's Whop account to their bank.
-    try {
-      const quote = await whop('/payouts/quotes', key, { method: 'POST', headers: { 'Idempotency-Key': `wdq-${request.id}` }, body: JSON.stringify({ account_id: accountId, amount, currency: 'usd', payout_method_id: method.id }) })
-      const payout = await whop('/payouts', key, { method: 'POST', headers: { 'Idempotency-Key': `wdp-${request.id}` }, body: JSON.stringify({ account_id: accountId, amount, currency: 'usd', payout_method_id: method.id, quote_token: quote.quote_token, metadata: meta, notes: 'FrustFreeOps withdrawal' }) })
-      await admin.rpc('payout_mark_processing_internal', { _id: request.id, _transfer_id: transferId, _payout_id: typeof payout.id === 'string' ? payout.id : null, _note: null })
-      return json({ status: 'processing', payout_id: payout.id ?? null })
-    } catch (e) {
-      await admin.rpc('payout_mark_processing_internal', { _id: request.id, _transfer_id: transferId, _payout_id: null, _note: `Funds reached your Whop payout balance, but the bank payout could not start: ${e instanceof Error ? e.message : 'Whop error'}` })
-      return json({ status: 'processing', warning: 'Funds are in your Whop payout balance; the bank transfer could not start automatically.' })
-    }
+    // 3–4. Transfer to the worker's Whop account, then the bank payout. The reservation is released only when Whop
+    // confirms nothing moved; an unknown outcome keeps it reserved and goes to finance review (see payout-flow.ts).
+    const result = await sendWithdrawal(request as Withdrawal, accountId, method.id, whopProvider((path, init) => whop(path, key, init), companyId), payoutStore((fn, args) => admin.rpc(fn, args)), m => console.error(m))
+    return json(result.body, result.http)
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : 'Withdrawal failed' }, 502)
   }

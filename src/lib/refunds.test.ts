@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { issueOrFindRefund, moneyAmount, refundMatches, type RefundRecord } from '../../supabase/functions/_shared/whop-refunds';
+import { WHOP_API, issueOrFindRefund, moneyAmount, refundMatches, type RefundRecord } from '../../supabase/functions/_shared/whop-refunds';
 
 const request = { id: 'test-refund', payment_id: 'pay_example', amount: 500, status: 'pending' };
 const refund: RefundRecord = { id: 'ref_example', payment_id: request.payment_id, amount: { amount: '500.00', currency: 'usd' }, status: 'succeeded', metadata: { refund_request_id: request.id } };
@@ -15,7 +15,7 @@ describe('Whop refunds', () => {
     const fetcher = vi.fn().mockResolvedValueOnce(response(page([]))).mockResolvedValueOnce(response(payment)).mockResolvedValueOnce(response(payment)).mockResolvedValueOnce(response(page([refund])));
     expect(await issueOrFindRefund('test-key', 'biz_test', request, fetcher)).toEqual(refund);
     const [url, init] = fetcher.mock.calls[2];
-    expect(url).toBe('https://api.whop.com/api/v1/payments/pay_example/refund');
+    expect(url).toBe(`${WHOP_API}/payments/pay_example/refund`);
     expect(JSON.parse(init.body).partial_amount).toBe(500);
     expect(init.headers['Idempotency-Key']).toBe('task-refund-test-refund');
   });

@@ -57,7 +57,11 @@ Deno.serve(async (req) => {
     return json({ status: data.status, amount: Number(request.amount) });
   } catch (e) {
     const error = e instanceof Error ? e.message : 'Whop refund could not be completed. Please retry.';
-    if (request) await admin.rpc('finish_task_refund_internal', { _id: request.id, _payment_id: request.payment_id, _currency: 'usd', _refunded_amount: 0, _error: error });
+    if (request) {
+      const { error: recordError } = await admin.rpc('finish_task_refund_internal', { _id: request.id, _payment_id: request.payment_id, _currency: 'usd', _refunded_amount: 0, _error: error });
+      // The refund request keeps its stable key, so a retry finds any refund Whop already made instead of issuing another.
+      if (recordError) console.error('refund outcome not recorded', request.id, recordError.message);
+    }
     return json({ error }, 502);
   }
 });

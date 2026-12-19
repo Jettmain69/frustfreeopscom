@@ -30,7 +30,7 @@ describe('hourly tasks: hours, approval and payment', () => {
       CREATE FUNCTION public.dispute_window() RETURNS interval LANGUAGE sql AS $$ SELECT interval '48 hours' $$;`);
     await db.exec(between('CREATE FUNCTION public.report_task_hours', '-- Backend only: claim the charge'));
     await db.exec(readFileSync('drizzle/migrations/0098_hourly_hours_limit_message.sql', 'utf8'));
-    await db.exec(between('CREATE FUNCTION public.settle_hourly_task_internal', 'REVOKE EXECUTE ON FUNCTION public.post_hourly_task'));
+    await db.exec(between('CREATE FUNCTION public.fail_hourly_charge_internal', 'REVOKE EXECUTE ON FUNCTION public.post_hourly_task'));
   });
 
   it('refuses hours above the client\'s maximum and a submission without hours', async () => {
@@ -65,6 +65,24 @@ describe('hourly tasks: hours, approval and payment', () => {
     // A repeated confirmation changes nothing.
     await db.query(`SELECT public.settle_hourly_task_internal($1, 159, 'whop:pay_other')`, [id]);
     expect((await db.query<{ payment_reference: string }>('SELECT payment_reference FROM public.tasks WHERE id=$1', [id])).rows[0].payment_reference).toBe('whop:pay_abc');
+  });
+
+  it('a failed card charge credits nobody: the task stays unapproved and unpaid until a later payment is confirmed', async () => {
+    const id = await lockedTask();
+    await as(worker);
+    await db.query('SELECT public.report_task_hours($1, 5)', [id]);
+    await db.query(`UPDATE public.tasks SET status='submitted' WHERE id=$1`, [id]);
+    await as(client);
+    await db.query('SELECT public.approve_hourly_hours($1)', [id]);
+    await db.query('SELECT public.fail_hourly_charge_internal($1)', [id]);
+    let t = await task(id);
+    expect([t.status, t.hourly_charge_status, t.paid_at]).toEqual(['submitted', 'failed', null]);
+    await expect(db.query(`UPDATE public.tasks SET status='approved' WHERE id=$1`, [id])).rejects.toThrow('once the payment for them is confirmed');
+    // A repeated failure notice changes nothing, and the client paying afterwards still completes the task.
+    await db.query('SELECT public.fail_hourly_charge_internal($1)', [id]);
+    await db.query(`SELECT public.settle_hourly_task_internal($1, 106, 'whop:pay_retry')`, [id]);
+    t = await task(id);
+    expect([t.status, t.hourly_charge_status, t.paid_at !== null]).toEqual(['approved', 'paid', true]);
   });
 
   it('leaves fixed-price tasks alone', async () => {

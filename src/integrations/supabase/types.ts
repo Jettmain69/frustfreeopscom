@@ -829,19 +829,83 @@ export type Database = {
           },
         ]
       }
+      payout_ledger: {
+        Row: {
+          actor_id: string | null
+          amount: number
+          created_at: string
+          entry_type: string
+          from_status: string | null
+          id: string
+          payout_request_id: string
+          provider_reference: string | null
+          reason: string | null
+          to_status: string
+          wallet_delta: number
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          amount: number
+          created_at?: string
+          entry_type: string
+          from_status?: string | null
+          id?: string
+          payout_request_id: string
+          provider_reference?: string | null
+          reason?: string | null
+          to_status: string
+          wallet_delta?: number
+          worker_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          amount?: number
+          created_at?: string
+          entry_type?: string
+          from_status?: string | null
+          id?: string
+          payout_request_id?: string
+          provider_reference?: string | null
+          reason?: string | null
+          to_status?: string
+          wallet_delta?: number
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payout_ledger_payout_request_id_fkey"
+            columns: ["payout_request_id"]
+            isOneToOne: false
+            referencedRelation: "payout_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payout_requests: {
         Row: {
           amount: number
           completed_at: string | null
           completed_by: string | null
           completed_by_email: string | null
+          currency: string
           failed_at: string | null
           failure_reason: string | null
           id: string
           payout_preference: string
+          provider_status: string | null
+          reconciliation_reason: string | null
+          reconciliation_required: boolean
+          recovery_transfer_id: string | null
           requested_at: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          reversed_at: string | null
           status: string
           updated_at: string
+          wallet_restored_at: string | null
           whop_payout_id: string | null
           whop_transfer_id: string | null
           worker_id: string
@@ -852,13 +916,23 @@ export type Database = {
           completed_at?: string | null
           completed_by?: string | null
           completed_by_email?: string | null
+          currency?: string
           failed_at?: string | null
           failure_reason?: string | null
           id?: string
           payout_preference: string
+          provider_status?: string | null
+          reconciliation_reason?: string | null
+          reconciliation_required?: boolean
+          recovery_transfer_id?: string | null
           requested_at?: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          reversed_at?: string | null
           status?: string
           updated_at?: string
+          wallet_restored_at?: string | null
           whop_payout_id?: string | null
           whop_transfer_id?: string | null
           worker_id: string
@@ -868,13 +942,23 @@ export type Database = {
           completed_at?: string | null
           completed_by?: string | null
           completed_by_email?: string | null
+          currency?: string
           failed_at?: string | null
           failure_reason?: string | null
           id?: string
           payout_preference?: string
+          provider_status?: string | null
+          reconciliation_reason?: string | null
+          reconciliation_required?: boolean
+          recovery_transfer_id?: string | null
           requested_at?: string
+          resolution_note?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          reversed_at?: string | null
           status?: string
           updated_at?: string
+          wallet_restored_at?: string | null
           whop_payout_id?: string | null
           whop_transfer_id?: string | null
           worker_id?: string
@@ -3621,7 +3705,46 @@ export type Database = {
       }
       admin_mark_verified: { Args: { _user_id: string }; Returns: undefined }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_payout_reconciliation: {
+        Args: { _open?: boolean; _page?: number }
+        Returns: Json
+      }
       admin_payout_requests: { Args: { _page?: number }; Returns: Json }
+      admin_reconcile_payout: {
+        Args: { _action: string; _id: string; _reason: string }
+        Returns: {
+          amount: number
+          completed_at: string | null
+          completed_by: string | null
+          completed_by_email: string | null
+          currency: string
+          failed_at: string | null
+          failure_reason: string | null
+          id: string
+          payout_preference: string
+          provider_status: string | null
+          reconciliation_reason: string | null
+          reconciliation_required: boolean
+          recovery_transfer_id: string | null
+          requested_at: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          reversed_at: string | null
+          status: string
+          updated_at: string
+          wallet_restored_at: string | null
+          whop_payout_id: string | null
+          whop_transfer_id: string | null
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payout_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_report_list: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_resolve_dispute: {
         Args: {
@@ -5115,6 +5238,7 @@ export type Database = {
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_drive_link: { Args: { _url: string }; Returns: boolean }
+      is_finance_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_push_endpoint: { Args: { _url: string }; Returns: boolean }
       is_secure_link: { Args: { _url: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -5462,6 +5586,47 @@ export type Database = {
         }
       }
       open_task_board: { Args: { _fast?: boolean }; Returns: Json }
+      payout_apply_internal: {
+        Args: {
+          _actor?: string
+          _id: string
+          _reason?: string
+          _refs?: Json
+          _to: string
+        }
+        Returns: {
+          amount: number
+          completed_at: string | null
+          completed_by: string | null
+          completed_by_email: string | null
+          currency: string
+          failed_at: string | null
+          failure_reason: string | null
+          id: string
+          payout_preference: string
+          provider_status: string | null
+          reconciliation_reason: string | null
+          reconciliation_required: boolean
+          recovery_transfer_id: string | null
+          requested_at: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          reversed_at: string | null
+          status: string
+          updated_at: string
+          wallet_restored_at: string | null
+          whop_payout_id: string | null
+          whop_transfer_id: string | null
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payout_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       payout_finish_internal: {
         Args: { _completed: boolean; _id: string; _reason: string }
         Returns: {
@@ -5469,13 +5634,58 @@ export type Database = {
           completed_at: string | null
           completed_by: string | null
           completed_by_email: string | null
+          currency: string
           failed_at: string | null
           failure_reason: string | null
           id: string
           payout_preference: string
+          provider_status: string | null
+          reconciliation_reason: string | null
+          reconciliation_required: boolean
+          recovery_transfer_id: string | null
           requested_at: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          reversed_at: string | null
           status: string
           updated_at: string
+          wallet_restored_at: string | null
+          whop_payout_id: string | null
+          whop_transfer_id: string | null
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "payout_requests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      payout_flag_internal: {
+        Args: { _id: string; _provider_status?: string; _reason: string }
+        Returns: {
+          amount: number
+          completed_at: string | null
+          completed_by: string | null
+          completed_by_email: string | null
+          currency: string
+          failed_at: string | null
+          failure_reason: string | null
+          id: string
+          payout_preference: string
+          provider_status: string | null
+          reconciliation_reason: string | null
+          reconciliation_required: boolean
+          recovery_transfer_id: string | null
+          requested_at: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          reversed_at: string | null
+          status: string
+          updated_at: string
+          wallet_restored_at: string | null
           whop_payout_id: string | null
           whop_transfer_id: string | null
           worker_id: string
@@ -5499,13 +5709,23 @@ export type Database = {
           completed_at: string | null
           completed_by: string | null
           completed_by_email: string | null
+          currency: string
           failed_at: string | null
           failure_reason: string | null
           id: string
           payout_preference: string
+          provider_status: string | null
+          reconciliation_reason: string | null
+          reconciliation_required: boolean
+          recovery_transfer_id: string | null
           requested_at: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          reversed_at: string | null
           status: string
           updated_at: string
+          wallet_restored_at: string | null
           whop_payout_id: string | null
           whop_transfer_id: string | null
           worker_id: string
@@ -5517,7 +5737,20 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      payout_needs_review: {
+        Args: {
+          _flagged: boolean
+          _requested_at: string
+          _status: string
+          _updated_at: string
+        }
+        Returns: boolean
+      }
       payout_reminder_period: { Args: { _date: string }; Returns: string }
+      payout_transition_allowed: {
+        Args: { _from: string; _to: string }
+        Returns: boolean
+      }
       plan_config: { Args: Record<PropertyKey, never>; Returns: Json }
       plan_month: { Args: Record<PropertyKey, never>; Returns: string }
       post_client_hourly_draft: {
@@ -6099,13 +6332,23 @@ export type Database = {
           completed_at: string | null
           completed_by: string | null
           completed_by_email: string | null
+          currency: string
           failed_at: string | null
           failure_reason: string | null
           id: string
           payout_preference: string
+          provider_status: string | null
+          reconciliation_reason: string | null
+          reconciliation_required: boolean
+          recovery_transfer_id: string | null
           requested_at: string
+          resolution_note: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          reversed_at: string | null
           status: string
           updated_at: string
+          wallet_restored_at: string | null
           whop_payout_id: string | null
           whop_transfer_id: string | null
           worker_id: string
@@ -7712,7 +7955,12 @@ export type Database = {
         | "cancelled"
         | "price_finalized"
         | "cancelled_fee_charged"
-      team_role: "super_admin" | "support" | "verifier" | "moderator"
+      team_role:
+        | "super_admin"
+        | "support"
+        | "verifier"
+        | "moderator"
+        | "finance"
       verification_status: "unverified" | "pending" | "verified"
     }
     CompositeTypes: {
@@ -7860,7 +8108,7 @@ export const Constants = {
         "price_finalized",
         "cancelled_fee_charged",
       ],
-      team_role: ["super_admin", "support", "verifier", "moderator"],
+      team_role: ["super_admin", "support", "verifier", "moderator", "finance"],
       verification_status: ["unverified", "pending", "verified"],
     },
   },
