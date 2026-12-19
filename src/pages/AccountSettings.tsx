@@ -1,3 +1,4 @@
+import { FoundingMembership } from "@/components/founding/FoundingMembership";
 import { TrackRecord } from "@/components/app/TrackRecord";
 import { SubscriptionSettings } from "@/components/app/SubscriptionSettings";
 import { TwoFactorSettings } from "@/components/app/TwoFactorSettings";
@@ -29,6 +30,7 @@ export default function AccountSettings() {
     <h1 className="mt-6 text-3xl">Account settings</h1>
     <section className="mt-8 border-y border-border py-6" aria-labelledby="picture-heading"><h2 id="picture-heading" className="text-xl font-semibold">Profile picture</h2><p className="mt-1 text-sm text-muted-foreground">{role === 'worker' ? 'Clients see this picture when they review your interest in a task.' : 'Shown on your account across the workspace.'}</p><AvatarUpload className="mt-4" /></section>
     {role === 'client' && profile && <ClientProfileForm key={profile.user_id} />}
+    <FoundingMembership />
     <TrackRecord />
     <SubscriptionSettings />
     <PushSettings />

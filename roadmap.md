@@ -250,3 +250,9 @@ Owner's second list of 6 Dec 2026:
 - [ ] Old homepage rule tension: pre-existing test in pricing.database.test.ts still fails (unrelated).
 
 - [x] Require country-dependent State / Region below Country for Client and Worker registration; changing country clears state, both validation layers enforce it and the profile retains it. Desktop/mobile registration steps and isolated account creation checked; no real new account was created.
+- Founding 1,000 (19 Dec brief): owner uploaded the card reference image 'Founding member section with premium badge.png'; match the homepage section and card to it.
+
+## Founding 1,000 programme (19 Dec brief)
+- [x] Permanent numbered memberships (FFO-C/FFO-F 0001-0500) on the existing founding records, locked allocation, statuses, append-only history, duplicate-mailbox check, account holds; homepage section with the interactive card matched to the owner's reference, How to qualify, Settings → Founding Membership, one-time welcome pop-up, notice, welcome email, PNG download and sharing, new badge, early access switches, admin section (overview, memberships, backfill preview, early access). 30 rule and database tests pass; visitor homepage checked on desktop and phone, admin as the owner, member screens with a simulated membership answer.
+- [ ] Not verified live: a real new registration receiving a number, the welcome email arriving, and two awards at the same instant (PGlite runs one request at a time; row locks cover it). No genuine member exists yet and no production membership was created for testing.
+- [ ] Not built: push notification for the award, an Early Access tag on a real feature (no feature uses a flag yet), hourly background reconciliation (awards are retried on the member's next visit or from Backfill preview).

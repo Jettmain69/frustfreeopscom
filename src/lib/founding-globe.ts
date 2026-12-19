@@ -3,17 +3,27 @@
 let dots: Promise<Float32Array | null> | undefined;
 export const loadGlobeDots = () => (dots ??= import("@/components/connecting/land").then(m => m.loadLand(2.3)).then(l => l.positions).catch(() => null));
 
+/** Resting view: the Americas face the viewer, as on the owner's reference card. */
+export const GLOBE_TURN = 0.05;
+/** The card's slow movement: it sways between the Americas and Europe/Africa, so land always faces the viewer. */
+export const globeTurn = (ms: number) => -0.85 + 0.9 * Math.cos(ms / 14000);
+
 /** Draws the globe turned by `turn` radians. Without `land` it still draws the lit sphere, so the card never shows a hole. */
 export function drawCardGlobe(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, turn: number, land: Float32Array | null, fine = false) {
-  const halo = ctx.createRadialGradient(cx, cy, r * 0.75, cx, cy, r * 1.3);
+  const halo = ctx.createRadialGradient(cx, cy, r * 0.8, cx, cy, r * 1.22);
   halo.addColorStop(0, "rgba(255,184,0,0.16)"); halo.addColorStop(1, "rgba(255,184,0,0)");
-  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, r * 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, r * 1.22, 0, Math.PI * 2); ctx.fill();
   const body = ctx.createRadialGradient(cx - r * 0.45, cy - r * 0.5, r * 0.1, cx, cy, r);
   body.addColorStop(0, "#231b06"); body.addColorStop(0.6, "#120f06"); body.addColorStop(1, "#090909");
   ctx.fillStyle = body; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
   const rim = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-  rim.addColorStop(0, "rgba(255,230,163,0.9)"); rim.addColorStop(0.5, "rgba(255,184,0,0.35)"); rim.addColorStop(1, "rgba(255,212,59,0.12)");
-  ctx.strokeStyle = rim; ctx.lineWidth = Math.max(1, r * 0.01); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  rim.addColorStop(0, "rgba(255,230,163,0.95)"); rim.addColorStop(0.45, "rgba(255,184,0,0.55)"); rim.addColorStop(1, "rgba(255,212,59,0.18)");
+  ctx.strokeStyle = rim; ctx.lineWidth = Math.max(1, r * 0.014); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  // Faint latitude lines, as on the reference card.
+  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+  ctx.strokeStyle = "rgba(255,212,59,0.10)"; ctx.lineWidth = Math.max(0.5, r * 0.003);
+  for (let lat = -60; lat <= 60; lat += 20) { const a = (lat * Math.PI) / 180; ctx.beginPath(); ctx.ellipse(cx, cy - Math.sin(a) * r * 0.925, Math.cos(a) * r, Math.cos(a) * r * 0.37, 0, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.restore();
   if (!land) return;
   const ct = Math.cos(turn), st = Math.sin(turn), tilt = 0.38, cx2 = Math.cos(tilt), sx2 = Math.sin(tilt);
   ctx.fillStyle = "#FFD43B";

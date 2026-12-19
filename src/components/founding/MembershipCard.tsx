@@ -3,7 +3,7 @@ import { RotateCw } from "lucide-react";
 import logoFull from "@/assets/logo-full.svg";
 import { cn } from "@/lib/utils";
 import { BENEFITS, BENEFITS_NOTE, LAUREL_LEAVES, ROLE_LABEL, STATUS_LABEL, type CardDetails, type MembershipStatus } from "@/lib/founding";
-import { drawCardGlobe, loadGlobeDots } from "@/lib/founding-globe";
+import { drawCardGlobe, globeTurn, loadGlobeDots } from "@/lib/founding-globe";
 
 export function Laurel({ className }: { className?: string }) {
   return <svg viewBox="0 0 48 48" className={className} aria-hidden="true" fill="currentColor">{LAUREL_LEAVES.map((l, i) => <ellipse key={i} rx="4.6" ry="2" transform={`translate(${l.x.toFixed(2)} ${l.y.toFixed(2)}) rotate(${l.rotate.toFixed(1)})`} />)}</svg>;
@@ -39,12 +39,13 @@ export function MembershipCard({ details, status, awardedOn, className, showFlip
     if (!ctx) return;
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     let land: Float32Array | null = null, timer: number | undefined, stopped = false;
+    const started = performance.now();
     const draw = () => {
       const side = Math.round(canvas.clientWidth * Math.min(2, window.devicePixelRatio || 1));
       if (!side) return;
       if (canvas.width !== side) { canvas.width = side; canvas.height = side; }
       ctx.clearRect(0, 0, side, side);
-      drawCardGlobe(ctx, side / 2, side / 2, side * 0.38, 1.2 + (still ? 0 : performance.now() / 26000), land);
+      drawCardGlobe(ctx, side / 2, side / 2, side * 0.4, globeTurn(still ? 0 : performance.now() - started), land);
     };
     draw();
     void loadGlobeDots().then(d => { if (stopped) return; land = d; draw(); if (!still && d) timer = window.setInterval(draw, 120); });
@@ -63,7 +64,8 @@ export function MembershipCard({ details, status, awardedOn, className, showFlip
     el.style.setProperty("--fm-mx", `${(px * 100).toFixed(1)}%`);
     el.style.setProperty("--fm-my", `${(py * 100).toFixed(1)}%`);
   };
-  const rest = () => { const el = scene.current; if (!el) return; el.dataset.tilting = "false"; el.style.setProperty("--fm-rx", "0deg"); el.style.setProperty("--fm-ry", "0deg"); };
+  // Back to the resting pose set in CSS.
+  const rest = () => { const el = scene.current; if (!el) return; el.dataset.tilting = "false"; el.style.removeProperty("--fm-rx"); el.style.removeProperty("--fm-ry"); };
   const down = (e: PointerEvent<HTMLDivElement>) => { drag.current = { x: e.clientX, swiped: false }; };
   const up = (e: PointerEvent<HTMLDivElement>) => { const d = drag.current; if (d && Math.abs(e.clientX - d.x) > 40) { d.swiped = true; flip(); } };
   const click = () => { if (drag.current?.swiped) { drag.current = null; return; } flip(); };
@@ -79,12 +81,12 @@ export function MembershipCard({ details, status, awardedOn, className, showFlip
             <div className="fm-face fm-front" aria-hidden={flipped}>
               <canvas ref={globe} className="fm-globe" aria-hidden="true" />
               <img src={logoFull} alt="FrustFreeOps" className="fm-logo" draggable={false} />
-              <Laurel className="fm-laurel" />
               <div key={`${details.role}-${details.code}`} className="fm-swap">
-                <div className="fm-body">
-                  <p className="fm-name">{details.name}</p>
-                  <p className="fm-title">Founding Member</p>
-                  <p className="fm-role">{ROLE_LABEL[details.role]}</p>
+                <p className="fm-name">{details.name}</p>
+                <div className="fm-rank">
+                  <Laurel className="fm-laurel" />
+                  <span className="fm-rule" aria-hidden="true" />
+                  <div><p className="fm-title">Founding Member</p><p className="fm-role">{ROLE_LABEL[details.role]}</p></div>
                 </div>
                 <div className="fm-foot">
                   <p className="fm-code">{details.code}</p>

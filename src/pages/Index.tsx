@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
-import { CommunityStats } from "@/components/landing/CommunityStats";
+import { FoundingProgramme } from "@/components/landing/FoundingProgramme";
 import { CosmicBackground } from "@/components/connecting/CosmicBackground";
 import { useAuth } from "@/contexts/auth-context";
 import { usePublicExplore } from "@/hooks/use-public-explore";
@@ -94,7 +94,7 @@ const Index = () => {
         <ul className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">{trustPoints.map(item => <li key={item.title} className="text-center"><span className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary"><item.icon className="h-5 w-5" aria-hidden="true" /></span><p className="mt-3 font-semibold">{item.title}</p><p className="mt-2 text-sm leading-6 text-muted-foreground">{item.text}</p></li>)}</ul>
       </div>
     </section>
-    <CommunityStats onSample={sample} onRegister={r => { if (r) saveIntent({ role: r }); track("registration_started", r); }} />
+    <FoundingProgramme onSample={sample} onRegister={r => { if (r) saveIntent({ role: r }); track("registration_started", r); }} />
     <section id="how-it-works" className="scroll-mt-16">
       <div className="container px-6 py-20">
         <h2 className="mb-12 text-center text-3xl font-semibold">One marketplace. Two ways to get moving.</h2>

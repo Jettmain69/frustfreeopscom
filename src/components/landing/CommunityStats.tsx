@@ -3,8 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Medal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
-import { useCommunityStats, useFoundingStatus } from "@/hooks/use-community-stats";
-import { campaignView, counterLink, foundingCta, formatCount, sectionCopy, type FoundingRole } from "@/lib/founding";
+import { COMMUNITY_COPY, counterLink, foundingCta, formatCount, type CommunityStats as Totals, type FoundingRole, type FoundingStatus } from "@/lib/founding";
 
 const INTRO_MS = 1200, CHANGE_MS = 600;
 
@@ -34,13 +33,11 @@ function Counter({ value, start }: { value: number; start: boolean }) {
 }
 
 /**
- * Homepage community totals and the Founding Members campaign. Every number is a real aggregate from the server;
- * while it loads or fails, the counters show a dash rather than a made-up figure.
+ * Homepage community totals, shown once the Founding 1,000 programme is complete or switched off. Every number is a real
+ * aggregate from the server; while it loads or fails, the counters show a dash rather than a made-up figure.
  */
-export function CommunityStats({ onSample, onRegister }: { onSample: () => void; onRegister: (role?: FoundingRole) => void }) {
+export function CommunityStats({ stats, failed, live, status, onSample, onRegister }: { stats: Totals | undefined; failed: boolean; live: boolean; status: FoundingStatus | null | undefined; onSample: () => void; onRegister: (role?: FoundingRole) => void }) {
   const { user } = useAuth();
-  const { stats, failed, live } = useCommunityStats();
-  const status = useFoundingStatus(user?.id).data;
   const ref = useRef<HTMLElement>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
@@ -50,8 +47,7 @@ export function CommunityStats({ onSample, onRegister }: { onSample: () => void;
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  const view = campaignView(stats?.campaign), copy = sectionCopy(view.open, view.total), cta = foundingCta(view, Boolean(user), status);
-  const signedIn = Boolean(user);
+  const signedIn = Boolean(user), copy = COMMUNITY_COPY, cta = foundingCta(signedIn, status);
   const cell = "group flex min-w-0 flex-col items-center gap-2 px-2 py-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary";
   const label = "text-xs font-medium text-foreground underline-offset-4 group-hover:underline sm:text-sm";
   const number = (n: number | undefined) => n === undefined ? <span aria-hidden="true" className="block text-4xl font-bold leading-none text-primary/40 sm:text-5xl">–</span> : <Counter value={n} start={seen} />;
@@ -75,15 +71,8 @@ export function CommunityStats({ onSample, onRegister }: { onSample: () => void;
             aria-label={`${p.value === undefined ? "" : `${formatCount(p.value)} `}${p.name}: ${p.hint}`}>{number(p.value)}<span className={label}>{p.name}</span></Link>)}
           <button type="button" onClick={onSample} className={cell} aria-label={`${stats ? `${formatCount(stats.projects)} ` : ""}Projects Completed: watch a sample project`}>{number(stats?.projects)}<span className={label}>Projects Completed</span></button>
         </div>
-        {view.open && <div className="mx-auto mt-8 max-w-xl">
-          <div role="progressbar" aria-label="Founding memberships claimed" aria-valuemin={0} aria-valuemax={view.total} aria-valuenow={view.awarded} className="h-1 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `${view.percent}%` }} />
-          </div>
-          <p className="mt-3 text-sm text-muted-foreground"><span className="font-medium text-foreground">{formatCount(view.awarded)} of {formatCount(view.total)}</span> founding memberships claimed · {formatCount(view.remaining)} remaining</p>
-          {view.note && <p className="mt-1 text-sm text-muted-foreground">{view.note}</p>}
-        </div>}
         <div className="mt-8 flex min-h-11 items-center justify-center">
-          {cta.to ? <Button asChild size="lg" className="px-8 text-base"><Link to={cta.to} onClick={() => { if (!signedIn) onRegister(view.openRole ?? undefined); }}>{cta.label}{cta.arrow && <ArrowRight className="h-4 w-4" aria-hidden="true" />}</Link></Button>
+          {cta.to ? <Button asChild size="lg" className="px-8 text-base"><Link to={cta.to} onClick={() => { if (!signedIn) onRegister(); }}>{cta.label}{cta.arrow && <ArrowRight className="h-4 w-4" aria-hidden="true" />}</Link></Button>
             : <p className="inline-flex items-center gap-2 rounded-md border border-primary/60 px-5 py-2.5 font-semibold text-primary"><Medal className="h-4 w-4" aria-hidden="true" />{cta.label}</p>}
         </div>
       </div>

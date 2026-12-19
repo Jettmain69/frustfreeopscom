@@ -1,6 +1,6 @@
 import logoFull from "@/assets/logo-full.svg";
 import { LAUREL_LEAVES, ROLE_LABEL, type CardDetails } from "@/lib/founding";
-import { drawCardGlobe, loadGlobeDots } from "@/lib/founding-globe";
+import { drawCardGlobe, GLOBE_TURN, loadGlobeDots } from "@/lib/founding-globe";
 
 export const CARD_IMAGE = { width: 1600, height: 1000 };
 const FONT = "Inter, system-ui, sans-serif";
@@ -42,31 +42,32 @@ export async function renderCardPng(d: CardDetails): Promise<Blob> {
   const warm = ctx.createRadialGradient(x + w * 0.78, y + h * 0.5, 40, x + w * 0.78, y + h * 0.5, w * 0.62);
   warm.addColorStop(0, "rgba(255,184,0,0.20)"); warm.addColorStop(1, "rgba(255,184,0,0)");
   ctx.fillStyle = warm; ctx.fillRect(x, y, w, h);
-  drawCardGlobe(ctx, x + w * 0.79, y + h * 0.54, h * 0.52, 1.2, land, true);
+  drawCardGlobe(ctx, x + w * 0.8, y + h * 0.52, h * 0.57, GLOBE_TURN, land, true);
   // Keeps the text side calm where the globe fades in.
-  const fade = ctx.createLinearGradient(x + w * 0.3, 0, x + w * 0.62, 0);
-  fade.addColorStop(0, "rgba(17,17,17,0.95)"); fade.addColorStop(1, "rgba(17,17,17,0)");
-  ctx.fillStyle = fade; ctx.fillRect(x, y, w * 0.62, h);
+  const fade = ctx.createLinearGradient(x + w * 0.36, 0, x + w * 0.54, 0);
+  fade.addColorStop(0, "rgba(17,17,17,0.9)"); fade.addColorStop(1, "rgba(17,17,17,0)");
+  ctx.fillStyle = fade; ctx.fillRect(x, y, w * 0.54, h);
 
-  const left = x + 96;
-  if (logo.naturalWidth) { const lh = 66; ctx.drawImage(logo, left, y + 84, (logo.naturalWidth / logo.naturalHeight) * lh, lh); }
-  else { ctx.fillStyle = "#FFFFFF"; ctx.font = `700 54px ${FONT}`; ctx.fillText("FrustFreeOps", left, y + 136); }
-  // Laurel, top right.
-  const ls = 2.3, lx = x + w - 96 - 48 * ls, ly2 = y + 70;
-  ctx.fillStyle = "#FFD43B";
-  for (const leaf of LAUREL_LEAVES) { ctx.beginPath(); ctx.ellipse(lx + leaf.x * ls, ly2 + leaf.y * ls, 4.6 * ls, 2 * ls, (leaf.rotate * Math.PI) / 180, 0, Math.PI * 2); ctx.fill(); }
-
+  const left = x + 97;
+  if (logo.naturalWidth) { const lh = 82; ctx.drawImage(logo, left, y + 100, (logo.naturalWidth / logo.naturalHeight) * lh, lh); }
+  else { ctx.fillStyle = "#FFFFFF"; ctx.font = `700 60px ${FONT}`; ctx.fillText("FrustFreeOps", left, y + 160); }
   ctx.textBaseline = "alphabetic";
-  let size = 104;
-  do { ctx.font = `italic 700 ${size}px ${FONT}`; size -= 4; } while (ctx.measureText(d.name).width > w * 0.56 && size > 44);
-  ctx.fillStyle = "#FFFFFF"; ctx.fillText(d.name, left, y + h * 0.5);
-  const gold = ctx.createLinearGradient(left, 0, left + 520, 0);
-  gold.addColorStop(0, "#FFE6A3"); gold.addColorStop(0.5, "#FFD43B"); gold.addColorStop(1, "#FFB800");
-  ctx.fillStyle = gold; ctx.font = `600 50px ${FONT}`; ctx.fillText("Founding Member", left, y + h * 0.5 + 82);
-  ctx.fillStyle = "#B8B8B8"; ctx.font = `600 32px ${FONT}`; spaced(ctx, 9); ctx.fillText(ROLE_LABEL[d.role], left, y + h * 0.5 + 136);
-  ctx.fillStyle = "#FFE6A3"; ctx.font = `600 60px ${FONT}`; spaced(ctx, 7); ctx.fillText(d.code, left, y + h - 150);
+  let size = 90;
+  do { ctx.font = `italic 700 ${size}px ${FONT}`; size -= 4; } while (ctx.measureText(d.name).width > w * 0.5 && size > 40);
+  ctx.fillStyle = "#FFFFFF"; ctx.fillText(d.name, left, y + 400);
+  // Laurel, divider, title and role.
+  const ls = 2.35, rowY = y + 540;
+  ctx.fillStyle = "#FFD43B";
+  for (const leaf of LAUREL_LEAVES) { ctx.beginPath(); ctx.ellipse(left + leaf.x * ls, rowY + leaf.y * ls, 4.6 * ls, 2 * ls, (leaf.rotate * Math.PI) / 180, 0, Math.PI * 2); ctx.fill(); }
+  const rule = ctx.createLinearGradient(0, rowY, 0, rowY + 106);
+  rule.addColorStop(0, "#FFE6A3"); rule.addColorStop(1, "#FFB800");
+  ctx.fillStyle = rule; ctx.globalAlpha = 0.7; ctx.fillRect(left + 48 * ls + 30, rowY + 3, 2, 106); ctx.globalAlpha = 1;
+  const tx = left + 48 * ls + 62;
+  ctx.fillStyle = "#FFFFFF"; ctx.font = `italic 700 54px ${FONT}`; ctx.fillText("Founding Member", tx, rowY + 52);
+  ctx.fillStyle = "#FFD43B"; ctx.font = `italic 700 34px ${FONT}`; spaced(ctx, 8); ctx.fillText(ROLE_LABEL[d.role], tx, rowY + 102);
+  ctx.fillStyle = "#FFE6A3"; ctx.font = `600 52px ${FONT}`; spaced(ctx, 6); ctx.fillText(d.code, left, y + h - 132);
   spaced(ctx, 0);
-  ctx.fillStyle = "#B8B8B8"; ctx.font = `400 32px ${FONT}`; ctx.fillText(d.since ? `Member since ${d.since}` : "Membership preview", left, y + h - 92);
+  ctx.fillStyle = "#B8B8B8"; ctx.font = `400 31px ${FONT}`; ctx.fillText(d.since ? `Member since ${d.since}` : "Membership preview", left, y + h - 84);
   ctx.restore();
   // Thin metallic edge.
   const edge = ctx.createLinearGradient(x, y, x + w, y + h);

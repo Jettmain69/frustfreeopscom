@@ -14,6 +14,7 @@ import logoFull from "@/assets/logo-full.svg";
 import { cn } from "@/lib/utils";
 import { ProTag } from "@/components/ProTag";
 import { FoundingBadge } from "@/components/FoundingBadge";
+import { FoundingCelebration } from "@/components/founding/FoundingCelebration";
 import { CompletionRing } from "@/components/app/ProfileCompletion";
 import { clientProfileCompletion } from "@/lib/client-profile";
 import { Badge } from "@/components/ui/badge";
@@ -175,6 +176,7 @@ export function AppHeader({ immersive }: { immersive?: boolean } = {}) {
     <>
       <aside className="panel-gradient glass-rail-left fixed inset-y-0 left-0 z-40 hidden w-60 shadow-sm lg:block"><SidebarBody onNotifications={() => setNotificationsOpen(true)} /></aside>
       {!immersive && <ProfileRail />}
+      <FoundingCelebration />
       <div className="surface-dark sticky top-0 z-30 flex h-14 items-center gap-3 bg-background px-4 lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" /></button>
         <Link to="/home" aria-label="FrustFreeOps Home" className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-6" /><SantaHat className="-left-[2px] -top-[9px] h-[15px] w-[18px]" /></Link>

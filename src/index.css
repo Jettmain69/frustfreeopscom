@@ -192,7 +192,7 @@
   .fm-float, .fm-tilt, .fm-card { transform-style: preserve-3d; }
   .fm-float { animation: fm-float 7s ease-in-out infinite; }
   .fm-scene[data-live="false"] .fm-float { animation-play-state: paused; }
-  .fm-tilt { transform: rotateX(var(--fm-rx, 0deg)) rotateY(var(--fm-ry, 0deg)); transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .fm-tilt { transform: rotateX(var(--fm-rx, 3deg)) rotateY(var(--fm-ry, -9deg)) rotateZ(-2deg); transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1); }
   .fm-scene[data-tilting="true"] .fm-tilt { transition: transform 90ms linear; }
   .fm-card { position: relative; aspect-ratio: 1.586; border-radius: 4cqw; cursor: pointer; outline: none; user-select: none; touch-action: pan-y; transition: transform 600ms cubic-bezier(0.3, 0.7, 0.2, 1); }
   .fm-card[data-flipped="true"] { transform: rotateY(180deg); }
@@ -209,16 +209,17 @@
   }
   .fm-scene:hover .fm-face { border-color: var(--fm-gold); box-shadow: inset 0 1px 0 rgba(255, 230, 163, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 0 34px -8px rgba(255, 184, 0, 0.5); }
   .fm-back { transform: rotateY(180deg); padding: 6.5cqw 7cqw; display: flex; flex-direction: column; }
-  .fm-globe { position: absolute; right: -19%; top: 50%; width: 82%; aspect-ratio: 1; transform: translateY(-48%); pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 42%); mask-image: linear-gradient(90deg, transparent 4%, #000 42%); }
-  .fm-logo { position: absolute; left: 6.4cqw; top: 6.4cqw; height: 4.6cqw; width: auto; pointer-events: none; }
-  .fm-laurel { position: absolute; right: 6cqw; top: 4.6cqw; width: 8cqw; height: 8cqw; color: var(--fm-gold); }
-  .fm-body { position: absolute; left: 6.4cqw; right: 40%; top: 50%; transform: translateY(-58%); }
-  .fm-name { font-family: var(--font-display); font-style: italic; font-weight: 700; font-size: 6.6cqw; line-height: 1.1; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .fm-title { margin-top: 1.6cqw; font-size: 3.4cqw; font-weight: 600; line-height: 1.2; background: linear-gradient(90deg, var(--fm-champagne), var(--fm-gold) 55%, var(--fm-warm)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .fm-role { margin-top: 1cqw; font-size: 2.3cqw; font-weight: 600; letter-spacing: 0.3em; color: var(--fm-muted); }
-  .fm-foot { position: absolute; left: 6.4cqw; bottom: 6cqw; }
-  .fm-code { font-size: 4.1cqw; font-weight: 600; letter-spacing: 0.12em; color: var(--fm-champagne); font-variant-numeric: tabular-nums; }
-  .fm-since { margin-top: 0.8cqw; font-size: 2.2cqw; color: var(--fm-muted); }
+  .fm-globe { position: absolute; right: -25%; top: 50%; width: 90%; aspect-ratio: 1; transform: translateY(-48%); pointer-events: none; }
+  .fm-logo { position: absolute; left: 6.4cqw; top: 6.6cqw; height: 5.4cqw; width: auto; pointer-events: none; }
+  .fm-name { position: absolute; left: 6.4cqw; right: 44%; top: 21cqw; font-family: var(--font-display); font-style: italic; font-weight: 700; font-size: 5.6cqw; line-height: 1.1; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .fm-rank { position: absolute; left: 6.4cqw; top: 35.5cqw; display: flex; align-items: center; gap: 2cqw; }
+  .fm-laurel { width: 7.4cqw; height: 7.4cqw; color: var(--fm-gold); flex: none; }
+  .fm-rule { width: 1px; height: 7cqw; background: linear-gradient(var(--fm-champagne), var(--fm-warm)); opacity: 0.7; }
+  .fm-title { font-family: var(--font-display); font-style: italic; font-weight: 700; font-size: 3.5cqw; line-height: 1.15; }
+  .fm-role { margin-top: 0.7cqw; font-size: 2.3cqw; font-weight: 700; font-style: italic; letter-spacing: 0.22em; color: var(--fm-gold); }
+  .fm-foot { position: absolute; left: 6.4cqw; bottom: 5.6cqw; }
+  .fm-code { font-size: 3.4cqw; font-weight: 600; letter-spacing: 0.12em; color: var(--fm-champagne); font-variant-numeric: tabular-nums; }
+  .fm-since { margin-top: 0.5cqw; font-size: 2.1cqw; color: var(--fm-muted); }
   .fm-swap { animation: fm-swap 420ms ease-out; }
   .fm-shine { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 300ms ease; mix-blend-mode: screen;
     background: radial-gradient(circle at var(--fm-mx, 30%) var(--fm-my, 20%), rgba(255, 230, 163, 0.26), rgba(255, 212, 59, 0.06) 28%, transparent 48%); }
