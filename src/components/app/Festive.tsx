@@ -12,14 +12,6 @@ function useFestive() {
   return on;
 }
 
-// Fixed positions so the snowfall looks the same on every render and never jumps.
-const FLAKES = Array.from({ length: 26 }, (_, i) => ({
-  left: (i * 37 + 11) % 100,
-  size: 10 + ((i * 7) % 12),
-  duration: 11 + ((i * 5) % 11),
-  delay: -((i * 13) % 20),
-  drift: ((i * 17) % 60) - 30,
-}));
 // Bells along the garland: size in px, how far each hangs, and its place in the swing.
 const BELLS = [
   { size: 15, drop: 2, delay: 0 },
@@ -28,14 +20,6 @@ const BELLS = [
   { size: 19, drop: 7, delay: 0.7 },
   { size: 15, drop: 2, delay: 0.35 },
 ];
-
-/** Soft snowfall over the signed-in screens during the Christmas season. Decorative only: it never blocks clicks. */
-export function FestiveSnow() {
-  if (!useFestive()) return null;
-  return <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-20 overflow-hidden motion-reduce:hidden">
-    {FLAKES.map((f, i) => <span key={i} className="snowflake" style={{ left: `${f.left}%`, fontSize: f.size, animationDuration: `${f.duration}s`, animationDelay: `${f.delay}s`, ["--drift" as string]: `${f.drift}px` }}>❄</span>)}
-  </div>;
-}
 
 /** A garland of gently swinging jingle bells under the logo during the Christmas season. */
 export function FestiveBells() {
