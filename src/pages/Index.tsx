@@ -107,7 +107,7 @@ const Index = () => {
             <Button asChild variant="outline" className="mt-8"><Link to={col.to} onClick={col.go}>{col.cta}<ArrowRight /></Link></Button>
           </div>)}
         </div>
-        <div id="project-blueprint" className="mt-16 scroll-mt-24 rounded-lg border border-primary/20 bg-gradient-to-br from-foreground/10 via-card/40 to-primary/5 p-6 shadow-lg shadow-background/30 ring-1 ring-inset ring-foreground/5 backdrop-blur-xl md:flex md:items-center md:justify-between md:gap-10">
+        <div id="project-blueprint" className="blueprint-shine mt-16 scroll-mt-24 rounded-lg border border-primary/20 bg-gradient-to-br from-foreground/10 via-card/40 to-primary/5 p-6 shadow-lg shadow-background/30 ring-1 ring-inset ring-foreground/5 backdrop-blur-xl md:flex md:items-center md:justify-between md:gap-10">
           <div className="min-w-0"><p className="text-sm font-semibold uppercase text-primary">Key advantage</p><h3 className="mt-2 text-2xl font-semibold">AI-Powered Project Blueprint</h3><p className="mt-2 text-muted-foreground">A structured plan with clear milestones and deliverables.</p></div>
           <ul className="mt-6 grid shrink-0 gap-4 sm:grid-cols-3 md:mt-0 md:gap-6">{blueprintPoints.map(point => <li key={point.name} className="flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><point.icon className="h-5 w-5" aria-hidden="true" /></span><span className="font-medium">{point.name}</span></li>)}</ul>
         </div>

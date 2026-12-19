@@ -166,6 +166,26 @@
 }
 
 @layer components {
+  .blueprint-shine { position: relative; overflow: hidden; isolation: isolate; }
+  .blueprint-shine::after {
+    content: "";
+    position: absolute;
+    inset: -50% auto -50% 0;
+    width: 12%;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.12) 35%, hsl(var(--foreground) / 0.45) 50%, hsl(var(--primary) / 0.12) 65%, transparent);
+    transform: translateX(-220%) skewX(-22deg);
+    animation: blueprint-shine 6s ease-in-out infinite;
+  }
+  @keyframes blueprint-shine {
+    0%, 12% { transform: translateX(-220%) skewX(-22deg); opacity: 0; }
+    16% { opacity: 1; }
+    48% { transform: translateX(1050%) skewX(-22deg); opacity: 1; }
+    50%, 100% { transform: translateX(1050%) skewX(-22deg); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .blueprint-shine::after { animation: none; display: none; }
+  }
   /* "Pro" tag: one look for everything that needs the Pro plan, with a restrained gold glow. */
   .pro-tag {
     @apply inline-flex shrink-0 items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[0.6875rem] font-semibold uppercase leading-4 tracking-wide text-primary-foreground;
