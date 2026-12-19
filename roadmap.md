@@ -256,3 +256,9 @@ Owner's second list of 6 Dec 2026:
 - [x] Permanent numbered memberships (FFO-C/FFO-F 0001-0500) on the existing founding records, locked allocation, statuses, append-only history, duplicate-mailbox check, account holds; homepage section with the interactive card matched to the owner's reference, How to qualify, Settings → Founding Membership, one-time welcome pop-up, notice, welcome email, PNG download and sharing, new badge, early access switches, admin section (overview, memberships, backfill preview, early access). 30 rule and database tests pass; visitor homepage checked on desktop and phone, admin as the owner, member screens with a simulated membership answer.
 - [ ] Not verified live: a real new registration receiving a number, the welcome email arriving, and two awards at the same instant (PGlite runs one request at a time; row locks cover it). No genuine member exists yet and no production membership was created for testing.
 - [ ] Not built: push notification for the award, an Early Access tag on a real feature (no feature uses a flag yet), hourly background reconciliation (awards are retried on the member's next visit or from Backfill preview).
+
+## Extra-charge checkout and revision destinations
+- [x] Connect extra-charge approval to Whop payment, confirmed-only payment records and the same project Messages return; payment and webhook functions deployed.
+- [x] Open the respective project's Messages from revision notifications, including the app-wide notification panel; both participant roles checked.
+- [x] Check payment rules, finance totals, destination links and browser flows without charging a real card; 25 tests and seven desktop/mobile browser checks pass; independent review finding fixed.
+- [ ] Verify a real extra-charge checkout payment and its signed Whop confirmation end to end — requires a client to complete payment with a card; all browser payments used simulated responses.

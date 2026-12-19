@@ -6,7 +6,7 @@ export function taskUnreadCount(rows: TaskUnread[], taskId: string, negotiationI
 }
 
 export function taskNotificationHref(n: { task_id: string; kind: string; negotiation_id?: string | null }): string {
-  const params = new URLSearchParams({ task: n.task_id, panel: n.kind === 'new_message' ? 'messages' : 'details' });
+  const params = new URLSearchParams({ task: n.task_id, panel: n.kind === 'new_message' || n.kind.startsWith('revision_') ? 'messages' : 'details' });
   if (n.kind === 'new_message' && n.negotiation_id) params.set('negotiation', n.negotiation_id);
   return `/dashboard?${params}`;
 }

@@ -26,4 +26,7 @@ describe('task conversation counts and destinations', () => {
   it('keeps non-message notifications on their respective task details', () => {
     expect(taskNotificationHref({ task_id: 'task-b', kind: 'dispute_opened' })).toBe('/dashboard?task=task-b&panel=details');
   });
+  it.each(['revision_requested', 'revision_responded', 'revision_decided'])('opens the respective project Messages for %s', kind => {
+    expect(taskNotificationHref({ task_id: 'revision-project', kind })).toBe('/dashboard?task=revision-project&panel=messages');
+  });
 });

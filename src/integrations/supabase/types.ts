@@ -2896,6 +2896,96 @@ export type Database = {
           },
         ]
       }
+      task_extra_charge_payments: {
+        Row: {
+          charge_id: string
+          checkout_id: string | null
+          checkout_origin: string | null
+          checkout_started_at: string | null
+          checkout_url: string | null
+          client_fee: number
+          client_id: string
+          created_at: string
+          credited_at: string | null
+          gross_amount: number
+          paid_at: string | null
+          payment_reference: string | null
+          task_id: string
+          title: string
+          total_amount: number
+          worker_fee: number
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          charge_id: string
+          checkout_id?: string | null
+          checkout_origin?: string | null
+          checkout_started_at?: string | null
+          checkout_url?: string | null
+          client_fee: number
+          client_id: string
+          created_at?: string
+          credited_at?: string | null
+          gross_amount: number
+          paid_at?: string | null
+          payment_reference?: string | null
+          task_id: string
+          title: string
+          total_amount: number
+          worker_fee: number
+          worker_id: string
+        }
+        Update: {
+          charge_id?: string
+          checkout_id?: string | null
+          checkout_origin?: string | null
+          checkout_started_at?: string | null
+          checkout_url?: string | null
+          client_fee?: number
+          client_id?: string
+          created_at?: string
+          credited_at?: string | null
+          gross_amount?: number
+          paid_at?: string | null
+          payment_reference?: string | null
+          task_id?: string
+          title?: string
+          total_amount?: number
+          worker_fee?: number
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_extra_charge_payments_charge_id_fkey"
+            columns: ["charge_id"]
+            isOneToOne: true
+            referencedRelation: "task_extra_charges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_extra_charge_payments_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "task_extra_charge_payments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "task_extra_charge_payments_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       task_extra_charges: {
         Row: {
           created_at: string
@@ -5361,6 +5451,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      credit_extra_charge_internal: {
+        Args: { _charge_id: string }
+        Returns: undefined
+      }
       current_plan: { Args: Record<PropertyKey, never>; Returns: string }
       current_team_role: {
         Args: Record<PropertyKey, never>
@@ -6389,6 +6483,34 @@ export type Database = {
       premium_worker_matches: {
         Args: { _task_id: string; _worker_id: string }
         Returns: boolean
+      }
+      prepare_extra_charge_checkout: {
+        Args: { _charge_id: string; _origin: string }
+        Returns: {
+          charge_id: string
+          checkout_id: string | null
+          checkout_origin: string | null
+          checkout_started_at: string | null
+          checkout_url: string | null
+          client_fee: number
+          client_id: string
+          created_at: string
+          credited_at: string | null
+          gross_amount: number
+          paid_at: string | null
+          payment_reference: string | null
+          task_id: string
+          title: string
+          total_amount: number
+          worker_fee: number
+          worker_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "task_extra_charge_payments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       preview_recurring_occurrences: {
         Args: {
@@ -7560,6 +7682,16 @@ export type Database = {
       }
       set_task_timer: {
         Args: { _running: boolean; _task_id: string }
+        Returns: undefined
+      }
+      settle_extra_charge_internal: {
+        Args: {
+          _amount: number
+          _charge_id: string
+          _checkout_id: string
+          _currency: string
+          _reference: string
+        }
         Returns: undefined
       }
       settle_hourly_task_internal: {

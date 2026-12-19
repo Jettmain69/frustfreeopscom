@@ -2,12 +2,14 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { WHOP_API_BASE } from '../_shared/whop-env.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
+import { extraChargeCheckout } from '../_shared/extra-charge-checkout.ts'
 
 // Plan of the owner's Whop page whop.com/frustfreeops/ffo-pro-subscription (src/lib/pro-upsell.ts links to it).
 const PRO_PLAN_ID = 'plan_EP0pNyPMr0RBI'
 const Body = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('task'), task_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('task_post'), post_id: z.string().uuid(), app_origin: z.string().url().optional() }),
+  z.object({ kind: z.literal('extra_charge'), charge_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('pro'), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('payment_method'), app_origin: z.string().url().optional() }),
 ])
@@ -31,7 +33,16 @@ Deno.serve(async (req) => {
     const origin = allowedOrigin(parsed.data.app_origin)
     let payload: Record<string, unknown>
     let apiVersion: string | undefined
-    if (parsed.data.kind === 'task') {
+    let extraChargeId: string | undefined
+    if (parsed.data.kind === 'extra_charge') {
+      const safeOrigin = origin.startsWith('https://') ? origin : 'https://frustfreeops.com'
+      const { data: payment, error } = await userClient.rpc('prepare_extra_charge_checkout', { _charge_id: parsed.data.charge_id, _origin: safeOrigin })
+      if (error || !payment) return json({ error: error?.message ?? 'Extra charge not found.' }, 409)
+      if (payment.checkout_url) return json({ url: payment.checkout_url })
+      extraChargeId = payment.charge_id
+      apiVersion = '2026-11-25'
+      payload = extraChargeCheckout(payment, companyId)
+    } else if (parsed.data.kind === 'task') {
       const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
       const { data: task, error } = await admin.from('tasks').select('id, client_id, status, approved_price, platform_fee, protection_fee, title').eq('id', parsed.data.task_id).maybeSingle()
       if (error) throw error
@@ -59,11 +70,17 @@ Deno.serve(async (req) => {
     } else {
       payload = { variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
     }
-    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}) }, body: JSON.stringify(payload) })
+    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}), ...(extraChargeId ? { 'Idempotency-Key': `extra-charge:${extraChargeId}` } : {}) }, body: JSON.stringify(payload) })
     const text = await res.text()
-    if (!res.ok) { console.error(`Whop checkout [${res.status}]: ${text}`); return json({ error: 'Could not start checkout.' }, 502) }
+    if (!res.ok) { console.error(`Whop checkout [${res.status}]`); return json({ error: 'Could not start checkout.' }, 502) }
     const data = JSON.parse(text)
     if (!data.purchase_url) return json({ error: 'Could not start checkout.' }, 502)
+    if (extraChargeId) {
+      if (typeof data.id !== 'string' || !/^https:\/\//.test(data.purchase_url)) return json({ error: 'Invalid checkout response.' }, 502)
+      const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+      const { error } = await admin.from('task_extra_charge_payments').update({ checkout_id: data.id, checkout_url: data.purchase_url }).eq('charge_id', extraChargeId).is('paid_at', null)
+      if (error) return json({ error: 'Could not save checkout. Try again to resume it safely.' }, 500)
+    }
     return json({ url: data.purchase_url })
   } catch (e) {
     console.error(e)

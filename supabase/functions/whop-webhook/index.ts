@@ -8,7 +8,7 @@ import { moneyAmount, refundMatches, type RefundRecord, type RefundRequest } fro
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const Event = z.object({ type: z.string(), data: z.record(z.unknown()).default({}) })
-const Meta = z.object({ kind: z.enum(['task', 'task_post', 'pro', 'payment_method', 'hourly_task']), task_id: z.string().uuid().optional(), post_id: z.string().uuid().optional(), user_id: z.string().uuid().optional() })
+const Meta = z.object({ kind: z.enum(['task', 'task_post', 'pro', 'payment_method', 'hourly_task', 'extra_charge']), task_id: z.string().uuid().optional(), post_id: z.string().uuid().optional(), user_id: z.string().uuid().optional(), charge_id: z.string().uuid().optional() })
 
 function b64(bytes: ArrayBuffer) { return btoa(String.fromCharCode(...new Uint8Array(bytes))) }
 function safeEqual(a: string, b: string) { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0 }
@@ -81,7 +81,15 @@ Deno.serve(async (req) => {
   const meta = Meta.safeParse(data.metadata ?? (data.checkout_configuration as Record<string, unknown> | undefined)?.metadata ?? (data.membership as Record<string, unknown> | undefined)?.metadata)
   if (!meta.success) return json({ ignored: true })
   try {
-    if (meta.data.kind === 'task' && type === 'payment.succeeded' && meta.data.task_id) {
+    if (meta.data.kind === 'extra_charge' && type === 'payment.succeeded' && meta.data.charge_id) {
+      const raw = data.total ?? data.amount_charged ?? data.final_amount ?? data.amount
+      const amount = moneyAmount(raw)
+      const currency = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).currency : data.currency
+      const checkoutId = data.checkout_configuration_id ?? (data.checkout_configuration as Record<string, unknown> | undefined)?.id
+      if (amount === null || currency !== 'usd' || typeof data.id !== 'string' || !/^pay_[A-Za-z0-9]+$/.test(data.id) || typeof checkoutId !== 'string') return json({ error: 'Invalid extra payment confirmation' }, 400)
+      const { error } = await admin.rpc('settle_extra_charge_internal', { _charge_id: meta.data.charge_id, _amount: amount, _reference: `whop:${data.id}`, _checkout_id: checkoutId, _currency: currency })
+      if (error) { console.error('extra payment', error.message); return json({ error: 'Could not confirm extra payment' }, 500) }
+    } else if (meta.data.kind === 'task' && type === 'payment.succeeded' && meta.data.task_id) {
       const raw = data.total ?? data.final_amount ?? data.amount
       const amount = moneyAmount(raw)
       const currency = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).currency : data.currency
