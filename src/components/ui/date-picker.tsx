@@ -51,7 +51,7 @@ export function DatePicker({ id, value, onChange, placeholder = "Pick a date", m
   );
 }
 
-/** Date and time in one popup with Clear, Today and Set. The value is the local "yyyy-MM-ddTHH:mm" a date-and-time field uses ("" for none). */
+/** Date and time in one popup with Clear, Today and a Set time button beside the clock. The value is the local "yyyy-MM-ddTHH:mm" ("" for none). */
 export function DateTimePicker({ id, value, onChange, placeholder = "Pick a date and time", minDate, defaultTime = "18:00" }: { id?: string; value: string; onChange: (value: string) => void; placeholder?: string; minDate?: Date; defaultTime?: string }) {
   const [open, setOpen] = useState(false);
   const [day, time] = value.includes("T") ? value.split("T") : [value, ""];
@@ -69,13 +69,11 @@ export function DateTimePicker({ id, value, onChange, placeholder = "Pick a date
         <div className="flex items-center gap-3 border-t border-border px-3 py-3">
           <label htmlFor={id ? `${id}-time` : undefined} className="text-sm font-medium">Time</label>
           <input id={id ? `${id}-time` : undefined} type="time" value={clock} disabled={!date} onChange={e => { if (date && e.target.value) onChange(`${toValue(date)}T${e.target.value}`); }} className="h-9 rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50" />
+          <Button type="button" size="sm" disabled={!date} onClick={() => setOpen(false)}>Set time</Button>
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-border p-3">
-          <div className="flex gap-1">
-            <Button type="button" size="sm" variant="ghost" disabled={!date} onClick={() => onChange("")}>Clear</Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => onChange(`${toValue(new Date())}T${clock}`)}>Today</Button>
-          </div>
-          <Button type="button" size="sm" disabled={!date} onClick={() => setOpen(false)}>Set</Button>
+        <div className="flex items-center gap-1 border-t border-border p-3">
+          <Button type="button" size="sm" variant="ghost" disabled={!date} onClick={() => onChange("")}>Clear</Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => onChange(`${toValue(new Date())}T${clock}`)}>Today</Button>
         </div>
       </PopoverContent>
     </Popover>
