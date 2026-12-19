@@ -21,7 +21,6 @@ export function MessageThread({ messages }: { messages: Tables<'task_messages'>[
       <p className="flex flex-wrap gap-x-3 gap-y-1"><span className="font-semibold">{m.sender_name}</span><time className="text-xs text-muted-foreground" dateTime={m.created_at}>{timestamp(m.created_at)}</time></p>
       <p className="mt-1 break-words whitespace-pre-wrap">{m.body}</p>
       {m.attachment_path && <Button type="button" variant="outline" size="sm" className="mt-2 max-w-full" onClick={() => void openTaskFile(m.attachment_path!).then(ok => { if (!ok) toast({ variant: 'destructive', title: 'File could not be opened' }); })}><FileText className="h-4 w-4 shrink-0" aria-hidden="true" /><span className="truncate">{m.attachment_name || 'Open file'}</span></Button>}
-      <p className="mt-1 break-all text-xs text-muted-foreground">Sender: {m.sender_id}</p>
     </article>)}
   </div>;
 }
