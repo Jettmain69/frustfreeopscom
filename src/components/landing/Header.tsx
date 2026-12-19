@@ -11,6 +11,7 @@ import logoFull from "@/assets/logo-full.svg";
 const navLinks = [
   { label: "How it works", href: "/#how-it-works" },
   { label: "Connecting", href: "/explore" },
+  { label: "About", href: "/about" },
 ];
 
 export const Header = () => {
