@@ -40,7 +40,7 @@ const DOTS = {
     void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix * normalize(position)); float facing = clamp(dot(n, normalize(-mv.xyz)), 0.0, 1.0);
       float tw = 0.86 + 0.14 * sin(uTime * 0.7 + aSeed * 40.0) * uMotion;
       float hl = (aCountry > 0.5 && abs(aCountry - uSelected) < 0.5 ? 0.9 : 0.0) + (aCountry > 0.5 && abs(aCountry - uHover) < 0.5 ? 0.45 : 0.0);
-      vAlpha = (0.5 + 0.5 * aSeed) * tw * (0.7 + 0.7 * pow(1.0 - facing, 2.0)) + hl; vMix = aSeed * 0.6 + hl;
+      vAlpha = (0.72 + 0.5 * aSeed) * tw * (0.85 + 0.7 * pow(1.0 - facing, 2.0)) + hl; vMix = aSeed * 0.6 + hl;
       gl_PointSize = uSize * (1.0 + hl * 0.3) / -mv.z; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `varying float vAlpha; varying float vMix; void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.12, d); vec3 col = mix(vec3(1.0, 0.70, 0.02), vec3(1.0, 0.92, 0.66), clamp(vMix, 0.0, 1.0)); gl_FragColor = vec4(col, a * min(vAlpha, 1.6)); }`,
 };
@@ -147,7 +147,7 @@ function Scene({ markers, arcs, ripples, hub, focus, selectedCountry, autoRotate
     if (!focus) return;
     const lat = Math.max(-62, Math.min(62, focus.lat));
     travel.current = v3(latLngToVec(lat, focus.lng, 1)).normalize();
-    distance.current = focus.close ? Math.min(fit, 2.7) : Math.min(fit, Math.max(camera.position.length(), 3.2));
+    distance.current = focus.close ? Math.min(fit, 3.3) : Math.min(fit, Math.max(camera.position.length(), 3.2));
     if (focus.close) zoomed.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.key]);
@@ -175,7 +175,7 @@ function Scene({ markers, arcs, ripples, hub, focus, selectedCountry, autoRotate
     dotMaterial.uniforms.uTime.value = t; markerMaterial.uniforms.uTime.value = t;
     dotMaterial.uniforms.uMotion.value = markerMaterial.uniforms.uMotion.value = motion ? 1 : 0;
     const ratio = gl.getPixelRatio();
-    dotMaterial.uniforms.uSize.value = size.height * ratio * 0.0105; markerMaterial.uniforms.uPx.value = 30 * ratio; particleMaterial.size = 5 * ratio;
+    dotMaterial.uniforms.uSize.value = size.height * ratio * 0.0128; markerMaterial.uniforms.uPx.value = 30 * ratio; particleMaterial.size = 5 * ratio;
     dotMaterial.uniforms.uSelected.value = land?.indexOf(selectedCountry) ?? 0;
     const ease = motion ? 1 - Math.exp(-delta * 3.2) : 1;
     if (distance.current !== null) {

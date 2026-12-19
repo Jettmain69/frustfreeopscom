@@ -23,12 +23,12 @@ describe("connection arcs", () => {
   it("never draws a zero-length line for a domestic connection", () => {
     const spot = latLngToVec(22.8, 79.5), arc = arcPoints(spot, spot);
     expect(angleBetween(arc[0], arc[arc.length - 1])).toBeGreaterThan(0.02);
-    expect(Math.max(...arc.map(p => Math.hypot(...p)))).toBeGreaterThan(1.03);
+    expect(Math.max(...arc.map(p => Math.hypot(...p)))).toBeGreaterThan(1.02);
   });
   it("stays above the surface between opposite sides of the Earth", () => {
     const arc = arcPoints(latLngToVec(40, -100), latLngToVec(-40, 80));
     expect(arc.every(p => Math.hypot(...p) >= 0.999 && p.every(Number.isFinite))).toBe(true);
-    expect(Math.hypot(...arc[24])).toBeGreaterThan(1.3);
+    expect(Math.hypot(...arc[24])).toBeGreaterThan(1.15);
   });
 });
 

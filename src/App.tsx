@@ -29,6 +29,7 @@ const Messages = lazy(() => import("./pages/Messages"));
 const FastTasks = lazy(() => import("./pages/FastTasks"));
 const Suggestions = lazy(() => import("./pages/Suggestions"));
 const AdminSuggestions = lazy(() => import("./pages/Suggestions").then(m => ({ default: m.AdminSuggestions })));
+const Connecting = lazy(() => import("./pages/Connecting"));
 const Dto = lazy(() => import("./pages/Dto"));
 const UpgradePro = lazy(() => import("./pages/UpgradePro"));
 const Support = lazy(() => import("./pages/Support"));
@@ -55,6 +56,7 @@ const App = () => (
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route element={<WorkerOnboardingGate />}>
               <Route path="/home" element={<Home />} />
+              <Route path="/connecting" element={<Connecting />} />
               <Route path="/workers" element={<Workers />} />
               <Route path="/workers/:id" element={<WorkerProfile />} />
               <Route path="/profile" element={<MyProfile />} />

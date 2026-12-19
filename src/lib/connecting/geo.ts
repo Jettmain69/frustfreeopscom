@@ -61,13 +61,13 @@ export const markerLatLng = (code: string | null | undefined, key: string): [num
  * place are pushed apart first, so a domestic connection is a short visible loop and never a zero-length line.
  */
 export const arcPoints = (from: Vec3, to: Vec3, segments = 48): Vec3[] => {
-  let a = from, b = to;
+  const a = from; let b = to;
   if (angleBetween(a, b) < 1.2 * RAD) {
     const [lat, lng] = vecToLatLng(b);
     b = latLngToVec(lat + (lat > 80 ? -1.6 : 1.6), lng + 1.6, Math.hypot(...b));
   }
   const ra = Math.hypot(...a), rb = Math.hypot(...b), omega = angleBetween(a, b), sin = Math.sin(omega);
-  const lift = 0.05 + 0.42 * (omega / Math.PI);
+  const lift = 0.04 + 0.2 * (omega / Math.PI);
   const points: Vec3[] = [];
   for (let i = 0; i <= segments; i++) {
     const t = i / segments;
@@ -79,7 +79,7 @@ export const arcPoints = (from: Vec3, to: Vec3, segments = 48): Vec3[] => {
   return points;
 };
 
-export type ConnectionState = "interest" | "agreement" | "active" | "review" | "revision" | "dispute" | "completed";
+export type ConnectionState = "interest" | "agreement" | "active" | "review" | "revision" | "dispute" | "completed" | "resolved";
 export type ArcStyle = "dotted" | "dashed" | "solid" | "breathing" | "returning" | "suspended" | "stream";
 /** Colour is never the only signal: every state has a label and its own line style. */
 export const STATE_META: Record<ConnectionState, { label: string; color: string; style: ArcStyle; note: string }> = {
@@ -90,9 +90,11 @@ export const STATE_META: Record<ConnectionState, { label: string; color: string;
   revision: { label: "Revision requested", color: "#F59E0B", style: "returning", note: "The client asked for changes." },
   dispute: { label: "Under review", color: "#EF4444", style: "suspended", note: "A dispute is open. The team is reviewing it and payment stays on hold." },
   completed: { label: "Completed", color: "#FFE6A3", style: "solid", note: "Project completed successfully." },
+  // A dispute the team closed without a wallet credit on record: shown neutrally, never as a completed, paid project.
+  resolved: { label: "Dispute resolved", color: "#A3A3A3", style: "dashed", note: "The team resolved this dispute. Open the task to see the outcome." },
 };
 export const MARKER_COLORS = { task: "#FFD43B", worker: "#3B82F6", client: "#A855F7", hub: "#FFD43B" } as const;
-export const isOpenState = (s: ConnectionState) => s !== "completed";
+export const isOpenState = (s: ConnectionState) => s !== "completed" && s !== "resolved";
 
 export type GlobeTask = { id: string; title: string; description: string; category: string; tags: string[] | null; price: number; deadline: string | null; created_at: string; client_name: string; country: string | null; is_funded: boolean; pricing_type: string | null; hourly_rate: number | null; max_hours: number | null; has_plan: boolean; awaiting_decision: boolean; declined: boolean };
 export type MyTask = { id: string; title: string; category: string; price: number; deadline: string | null; created_at: string; is_funded: boolean; pricing_type: string | null; hourly_rate: number | null; max_hours: number | null; platform_fee: number | null; country: string | null; interest_count: number };

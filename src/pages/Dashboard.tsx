@@ -19,7 +19,7 @@ import { PostPlanReview } from "@/components/milestones/PostPlanReview";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ProTag } from "@/components/ProTag";
 import type { FormEvent } from "react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, History } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -179,6 +179,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   const [planConfig, setPlanConfig] = useState<PlanConfig | null>(null);
   const [clientUsage, setClientUsage] = useState<ClientUsage | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
   const setWorkspaceTab = (tab: string) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (tab === 'tasks') next.delete('tab'); else next.set('tab', tab); return next; }, { replace: true });
   const deepTaskId = searchParams.get('task');
   const deepNegotiationId = searchParams.get('negotiation');
@@ -212,9 +213,14 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   // Back from Whop after paying for a new task: the task appears as soon as the payment is confirmed.
   useEffect(() => {
     if (!searchParams.has('posted')) return;
-    toast({ title: "Thanks — payment sent", description: "Your task is created and goes live as soon as the payment is confirmed. This usually takes a few seconds." });
+    const postId = searchParams.get('posted') ?? '';
     setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('posted'); return next; }, { replace: true });
-  }, [searchParams, setSearchParams]);
+    const stay = () => toast({ title: "Thanks — payment sent", description: "Your task is created and goes live as soon as the payment is confirmed. This usually takes a few seconds." });
+    // With Connecting on, the client continues on the globe, which waits there for the payment confirmation. The param is consumed, so a reload never redirects again.
+    if (!/^[0-9a-f-]{36}$/i.test(postId)) { stay(); return; }
+    // Re-opened tasks and accepted quotations go straight to a worker, not to the open market, so they stay here.
+    void Promise.all([supabase.from('platform_config').select('enabled').eq('key', 'connecting_enabled').maybeSingle(), supabase.from('pending_task_posts').select('reopen_request_id,quote_offer_id').eq('id', postId).maybeSingle()]).then(([{ data: flag }, { data: posted }]) => { if (flag?.enabled && posted && !posted.reopen_request_id && !posted.quote_offer_id) navigate(`/connecting?published=${postId}`); else stay(); });
+  }, [searchParams, setSearchParams, navigate]);
 
   // "Post a task" on Home opens the form here.
   useEffect(() => {

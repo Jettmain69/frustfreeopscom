@@ -11,7 +11,7 @@ import { STATE_META, countryCode, countryName, historyStats, isOpenState, withdr
 import { cn } from "@/lib/utils";
 
 const fullDate = (v: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(v));
-const STATE_ICON: Record<ConnectionState, typeof Clock> = { interest: CircleDot, agreement: Hourglass, active: Sparkles, review: Clock, revision: Undo2, dispute: AlertTriangle, completed: CheckCircle2 };
+const STATE_ICON: Record<ConnectionState, typeof Clock> = { interest: CircleDot, agreement: Hourglass, active: Sparkles, review: Clock, revision: Undo2, dispute: AlertTriangle, completed: CheckCircle2, resolved: BadgeCheck };
 export const priceText = (t: { price: number; pricing_type: string | null; hourly_rate: number | null; max_hours: number | null }) => isHourly(t) ? hourlyLabel(t) : money(t.price);
 
 /** "2d 4h left", counted from the stored time so it survives a reload, another device or a timezone change. */
@@ -26,7 +26,7 @@ export function useNow(step = 30_000) { const [now, setNow] = useState(Date.now(
 
 export function Panel({ title, eyebrow, onClose, children }: { title: string; eyebrow?: ReactNode; onClose?: () => void; children: ReactNode }) {
   return (
-    <aside aria-label={title} className="connect-glass absolute inset-x-2 bottom-2 z-20 flex max-h-[58%] flex-col overflow-hidden animate-in fade-in-0 slide-in-from-bottom-4 md:inset-x-auto md:bottom-20 md:right-4 md:top-20 md:max-h-none md:w-[22rem] md:slide-in-from-right-4">
+    <aside aria-label={title} className="connect-glass absolute inset-x-2 bottom-2 z-20 flex max-h-[58%] flex-col overflow-hidden animate-in fade-in-0 slide-in-from-bottom-4 md:inset-x-auto md:bottom-4 md:right-[4.25rem] md:top-20 md:max-h-none md:w-[22rem] md:slide-in-from-right-4">
       <header className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3">
         <div className="min-w-0">{eyebrow && <div className="mb-1 text-xs font-medium text-primary">{eyebrow}</div>}<h2 className="break-words font-sans text-base font-semibold not-italic leading-snug">{title}</h2></div>
         {onClose && <button type="button" onClick={onClose} aria-label="Close panel" className="rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X className="h-4 w-4" /></button>}
@@ -156,7 +156,7 @@ export function ConnectionsList({ connections, myTasks, isWorker, onSelect, onTa
 }
 
 export function HistoryList({ connections, onSelect }: { connections: Connection[]; onSelect: (id: string) => void }) {
-  const done = connections.filter(c => c.state === "completed"), s = historyStats(connections);
+  const done = connections.filter(c => !isOpenState(c.state)), s = historyStats(connections);
   return (
     <Panel title="Connection History" eyebrow={`${s.completed} completed`}>
       <dl className="grid grid-cols-2 gap-2">{([["Projects completed", s.completed], ["Countries connected", s.countries], ["Domestic", s.domestic], ["International", s.international], ["Repeat relationships", s.repeat], ["Active connections", s.active]] as const).map(([label, value]) => <div key={label} className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-0.5 text-lg font-semibold tabular-nums">{value}</dd></div>)}</dl>

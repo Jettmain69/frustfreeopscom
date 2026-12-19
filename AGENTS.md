@@ -44,3 +44,4 @@
 - Live refresh is a data-free doorbell: the ring_users trigger broadcasts to private topics user:<id> and board, use-live-updates.ts refreshes queries and fires LIVE_EVENT; a new table whose changes must show instantly needs a ring_users trigger, and polling stays as the fallback.
 - Clear the task panel query on dialog close, not effect cleanup; search-param setters change with navigation and would reset selected tabs.
 - Brand colours are index.css tokens; black areas use `.surface-dark`; `text-primary` reads `--primary-text`; logos unfiltered, on dark areas only.
+- Connecting's globe is three.js: read the `3d-game` skill and src/components/connecting/AGENTS.md first; rendering bugs have non-obvious causes.

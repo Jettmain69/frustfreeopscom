@@ -3,7 +3,7 @@ import { disablePush } from "@/lib/push";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
 import { useEffect, useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Briefcase, DoorOpen, ChevronsUpDown, Crown, Home, LayoutDashboard, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, User, Wallet, Zap, BadgeCheck, CircleAlert } from "lucide-react";
+import { Bell, Briefcase, Earth, DoorOpen, ChevronsUpDown, Crown, Home, LayoutDashboard, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, User, Wallet, Zap, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -22,18 +22,22 @@ import { FestiveBells, FestiveSnow, SantaHat } from "@/components/app/Festive";
 import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { useNotificationToasts } from "@/hooks/use-notification-toasts";
 import { useDashtaskNew } from "@/hooks/use-dashtask";
+import { useConnectingFlags } from "@/hooks/use-connecting";
 import { usePushOpen } from "@/hooks/use-push-open";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
-const LABELS: Record<string, string> = { home: "Home", dashboard: "My Tasks", workers: "Workers", quotes: "Quotations", messages: "Messages", fast: "Dashtask", wallet: "Wallet", dto: "DTO", waitlist: "Waitlist", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", upgrade: "Upgrade to Pro", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
+const LABELS: Record<string, string> = { home: "Home", connecting: "Connecting", dashboard: "My Tasks", workers: "Workers", quotes: "Quotations", messages: "Messages", fast: "Dashtask", wallet: "Wallet", dto: "DTO", waitlist: "Waitlist", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", upgrade: "Upgrade to Pro", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
 
 function useLinks() {
   const { role, teamRole } = useAuth();
   const { data: unreadMessages = 0 } = useDirectUnread();
   const dashtaskNew = useDashtaskNew();
+  // Connecting sits directly below Home (first for clients, who have no Home) and disappears when the team switches it off.
+  const connecting = useConnectingFlags().enabled;
   return [
     ...(role === "client" ? [] : [{ to: "/home", label: "Home", icon: Home }]),
+    ...(connecting ? [{ to: "/connecting", label: "Connecting", icon: Earth, globe: true }] : []),
     { to: "/dashboard", label: "My Tasks", icon: LayoutDashboard },
     ...(role === "client" ? [{ to: "/client-tools", label: "Client Tools", icon: Briefcase }] : []),
     // No Workers entry in the menu for anyone (owner, 6 Dec 2026); the team opens the directory from Admin or /workers.
@@ -57,7 +61,7 @@ function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onN
     <nav aria-label="Main" className="flex flex-col gap-1">
       {links.map(l => (
         <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn("nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors", isActive && "nav-active")}>
-          <l.icon className="h-4 w-4 shrink-0" /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className="ml-auto" aria-label={`${l.count} new`}>{l.count > 99 ? "99+" : l.count}</Badge>}
+          <l.icon className={cn("h-4 w-4 shrink-0", "globe" in l && l.globe && "nav-globe")} /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className="ml-auto" aria-label={`${l.count} new`}>{l.count > 99 ? "99+" : l.count}</Badge>}
         </NavLink>
       ))}
       <button type="button" onClick={() => { onNavigate?.(); onNotifications(); }} className="nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors">
@@ -150,7 +154,8 @@ function ProfileRail() {
   );
 }
 
-export function AppHeader() {
+/** `immersive` drops the profile rail and breadcrumb for full-screen workspaces such as Connecting. */
+export function AppHeader({ immersive }: { immersive?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   useLiveUpdates();
@@ -167,7 +172,7 @@ export function AppHeader() {
   return (
     <>
       <aside className="panel-gradient glass-rail-left fixed inset-y-0 left-0 z-40 hidden w-60 shadow-sm lg:block"><SidebarBody onNotifications={() => setNotificationsOpen(true)} /></aside>
-      <ProfileRail />
+      {!immersive && <ProfileRail />}
       <FestiveSnow />
       <div className="surface-dark sticky top-0 z-30 flex h-14 items-center gap-3 bg-background px-4 lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" /></button>
@@ -182,12 +187,12 @@ export function AppHeader() {
           <div className="-mr-2 flex-1 overflow-y-auto pr-2">{notificationsOpen && <NotificationsList onNavigate={() => setNotificationsOpen(false)} onGoToTasks={() => { setNotificationsOpen(false); navigate("/dashboard"); }} />}</div>
         </SheetContent>
       </Sheet>
-      <nav aria-label="Breadcrumb" className="container px-6 pt-6 text-sm text-muted-foreground">
+      {!immersive && <nav aria-label="Breadcrumb" className="container px-6 pt-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li><Link to="/home" className="hover:text-foreground">Workspace</Link></li>
           {parts.map((p, i) => <li key={i} className="flex items-center gap-1.5"><span aria-hidden="true">/</span>{i === parts.length - 1 ? <span className="text-foreground">{p === 'client-tools' ? 'Client Tools' : LABELS[p] ?? "Details"}</span> : <Link to={`/${parts.slice(0, i + 1).join("/")}`} className="hover:text-foreground">{LABELS[p] ?? p}</Link>}</li>)}
         </ol>
-      </nav>
+      </nav>}
     </>
   );
 }

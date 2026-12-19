@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ConnectingSettings } from '@/components/admin/ConnectingSettings';
 import { RevenueOverview } from '@/components/admin/RevenueOverview';
 import { ActivityLog } from '@/components/admin/ActivityLog';
 import { AppHeader } from '@/components/app/AppHeader';
@@ -160,6 +161,7 @@ export default function Admin() {
       { id: 'all', label: 'All tasks', content: <AdminTasks mode="all" refresh={refresh} onResolved={resolved} /> },
       { id: 'payments', label: 'Payments & take-downs', content: <TaskPayments /> },
       { id: 'pricing', label: 'Pricing review', content: <PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /> },
+      { id: 'connecting', label: 'Connecting', content: <ConnectingSettings /> },
     ]} />,
     payouts: canReconcilePayouts(teamRole) ? <Views views={[
       { id: 'all', label: 'All withdrawals', content: <AdminPayouts /> },

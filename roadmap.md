@@ -224,3 +224,9 @@ Owner's second list of 6 Dec 2026:
 - [x] Payout reconciliation (19 Dec brief): withdrawal states + permanent ledger, unknown-outcome handling, late reversals, checked database errors, Finance role + reconciliation section; 37 new mocked-Whop tests pass, screen opened as owner.
 - [ ] Run one real sandbox withdrawal, failed payout and reversal against Whop, and enable transfer.completed / transfer.failed / payout.* on the Whop webhook — needs the owner's Whop sandbox dashboard; only mocked Whop responses were used.
 - [ ] Two older pricing tests (pricing.database.test.ts) still fail on wording checks unrelated to payouts.
+
+- [x] Connecting (19 Dec brief), foundation and marketplace link: menu entry, /connecting, live 3D globe with cosmic background, country lookup, worker task discovery with filters/list/interest, client live-task card with interested workers, own connection arcs by state, My Connections, History with replay, withdrawal and earnings views, post-payment and withdrawal redirects, on/off switches in Admin → Tasks → Connecting; 13 rule tests pass, desktop and phone screens checked (interest arcs with simulated data).
+- [ ] Connecting: accept/select a worker, approve, request revision and raise a dispute directly on the globe (today these buttons open the existing My Tasks screens).
+- [ ] Connecting: milestone counts on the active project card, per-event celebration animations (assignment turning green, completion pulse) the moment they happen, saved-task action, admin usage figures.
+- [ ] Connecting: let members set or change their country after signup (no such setting exists yet; members without a country see lists but no own marker).
+- [ ] Connecting: two-account live check (worker interest → client sees the arc) and database privacy tests for connecting_overview — needs a second real test account.

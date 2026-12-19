@@ -974,6 +974,13 @@
       "when": 1797668453292,
       "tag": "0138_connecting_globe",
       "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1797669603000,
+      "tag": "0139_connecting_resolved_state",
+      "breakpoints": true
     }
   ]
 }

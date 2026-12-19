@@ -70,7 +70,7 @@ export function SettingsPanel({ settings, effectsAllowed, onChange, onClose }: {
 const Swatch = ({ color, line }: { color: string; line?: "solid" | "dashed" | "dotted" }) => line
   ? <span aria-hidden="true" className="inline-block w-6 border-t-2" style={{ borderColor: color, borderTopStyle: line }} />
   : <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: color, boxShadow: `0 0 8px ${color}` }} />;
-const LINE: Record<ConnectionState, "solid" | "dashed" | "dotted"> = { interest: "dotted", agreement: "dashed", active: "solid", review: "solid", revision: "solid", dispute: "dashed", completed: "solid" };
+const LINE: Record<ConnectionState, "solid" | "dashed" | "dotted"> = { interest: "dotted", agreement: "dashed", active: "solid", review: "solid", revision: "solid", dispute: "dashed", completed: "solid", resolved: "dashed" };
 
 /** Every colour on the globe is named here with an icon or a line style, so colour is never the only cue. */
 export function Legend() {
