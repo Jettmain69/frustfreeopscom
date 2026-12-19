@@ -35,6 +35,14 @@ describe("signup rules", () => {
     expect(addSkill(skills, " ")).toEqual(skills);
   });
 });describe("signup country", () => {
+  it.each(["client", "worker"])("requires a recognised country for %s", (role) => {
+    for (const country of ["", "ZZ", "India", "in"]) {
+      expect(signupBasicsSchema.safeParse({ ...basic, role, country }).success).toBe(false);
+      expect(signupCountry(country)).toBeNull();
+    }
+    expect(signupBasicsSchema.safeParse({ ...basic, role, country: "IN" }).success).toBe(true);
+    expect(signupCountry("IN")).toBe("IN");
+  });
   it("keeps a chosen country code and treats no choice as unset", () => {
     expect(signupCountry("FR")).toBe("FR");
     expect(signupCountry("")).toBeNull();

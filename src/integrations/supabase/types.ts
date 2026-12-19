@@ -1189,6 +1189,7 @@ export type Database = {
           bio: string | null
           business_description: string | null
           business_name: string | null
+          city: string | null
           country: string | null
           created_at: string
           email: string
@@ -1208,6 +1209,7 @@ export type Database = {
           pro_upsell_last_shown_at: string | null
           rating_avg: number
           skills: string[]
+          state: string | null
           terms_accepted_at: string | null
           typical_needs: string | null
           user_id: string
@@ -1236,6 +1238,7 @@ export type Database = {
           bio?: string | null
           business_description?: string | null
           business_name?: string | null
+          city?: string | null
           country?: string | null
           created_at?: string
           email: string
@@ -1255,6 +1258,7 @@ export type Database = {
           pro_upsell_last_shown_at?: string | null
           rating_avg?: number
           skills?: string[]
+          state?: string | null
           terms_accepted_at?: string | null
           typical_needs?: string | null
           user_id: string
@@ -1282,6 +1286,7 @@ export type Database = {
           bio?: string | null
           business_description?: string | null
           business_name?: string | null
+          city?: string | null
           country?: string | null
           created_at?: string
           email?: string
@@ -1301,6 +1306,7 @@ export type Database = {
           pro_upsell_last_shown_at?: string | null
           rating_avg?: number
           skills?: string[]
+          state?: string | null
           terms_accepted_at?: string | null
           typical_needs?: string | null
           user_id?: string

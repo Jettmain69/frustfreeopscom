@@ -228,5 +228,7 @@ Owner's second list of 6 Dec 2026:
 - [x] Connecting (19 Dec brief), foundation and marketplace link: menu entry, /connecting, live 3D globe with cosmic background, country lookup, worker task discovery with filters/list/interest, client live-task card with interested workers, own connection arcs by state, My Connections, History with replay, withdrawal and earnings views, post-payment and withdrawal redirects, on/off switches in Admin → Tasks → Connecting; 13 rule tests pass, desktop and phone screens checked (interest arcs with simulated data).
 - [ ] Connecting: accept/select a worker, approve, request revision and raise a dispute directly on the globe (today these buttons open the existing My Tasks screens).
 - [ ] Connecting: milestone counts on the active project card, per-event celebration animations (assignment turning green, completion pulse) the moment they happen, saved-task action, admin usage figures.
-- [ ] Connecting: let members set or change their country after signup (no such setting exists yet; members without a country see lists but no own marker).
+- Country policy (19 Dec): owner chose mandatory country at registration rather than a new Settings country selector; existing members without a country are not assigned an invented location.
 - [ ] Connecting: two-account live check (worker interest → client sees the arc) and database privacy tests for connecting_overview — needs a second real test account.
+
+- [x] Require a recognised country for Client and Worker registration, including skipped preferences; saved owner location India / Karnataka / Dharwar. 22 tests pass; registration gate and real Connecting replay checked in browser.

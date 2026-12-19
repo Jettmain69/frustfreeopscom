@@ -82,6 +82,11 @@ const Auth = () => {
 
   const createAccount = async (skip = false) => {
     if (!signupRole || busy) return;
+    const basics = signupBasicsSchema.safeParse({ name, email, password, role: signupRole, country });
+    if (!basics.success) {
+      setErrorMessage(basics.error.issues[0]?.message ?? "Check your details.");
+      return;
+    }
     const consent = signupConsentSchema.safeParse(agreedToTerms);
     if (!consent.success) {
       setErrorMessage(consent.error.issues[0]?.message ?? "Agree to the terms to create your account.");
