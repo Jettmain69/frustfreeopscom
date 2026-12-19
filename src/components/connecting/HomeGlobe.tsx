@@ -40,7 +40,7 @@ export default function HomeGlobe({ demo }: { demo: number }) {
   return (
     <div className="absolute inset-0">
       <PublicStage markers={scene?.markers ?? markers} arcs={scene?.arcs ?? restingArcs} ripples={scene?.ripples ?? []} focus={scene?.focus ?? { lat: 40, lng: 40, key: "home" }} selectedCountry={null}
-        autoRotate={!journey.on} motion={!reduced} passive apiRef={api} onPick={pick} onHover={setHover} controlsClassName="absolute right-2 top-2 z-20 flex flex-col gap-2 max-sm:hidden" />
+        autoRotate={!journey.on} motion={!reduced} passive showZoomControls={false} apiRef={api} onPick={pick} onHover={setHover} controlsClassName="absolute right-2 top-2 z-20 flex flex-col gap-2 max-sm:hidden" />
       {hover && !journey.on && <span className="connect-chip pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2">{countryName(hover)}</span>}
       {journey.on
         ? <SampleJourneyCard journey={journey} reducedMotion={reduced} className="absolute bottom-2 right-0 sm:right-2" onHire={() => register({ role: "client" }, "post_task_cta_clicked")} onWork={() => register({ role: "worker" }, "find_work_cta_clicked")} />
