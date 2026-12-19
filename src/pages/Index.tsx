@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, Briefcase, CheckCircle2, ClipboardList, Code2, Coins, Database, Globe2, Headphones, Languages, LifeBuoy, ListChecks, Palette, PenLine, Play, Search, Target, UserRoundCheck, Users, WalletCards, Zap } from "lucide-react";
+import { ArrowRight, Briefcase, CheckCircle2, ClipboardList, Code2, Coins, CreditCard, Database, Globe2, Headphones, Languages, Layers, LifeBuoy, ListChecks, Palette, PenLine, Play, Search, Target, UserRound, UserRoundCheck, Users, WalletCards, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
 import { Header } from "@/components/landing/Header";
@@ -120,12 +120,30 @@ const Index = () => {
         <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{popularCategories.map(c => <li key={c.name} className="flex items-center gap-4 rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/50"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><c.icon className="h-5 w-5" aria-hidden="true" /></span><span className="font-medium">{c.name}</span></li>)}</ul>
       </div>
     </section>
-    <section id="about" aria-labelledby="about-heading" className="scroll-mt-16 border-t border-border">
-      <div className="container px-6 py-20">
-        <h2 id="about-heading" className="text-center text-3xl font-semibold">About FrustFreeOps</h2>
-        <div className="mx-auto mt-12 grid max-w-5xl gap-6 md:grid-cols-2">
-          <div className="rounded-lg border border-border bg-card p-6"><h3 className="text-lg font-semibold">Posting a project</h3><p className="mt-3 leading-7 text-muted-foreground">Post your project with a short description, your price, and a deadline. Pay securely and your project goes live straight away, with no waiting for approval. When a professional shows interest, review their profile, past work, and ratings, then accept or decline before any work starts.</p></div>
-          <div className="rounded-lg border border-border bg-card p-6"><h3 className="text-lg font-semibold">Finding work</h3><p className="mt-3 leading-7 text-muted-foreground">Browse open projects that match your skills and show your interest. Clients review your profile, so add a picture, a bio, and your skills. Once a client accepts you, complete the work before the timer ends, submit it for review, and get paid when it is approved.</p></div>
+    <section id="about" aria-labelledby="about-heading" className="surface-dark relative isolate scroll-mt-16 overflow-hidden border-t border-border bg-background">
+      <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 h-72 w-72 rounded-full bg-primary/15 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-80 w-80 rounded-full bg-primary/10 blur-3xl" />
+      <div className="container relative px-6 py-20">
+        <h2 id="about-heading" className="text-center text-3xl font-semibold md:text-4xl lg:text-5xl">A Better Way to Get Work Done.</h2>
+        <div className="mt-12 grid gap-6 md:mt-16 md:grid-cols-2 lg:gap-8">
+          <div className="flex flex-col gap-6 rounded-2xl border border-primary/70 bg-gradient-to-br from-primary/10 via-card/40 to-background/70 p-6 shadow-[inset_0_1px_24px_hsl(var(--primary)/0.12)] backdrop-blur-xl sm:flex-row lg:p-8">
+            <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Briefcase className="h-10 w-10" aria-hidden="true" /></span>
+            <div><h3 className="text-lg font-bold uppercase text-primary">For Clients</h3><p className="mt-3 text-base leading-7 text-foreground/90 lg:text-lg">Post your requirements, define your budget and deadline, and connect with independent professionals. Use a structured project blueprint to keep expectations and deliverables clear.</p></div>
+          </div>
+          <div className="flex flex-col gap-6 rounded-2xl border border-foreground/20 bg-card/30 p-6 backdrop-blur-xl sm:flex-row lg:p-8">
+            <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><UserRound className="h-10 w-10" aria-hidden="true" /></span>
+            <div><h3 className="text-lg font-bold uppercase text-primary">For Professionals</h3><p className="mt-3 text-base leading-7 text-foreground/90 lg:text-lg">Discover relevant projects, showcase your expertise, and complete meaningful work. Build your professional reputation through genuine client feedback.</p></div>
+          </div>
+        </div>
+        <div className="mt-8 grid rounded-2xl border border-primary/10 bg-card/30 p-6 backdrop-blur-xl md:grid-cols-2 lg:mt-10 lg:p-8">
+          <div className="flex gap-5 border-b border-primary/10 pb-6 md:border-b-0 md:border-r md:pb-0 md:pr-8">
+            <Layers className="mt-1 h-12 w-12 shrink-0 text-primary" aria-hidden="true" />
+            <div className="border-l border-primary/15 pl-5"><h3 className="text-lg font-semibold lg:text-xl">Project Blueprint &amp; Milestones</h3><p className="mt-2 leading-7 text-muted-foreground">Every project includes a structured milestone plan for clear scope, progress tracking, and project assessment.</p></div>
+          </div>
+          <div className="flex gap-5 pt-6 md:pl-8 md:pt-0">
+            <CreditCard className="mt-1 h-12 w-12 shrink-0 text-primary" aria-hidden="true" />
+            <div><h3 className="text-lg font-semibold lg:text-xl">Payment Process</h3><p className="mt-2 leading-7 text-muted-foreground">Milestones are for planning and tracking only.<br />Payment is released based on the overall project completion process.</p></div>
+          </div>
         </div>
       </div>
     </section>
