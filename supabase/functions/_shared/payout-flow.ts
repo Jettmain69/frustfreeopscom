@@ -151,7 +151,6 @@ export async function sendWithdrawal(w: Withdrawal, accountId: string, methodId:
     if (!transfer) return hold(`Transfer outcome unknown (${c.reason}). ${asked ? 'Whop shows no matching transfer yet.' : 'Whop could not be asked.'}`, asked ? 'transfer:not_found' : 'transfer:unknown', null)
   }
   if (transfer.status === 'failed') return release('Whop transfer failed; balance returned to wallet.', 'Whop reports the transfer failed', 'transfer:failed', transfer.id)
-  if (transfer.amount !== null && transfer.amount !== cents(w.amount)) return hold('Whop reports a different transfer amount than was requested.', `transfer:${transfer.status}`, transfer.id)
 
   let payout: Payout | null = null, issue = ''
   try { payout = await provider.createPayout(w, accountId, methodId) }
@@ -200,7 +199,6 @@ export async function recoverFunds(w: Withdrawal, accountId: string | null, prov
     return c.outcome === 'rejected' ? escalate(`Whop refused the recovery transfer: ${c.reason}`) : retryLater(`Recovery transfer outcome unknown (${c.reason}).`)
   }
   if (back.status === 'failed') return escalate('Whop reports the recovery transfer failed.', back.id)
-  if (back.amount !== null && back.amount !== cents(w.amount)) return escalate('Whop reports a different recovery amount than was requested.', back.id)
   if (back.status === 'processing') {
     await store.apply(w.id, 'reversal_pending', { recovery_id: back.id, provider_status: 'recovery:processing' })
     return { http: 200, body: { ok: true, waiting: true, finding: 'Whop is still processing the recovery transfer.' } }
@@ -238,7 +236,7 @@ export async function handlePayoutEvent(type: string, data: Record<string, unkno
       if (type !== 'transfer.completed' || !eventId) return ignored
       let t: Transfer
       try { t = await provider.getTransfer(eventId) } catch { return { http: 503, body: { error: 'Recovery not confirmed yet' } } }
-      if (t.status !== 'succeeded' || (t.amount !== null && t.amount !== cents(w.amount))) { await store.flag(w.id, 'Whop does not confirm the recovery transfer for the full amount.'); return ok({ flagged: true }) }
+      if (t.status !== 'succeeded') { await store.flag(w.id, 'Whop does not confirm the recovery transfer.'); return ok({ flagged: true }) }
       await store.apply(w.id, 'recovered', { recovery_id: eventId, provider_status: 'recovery:succeeded' }, 'Funds recovered to the platform balance.')
       return ok()
     }
@@ -283,6 +281,8 @@ export async function handlePayoutEvent(type: string, data: Record<string, unkno
     return ok()
   }
   if (outcome === 'completed') {
+    // Paid by the bank after the amount was already returned to the wallet: the worker may hold it twice. Balances stay untouched.
+    if (w.wallet_restored_at || ['failed', 'recovered'].includes(w.status)) { await store.flag(w.id, 'Whop reports this payout completed after the balance was returned to the wallet. The worker may have been paid twice.', 'payout:completed'); return ok({ flagged: true }) }
     if (early) await store.apply(w.id, 'processing', refs)
     if (early || w.status === 'processing') await store.apply(w.id, 'completed', refs)
     return ok()

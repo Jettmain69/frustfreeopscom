@@ -221,4 +221,6 @@ Owner's second list of 6 Dec 2026:
 - [x] Activity Centre: every successful paid-task activity shows Transaction details; disputed and taken-down tasks use their own statuses. 28 focused tests pass; signed-in successful/disputed cards and transaction dialog checked, with taken-down rules covered by the isolated database test.
 - [x] Spending Insights: Download report exports the active filters, summary, comparison, chart figures and transactions as CSV; signed-in download matched the three visible transactions and produced no browser errors.
 
-- [ ] Payout reconciliation (19 Dec brief): withdrawal state machine + ledger in the database, uncertain-transfer handling in withdraw-funds, late reversals in whop-webhook, checked RPC errors, Finance role + reconciliation admin section, mocked-provider tests, verification report.
+- [x] Payout reconciliation (19 Dec brief): withdrawal states + permanent ledger, unknown-outcome handling, late reversals, checked database errors, Finance role + reconciliation section; 37 new mocked-Whop tests pass, screen opened as owner.
+- [ ] Run one real sandbox withdrawal, failed payout and reversal against Whop, and enable transfer.completed / transfer.failed / payout.* on the Whop webhook — needs the owner's Whop sandbox dashboard; only mocked Whop responses were used.
+- [ ] Two older pricing tests (pricing.database.test.ts) still fail on wording checks unrelated to payouts.

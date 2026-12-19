@@ -341,6 +341,14 @@ describe('finance reconciliation', () => {
     expect([await balance(worker), await restores(w.id)]).toEqual([60, 0]);
     await expect(act(owner, w.id, 'restore_wallet', 'Changing my mind afterwards')).rejects.toThrow('does not need reconciliation');
   });
+  it('flags a payout that Whop completes after finance returned the wallet, without moving any balance', async () => {
+    const { worker, w, m } = await stuck();
+    await act(finance, w.id, 'restore_wallet', 'Recovered on Whop by hand, ref ctf_manual');
+    const res = await payoutEvent(w, m, 'payout.updated', 'completed');
+    expect(res.body.flagged).toBe(true);
+    const r = await row(w.id);
+    expect([r.status, r.reconciliation_required, r.provider_status, await balance(worker), await restores(w.id)]).toEqual(['recovered', true, 'payout:completed', 100, 1]);
+  });
   it('lets a flagged but settled withdrawal be marked reviewed only, with no money moved', async () => {
     const { worker, w, m } = await sent(true);
     await handlePayoutEvent('payout.updated', { id: `wdrl_${w.id.slice(0, 8)}`, status: 'completed', amount: '1.00', metadata: { payout_request_id: w.id } }, deps(m));
