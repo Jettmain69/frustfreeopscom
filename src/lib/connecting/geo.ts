@@ -5,6 +5,7 @@
  * inside a country, never a member's real location.
  */
 import countriesJson from "./countries.json";
+import statesJson from "./states.json";
 
 export type Vec3 = [number, number, number];
 /** ISO alpha-2 code -> [lat, lng, ISO numeric id, spread in degrees for illustrative markers]. */
@@ -44,6 +45,36 @@ export const stableUnit = (key: string, salt = 0) => {
   return ((h >>> 0) % 100000) / 100000;
 };
 
+type Region = [string, string[], [number, number], number];
+// Natural Earth admin-1 (public domain). Centres and conservative interior radii
+// are derived from boundaries, never from member addresses or city information.
+const REGIONS = statesJson as Region[];
+const normaliseState = (s: string) => s.trim().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const REGION_ALIASES = new Map<string, Region | null>();
+for (const region of REGIONS) for (const name of region[1]) {
+  const key = `${region[0]}:${normaliseState(name)}`;
+  if (!REGION_ALIASES.has(key)) REGION_ALIASES.set(key, region);
+  else if (REGION_ALIASES.get(key) !== region) REGION_ALIASES.set(key, null);
+}
+export const stateRegion = (country: string | null | undefined, state: string | null | undefined) => {
+  const code = countryCode(country), name = state ? normaliseState(state) : "";
+  return name ? REGION_ALIASES.get(`${code}:${name}`) ?? null : null;
+};
+export const locationName = (country: string | null | undefined, state?: string | null) => [state?.trim(), countryName(countryCode(country))].filter(Boolean).join(", ");
+export const locationLatLng = (country: string | null | undefined, state: string | null | undefined, key: string): [number, number] | null => {
+  const region = stateRegion(country, state);
+  if (!region) return markerLatLng(countryCode(country), key);
+  const [, , [lat, lng], radius] = region;
+  const angle = stableUnit(key, 1) * Math.PI * 2;
+  const distance = radius * (0.3 + 0.4 * stableUnit(key, 2));
+  return [lat + Math.sin(angle) * distance, lng + Math.cos(angle) * distance];
+};
+export const connectionJourney = (c: Pick<Connection, "id" | "task_id" | "worker_country" | "client_country" | "worker_state" | "client_state">) => {
+  const workerRegion = stateRegion(c.worker_country, c.worker_state), clientRegion = stateRegion(c.client_country, c.client_state);
+  const from = locationLatLng(c.worker_country, c.worker_state, `w:${c.id}`), to = locationLatLng(c.client_country, c.client_state, c.task_id);
+  return { from, to, sameState: Boolean(workerRegion && workerRegion === clientRegion), statePrecise: Boolean(workerRegion && clientRegion) };
+};
+
 /**
  * An illustrative point inside a country for one record. The same key always lands on the same point,
  * different keys land apart, and the point stays within the country's spread around its centroid.
@@ -57,15 +88,11 @@ export const markerLatLng = (code: string | null | undefined, key: string): [num
 };
 
 /**
- * The curve of a connection: a raised arc from a to b. Longer trips rise higher; two points in the same
- * place are pushed apart first, so a domestic connection is a short visible loop and never a zero-length line.
+ * The curve of a connection: a raised arc from a to b. Longer trips rise higher.
+ * Endpoints stay exact, including short domestic journeys; coincident endpoints rise and return in place.
  */
 export const arcPoints = (from: Vec3, to: Vec3, segments = 48): Vec3[] => {
-  const a = from; let b = to;
-  if (angleBetween(a, b) < 1.2 * RAD) {
-    const [lat, lng] = vecToLatLng(b);
-    b = latLngToVec(lat + (lat > 80 ? -1.6 : 1.6), lng + 1.6, Math.hypot(...b));
-  }
+  const a = from, b = to;
   const ra = Math.hypot(...a), rb = Math.hypot(...b), omega = angleBetween(a, b), sin = Math.sin(omega);
   const lift = 0.04 + 0.2 * (omega / Math.PI);
   const points: Vec3[] = [];
@@ -96,11 +123,11 @@ export const STATE_META: Record<ConnectionState, { label: string; color: string;
 export const MARKER_COLORS = { task: "#FFD43B", worker: "#3B82F6", client: "#A855F7", hub: "#FFD43B" } as const;
 export const isOpenState = (s: ConnectionState) => s !== "completed" && s !== "resolved";
 
-export type GlobeTask = { id: string; title: string; description: string; category: string; tags: string[] | null; price: number; deadline: string | null; created_at: string; client_name: string; country: string | null; is_funded: boolean; pricing_type: string | null; hourly_rate: number | null; max_hours: number | null; has_plan: boolean; awaiting_decision: boolean; declined: boolean };
-export type MyTask = { id: string; title: string; category: string; price: number; deadline: string | null; created_at: string; is_funded: boolean; pricing_type: string | null; hourly_rate: number | null; max_hours: number | null; platform_fee: number | null; country: string | null; interest_count: number };
-export type Connection = { id: string; kind: "interest" | "task"; state: ConnectionState; task_id: string; title: string; category: string; price: number; pricing_type: string | null; hourly_rate: number | null; max_hours: number | null; deadline: string | null; at: string; review_due: string | null; side: "client" | "worker"; other_id: string | null; other_name: string; other_country: string | null; client_country: string | null; worker_country: string | null; credited?: boolean };
+export type GlobeTask = { id: string; title: string; description: string; category: string; tags: string[] | null; price: number; deadline: string | null; created_at: string; client_name: string; country: string | null; state?: string | null; is_funded: boolean; pricing_type: string | null; hourly_rate: number | null; max_hours: number | null; has_plan: boolean; awaiting_decision: boolean; declined: boolean };
+export type MyTask = { id: string; title: string; category: string; price: number; deadline: string | null; created_at: string; is_funded: boolean; pricing_type: string | null; hourly_rate: number | null; max_hours: number | null; platform_fee: number | null; country: string | null; state?: string | null; interest_count: number };
+export type Connection = { id: string; kind: "interest" | "task"; state: ConnectionState; task_id: string; title: string; category: string; price: number; pricing_type: string | null; hourly_rate: number | null; max_hours: number | null; deadline: string | null; at: string; review_due: string | null; side: "client" | "worker"; other_id: string | null; other_name: string; other_country: string | null; other_state?: string | null; client_state?: string | null; worker_state?: string | null; client_country: string | null; worker_country: string | null; credited?: boolean };
 export type CountryStat = { code: string; open_tasks: number; workers: number | null; clients: number | null };
-export type Overview = { role: "client" | "worker" | null; country: string | null; tasks: GlobeTask[]; my_tasks: MyTask[]; countries: CountryStat[]; connections: Connection[] };
+export type Overview = { role: "client" | "worker" | null; country: string | null; state?: string | null; tasks: GlobeTask[]; my_tasks: MyTask[]; countries: CountryStat[]; connections: Connection[] };
 
 export type GlobeFilters = { q: string; category: string; type: "" | "fixed" | "hourly"; scope: "" | "domestic" | "international"; country: string; band: string; mine: boolean; recent: boolean };
 export const EMPTY_FILTERS: GlobeFilters = { q: "", category: "", type: "", scope: "", country: "", band: "", mine: false, recent: false };

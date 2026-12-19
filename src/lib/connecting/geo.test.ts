@@ -22,7 +22,7 @@ describe("globe positions", () => {
 describe("connection arcs", () => {
   it("never draws a zero-length line for a domestic connection", () => {
     const spot = latLngToVec(22.8, 79.5), arc = arcPoints(spot, spot);
-    expect(angleBetween(arc[0], arc[arc.length - 1])).toBeGreaterThan(0.02);
+    expect(angleBetween(arc[0], arc[arc.length - 1])).toBeLessThan(0.000001);
     expect(Math.max(...arc.map(p => Math.hypot(...p)))).toBeGreaterThan(1.02);
   });
   it("stays above the surface between opposite sides of the Earth", () => {

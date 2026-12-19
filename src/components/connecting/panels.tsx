@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { money } from "@/lib/currency";
 import { hourlyLabel, isHourly } from "@/lib/hourly";
 import { postedAgo } from "@/lib/explorer";
-import { STATE_META, countryCode, countryName, historyStats, isOpenState, withdrawalView, type Connection, type ConnectionState, type CountryStat, type GlobeTask, type MyTask, type WithdrawalRow } from "@/lib/connecting/geo";
+import { STATE_META, countryCode, countryName, connectionJourney, locationName, historyStats, isOpenState, withdrawalView, type Connection, type ConnectionState, type CountryStat, type GlobeTask, type MyTask, type WithdrawalRow } from "@/lib/connecting/geo";
 import { cn } from "@/lib/utils";
 
 const fullDate = (v: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(v));
@@ -49,7 +49,7 @@ export function TaskCard({ task, payoutReady, onInterest, onClose }: { task: Glo
     <Panel title={task.title} eyebrow={task.category} onClose={onClose}>
       <p className="text-2xl font-semibold text-primary">{priceText(task)}</p>
       <div className="space-y-2">
-        <Fact icon={MapPin}>{task.country ? `Client in ${countryName(countryCode(task.country))}` : "Client country not set"} · {task.client_name}</Fact>
+        <Fact icon={MapPin}>{task.country ? `Client in ${locationName(task.country, task.state)}` : "Client country not set"} · {task.client_name}</Fact>
         <Fact icon={FileText}>{isHourly(task) ? "Hourly project · USD" : "Fixed-price project · USD"}</Fact>
         <Fact icon={CalendarDays}>{task.deadline ? `Due ${fullDate(task.deadline)}` : "No deadline"} · {postedAgo(task.created_at)}</Fact>
         {isHourly(task) ? <Fact icon={ShieldCheck}>Hourly · card authorised</Fact> : task.is_funded && <Fact icon={ShieldCheck}>Project funded</Fact>}
@@ -76,7 +76,7 @@ export function MyTaskCard({ task, interests, live, selectedConnection, onSelect
     <Panel title={task.title} eyebrow={live ? "Your task is live!" : task.category} onClose={onClose}>
       <p className="text-2xl font-semibold text-primary">{priceText(task)}</p>
       <div className="space-y-2">
-        <Fact icon={MapPin}>{countryName(countryCode(task.country))}</Fact>
+        <Fact icon={MapPin}>{locationName(task.country, task.state)}</Fact>
         <Fact icon={CalendarDays}>{task.deadline ? `Due ${fullDate(task.deadline)}` : "No deadline"}</Fact>
         <Fact icon={Users}>{interests.length ? `${interests.length} interested ${interests.length === 1 ? "worker" : "workers"}` : "Looking for workers · 0 interested workers"}</Fact>
       </div>
@@ -86,7 +86,7 @@ export function MyTaskCard({ task, interests, live, selectedConnection, onSelect
         <h3 className="mb-2 font-sans text-xs font-semibold uppercase not-italic tracking-wide text-muted-foreground">Interested workers</h3>
         {!interests.length ? <Empty>Your task is live.<br />Waiting for interested workers.</Empty> : <ul className="space-y-2">{interests.map(c => (
           <li key={c.id} className={cn(itemClass, selectedConnection === c.id && "border-primary")}>
-            <button type="button" className="w-full text-left focus-visible:outline-none" onClick={() => onSelectConnection(c.id)}><p className="font-medium">{c.other_name}</p><p className="text-xs text-muted-foreground">{countryName(countryCode(c.other_country))} · {postedAgo(c.at).replace("Posted", "Interested")}</p></button>
+            <button type="button" className="w-full text-left focus-visible:outline-none" onClick={() => onSelectConnection(c.id)}><p className="font-medium">{c.other_name}</p><p className="text-xs text-muted-foreground">{locationName(c.other_country, c.other_state)} · {postedAgo(c.at).replace("Posted", "Interested")}</p></button>
             <div className="mt-2 flex flex-wrap gap-2">{c.other_id && <Button asChild size="sm" variant="outline"><Link to={`/workers/${c.other_id}`}>View Profile</Link></Button>}<Button asChild size="sm"><Link to={`/dashboard?negotiation=${c.id}`}>Review Interest</Link></Button></div>
           </li>))}</ul>}
       </div>
@@ -122,7 +122,7 @@ export function ConnectionCard({ c, historical, onReplay, canReplay = true, repl
       <p className="text-foreground/85">{note}</p>
       <div className="space-y-2">
         <Fact icon={Users}>{worker ? "Client" : "Worker"}: {c.other_name}</Fact>
-        <Fact icon={MapPin}><span className="inline-flex flex-wrap items-center gap-1">{countryName(countryCode(c.worker_country))}<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />{countryName(countryCode(c.client_country))}{c.worker_country && c.worker_country === c.client_country ? " · domestic" : ""}</span></Fact>
+        <Fact icon={MapPin}><span className="inline-flex flex-wrap items-center gap-1">{locationName(c.worker_country, c.worker_state)}<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />{locationName(c.client_country, c.client_state)}{connectionJourney(c).sameState ? " · same state" : c.worker_country && c.worker_country === c.client_country ? " · domestic" : ""}</span></Fact>
         <Fact icon={FileText}>{priceText(c)} · {isHourly(c) ? "hourly" : "fixed price"}</Fact>
         {c.deadline && <Fact icon={CalendarDays}>Due {fullDate(c.deadline)}{isOpenState(c.state) && c.state !== "review" ? ` · ${timeLeft(c.deadline, now)}` : ""}</Fact>}
         {c.state === "review" && (c.review_due
@@ -130,6 +130,7 @@ export function ConnectionCard({ c, historical, onReplay, canReplay = true, repl
           : <Fact icon={Clock}>Hourly work is approved and charged by the client; there is no automatic approval.</Fact>)}
         {c.state === "completed" && worker && <Fact icon={BadgeCheck}>{c.credited ? "Credited to your FrustFreeOps Wallet." : "Your wallet credit is not recorded yet."}</Fact>}
       </div>
+      <p className="text-xs text-muted-foreground">{connectionJourney(c).sameState ? "Both ends of this journey stay within the recorded state. Points are illustrative; cities remain private." : connectionJourney(c).statePrecise ? "Journey points are placed within the recorded states, not at city locations." : "State information is missing or unrecognised for one or both members; those points use a country-level illustration. Cities remain private."}</p>
       <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
         {c.kind === "interest" ? (worker ? <Button asChild size="sm"><Link to="/dashboard?tab=activity">Open in My Tasks</Link></Button> : <><Button asChild size="sm"><Link to={`/dashboard?negotiation=${c.id}`}>Review Interest</Link></Button>{c.other_id && <Button asChild size="sm" variant="outline"><Link to={`/workers/${c.other_id}`}>View Profile</Link></Button>}</>)
           : <Button asChild size="sm"><Link to={`/dashboard?task=${c.task_id}`}>{c.state === "dispute" ? "Open Dispute" : "Open Project"}</Link></Button>}
@@ -151,7 +152,7 @@ export function ConnectionsList({ connections, myTasks, isWorker, onSelect, onTa
       {!isWorker && myTasks.length > 0 && <section><h3 className="mb-2 font-sans text-xs font-semibold uppercase not-italic tracking-wide text-muted-foreground">Published tasks ({myTasks.length}) · {waiting.length} awaiting interest</h3><ul className="space-y-2">{myTasks.map(t => <li key={t.id}><button type="button" className={itemClass} onClick={() => onTask(t.id)}><p className="font-medium">{t.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{priceText(t)} · {t.interest_count} interested</p></button></li>)}</ul></section>}
       {GROUPS.map(state => { const rows = open.filter(c => c.state === state); return rows.length > 0 && (
         <section key={state}><h3 className="mb-2 flex items-center gap-2"><StateBadge state={state} /><span className="text-xs text-muted-foreground">{rows.length}</span></h3>
-          <ul className="space-y-2">{rows.map(c => <li key={c.id}><button type="button" className={itemClass} onClick={() => onSelect(c.id)}><p className="font-medium">{c.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{c.other_name} · {countryName(countryCode(c.other_country))} · {priceText(c)}</p></button></li>)}</ul></section>); })}
+          <ul className="space-y-2">{rows.map(c => <li key={c.id}><button type="button" className={itemClass} onClick={() => onSelect(c.id)}><p className="font-medium">{c.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{c.other_name} · {locationName(c.other_country, c.other_state)} · {priceText(c)}</p></button></li>)}</ul></section>); })}
     </Panel>
   );
 }
@@ -161,7 +162,7 @@ export function HistoryList({ connections, onSelect }: { connections: Connection
   return (
     <Panel title="Connection History" eyebrow={`${s.completed} completed`}>
       <dl className="grid grid-cols-2 gap-2">{([["Projects completed", s.completed], ["Countries connected", s.countries], ["Domestic", s.domestic], ["International", s.international], ["Repeat relationships", s.repeat], ["Active connections", s.active]] as const).map(([label, value]) => <div key={label} className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-0.5 text-lg font-semibold tabular-nums">{value}</dd></div>)}</dl>
-      {!done.length ? <Empty>Your global journey begins with your first project.</Empty> : <ul className="space-y-2">{done.map(c => <li key={c.id}><button type="button" className={itemClass} onClick={() => onSelect(c.id)}><p className="font-medium">{c.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{c.other_name} · {countryName(countryCode(c.other_country))} · {fullDate(c.at)}</p></button></li>)}</ul>}
+      {!done.length ? <Empty>Your global journey begins with your first project.</Empty> : <ul className="space-y-2">{done.map(c => <li key={c.id}><button type="button" className={itemClass} onClick={() => onSelect(c.id)}><p className="font-medium">{c.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{c.other_name} · {locationName(c.other_country, c.other_state)} · {fullDate(c.at)}</p></button></li>)}</ul>}
     </Panel>
   );
 }
@@ -199,7 +200,7 @@ export function WithdrawalCard({ row, loading, country, onMinimise }: { row: Wit
   );
 }
 
-export type Earning = { id: string; amount: number; gross_amount: number | null; commission_amount: number | null; created_at: string; title: string; client_country: string | null; worker_country: string | null };
+export type Earning = { id: string; amount: number; gross_amount: number | null; commission_amount: number | null; created_at: string; title: string; client_country: string | null; worker_country: string | null; client_state?: string | null; worker_state?: string | null };
 export function useEarning(id: string | null) {
   return useQuery({ queryKey: ["connecting-earning", id], enabled: Boolean(id), retry: false, queryFn: async () => { const { data, error } = await supabase.rpc("connecting_earning", { _id: id! }); if (error) throw error; return data as unknown as Earning; } });
 }

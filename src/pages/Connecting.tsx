@@ -10,7 +10,7 @@ import { toast } from "@/hooks/use-toast";
 import { useConnectingFlags, useConnectingOverview } from "@/hooks/use-connecting";
 import { workerPayoutVerified } from "@/lib/payouts";
 import { priceBandByKey, priceInBand } from "@/lib/tasks";
-import { COUNTRIES, EMPTY_FILTERS, MARKER_COLORS, STATE_META, countryCode, countryName, filterGlobeTasks, filtersActive, isOpenState, isUuid, latLngToVec, markerLatLng, parseView, vecToLatLng, type Connection, type ConnectingView, type GlobeFilters, type GlobeTask, type Vec3 } from "@/lib/connecting/geo";
+import { COUNTRIES, EMPTY_FILTERS, MARKER_COLORS, STATE_META, countryCode, countryName, connectionJourney, locationLatLng, filterGlobeTasks, filtersActive, isOpenState, isUuid, latLngToVec, parseView, vecToLatLng, type Connection, type ConnectingView, type GlobeFilters, type GlobeTask, type Vec3 } from "@/lib/connecting/geo";
 import { CosmicBackground } from "@/components/connecting/CosmicBackground";
 import { webglAvailable } from "@/components/connecting/land";
 import { FiltersPanel, Legend, SettingsPanel, loadSettings, saveSettings, type GlobeSettings } from "@/components/connecting/controls";
@@ -71,6 +71,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   const select = useCallback((s: GlobeSelection | null) => { setNonce(n => n + 1); patch({ task: s?.type === "task" ? s.id : null, country: s?.type === "country" ? s.id : null, connection: s?.type === "connection" ? s.id : null, live: null }); }, [patch]);
 
   const myCountry = countryCode(data?.country);
+  const myState = data?.state;
   const allTasks = useMemo(() => data?.tasks ?? [], [data]), myTasks = useMemo(() => data?.my_tasks ?? [], [data]), connections = useMemo(() => data?.connections ?? [], [data]);
   const tasks = useMemo(() => filterGlobeTasks(allTasks, filters, myCountry, (price, key) => { const band = priceBandByKey(key); return band ? priceInBand(price, band) : true; }), [allTasks, filters, myCountry]);
   const selectedTask = isWorker ? allTasks.find(t => t.id === taskId) : undefined, myTask = !isWorker ? myTasks.find(t => t.id === taskId) : undefined;
@@ -109,7 +110,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
     const markers: GlobeMarker[] = [], arcs: GlobeArc[] = [], ripples: GlobeRipple[] = [];
     let hub: Vec3 | null = null;
     const vec = (p: [number, number], r = 1.012): Vec3 => latLngToVec(p[0], p[1], r);
-    const me = myCountry ? COUNTRIES[myCountry] : null;
+    const me = locationLatLng(myCountry, myState, "me");
     if (me) markers.push({ id: "me", kind: isWorker ? "worker" : "client", lat: me[0], lng: me[1], color: isWorker ? MARKER_COLORS.worker : MARKER_COLORS.client, label: "You", select: { type: "country", id: myCountry! } });
 
     if (view === "withdrawal") {
@@ -122,7 +123,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
       return { markers, arcs, ripples, hub };
     }
     if (view === "earnings") {
-      const e = earning.data, from = e ? markerLatLng(countryCode(e.client_country), `e:${e.id}`) : null, to = e ? markerLatLng(countryCode(e.worker_country), `w:${e.id}`) : null;
+      const e = earning.data, from = e ? locationLatLng(e.client_country, e.client_state, `e:${e.id}`) : null, to = e ? locationLatLng(e.worker_country, e.worker_state, `w:${e.id}`) : null;
       if (from && to) { arcs.push({ id: "earning", from: vec(from), to: vec(to), color: STATE_META.completed.color, style: "stream" }); markers.push({ id: "origin", kind: "client", lat: from[0], lng: from[1], color: MARKER_COLORS.client, label: "Project origin", select: { type: "country", id: countryCode(e!.client_country)! } }); ripples.push({ id: "earning", lat: to[0], lng: to[1], color: MARKER_COLORS.hub }); }
       return { markers, arcs, ripples, hub };
     }
@@ -130,7 +131,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
     const shown: Connection[] = view === "history" ? (selectedConnection && !isOpenState(selectedConnection.state) ? [selectedConnection] : []) : connections.filter(c => isOpenState(c.state));
     const focusTask = myTask?.id ?? selectedTask?.id ?? null;
     shown.slice(0, MAX_ARCS).forEach(c => {
-      const w = markerLatLng(countryCode(c.worker_country), `w:${c.id}`), t = markerLatLng(countryCode(c.client_country), c.task_id);
+      const { from: w, to: t } = connectionJourney(c);
       if (!w || !t) return; // a missing country keeps the connection in the lists only
       const selected = c.id === connectionId, dim = Boolean((connectionId && !selected) || (focusTask && c.task_id !== focusTask));
       arcs.push({ id: c.id, from: vec(w), to: vec(t), color: STATE_META[c.state].color, style: STATE_META[c.state].style, selected, dim, select: { type: "connection", id: c.id }, replay: replay.id === c.id ? replay.n : 0 });
@@ -146,32 +147,32 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
         for (const [code, list] of groups) {
           // A busy country shows one counted marker until it is opened; nothing is hidden from the list.
           if (list.length >= CLUSTER_FROM && countrySel !== code && !list.some(t => t.id === taskId)) { const c = COUNTRIES[code]; markers.push({ id: `k:${code}`, kind: "task", lat: c[0] + c[3] * 0.4, lng: c[1], color: MARKER_COLORS.task, label: `${list.length} tasks`, select: { type: "country", id: code } }); continue; }
-          for (const t of list) { const p = markerLatLng(code, t.id)!; markers.push({ id: t.id, kind: "task", lat: p[0], lng: p[1], color: MARKER_COLORS.task, dim: Boolean(connectionId || (taskId && taskId !== t.id)), label: t.id === taskId ? t.title.slice(0, 28) : undefined, select: { type: "task", id: t.id } }); if (t.id === taskId) ripples.push({ id: t.id, lat: p[0], lng: p[1], color: MARKER_COLORS.task }); }
+          for (const t of list) { const p = locationLatLng(code, t.state, t.id)!; markers.push({ id: t.id, kind: "task", lat: p[0], lng: p[1], color: MARKER_COLORS.task, dim: Boolean(connectionId || (taskId && taskId !== t.id)), label: t.id === taskId ? t.title.slice(0, 28) : undefined, select: { type: "task", id: t.id } }); if (t.id === taskId) ripples.push({ id: t.id, lat: p[0], lng: p[1], color: MARKER_COLORS.task }); }
         }
       } else for (const t of myTasks) {
-        const p = markerLatLng(myCountry, t.id); if (!p) continue;
+        const p = locationLatLng(myCountry, t.state ?? myState, t.id); if (!p) continue;
         markers.push({ id: t.id, kind: "task", lat: p[0], lng: p[1], color: MARKER_COLORS.task, dim: Boolean(taskId && taskId !== t.id), label: t.interest_count ? `${t.interest_count} interested` : undefined, select: { type: "task", id: t.id } });
         if (t.id === taskId) ripples.push({ id: t.id, lat: p[0], lng: p[1], color: MARKER_COLORS.task });
       }
     }
     return { markers, arcs, ripples, hub };
-  }, [view, myCountry, isWorker, withdrawal.data, earning.data, connections, selectedConnection, connectionId, tasks, myTasks, myTask, selectedTask, taskId, countrySel, replay.id, replay.n]);
+  }, [view, myCountry, myState, isWorker, withdrawal.data, earning.data, connections, selectedConnection, connectionId, tasks, myTasks, myTask, selectedTask, taskId, countrySel, replay.id, replay.n]);
 
   const focus = useMemo(() => {
-    const at = (p: [number, number] | null | undefined, key: string, close = false) => (p ? { lat: p[0], lng: p[1], key, close } : null);
+    const at = (p: [number, number] | null | undefined, key: string, close = false, regional = false) => (p ? { lat: p[0], lng: p[1], key, close, regional } : null);
     const centre = (code: string | null) => (code ? ([COUNTRIES[code][0], COUNTRIES[code][1]] as [number, number]) : null);
     if (view === "withdrawal" || view === "earnings") return at(centre(myCountry), `${view}:${transaction}`);
     if (selectedConnection) {
       // With both ends known, look at the middle of the route so the whole journey is in view.
-      const w = markerLatLng(countryCode(selectedConnection.worker_country), `w:${selectedConnection.id}`), t = markerLatLng(countryCode(selectedConnection.client_country), selectedConnection.task_id);
-      if (w && t) { const a = latLngToVec(w[0], w[1]), b = latLngToVec(t[0], t[1]), mid: Vec3 = [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; if (Math.hypot(...mid) > 0.2) return at(vecToLatLng(mid), `c:${selectedConnection.id}:${nonce}`); }
+      const { from: w, to: t, sameState } = connectionJourney(selectedConnection);
+      if (w && t) { const a = latLngToVec(w[0], w[1]), b = latLngToVec(t[0], t[1]), mid: Vec3 = [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; if (Math.hypot(...mid) > 0.2) return at(vecToLatLng(mid), `c:${selectedConnection.id}:${nonce}`, sameState, sameState); }
       return at(w ?? t, `c:${selectedConnection.id}:${nonce}`);
     }
-    if (selectedTask) return at(markerLatLng(countryCode(selectedTask.country), selectedTask.id), `t:${selectedTask.id}:${nonce}`, true);
-    if (myTask) return at(markerLatLng(myCountry, myTask.id), `t:${myTask.id}:${nonce}`, true);
+    if (selectedTask) return at(locationLatLng(selectedTask.country, selectedTask.state, selectedTask.id), `t:${selectedTask.id}:${nonce}`, true);
+    if (myTask) return at(locationLatLng(myCountry, myTask.state ?? myState, myTask.id), `t:${myTask.id}:${nonce}`, true);
     if (countrySel) return at(centre(countrySel), `k:${countrySel}:${nonce}`, true);
     return manual ?? at(centre(myCountry) ?? [15, 22], "home");
-  }, [view, transaction, myCountry, selectedConnection, selectedTask, myTask, countrySel, isWorker, nonce, manual]);
+  }, [view, transaction, myCountry, myState, selectedConnection, selectedTask, myTask, countrySel, isWorker, nonce, manual]);
 
   const canReplay = Boolean(webgl && !maintenance && selectedConnection && countryCode(selectedConnection.worker_country) && countryCode(selectedConnection.client_country));
   const startReplay = () => {

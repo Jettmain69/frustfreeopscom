@@ -232,3 +232,4 @@ Owner's second list of 6 Dec 2026:
 - [ ] Connecting: two-account live check (worker interest → client sees the arc) and database privacy tests for connecting_overview — needs a second real test account.
 
 - [x] Require a recognised country for Client and Worker registration, including skipped preferences; saved owner location India / Karnataka / Dharwar. 22 tests pass; registration gate and real Connecting replay checked in browser.
+- [x] Show recorded states (not cities) in Connecting and keep same-state replay within conservative state interiors; 22 geography/privacy tests pass, live History and simulated same-state replay checked. The current connection’s worker has no recorded state, so it explicitly falls back to country-level.

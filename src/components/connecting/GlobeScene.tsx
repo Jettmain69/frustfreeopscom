@@ -16,7 +16,7 @@ export type GlobeQuality = "high" | "standard" | "reduced";
 type Props = {
   markers: GlobeMarker[]; arcs: GlobeArc[]; ripples: GlobeRipple[]; hub: Vec3 | null;
   /** Where the camera should travel; a new `key` starts a new trip. */
-  focus: { lat: number; lng: number; close?: boolean; key: string } | null;
+  focus: { lat: number; lng: number; close?: boolean; regional?: boolean; key: string } | null;
   selectedCountry: string | null; autoRotate: boolean; motion: boolean; quality: GlobeQuality;
   apiRef: MutableRefObject<GlobeApi | null>;
   onPick: (selection: GlobeSelection | null) => void; onHover: (code: string | null) => void; onInteract: () => void;
@@ -161,7 +161,7 @@ function Scene({ markers, arcs, ripples, hub, focus, selectedCountry, autoRotate
     if (!focus) return;
     const lat = Math.max(-62, Math.min(62, focus.lat));
     travel.current = v3(latLngToVec(lat, focus.lng, 1)).normalize();
-    distance.current = focus.close ? Math.min(fit, 3.3) : Math.min(fit, Math.max(camera.position.length(), 3.2));
+    distance.current = focus.regional ? 1.7 : focus.close ? Math.min(fit, 3.3) : Math.min(fit, Math.max(camera.position.length(), 3.2));
     if (focus.close) zoomed.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.key]);
