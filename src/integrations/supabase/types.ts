@@ -3884,6 +3884,10 @@ export type Database = {
         Args: { _make_admin: boolean; _user_id: string }
         Returns: undefined
       }
+      admin_set_connecting_flag: {
+        Args: { _enabled: boolean; _key: string }
+        Returns: undefined
+      }
       admin_set_payment_method: {
         Args: { _on_file: boolean; _user_id: string }
         Returns: undefined
@@ -4795,6 +4799,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      connecting_earning: { Args: { _id: string }; Returns: Json }
+      connecting_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       create_paid_task_internal: {
         Args: { _amount: number; _post_id: string; _reference: string }
         Returns: {
