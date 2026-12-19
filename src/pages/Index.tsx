@@ -72,8 +72,8 @@ const Index = () => {
       {globeOn && <CosmicBackground effects motion={!reduced} />}
       <div className="container relative grid items-center gap-6 px-6 pb-10 pt-24 lg:min-h-[min(100dvh,52rem)] lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)] lg:gap-2 lg:pb-12 lg:pt-24">
         <div className="relative z-10 text-center lg:text-left">
-          <p className="text-sm font-semibold uppercase tracking-wide text-primary">Connecting Intent with Impact</p>
-          <h1 className="mt-4 text-4xl font-bold leading-[1.06] sm:text-5xl lg:text-[3.25rem] xl:text-6xl 2xl:text-7xl"><span className="lg:whitespace-nowrap">Hire a freelancer.</span><br /><span className="text-primary lg:whitespace-nowrap">Find paid work.</span></h1>
+          <p className="text-sm font-semibold uppercase tracking-wide text-primary">Hire a freelancer. Find paid work.</p>
+          <h1 className="mt-4 text-4xl font-bold leading-[1.06] sm:text-5xl lg:text-[3.25rem] xl:text-6xl 2xl:text-7xl"><span>Connecting Intent</span><br /><span className="text-primary">with Impact</span></h1>
           <p className="mx-auto mt-5 max-w-xl text-lg leading-7 text-muted-foreground lg:mx-0">Post a project and compare interested professionals, or explore projects that match your skills.</p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
             <Button asChild size="lg" className="px-8 text-base"><Link to="/auth?mode=signup&role=client" onClick={post}>Post a Task <ArrowRight className="h-4 w-4" /></Link></Button>
