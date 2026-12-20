@@ -25,6 +25,7 @@ import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { useNotificationToasts } from "@/hooks/use-notification-toasts";
 import { useDashtaskNew } from "@/hooks/use-dashtask";
 import { useConnectingFlags } from "@/hooks/use-connecting";
+import { unreadQuoteResponseCount } from "@/lib/quotes";
 import { usePushOpen } from "@/hooks/use-push-open";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -32,8 +33,9 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 const LABELS: Record<string, string> = { home: "Home", connecting: "Connecting", dashboard: "My Tasks", workers: "Workers", quotes: "Quotations", messages: "Messages", fast: "Dashtask", wallet: "Wallet", dto: "DTO", waitlist: "Waitlist", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", upgrade: "Upgrade to Pro", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
 
 function useLinks() {
-  const { role, teamRole } = useAuth();
+  const { role, teamRole, profile } = useAuth();
   const { data: unreadMessages = 0 } = useDirectUnread();
+  const { quoteNotifications } = useNotifications();
   const dashtaskNew = useDashtaskNew();
   // Connecting follows My Tasks for clients and Home for workers; the team can switch it off.
   const connecting = useConnectingFlags().enabled;
@@ -44,7 +46,7 @@ function useLinks() {
     ...(connecting && role === "client" ? [{ to: "/connecting", label: "Connecting", icon: Earth, globe: true }] : []),
     ...(role === "client" ? [{ to: "/client-tools", label: "Client Tools", icon: Briefcase }] : []),
     // No Workers entry in the menu for anyone (owner, 6 Dec 2026); the team opens the directory from Admin or /workers.
-    { to: "/quotes", label: "Quotations", icon: FileText, pro: true },
+    { to: "/quotes", label: "Quotations", icon: FileText, pro: profile?.plan !== "pro", count: role === "client" ? unreadQuoteResponseCount(quoteNotifications) : 0 },
     // Clients do not see Dashtask unless they are on the team (owner, 8 Dec 2026); workers find urgent tasks there.
     ...(role === "client" && !teamRole ? [] : [{ to: "/fast", label: "Dashtask", icon: Zap, count: dashtaskNew }]),
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }, { to: "/dto", label: "DTO", icon: DoorOpen }] : []),
@@ -64,7 +66,7 @@ function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onN
     <nav aria-label="Main" className="flex flex-col gap-1">
       {links.map(l => (
         <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn("nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors", isActive && "nav-active")}>
-          <l.icon className={cn("h-4 w-4 shrink-0", "globe" in l && l.globe && "nav-globe")} /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className="ml-auto" aria-label={`${l.count} new`}>{l.count > 99 ? "99+" : l.count}</Badge>}
+          <l.icon className={cn("h-4 w-4 shrink-0", "globe" in l && l.globe && "nav-globe")} /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className={cn("pro" in l && l.pro ? "" : "ml-auto")} aria-label={`${l.count} new quotation responses`}>{l.count > 99 ? "99+" : l.count}</Badge>}
         </NavLink>
       ))}
       <button type="button" onClick={() => { onNavigate?.(); onNotifications(); }} className="nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors">

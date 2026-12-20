@@ -31,6 +31,10 @@ export const emptyQuoteForm: QuoteRequestForm = { title: "", category: "" as Quo
 /** Quotations are a Pro-only area for every role; mirrors quote_access() in the database. */
 export const canUseQuotations = (plan: string | null | undefined): boolean => plan === "pro";
 
+/** One menu-badge count per unread worker-response thread; client replies and quote decisions do not count. */
+export const unreadQuoteResponseCount = (notifications: readonly { kind: string; read_at: string | null }[]): number =>
+  notifications.filter(n => n.kind === "quote_response" && !n.read_at).length;
+
 /** Pro clients' requests are tagged Featured (the database decides; this only previews it in the form). */
 export const quoteIsFeaturedFor = (plan: string | null | undefined): boolean => plan === "pro";
 

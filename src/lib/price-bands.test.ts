@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PRICE_BANDS, filterTasks, openPriceBand, priceBandByKey, priceBandLabel, priceInBand, type TaskFilterValues } from "./tasks";
-import { canUseQuotations, featuredForHome, parseQuoteAmount, quoteIsFeaturedFor, quoteRequestSchema, type QuoteRequest } from "./quotes";
+import { canUseQuotations, featuredForHome, parseQuoteAmount, quoteIsFeaturedFor, quoteRequestSchema, unreadQuoteResponseCount, type QuoteRequest } from "./quotes";
 
 const base: TaskFilterValues = { category: "all", minPrice: "", maxPrice: "" };
 const task = (price: number, deadline: string | null = null) => ({ category: "Design", price, deadline });
@@ -69,6 +69,15 @@ describe("quotation requests", () => {
     expect(quoteIsFeaturedFor("pro")).toBe(true);
     expect(quoteIsFeaturedFor("free")).toBe(false);
     expect(quoteIsFeaturedFor(null)).toBe(false);
+  });
+  it("counts only unread worker responses for the Quotations menu", () => {
+    expect(unreadQuoteResponseCount([
+      { kind: "quote_response", read_at: null },
+      { kind: "quote_response", read_at: "2026-12-20T12:00:00Z" },
+      { kind: "quote_response", read_at: null },
+      { kind: "quote_reply", read_at: null },
+      { kind: "quote_accepted", read_at: null },
+    ])).toBe(2);
   });
   it("highlights only open Featured requests on Home", () => {
     const r = (featured: boolean, status: "open" | "closed") => ({ featured, status } as QuoteRequest);
