@@ -203,7 +203,7 @@ export function ConnectionsList({ connections, myTasks, isWorker, onSelect, onTa
 export function HistoryList({ connections, onSelect }: { connections: Connection[]; onSelect: (id: string) => void }) {
   const done = connections.filter(c => !isOpenState(c.state)), s = historyStats(connections);
   return (
-    <Panel title="Connection History" eyebrow={`${s.completed} completed`}>
+    <Panel title="Connection History" eyebrow={`${s.completed} completed`} collapsible>
       <dl className="grid grid-cols-2 gap-2">{([["Projects completed", s.completed], ["Countries connected", s.countries], ["Domestic", s.domestic], ["International", s.international], ["Repeat relationships", s.repeat], ["Active connections", s.active]] as const).map(([label, value]) => <div key={label} className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-0.5 text-lg font-semibold tabular-nums">{value}</dd></div>)}</dl>
       {!done.length ? <Empty>Your global journey begins with your first project.</Empty> : <ul className="space-y-2">{done.map(c => <li key={c.id}><button type="button" className={itemClass} onClick={() => onSelect(c.id)}><p className="font-medium">{c.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{c.other_name} · {locationName(c.other_country, c.other_state)} · {fullDate(c.at)}</p></button></li>)}</ul>}
     </Panel>
