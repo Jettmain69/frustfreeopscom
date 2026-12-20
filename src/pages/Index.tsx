@@ -83,7 +83,7 @@ const Index = () => {
           </div>
           {globeOn && <button type="button" className="group mx-auto mt-6 flex items-center gap-3 text-base font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:mx-0" onClick={sample}><span className="flex h-10 w-10 items-center justify-center rounded-full border border-foreground/70 transition-colors group-hover:border-primary group-hover:text-primary"><Play className="h-4 w-4 fill-current" aria-hidden="true" /></span>Watch a sample project</button>}
         </div>
-        {globeOn && <div id="hero-globe" className="relative mx-auto h-[23rem] w-full max-w-[42rem] sm:h-[30rem] lg:-mr-6 lg:h-[42rem] lg:max-w-none xl:-mr-10">
+        {globeOn && <div id="hero-globe" className="relative mx-auto w-full max-w-[42rem] sm:h-[30rem] lg:-mr-6 lg:h-[42rem] lg:max-w-none xl:-mr-10">
           <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center"><div className="connect-orb" aria-hidden="true" /></div>}><HomeGlobe demo={demo} /></Suspense>
         </div>}
       </div>
