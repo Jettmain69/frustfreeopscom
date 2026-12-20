@@ -995,6 +995,20 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
           </TabsContent>
           <TabsContent value="activity">
         {clientReviewSection}
+        {!isClient && myApproved.some((t) => !ratedTaskIds.has(t.id)) && (
+          <div className="mt-8">
+            <h2 className="text-xl font-semibold">Approved — rate your client</h2>
+            <div className="mt-4 grid gap-4">
+              {myApproved.filter((t) => !ratedTaskIds.has(t.id)).map((task) => (
+                <article key={task.id} className="min-w-0 rounded-lg border border-border bg-card p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="break-words font-semibold">{task.title}</h3><TaskStatusBadge status={task.status} /></div>
+                  <p className="mt-2 text-sm font-semibold tabular-nums">{money(task.price)}</p>
+                  <Button size="sm" className="mt-3" onClick={() => setRatingClientTask(task)}><Star aria-hidden="true" />Rate the client</Button>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
         <ProjectAgreements userId={user.id} role={role} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
         <ScheduledCallsPanel userId={user.id} role={role} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
         {!isClient && <WorkerScheduledBoard canBook={workerQualified} isPro={proPlan} onBooked={() => void loadTasks()} />}
@@ -1029,20 +1043,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         </section>}
 
         {ratingClientTask && <ClientRatingDialog taskId={ratingClientTask.id} title={ratingClientTask.title} workerId={user.id} clientId={ratingClientTask.client_id} onRated={() => void loadTasks()} onClose={() => setRatingClientTask(null)} />}
-        {!isClient && myApproved.some((t) => !ratedTaskIds.has(t.id)) && (
-          <div className="mt-8">
-            <h2 className="text-xl font-semibold">Approved — rate your client</h2>
-            <div className="mt-4 grid gap-4">
-              {myApproved.filter((t) => !ratedTaskIds.has(t.id)).map((task) => (
-                <article key={task.id} className="min-w-0 rounded-lg border border-border bg-card p-5 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-3"><h3 className="break-words font-semibold">{task.title}</h3><TaskStatusBadge status={task.status} /></div>
-                  <p className="mt-2 text-sm font-semibold tabular-nums">{money(task.price)}</p>
-                  <Button size="sm" className="mt-3" onClick={() => setRatingClientTask(task)}><Star aria-hidden="true" />Rate the client</Button>
-                </article>
-              ))}
-            </div>
-          </div>
-        )}
+
 
         {role === "worker" && user && <div className="mt-8 border-t border-border pt-8"><WorkerReputation workerId={user.id} own /></div>}
           </TabsContent>
