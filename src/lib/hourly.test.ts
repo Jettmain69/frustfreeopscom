@@ -29,6 +29,13 @@ describe("hourly tasks", () => {
     expect(reportedHoursError("10.25", 10, 20)).toMatch(/maximum of 10 hours/);
     expect(reportedHoursError("0", 10, 20)).toMatch(/hours you worked/);
   });
+  it("accepts fractional worked hours to two decimals without quarter-hour restrictions", () => {
+    for (const hours of ["1", "1.25", "1.5", "1.75", "1.26", "1.37"]) {
+      expect(reportedHoursError(hours, 10, 20)).toBeNull();
+    }
+    expect(reportedHoursError("1.375", 10, 20)).toMatch(/no more than two decimals/);
+    expect(reportedHoursError("10.01", 10, 20)).toMatch(/maximum of 10 hours/);
+  });
   it("charges rate times the hours, to the cent", () => {
     expect(hourlyAmount(20, 7.5)).toBe(150);
     expect(hourlyAmount(12.5, 1.25)).toBe(15.63);

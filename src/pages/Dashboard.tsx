@@ -1173,7 +1173,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             {submitError && <Alert variant="destructive"><AlertDescription>{submitError}</AlertDescription></Alert>}
             {submitTask && isHourly(submitTask) && <div className="space-y-2">
               <Label htmlFor="submit-hours">Hours worked</Label>
-              <Input id="submit-hours" type="number" inputMode="decimal" min="0.01" step="0.25" max={Number(submitTask.max_hours)} value={submitHours} onChange={(e) => setSubmitHours(e.target.value)} />
+              <Input id="submit-hours" type="number" inputMode="decimal" min="0.01" step="0.01" max={Number(submitTask.max_hours)} value={submitHours} onChange={(e) => setSubmitHours(e.target.value)} />
               <p className="text-xs text-muted-foreground">Your timer shows {formatHours(secondsToHours(trackedSeconds(submitTimer.data ?? [])))}. The client sees both and approves the hours before being charged. Maximum {formatHours(Number(submitTask.max_hours))} at {money(Number(submitTask.hourly_rate))}/hr.{" "}
                 <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={() => setSubmitHours(String(Math.min(Number(submitTask.max_hours), secondsToHours(trackedSeconds(submitTimer.data ?? [])))))}>Use timer total</button></p>
             </div>}
