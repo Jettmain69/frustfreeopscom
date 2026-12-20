@@ -49,7 +49,11 @@ describe("quotation requests", () => {
   it("needs a detailed brief", () => {
     expect(quoteRequestSchema.safeParse(brief).success).toBe(true);
     expect(quoteRequestSchema.safeParse({ ...brief, brief: "x".repeat(99) }).success).toBe(false);
-    expect(quoteRequestSchema.safeParse({ ...brief, goals: "short" }).success).toBe(false);
+    expect(quoteRequestSchema.safeParse({ ...brief, goals: "", deliverables: "" }).success).toBe(true);
+  });
+  it("allows quotation requests without a category or removed fields", () => {
+    expect(quoteRequestSchema.safeParse({ ...brief, category: "", goals: "", deliverables: "", budget_band: "", tags: [] }).success).toBe(true);
+    expect(quoteRequestSchema.safeParse({ ...brief, category: "invalid" }).success).toBe(false);
   });
   it("accepts only https reference links, known budget ranges and ordered dates", () => {
     expect(quoteRequestSchema.safeParse({ ...brief, reference_url: "http://example.com" }).success).toBe(false);

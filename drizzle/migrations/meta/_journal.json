@@ -1065,6 +1065,13 @@
       "when": 1797704479318,
       "tag": "0151_extra_charge_payment_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1797763633368,
+      "tag": "0152_simplify_quotation_form",
+      "breakpoints": true
     }
   ]
 }

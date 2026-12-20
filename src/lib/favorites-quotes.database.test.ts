@@ -50,6 +50,7 @@ describe('favorite workers and quotation requests', () => {
       CREATE FUNCTION public.worker_pro_required() RETURNS boolean LANGUAGE sql IMMUTABLE AS $$ SELECT false $$;
     `);
     for (const file of ['0077_quotations_pro_only.sql', '0078_quotations_pro_only_all_roles.sql']) await db.exec(readFileSync(`drizzle/migrations/${file}`, 'utf8'));
+    await db.exec(readFileSync('.lovable/sql/simplify_quotation_form.sql', 'utf8'));
     await db.exec(`
       INSERT INTO public.profiles(user_id,name,plan,business_name,typical_needs,payout_ok) VALUES
         ('${client}','Main Client','pro','Acme','Design work',false),
@@ -104,6 +105,13 @@ describe('favorite workers and quotation requests', () => {
     await as(client);
     await expect(createQuote('Short brief', 'x'.repeat(99))).rejects.toThrow(/at least 100/);
     await expect(db.query("SELECT public.create_quote_request('Bad link test','Design',$1,'Cut the drop-off during signup.','Figma screens and a prototype.',NULL,NULL,NULL,NULL,'http://example.com')", [brief])).rejects.toThrow(/https/);
+  });
+
+  it('creates a quotation without category, goals, deliverables, budget or tags', async () => {
+    await as(client);
+    const quote = await one<{ category: string; goals: string; deliverables: string; budget_band: null; tags: string[] }>(
+      "SELECT * FROM public.create_quote_request('Simplified quotation',NULL,$1,NULL,NULL)", [brief]);
+    expect(quote).toMatchObject({ category: '', goals: '', deliverables: '', budget_band: null, tags: [] });
   });
 
   it('runs a two-way conversation with alerts for the other side', async () => {

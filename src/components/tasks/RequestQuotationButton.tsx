@@ -16,8 +16,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { PriceBandSelect } from "./PriceBandSelect";
-import { TaskTagsInput } from "./TaskTagsInput";
 
 /** Opens the detailed brief. It creates a quotation request (no price, no payment), not a task. */
 export function RequestQuotationButton({ disabled, variant = "outline" }: { disabled?: boolean; variant?: "outline" | "default" }) {
@@ -67,19 +65,15 @@ export function RequestQuotationButton({ disabled, variant = "outline" }: { disa
         <p className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm"><Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{featured ? "You're on Pro: this request will be tagged Featured and highlighted on Home." : "Pro clients' requests are tagged Featured and highlighted on Home."}</p>
         <form className="space-y-5" onSubmit={e => void submit(e)} noValidate>
           <div className="space-y-2"><Label htmlFor="quote-title">Project title</Label><Input id="quote-title" maxLength={QUOTE_LIMITS.titleMax} value={form.title} onChange={e => set("title", e.target.value)} />{fieldError("title")}</div>
-          <div className="space-y-2"><Label htmlFor="quote-category">Category</Label>
-            <Select value={form.category} onValueChange={v => set("category", v as QuoteRequestForm["category"])}><SelectTrigger id="quote-category"><SelectValue placeholder="Choose a category" /></SelectTrigger><SelectContent>{TASK_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>{fieldError("category")}</div>
+          <div className="space-y-2"><Label htmlFor="quote-category">Category (optional)</Label>
+            <Select value={form.category || "none"} onValueChange={v => set("category", v === "none" ? "" : v as QuoteRequestForm["category"])}><SelectTrigger id="quote-category"><SelectValue placeholder="Choose a category" /></SelectTrigger><SelectContent><SelectItem value="none">No category</SelectItem>{TASK_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select>{fieldError("category")}</div>
           <div className="space-y-2"><Label htmlFor="quote-brief">Project overview</Label><Textarea id="quote-brief" rows={6} maxLength={QUOTE_LIMITS.briefMax} placeholder="Background, the current situation, and what needs to be done." value={form.brief} onChange={e => set("brief", e.target.value)} /><p className="text-xs text-muted-foreground">{form.brief.trim().length} characters · at least {QUOTE_LIMITS.briefMin}</p>{fieldError("brief")}</div>
-          <div className="space-y-2"><Label htmlFor="quote-goals">Goals and success criteria</Label><Textarea id="quote-goals" rows={3} maxLength={QUOTE_LIMITS.sectionMax} placeholder="What result do you need, and how will you judge it?" value={form.goals} onChange={e => set("goals", e.target.value)} />{fieldError("goals")}</div>
-          <div className="space-y-2"><Label htmlFor="quote-deliverables">Deliverables</Label><Textarea id="quote-deliverables" rows={3} maxLength={QUOTE_LIMITS.sectionMax} placeholder="The files, documents or results you expect to receive." value={form.deliverables} onChange={e => set("deliverables", e.target.value)} />{fieldError("deliverables")}</div>
           <div className="space-y-2"><Label htmlFor="quote-requirements">Skills, tools and experience needed (optional)</Label><Textarea id="quote-requirements" rows={3} maxLength={QUOTE_LIMITS.sectionMax} value={form.requirements} onChange={e => set("requirements", e.target.value)} />{fieldError("requirements")}</div>
-          <div className="space-y-2"><Label htmlFor="quote-budget">Budget range (optional)</Label><PriceBandSelect id="quote-budget" value={form.budget_band} onChange={v => set("budget_band", v)} anyLabel="Not sure yet" />{fieldError("budget_band")}</div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2"><Label htmlFor="quote-start">Preferred start (optional)</Label><DatePicker id="quote-start" value={form.start_date} onChange={v => set("start_date", v)} minDate={today} />{fieldError("start_date")}</div>
             <div className="space-y-2"><Label htmlFor="quote-target">Target completion (optional)</Label><DatePicker id="quote-target" value={form.target_date} onChange={v => set("target_date", v)} minDate={today} />{fieldError("target_date")}</div>
           </div>
           <div className="space-y-2"><Label htmlFor="quote-reference">Reference link (optional)</Label><Input id="quote-reference" type="url" inputMode="url" placeholder="https://" value={form.reference_url} onChange={e => set("reference_url", e.target.value)} />{fieldError("reference_url")}</div>
-          <TaskTagsInput value={form.tags} onChange={tags => set("tags", tags)} />
           {fieldError("form")}
           <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" disabled={busy}>{busy && <LoaderCircle className="animate-spin" aria-hidden="true" />}{busy ? "Sending…" : "Send quotation request"}</Button></DialogFooter>
         </form>
