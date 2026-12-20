@@ -2,9 +2,10 @@ import { FoundingBadge } from "@/components/FoundingBadge";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, CircleDot, Clock, FileText, Hourglass, MapPin, RotateCcw, ShieldCheck, Sparkles, Undo2, Users, X } from "lucide-react";
+import { AlertTriangle, ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown, CircleDot, Clock, FileText, Hourglass, MapPin, Minus, RotateCcw, ShieldCheck, Sparkles, Undo2, Users, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { money } from "@/lib/currency";
 import { hourlyLabel, isHourly } from "@/lib/hourly";
 import { postedAgo } from "@/lib/explorer";
@@ -29,15 +30,21 @@ export function timeLeft(iso: string | null, now: number) {
 }
 export function useNow(step = 30_000) { const [now, setNow] = useState(Date.now()); useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), step); return () => window.clearInterval(id); }, [step]); return now; }
 
-export function Panel({ title, eyebrow, onClose, children }: { title: string; eyebrow?: ReactNode; onClose?: () => void; children: ReactNode }) {
+export function Panel({ title, eyebrow, onClose, collapsible = false, children }: { title: string; eyebrow?: ReactNode; onClose?: () => void; collapsible?: boolean; children: ReactNode }) {
+  const [expanded, setExpanded] = useState(true);
+  const heading = <div className="min-w-0">{eyebrow && <div className="mb-1 text-xs font-medium text-primary">{eyebrow}</div>}<h2 className="break-words font-sans text-base font-semibold not-italic leading-snug">{title}</h2></div>;
   return (
+    <Collapsible asChild open={!collapsible || expanded} onOpenChange={setExpanded}>
     <aside aria-label={title} className="connect-glass absolute inset-x-2 bottom-2 z-20 flex max-h-[58%] flex-col overflow-hidden animate-in fade-in-0 slide-in-from-bottom-4 md:inset-x-auto md:bottom-auto md:right-[4.25rem] md:top-20 md:max-h-[calc(100%-6rem)] md:w-[22rem] md:slide-in-from-right-4">
-      <header className="flex items-start justify-between gap-3 border-b border-white/10 px-4 py-3">
-        <div className="min-w-0">{eyebrow && <div className="mb-1 text-xs font-medium text-primary">{eyebrow}</div>}<h2 className="break-words font-sans text-base font-semibold not-italic leading-snug">{title}</h2></div>
+      <header className={cn("flex items-start justify-between gap-3", (!collapsible || expanded) && "border-b border-white/10", !collapsible && "px-4 py-3")}>
+        {collapsible ? <CollapsibleTrigger asChild><button type="button" aria-label={`${expanded ? "Minimise" : "Expand"} ${title}`} title={expanded ? "Minimise" : "Expand"} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">{heading}{expanded ? <Minus className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronDown className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}</button></CollapsibleTrigger> : heading}
         {onClose && <button type="button" onClick={onClose} aria-label="Close panel" className="rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X className="h-4 w-4" /></button>}
       </header>
+      <CollapsibleContent asChild>
       <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 text-sm">{children}</div>
+      </CollapsibleContent>
     </aside>
+    </Collapsible>
   );
 }
 const Fact = ({ icon: Icon, children }: { icon: typeof Clock; children: ReactNode }) => <p className="flex items-start gap-2 text-muted-foreground"><Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" /><span className="min-w-0 break-words">{children}</span></p>;
@@ -183,7 +190,7 @@ const GROUPS: ConnectionState[] = ["interest", "agreement", "active", "review", 
 export function ConnectionsList({ connections, myTasks, isWorker, onSelect, onTask, onExplore }: { connections: Connection[]; myTasks: MyTask[]; isWorker: boolean; onSelect: (id: string) => void; onTask: (id: string) => void; onExplore: () => void }) {
   const open = connections.filter(c => isOpenState(c.state)), waiting = myTasks.filter(t => !t.interest_count);
   return (
-    <Panel title="My Connections" eyebrow={`${open.length} active`}>
+    <Panel title="My Connections" eyebrow={`${open.length} active`} collapsible>
       {!open.length && !myTasks.length && <><Empty>Explore the globe to establish your first connection.</Empty><Button size="sm" onClick={onExplore}>Explore</Button></>}
       {!isWorker && myTasks.length > 0 && <section><h3 className="mb-2 font-sans text-xs font-semibold uppercase not-italic tracking-wide text-muted-foreground">Published tasks ({myTasks.length}) · {waiting.length} awaiting interest</h3><ul className="space-y-2">{myTasks.map(t => <li key={t.id}><button type="button" className={itemClass} onClick={() => onTask(t.id)}><p className="font-medium">{t.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{priceText(t)} · {t.interest_count} interested</p></button></li>)}</ul></section>}
       {GROUPS.map(state => { const rows = open.filter(c => c.state === state); return rows.length > 0 && (
