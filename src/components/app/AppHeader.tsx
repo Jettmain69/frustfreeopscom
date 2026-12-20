@@ -46,7 +46,7 @@ function useLinks() {
     ...(connecting && role === "client" ? [{ to: "/connecting", label: "Connecting", icon: Earth, globe: true }] : []),
     ...(role === "client" ? [{ to: "/client-tools", label: "Client Tools", icon: Briefcase }] : []),
     // No Workers entry in the menu for anyone (owner, 6 Dec 2026); the team opens the directory from Admin or /workers.
-    { to: "/quotes", label: "Quotations", icon: FileText, pro: profile?.plan !== "pro", count: role === "client" ? unreadQuoteResponseCount(quoteNotifications) : 0 },
+    { to: "/quotes", label: "Quotations", icon: FileText, pro: profile?.plan !== "pro", count: role === "client" && profile?.plan === "pro" ? unreadQuoteResponseCount(quoteNotifications) : 0 },
     // Clients do not see Dashtask unless they are on the team (owner, 8 Dec 2026); workers find urgent tasks there.
     ...(role === "client" && !teamRole ? [] : [{ to: "/fast", label: "Dashtask", icon: Zap, count: dashtaskNew }]),
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }, { to: "/dto", label: "DTO", icon: DoorOpen }] : []),
@@ -66,7 +66,7 @@ function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onN
     <nav aria-label="Main" className="flex flex-col gap-1">
       {links.map(l => (
         <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn("nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors", isActive && "nav-active")}>
-          <l.icon className={cn("h-4 w-4 shrink-0", "globe" in l && l.globe && "nav-globe")} /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className={cn("pro" in l && l.pro ? "" : "ml-auto")} aria-label={`${l.count} new quotation responses`}>{l.count > 99 ? "99+" : l.count}</Badge>}
+          <l.icon className={cn("h-4 w-4 shrink-0", "globe" in l && l.globe && "nav-globe")} /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className={cn("pro" in l && l.pro ? "" : "ml-auto")} aria-label={l.to === "/quotes" ? `${l.count} new quotation responses` : `${l.count} new`}>{l.count > 99 ? "99+" : l.count}</Badge>}
         </NavLink>
       ))}
       <button type="button" onClick={() => { onNavigate?.(); onNotifications(); }} className="nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors">
