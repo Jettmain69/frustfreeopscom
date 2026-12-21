@@ -14,7 +14,7 @@ import { toast } from "@/hooks/use-toast";
 import { usePayoutGate } from "@/hooks/use-payout-gate";
 import { money } from "@/lib/currency";
 import { postedAgo } from "@/lib/explorer";
-import { QUOTE_LIMITS, canDecideQuote, canSendQuote, canUseQuotations, quoteOfferError, quoteStatusLabel, todayIso, type QuoteRequest, type QuoteThread } from "@/lib/quotes";
+import { QUOTE_LIMITS, canDecideQuote, canSendQuote, canUseQuotations, quoteOfferError, todayIso, type QuoteRequest, type QuoteThread } from "@/lib/quotes";
 import { priceBandByKey, priceBandLabel } from "@/lib/tasks";
 import { AppLayout } from "@/components/app/AppLayout";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -150,6 +150,7 @@ function WorkerQuote({ request, startOpen }: { request: QuoteRequest; startOpen:
   const queryClient = useQueryClient();
   const mine = request.threads.find(t => t.worker_id === user?.id);
   const { verified, requirePayout } = usePayoutGate();
+  const [, setParams] = useSearchParams();
   const [editing, setEditing] = useState(startOpen && !mine?.offer_id && verified);
   const [amount, setAmount] = useState(mine?.offer_amount != null ? String(mine.offer_amount) : "");
   const [details, setDetails] = useState(mine?.offer_details ?? "");
@@ -159,6 +160,12 @@ function WorkerQuote({ request, startOpen }: { request: QuoteRequest; startOpen:
     onSuccess: async () => {
       setEditing(false); setFormError("");
       await Promise.all([queryClient.invalidateQueries({ queryKey: quoteCenterKey(user?.id) }), queryClient.invalidateQueries({ queryKey: ["quote-messages", request.id, user?.id] })]);
+      setParams(previous => {
+        const next = new URLSearchParams(previous);
+        next.set("show", "sent");
+        next.delete("interested");
+        return next;
+      }, { replace: true });
       toast({ title: "Quote sent", description: "The client is notified and will accept or reject it." });
     },
     onError: (e: Error) => setFormError(e.message),
@@ -272,22 +279,30 @@ function QuoteDetail({ request, workerParam, interested, onBack, onPickWorker }:
 
 /** Quotations: Pro members only. Clients manage their requests and read responses; workers browse open requests and respond. */
 const Quotes = () => {
-  const { role, profile } = useAuth();
+  const { user, role, profile } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { data, isLoading, error } = useQuoteCenter();
   const isClient = role === "client";
   const requestId = params.get("request");
-  const show = params.get("show") === "mine" || params.get("show") === "all" ? params.get("show") : isClient ? "mine" : "all";
+  const requestedSection = params.get("show");
+  const show = requestedSection === "mine" || requestedSection === "sent" ? "sent" : requestedSection === "history" ? "history" : "open";
   const update = (changes: Record<string, string | null>) => setParams(prev => { const next = new URLSearchParams(prev); for (const [k, v] of Object.entries(changes)) { if (v) next.set(k, v); else next.delete(k); } return next; });
   const all = data ?? [];
   const selected = requestId ? all.find(r => r.id === requestId) : undefined;
-  const involved = (r: QuoteRequest) => r.mine || r.threads.length > 0;
   const { hiddenIds, restore } = useHiddenQuotes();
-  // "Not Interested" only hides requests the worker has not answered.
-  const hiddenCount = all.filter(r => r.status === "open" && hiddenIds.has(r.id) && !involved(r)).length;
-  const shown = show === "mine" ? all.filter(involved) : all.filter(r => r.status === "open" && (involved(r) || !hiddenIds.has(r.id)));
+  const workerRequests = all.filter(r => !r.mine).map(request => ({
+    request, thread: request.threads.find(t => t.worker_id === user?.id),
+  }));
+  const available = workerRequests.filter(({ request, thread }) => request.status === "open" && !thread?.offer_id);
+  const hidden = available.filter(({ request, thread }) => !thread && hiddenIds.has(request.id));
+  const open = available.filter(({ request, thread }) => thread || !hiddenIds.has(request.id));
+  const history = workerRequests.filter(({ request, thread }) => thread?.offer_id || (thread && request.status === "closed"));
+  const sent = history.filter(({ request, thread }) => request.status === "open" && thread?.offer_status === "pending");
+  const groups = { open, sent, history };
+  const labels = { open: "Open requests", sent: "Sent quotes", history: "History" } as const;
+  const empty = { open: "No open requests available to quote on.", sent: "No quotes awaiting a client decision.", history: "Your quotation history will appear here." };
   if (!canUseQuotations(profile?.plan)) return (
     <AppLayout eyebrow="Quotations" title="Quotation Requests" description="Detailed briefs and workers' quotes, in one place.">
       <section aria-labelledby="quotes-locked-heading" className="mx-auto max-w-xl rounded-lg border border-primary/30 bg-primary/5 p-8 text-center">
@@ -306,24 +321,31 @@ const Quotes = () => {
         : requestId ? (selected ? <QuoteDetail request={selected} workerParam={params.get("worker")} interested={params.get("interested") === "1"} onBack={() => location.state?.fromQuotationList ? navigate(-1) : update({ request: null, worker: null, interested: null })} onPickWorker={w => update({ worker: w })} />
           : <div className="space-y-4"><p role="alert" className="text-sm text-destructive">This quotation request could not be found.</p><Button variant="outline" onClick={() => update({ request: null, worker: null })}>All quotation requests</Button></div>)
         : isClient ? <ClientQuotationList key={location.key} requests={all} /> : <>
-          <Tabs value={show ?? "all"} onValueChange={v => update({ show: v })}>
-            <TabsList className="h-auto flex-wrap"><TabsTrigger value="mine">{isClient ? "My requests" : "My conversations"}</TabsTrigger><TabsTrigger value="all">All open requests</TabsTrigger></TabsList>
+          <Tabs value={show} onValueChange={v => update({ show: v })}>
+            <TabsList aria-label="Worker quotation sections" className="grid h-auto w-full grid-cols-3">
+              {(["open", "sent", "history"] as const).map(key =>
+                <TabsTrigger key={key} value={key} className="flex-wrap gap-1 whitespace-normal px-1 py-2 text-xs sm:text-sm">
+                  {labels[key]} ({groups[key].length})
+                </TabsTrigger>)}
+            </TabsList>
           </Tabs>
-          {show !== "mine" && hiddenCount > 0 && <Button variant="ghost" size="sm" className="mt-3" onClick={() => void restore()}>Restore {hiddenCount} hidden {hiddenCount === 1 ? "request" : "requests"}</Button>}
-          {!shown.length ? <p className={cn(emptyBox, "mt-6")}>{show === "mine" ? (isClient ? "You haven't requested a quotation yet. Use Request Quotation to send your first brief." : "You haven't responded to a quotation request yet.") : "No open quotation requests right now."}</p>
-            : <ul className="mt-6 grid gap-4 lg:grid-cols-2">{shown.map(r => { const band = priceBandByKey(r.budget_band); return (
-              <li key={r.id}>
-                <button type="button" onClick={() => update({ request: r.id, worker: null })} className={cn("flex h-full w-full flex-col rounded-lg border bg-card p-5 text-left transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", r.featured ? "border-2 border-primary/50 bg-primary/5" : "border-border")}>
-                  <div className="flex w-full items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3"><UserAvatar name={r.client_name} path={r.client_avatar_url} className="h-10 w-10" /><div className="min-w-0"><p className="truncate text-sm font-semibold">{r.mine ? "You" : r.client_name}</p><p className="text-xs text-muted-foreground">{postedAgo(r.created_at)}</p></div></div>
-                    <div className="flex flex-wrap justify-end gap-2">{r.featured && <FeaturedBadge />}{r.status === "closed" && <Badge variant="secondary">Closed</Badge>}</div>
-                  </div>
-                  <h2 className="mt-4 break-words text-lg font-semibold">{r.title}</h2>
-                  <p className="mt-2 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{r.brief}</p>
-                  <div className="mt-4 flex flex-wrap gap-2"><Badge variant="secondary">{r.category}</Badge>{band && <Badge variant="outline">{priceBandLabel(band)}</Badge>}<Badge variant="outline" className="gap-1"><CalendarDays className="h-3 w-3" aria-hidden="true" />{timeline(r)}</Badge></div>
-                  <p className="mt-4 border-t border-border pt-3 text-sm font-medium">{r.mine ? `${r.threads.length} ${r.threads.length === 1 ? "response" : "responses"}` : r.threads.length ? quoteStatusLabel(r.threads[0]) : isClient ? "View brief" : "I am interested · send a quote"}</p>
-                </button>
-              </li>); })}</ul>}
+          {show === "open" && hidden.length > 0 && <Button variant="ghost" size="sm" className="mt-3" onClick={() => void restore()}>Restore {hidden.length} hidden requests</Button>}
+          {!groups[show].length ? <p className={cn(emptyBox, "mt-6")}>{empty[show]}</p>
+            : <ul className="mt-5 space-y-4">{groups[show].map(({ request: r, thread }) => {
+              const band = priceBandByKey(r.budget_band);
+              const outcome = thread?.offer_status === "accepted" ? "Confirmed" : thread?.offer_status === "rejected" ? "Declined" : r.status === "closed" ? "Request closed" : "Awaiting review";
+              return <li key={r.id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-primary/40 bg-card p-4 sm:p-5">
+                <div className="min-w-0 flex-1 basis-64">
+                  <h2 className="break-words text-lg font-semibold">{r.title}</h2>
+                  <p className="mt-1 line-clamp-2 break-words text-sm text-muted-foreground">{r.brief}</p>
+                  <p className="mt-2 text-xs text-muted-foreground">{[r.client_name, r.category, band && priceBandLabel(band), timeline(r)].filter(Boolean).join(" · ")}</p>
+                  {show !== "open" && <p className="mt-2 flex flex-wrap items-center gap-2 text-sm"><Badge variant="outline">{outcome}</Badge>{thread?.offer_amount != null && <strong>{money(thread.offer_amount)}</strong>}</p>}
+                </div>
+                <Button variant={show === "open" ? "default" : "outline"} onClick={() => update({ request: r.id, show, interested: show === "open" ? "1" : null })}>
+                  {show === "open" ? "View brief & quote" : thread?.offer_id ? "View my quote" : "View conversation"}
+                </Button>
+              </li>;
+            })}</ul>}
         </>}
     </AppLayout>
   );
