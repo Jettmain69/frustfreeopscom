@@ -1,9 +1,10 @@
+import { ClientQuotationList } from "./ClientQuotationList";
 import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useEffect, useState } from "react";
 import { ProTag } from "@/components/ProTag";
 import type { FormEvent, ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, ExternalLink, LoaderCircle, Lock, MessageSquare, Send, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
@@ -121,7 +122,7 @@ function ClientQuoteActions({ request, thread: t }: { request: QuoteRequest; thr
         <p>Quote: <strong className="text-base text-primary">{money(Number(t.offer_amount))}</strong></p>
         <Badge variant={t.offer_status === "accepted" ? "default" : t.offer_status === "rejected" ? "secondary" : "outline"}>{t.offer_status === "accepted" ? "Accepted" : t.offer_status === "rejected" ? "Rejected" : "Waiting for your decision"}</Badge>
       </div>
-      <p className="line-clamp-4 whitespace-pre-wrap break-words leading-6 text-muted-foreground">{t.offer_details}</p>
+      <p className="whitespace-pre-wrap break-words leading-6 text-muted-foreground">{t.offer_details}</p>
       {canDecideQuote(request, t) && <div className="flex flex-wrap gap-2">
         <AlertDialog>
           <AlertDialogTrigger asChild><Button size="sm" disabled={busy}>Accept</Button></AlertDialogTrigger>
@@ -207,6 +208,16 @@ function QuoteDetail({ request, workerParam, interested, onBack, onPickWorker }:
   });
   const Section = ({ title, children }: { title: string; children: ReactNode }) => <div><h3 className="text-sm font-semibold">{title}</h3><div className="mt-1 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{children}</div></div>;
   const activeThread = request.mine ? request.threads.find(t => t.worker_id === workerParam) : undefined;
+  const [detailParams] = useSearchParams();
+  if (detailParams.get("detail") === "offer" && activeThread) return <section className="space-y-4">
+    <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft />Back to request</Button>
+    <div className="rounded-lg border bg-card p-5">
+      <h2 className="text-xl font-semibold">{request.title}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">Quotation from {activeThread.worker_name}</p>
+      <ClientQuoteActions key={activeThread.worker_id} request={request} thread={activeThread} />
+    </div>
+    <QuoteConversation request={request} workerId={activeThread.worker_id} asWorker={false} />
+  </section>;
   const canRespond = !request.mine && role === "worker" && !!user;
   return (
     <div className="space-y-6">
@@ -262,6 +273,8 @@ function QuoteDetail({ request, workerParam, interested, onBack, onPickWorker }:
 /** Quotations: Pro members only. Clients manage their requests and read responses; workers browse open requests and respond. */
 const Quotes = () => {
   const { role, profile } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { data, isLoading, error } = useQuoteCenter();
   const isClient = role === "client";
@@ -290,9 +303,9 @@ const Quotes = () => {
     <AppLayout eyebrow="Quotations" title="Quotation Requests" description={isClient ? "Send a detailed brief, then read and answer workers' quotes in one place." : "Read clients' briefs and respond with your approach and your quote."} aside={isClient ? <RequestQuotationButton variant="default" /> : undefined}>
       {isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading quotation requests" />
         : error ? <p role="alert" className="text-sm text-destructive">Quotation requests could not be loaded. Please refresh.</p>
-        : requestId ? (selected ? <QuoteDetail request={selected} workerParam={params.get("worker")} interested={params.get("interested") === "1"} onBack={() => update({ request: null, worker: null, interested: null })} onPickWorker={w => update({ worker: w })} />
+        : requestId ? (selected ? <QuoteDetail request={selected} workerParam={params.get("worker")} interested={params.get("interested") === "1"} onBack={() => location.state?.fromQuotationList ? navigate(-1) : update({ request: null, worker: null, interested: null })} onPickWorker={w => update({ worker: w })} />
           : <div className="space-y-4"><p role="alert" className="text-sm text-destructive">This quotation request could not be found.</p><Button variant="outline" onClick={() => update({ request: null, worker: null })}>All quotation requests</Button></div>)
-        : <>
+        : isClient ? <ClientQuotationList key={location.key} requests={all} /> : <>
           <Tabs value={show ?? "all"} onValueChange={v => update({ show: v })}>
             <TabsList className="h-auto flex-wrap"><TabsTrigger value="mine">{isClient ? "My requests" : "My conversations"}</TabsTrigger><TabsTrigger value="all">All open requests</TabsTrigger></TabsList>
           </Tabs>
