@@ -270,3 +270,7 @@ Owner's second list of 6 Dec 2026:
 
 ## Cosmic workspace background (22 Dec)
 - [x] Share Connecting's cosmic backdrop across the other signed-in sections, respecting effect and motion settings; desktop/mobile and light/dark readability checked in My Tasks, Quotations and Settings.
+
+## Cosmic readability layer (22 Dec)
+- [x] Shared charcoal reading layer, lighter helper text and solid menus in cosmic dark mode; contrast measured on client sections (My Tasks, Activity, Client Tools, Quotations, Messages, Upgrade, Suggestions, Support, Settings) on desktop and mobile, top and scrolled, plus an open dropdown; light mode unchanged.
+- [ ] Not checked with a worker or staff account: Home, Dashtask, Wallet, DTO and Admin (they share the same layout; the signed-in check account is client-only).
