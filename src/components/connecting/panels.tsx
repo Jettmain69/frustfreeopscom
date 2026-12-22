@@ -1,3 +1,6 @@
+import { requiresSelection } from "@/lib/fixed-hiring";
+import { ApplyAtPrice, HiringBadges } from "@/components/tasks/FixedHiring";
+import { useBoardHiring } from "@/hooks/use-fixed-hiring";
 import { FoundingBadge } from "@/components/FoundingBadge";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -56,6 +59,8 @@ const itemClass = "w-full rounded-lg border border-white/10 bg-white/[0.03] p-3 
 /** A worker's view of one open task, with the same interest action as Home. */
 export function TaskCard({ task, payoutReady, onInterest, onClose }: { task: GlobeTask; payoutReady: boolean; onInterest: (task: GlobeTask) => Promise<string | null>; onClose: () => void }) {
   const [full, setFull] = useState(false), [confirming, setConfirming] = useState(false), [busy, setBusy] = useState(false), [problem, setProblem] = useState("");
+  const check = !isHourly(task) && requiresSelection(task.price);
+  const hiring = useBoardHiring(check ? [task.id] : []);
   const send = async () => { setBusy(true); const failed = await onInterest(task); setBusy(false); setConfirming(false); setProblem(failed ?? ""); };
   return (
     <Panel title={task.title} eyebrow={task.category} onClose={onClose}>
@@ -70,7 +75,9 @@ export function TaskCard({ task, payoutReady, onInterest, onClose }: { task: Glo
       {full && !!task.tags?.length && <p className="flex flex-wrap gap-1.5">{task.tags.map(tag => <span key={tag} className="connect-chip">{tag}</span>)}</p>}
       <button type="button" onClick={() => setFull(f => !f)} className="text-sm font-medium text-primary underline-offset-4 hover:underline">{full ? "Show less" : "View full task"}</button>
       <div className="space-y-2 border-t border-white/10 pt-4" aria-live="polite">
-        {task.awaiting_decision ? <><p className="flex items-center gap-2 font-medium text-primary"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />Connection requested successfully.</p><p className="text-muted-foreground">You can now see this task in My Connections. The client will review your profile and accept or decline.</p></>
+        {check && !hiring.data ? <p>{hiring.isError ? "Refresh to load application details." : "Loading…"}</p>
+          : hiring.data?.[task.id] ? <><HiringBadges call={hiring.data[task.id].call} /><ApplyAtPrice task={task} hiring={hiring.data[task.id]} /></>
+          : task.awaiting_decision ? <><p className="flex items-center gap-2 font-medium text-primary"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />Connection requested successfully.</p><p className="text-muted-foreground">You can now see this task in My Connections. The client will review your profile and accept or decline.</p></>
           : task.declined ? <p className="text-muted-foreground">The client declined your interest in this task.</p>
           : !payoutReady ? <><p className="text-muted-foreground">Complete your payout setup to connect with clients and receive your earnings.</p><Button asChild size="sm"><Link to="/payout-setup">Complete Payout Setup</Link></Button></>
           : confirming ? <><p>Are you 100% sure you can complete "{task.title}" as described and deliver it within the deadline?</p><div className="flex gap-2"><Button size="sm" disabled={busy} onClick={() => void send()}>{busy ? "Sending…" : "Yes, I'm interested"}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirming(false)}>No</Button></div></>
@@ -84,26 +91,27 @@ export function TaskCard({ task, payoutReady, onInterest, onClose }: { task: Glo
 /** A client's own open post with the workers who asked to connect. Decisions stay in My Tasks. */
 export function MyTaskCard({ task, interests, live, selectedConnection, onSelectConnection, onClose }: { task: MyTask; interests: Connection[]; live: boolean; selectedConnection: string | null; onSelectConnection: (id: string) => void; onClose: () => void }) {
   const fee = Number(task.platform_fee ?? 0);
+  const hiring = useBoardHiring(!isHourly(task) && requiresSelection(task.price) ? [task.id] : []).data?.[task.id];
   return (
     <Panel title={task.title} eyebrow={live ? "Your task is live!" : task.category} onClose={onClose}>
       <p className="text-2xl font-semibold text-primary">{priceText(task)}</p>
       <div className="space-y-2">
         <Fact icon={MapPin}>{locationName(task.country, task.state)}</Fact>
         <Fact icon={CalendarDays}>{task.deadline ? `Due ${fullDate(task.deadline)}` : "No deadline"}</Fact>
-        <Fact icon={Users}>{interests.length ? `${interests.length} interested ${interests.length === 1 ? "worker" : "workers"}` : "Looking for workers · 0 interested workers"}</Fact>
+        {hiring ? <HiringBadges call={hiring.call} /> : <Fact icon={Users}>{interests.length ? `${interests.length} interested ${interests.length === 1 ? "worker" : "workers"}` : "Looking for workers · 0 interested workers"}</Fact>}
       </div>
       {live && !isHourly(task) && task.is_funded && <dl className="space-y-1.5 rounded-lg border border-primary/30 bg-primary/5 p-3"><p className="mb-1 font-semibold">Project successfully funded</p><Row label="Project value" value={money(task.price)} /><Row label="Client platform fee" value={money(fee)} /><Row label="Total paid" value={money(Number(task.price) + fee)} /></dl>}
       {isHourly(task) && <Fact icon={ShieldCheck}>Hourly · card authorised. Nothing is charged until you approve the hours.</Fact>}
-      <div>
+      {hiring ? <p>Workers apply at your posted price. Review applicants in My Tasks.</p> : <div>
         <h3 className="mb-2 font-sans text-xs font-semibold uppercase not-italic tracking-wide text-muted-foreground">Interested workers</h3>
         {!interests.length ? <Empty>Your task is live.<br />Waiting for interested workers.</Empty> : <ul className="space-y-2">{interests.map(c => (
           <li key={c.id} className={cn(itemClass, selectedConnection === c.id && "border-primary")}>
             <button type="button" className="w-full text-left focus-visible:outline-none" onClick={() => onSelectConnection(c.id)}><p className="font-medium">{c.other_name}</p><p className="text-xs text-muted-foreground">{locationName(c.other_country, c.other_state)} · {postedAgo(c.at).replace("Posted", "Interested")}</p></button>
             <div className="mt-2 flex flex-wrap gap-2">{c.other_id && <Button asChild size="sm" variant="outline"><Link to={`/workers/${c.other_id}`}>View Profile</Link></Button>}<Button asChild size="sm"><Link to={`/dashboard?negotiation=${c.id}`}>Review Interest</Link></Button></div>
           </li>))}</ul>}
-      </div>
+      </div>}
       <TaskPublicToggle taskId={task.id} title={task.title} />
-      <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4"><Button asChild size="sm"><Link to={`/dashboard?task=${task.id}`}>Manage Task</Link></Button><Button asChild size="sm" variant="outline"><Link to="/dashboard">Return to My Tasks</Link></Button></div>
+      <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4"><Button asChild size="sm"><Link to={hiring ? `/dashboard?applicants=${task.id}` : `/dashboard?task=${task.id}`}>Manage Task</Link></Button><Button asChild size="sm" variant="outline"><Link to="/dashboard">Return to My Tasks</Link></Button></div>
     </Panel>
   );
 }

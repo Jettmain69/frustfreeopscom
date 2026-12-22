@@ -1,3 +1,6 @@
+import { requiresSelection } from "@/lib/fixed-hiring";
+import { ApplyAtPrice, HiringBadges } from "@/components/tasks/FixedHiring";
+import { useBoardHiring } from "@/hooks/use-fixed-hiring";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -106,6 +109,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   const setDeadlineRange = (from: string, to: string) => setParams(prev => { const next = new URLSearchParams(prev); if (from) next.set("from", from); else next.delete("from"); if (to) next.set("to", to); else next.delete("to"); return next; }, { replace: true });
 
   const all = (data ?? []).filter(task => !expiredIds.has(task.id));
+  const hiring = useBoardHiring(all.filter(t => !isHourly(t) && requiresSelection(t.price)).map(t => t.id));
   const shown = sortTasks(filterTasks(all, filters), sort);
   // AI keywords follow what is typed (and the worker's own skills); the open tasks' tags are only the fallback.
   const ai = useAiSuggestions("task_search", q, { context: [profile?.skills?.length ? `My skills: ${profile.skills.join(", ")}` : "", all.length ? `Tags on open tasks: ${searchSuggestions(all, "", 15).join(", ")}` : ""].filter(Boolean).join(". ") });
@@ -160,7 +164,10 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   if (!shown.length) return <>{controls}{loadProblem
     ? <p role="alert" className="text-sm text-destructive">{loadProblem}</p>
     : <p className={emptyBox}>{noMatches ? "No tasks match your search and filters." : "No tasks yet"}</p>}</>;
-  const workerActions = (t: BoardTask) => role === "worker" && (t.awaiting_decision
+  const workerActions = (t: BoardTask) => role === "worker" && (
+    !isHourly(t) && requiresSelection(t.price) && !hiring.data ? <p>{hiring.isError ? "Refresh to load application details." : "Loading…"}</p>
+    : hiring.data?.[t.id] ? <ApplyAtPrice key={t.id} task={t} hiring={hiring.data[t.id]} />
+    : t.awaiting_decision
     ? <p className="text-sm font-medium text-primary">Interest sent · awaiting the client's decision</p>
     : t.declined ? <p className="text-sm font-medium text-muted-foreground">The client declined your interest in this task</p>
     : <div className="flex flex-wrap gap-2">
@@ -191,6 +198,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
           <article className="flex h-full flex-col rounded-lg border border-border bg-card p-5">
             <div className="flex items-start justify-between gap-3">{poster(t)}{funded(t)}</div>
             {fast && t.urgent && <Badge className="mt-4 w-fit gap-1"><Zap className="h-3 w-3" aria-hidden="true" />{URGENT_TAG}</Badge>}
+            {hiring.data?.[t.id] && <HiringBadges call={hiring.data[t.id].call} />}
             <h3 className={fast && t.urgent ? "mt-2 break-words text-lg font-semibold" : "mt-4 break-words text-lg font-semibold"}>{t.title}</h3>
             <p className="mt-2 line-clamp-4 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{t.description}</p>
             <button type="button" onClick={() => setDetails(t)} className="mt-1 self-start text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">View full details</button>
@@ -211,6 +219,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
           <div className="flex flex-wrap items-center justify-between gap-3">{poster(details)}{funded(details)}</div>
           <p className="whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{details.description}</p>
           {!!details.tags?.length && <div className="flex flex-wrap gap-2">{details.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div>}
+          {hiring.data?.[details.id] && <HiringBadges call={hiring.data[details.id].call} />}
           {details.has_plan && <TaskPublicPlan taskId={details.id} />}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
             <div className="space-y-1"><p className="text-xl font-semibold text-primary">{priceText(details)}</p>{due(details)}</div>
