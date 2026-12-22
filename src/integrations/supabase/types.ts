@@ -671,6 +671,95 @@ export type Database = {
         }
         Relationships: []
       }
+      fixed_applications: {
+        Row: {
+          applied_at: string
+          call_confirmed_at: string | null
+          note: string | null
+          selected_at: string | null
+          selected_by: string | null
+          status: string
+          task_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string
+          call_confirmed_at?: string | null
+          note?: string | null
+          selected_at?: string | null
+          selected_by?: string | null
+          status?: string
+          task_id: string
+          worker_id: string
+        }
+        Update: {
+          applied_at?: string
+          call_confirmed_at?: string | null
+          note?: string | null
+          selected_at?: string | null
+          selected_by?: string | null
+          status?: string
+          task_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fixed_applications_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fixed_applications_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      fixed_hiring: {
+        Row: {
+          booking_url: string | null
+          id: string
+          post_id: string | null
+          price: number
+          task_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          booking_url?: string | null
+          id?: string
+          post_id?: string | null
+          price: number
+          task_id?: string | null
+        }
+        Update: {
+          booking_url?: string | null
+          id?: string
+          post_id?: string | null
+          price?: number
+          task_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fixed_hiring_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: true
+            referencedRelation: "pending_task_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fixed_hiring_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       founding_members: {
         Row: {
           account_hold: boolean
@@ -5061,6 +5150,10 @@ export type Database = {
       }
       community_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       complete_missing_country: { Args: { _country: string }; Returns: string }
+      configure_fixed_call: {
+        Args: { _post: string; _required: boolean; _url: string }
+        Returns: undefined
+      }
       confirm_blueprint: {
         Args: { _blueprint_id: string }
         Returns: {
@@ -5745,6 +5838,18 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      fixed_board: { Args: { _ids: string[] }; Returns: Json }
+      fixed_decision: {
+        Args: {
+          _action: string
+          _call_completed?: boolean
+          _note?: string
+          _price: number
+          _task: string
+          _worker: string
+        }
+        Returns: undefined
+      }
       founding_backfill_plan: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -6101,6 +6206,7 @@ export type Database = {
       }
       milestone_task_worker: { Args: { _task_id: string }; Returns: string }
       milestone_valuation: { Args: { _task_id: string }; Returns: Json }
+      my_fixed_projects: { Args: Record<PropertyKey, never>; Returns: Json }
       my_journey_share: { Args: { _task_id: string }; Returns: string }
       my_login_sessions: { Args: Record<PropertyKey, never>; Returns: Json }
       my_scheduled_calls: { Args: Record<PropertyKey, never>; Returns: Json }

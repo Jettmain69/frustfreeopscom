@@ -1079,6 +1079,13 @@
       "when": 1797890000000,
       "tag": "0153_fixed_price_hiring",
       "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1797944330676,
+      "tag": "0154_enable_fixed_price_hiring",
+      "breakpoints": true
     }
   ]
 }
