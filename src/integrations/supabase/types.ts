@@ -3939,6 +3939,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      fixed_board: { Args: { _ids: string[] }; Returns: Json }
+      my_fixed_projects: { Args: Record<PropertyKey, never>; Returns: Json }
+      configure_fixed_call: { Args: { _post: string; _required: boolean; _url: string }; Returns: undefined }
+      fixed_decision: {
+        Args: { _task: string; _worker: string; _action: string; _price: number; _note?: string; _call_completed?: boolean }
+        Returns: undefined
+      }
       accept_reopen_price: {
         Args: { _request_id: string }
         Returns: {

@@ -1072,6 +1072,13 @@
       "when": 1797763633368,
       "tag": "0152_simplify_quotation_form",
       "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1797890000000,
+      "tag": "0153_fixed_price_hiring",
+      "breakpoints": true
     }
   ]
 }

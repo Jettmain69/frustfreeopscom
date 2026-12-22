@@ -17,7 +17,7 @@ import { LIVE_EDIT_MESSAGE, canClientCancel, canClientEdit, isLive, type Cancell
 type Task = Tables<"tasks">;
 
 /** Client edit (before live) and cancel (funded, unassigned) controls for one task. */
-export function TaskClientActions({ task, onChanged }: { task: Task; onChanged: () => void }) {
+export function TaskClientActions({ task, onChanged, hiring }: { task: Task; hiring?: boolean; onChanged: () => void }) {
   const [editOpen, setEditOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [title, setTitle] = useState(task.title);
@@ -64,7 +64,7 @@ export function TaskClientActions({ task, onChanged }: { task: Task; onChanged: 
 
   return <>
     {canClientEdit(task.status) && task.status !== "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" onClick={() => { setTitle(task.title); setDescription(task.description); setDeadline(task.deadline?.slice(0, 10) ?? ""); setError(""); setEditOpen(true); }}><Pencil />Edit details</Button>}
-    {isLive(task.status) && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48 sm:ml-auto">{LIVE_EDIT_MESSAGE}</p>}
+    {!hiring && isLive(task.status) && <p className="mt-4 text-xs text-muted-foreground sm:max-w-48 sm:ml-auto">{LIVE_EDIT_MESSAGE}</p>}
     {canClientCancel(task) && <Button className="mt-3" size="sm" variant="ghost" onClick={() => setCancelOpen(true)}><Ban />Cancel Task</Button>}
     {task.status === "cancelled" && task.refund_amount !== null && <div className="mt-3 space-y-2"><p className="text-xs text-muted-foreground">Refund {money(task.refund_amount)} · {task.refund_status === "completed" ? "Confirmed by Whop" : task.refund_status === "failed" ? "Failed — retry required" : task.refund_status === "processing" ? "Processing through Whop" : "Awaiting processing"}{Number(task.cancellation_fee) > 0 ? ` (after ${money(task.cancellation_fee ?? 0)} cancellation fee)` : ""}{Number(task.cancellation_worker_amount) > 0 ? ` · ${money(task.cancellation_worker_amount ?? 0)} paid to the worker for completed milestones` : ""}</p>{task.refund_status !== "completed" && <Button size="sm" variant="outline" disabled={busy} onClick={() => void cancel()}>Retry refund</Button>}</div>}
 

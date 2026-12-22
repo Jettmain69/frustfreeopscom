@@ -1,3 +1,6 @@
+import { Applicants, HiringBadges, MyApplications } from "@/components/tasks/FixedHiring";
+import { useMyProjects } from "@/hooks/use-fixed-hiring";
+import { bookingPage, requiresSelection } from "@/lib/fixed-hiring";
 import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { ClientTools } from "@/components/client-tools/ClientTools";
 import { TaskTemplates } from "@/components/client-tools/TaskTemplates";
@@ -152,7 +155,13 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   const [tasksLoading, setTasksLoading] = useState(true);
   const [tasksError, setTasksError] = useState("");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+  const projects = useMyProjects();
+  const [requireCall, setRequireCall] = useState(false);
+  const [booking, setBooking] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
+  useEffect(() => {
+    if (!createOpen) { setRequireCall(false); setBooking(""); }
+  }, [createOpen]);
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [form, setForm] = useState<TaskFormState>(emptyTaskForm);
   // Returning from Whop payment setup: reopen the task form with the saved draft.
@@ -171,7 +180,8 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   const [pendingHourly, setPendingHourly] = useState<TaskFormState | null>(null);
   const [formError, setFormError] = useState("");
   const [confirmCancelPost, setConfirmCancelPost] = useState(false);
-  const [focusTaskId, setFocusTaskId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [focusTaskId, setFocusTaskId] = useState<string | null>(searchParams.get("applicants"));
   const [savingTask, setSavingTask] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [lockingTaskId, setLockingTaskId] = useState<string | null>(null);
@@ -184,7 +194,6 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   const highValueEnabled = useHighValueEnabled();
   const [planConfig, setPlanConfig] = useState<PlanConfig | null>(null);
   const [clientUsage, setClientUsage] = useState<ClientUsage | null>(null);
-  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const setWorkspaceTab = (tab: string) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (tab === 'tasks') next.delete('tab'); else next.set('tab', tab); return next; }, { replace: true });
   const deepTaskId = searchParams.get('task');
@@ -490,6 +499,11 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
 
     if (highValueBlocked(result.data.max_price, highValueEnabled)) { setFormError(HIGH_VALUE_COMING_SOON); return; }
 
+    const selection = !editingTask && requiresSelection(result.data.max_price);
+    if (selection && requireCall && !bookingPage(booking)) {
+      setFormError("Enter an HTTPS booking page, not a meeting room or public calendar.");
+      return;
+    }
     const deadlineIso = deadlineToIso(result.data.deadline);
     if (!deadlineIso) { setFormError("Choose a valid deadline."); return; }
     setFormError("");
@@ -508,6 +522,12 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         _urgent: false,
       });
       if (postError || !post) { setSavingTask(false); setFormError(postError?.message ?? "Your task could not be saved. Try again."); return; }
+      if (selection) {
+        const { error } = await supabase.rpc("configure_fixed_call", {
+          _post: post.id, _required: requireCall, _url: requireCall ? booking.trim() : "",
+        });
+        if (error) { setSavingTask(false); setFormError(error.message); return; }
+      }
       if (!form.sourceDraftId && form.preferredWorkerId) {
         const { error: preferenceError } = await supabase.rpc('set_task_preferred_worker', { _post_id: post.id, _task_id: null, _worker_id: form.preferredWorkerId });
         if (preferenceError) toast({ variant: 'destructive', title: 'Task saved, but worker selection was not saved', description: preferenceError.message });
@@ -838,8 +858,10 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         </> : <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
           <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && isPro && <TabsTrigger value="favorites">Favourites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
           {isClient && isPro && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
-          {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={tasks} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
+          {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={projects.data ? tasks.filter(t => !projects.data[t.id]) : []} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value={listTab}>
+        {projects.isError && <p role="alert">Applications could not be loaded. Please refresh.</p>}
+        {!isClient && listTab === 'tasks' && projects.data && <MyApplications projects={projects.data} />}
         {listTab === 'tasks' && clientReviewSection}
         {listTab === 'tasks' && activityCount > 0 && <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{activityCount} {activityCount === 1 ? 'item needs' : 'items need'} your attention.</span><Button size="sm" variant="outline" onClick={() => setWorkspaceTab('activity')}>{isClient ? 'Open Activity' : 'Open My Work'}</Button></AlertDescription></Alert>}
         {isClient && listTab === 'tasks' && <PaymentDue tasks={tasks} onChanged={() => void loadTasks()} />}
@@ -912,7 +934,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                     <h2 className="break-words text-lg font-semibold">{task.title}</h2>
                     <TaskStatusBadge status={task.status} />
                     {isOverdueTask(task) && <Badge variant="destructive">{overdueTag(task)}</Badge>}
-                    {planConfig && isHighValue(task.approved_price, planConfig) && <Badge variant="outline">High-value</Badge>}
+                    {projects.data?.[task.id] ? <HiringBadges call={projects.data[task.id].call} /> : planConfig && isHighValue(task.approved_price, planConfig) && <Badge variant="outline">High-value</Badge>}
                     <Badge variant="outline">{task.category}</Badge>
                   </div>
                   <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{task.description}</p>
@@ -929,7 +951,9 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   {isClient && task.status === "approved" && task.locked_by && !ratedTaskIds.has(task.id) && (
                     <RatingForm taskId={task.id} raterId={user.id} rateeId={task.locked_by} rateeLabel="the worker" onDone={() => void loadTasks()} />
                   )}
-                  {isClient && isPro && task.status === 'open' && !task.locked_by && task.preferred_worker_id && <div className="mt-4 space-y-3"><WorkerProfileSummary workerId={task.preferred_worker_id} label="Preferred worker" /><Button size="sm" variant="outline" disabled={decisionBusy} onClick={async () => { if (!task.preferred_worker_id) return; setDecisionBusy(true); const { error } = await supabase.rpc('select_rated_worker', { _task_id: task.id, _worker_id: task.preferred_worker_id }); setDecisionBusy(false); if (error) toast({ variant: 'destructive', title: 'Worker could not be invited', description: error.message }); else { toast({ title: 'Worker invitation sent' }); await loadTasks(); } }}>Invite preferred worker</Button></div>}
+                  {isClient && projects.data?.[task.id]?.owner && ["open", "agreement_pending"].includes(task.status) &&
+                    <Applicants id={task.id} project={projects.data[task.id]} refresh={() => void loadTasks()} />}
+                  {isClient && projects.data && !projects.data[task.id] && isPro && task.status === 'open' && !task.locked_by && task.preferred_worker_id && <div className="mt-4 space-y-3"><WorkerProfileSummary workerId={task.preferred_worker_id} label="Preferred worker" /><Button size="sm" variant="outline" disabled={decisionBusy} onClick={async () => { if (!task.preferred_worker_id) return; setDecisionBusy(true); const { error } = await supabase.rpc('select_rated_worker', { _task_id: task.id, _worker_id: task.preferred_worker_id }); setDecisionBusy(false); if (error) toast({ variant: 'destructive', title: 'Worker could not be invited', description: error.message }); else { toast({ title: 'Worker invitation sent' }); await loadTasks(); } }}>Invite preferred worker</Button></div>}
                   {isClient && task.status === "scheduling_open" && <ClientSlotsEditor taskId={task.id} />}
                   {/* Before a worker is accepted, each interested worker is accepted or declined right on the post; their name opens their profile. */}
                   {isClient && !task.locked_by && task.status === "open" && negotiations.filter(n => n.task_id === task.id && n.status === "active").map(n => (
@@ -950,10 +974,10 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   {isClient && isHourly(task) && task.status === "locked" && <div className="mt-3 text-left"><HourlyTimer taskId={task.id} canControl={false} /></div>}
                   {isClient && task.status === "open" && !task.locked_by && postExpiresAt(task) && <div className="mt-3"><p className="text-xs text-muted-foreground">Post expires in</p><PostExpiryCountdown expiresAt={postExpiresAt(task)!} onExpire={() => void loadTasks(true)} /></div>}
                   {isClient && task.approved_price !== null && (!isHourly(task) || task.hours_approved_at) && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))} · Total {money(task.approved_price + marketplaceFee(task.approved_price) + Number(task.protection_fee ?? 0))}</p>}
-                  {isClient && <TaskClientActions task={task} onChanged={() => void loadTasks()} />}
+                  {isClient && <TaskClientActions hiring={!!projects.data?.[task.id] && !task.locked_by} task={task} onChanged={() => void loadTasks()} />}
                   {isClient && task.status === "open" && !task.preferred_worker_id && <div className="mt-4 max-w-xl"><TaskPublicToggle taskId={task.id} title={task.title} compact /></div>}
                   {isClient && task.status === "needs_client_revision" && <Button className="mt-4" size="sm" variant="outline" disabled={!postingAllowed} onClick={() => { setEditingTask(task); setForm({ ...emptyTaskForm, title: task.title, description: task.description, category: task.category as TaskCategory, fixed_price: String(task.max_price ?? ""), deadline: toDeadlineInput(task.deadline), tags: task.tags, urgent: task.urgent }); setFormError(""); setCreateOpen(true); }}>Edit and resubmit</Button>}
-                  {isClient && clientTaskGroup(task.status) === "ongoing" && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" onClick={() => setChatTask(task)}><ClipboardList aria-hidden="true" />Review worker<TaskMessageBadge taskId={task.id} /></Button></div>}
+                  {isClient && (!projects.data?.[task.id] || task.locked_by) && clientTaskGroup(task.status) === "ongoing" && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" onClick={() => setChatTask(task)}><ClipboardList aria-hidden="true" />Review worker<TaskMessageBadge taskId={task.id} /></Button></div>}
                   {isClient && clientTaskGroup(task.status) === "ongoing" && task.locked_by && <div className="mt-2 flex flex-wrap gap-2 sm:justify-end"><ReportUserButton danger label="Report worker" userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
                   {isClient && task.locked_by && clientTaskGroup(task.status) === "completed" && <div className="mt-4 flex flex-wrap gap-2 sm:justify-end"><Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><FileText aria-hidden="true" />Task details</Button></div>}
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
@@ -979,7 +1003,8 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             </section>
             ))}
           </div>
-        ) : !isClient && (listTab === 'overdue' ? workerOverdue : workerOngoing).length > 0 ? null : (
+        ) : !isClient && ((listTab === 'overdue' ? workerOverdue : workerOngoing).length > 0 ||
+          (listTab === 'tasks' && Object.values(projects.data ?? {}).some(p => !p.owner))) ? null : (
           <div className="flex min-h-64 flex-col items-center justify-center border-y border-border py-12 text-center">
             {isClient ? <ClipboardList className="mb-4 h-8 w-8 text-primary" aria-hidden="true" /> : <Search className="mb-4 h-8 w-8 text-primary" aria-hidden="true" />}
             <h2 className="text-lg font-semibold">
@@ -1084,7 +1109,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             <DialogDescription>{editingTask ? "Update the task details and send it again." : hourlyForm ? "Share the task details, your hourly rate and the most hours you will pay for. Next you authorise your card, the task goes live, and you pay at the end for the hours you approve." : "Share the task details and your fixed USD price. Pay now and your task goes live as soon as the payment is confirmed."}</DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreateTask} className="space-y-4">
-            {form.preferredWorkerId && <WorkerProfileSummary workerId={form.preferredWorkerId} label="Preferred worker — invitation follows task review and payment" />}
+            {form.preferredWorkerId && <WorkerProfileSummary workerId={form.preferredWorkerId} label={payFirst && requiresSelection(formPrice) ? "Preferred worker — application required" : "Preferred worker — invitation follows task review and payment"} />}
             {formError && <Alert variant="destructive"><AlertDescription>{formError}</AlertDescription></Alert>}
             {!editingTask && isPro && <SavedTemplatePicker onPick={c => setForm({ ...emptyTaskForm, ...c, preferredWorkerId: form.preferredWorkerId })} />}
             <div className="space-y-2">
@@ -1124,6 +1149,20 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
               {!hourlyOfferError(form.hourly_rate, form.max_hours) && <p className="rounded-md bg-muted/50 p-3 text-sm">Highest possible charge: <span className="font-semibold tabular-nums">{money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)) + marketplaceFee(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours))))}</span> ({money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)))} for {formatHours(Number(form.max_hours))} plus the service fee). You pay less if fewer hours are worked.</p>}
             </> : <>
             <div className="space-y-2"><Label htmlFor="task-fixed-price">Fixed price (USD, minimum {money(FIXED_PRICE_MIN)})</Label><CurrencyInput id="task-fixed-price" min={String(FIXED_PRICE_MIN)} value={form.fixed_price} onChange={e => setForm({ ...form, fixed_price: e.target.value })} /></div>
+            {payFirst && requiresSelection(formPrice) && <div className="space-y-3 rounded-md border p-4 text-sm">
+              <p>Workers apply at your posted price. You choose who to hire.</p>
+              <label className="flex items-center gap-2 font-medium">
+                <Checkbox checked={requireCall} onCheckedChange={v => setRequireCall(v === true)} />
+                Require a call before hiring
+              </label>
+              {requireCall && <div className="space-y-2">
+                <Label htmlFor="calendar-link">Calendar booking link</Label>
+                <Input required type="url" id="calendar-link" aria-describedby="booking-help" maxLength={2048}
+                  value={booking} onChange={e => setBooking(e.target.value)} placeholder="https://" />
+                <p id="booking-help">Paste a booking page where shortlisted workers can choose an available time.</p>
+                <p className="text-muted-foreground">Use any meeting platform you prefer, including Google Meet or Zoom.</p>
+              </div>}
+            </div>}
             <p className="text-xs text-muted-foreground">Next, review your task details and any eligible milestone plan, then pay. The task goes live once payment is confirmed.</p>
             </>}
             {!hourlyForm && <div className="space-y-2">
