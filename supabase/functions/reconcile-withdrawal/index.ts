@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
   const url = Deno.env.get('SUPABASE_URL') ?? ''
   const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY') ?? '', { global: { headers: { Authorization: auth } } })
   const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7))
-  if (authError || !claims?.claims?.sub) return json({ error: 'Unauthorized' }, 401)
+  if (authError || (await userClient.rpc('member_access')).data !== true || !claims?.claims?.sub) return json({ error: 'Unauthorized' }, 401)
   // Checked as the caller, so only Finance staff and super-admins get any further.
   const { data: allowed, error: roleError } = await userClient.rpc('is_finance_admin')
   if (roleError) return json({ error: 'Your access could not be checked.' }, 500)

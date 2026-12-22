@@ -18,7 +18,7 @@ export function useDashtaskNew(): number {
   const onBoard = pathname === "/fast";
   const key = user ? seenKey(user.id) : null;
   const { data } = useQuery({
-    queryKey: ["open-task-board", true],
+    queryKey: ["open-task-board", true, user?.id],
     enabled: Boolean(user) && (role !== "client" || Boolean(teamRole)),
     refetchInterval: 60_000,
     queryFn: async () => { const { data, error } = await supabase.rpc("open_task_board", { _fast: true }); if (error) throw error; return data as unknown as { created_at: string }[]; },

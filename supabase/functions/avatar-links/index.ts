@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
     const url = Deno.env.get('SUPABASE_URL')!
     const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } })
     const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7))
-    if (authError || !claims?.claims?.sub || claims.claims.role !== 'authenticated') return json({ error: 'Unauthorized' }, 401)
+    if (authError || (await userClient.rpc('member_access')).data !== true || !claims?.claims?.sub || claims.claims.role !== 'authenticated') return json({ error: 'Unauthorized' }, 401)
 
     const parsed = Body.safeParse(await req.json().catch(() => null))
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)

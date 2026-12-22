@@ -35,7 +35,7 @@ export function TaskTemplatesButton() {
         if (profile?.plan === 'pro') navigate('/client-tools?tool=templates');
         else { setError(''); setOpen(true); }
       }}>
-        <ClipboardList aria-hidden="true" /> Task Templates <ProTag className="border border-primary-foreground/40" />
+        <ClipboardList aria-hidden="true" /> Task Templates {profile?.plan !== "pro" && <ProTag className="border border-primary-foreground/40" />}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="workspace-theme max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border-border bg-card text-card-foreground">
@@ -59,6 +59,7 @@ export function TaskTemplatesButton() {
 }
 
 export function ClientTools() {
+  const { profile } = useAuth();
   const query = useClientToolsSummary();
   const spending = useSpending();
   const month = new Date().toISOString().slice(0, 7);
@@ -80,7 +81,7 @@ export function ClientTools() {
           <Button asChild key={c.name} variant="outline" className="h-auto min-w-0 justify-start whitespace-normal bg-card p-4 text-left">
             <Link to={c.to}>
               <div className="w-full min-w-0">
-                <div className="flex items-center justify-between gap-2"><c.icon className="h-5 w-5 text-primary" />{c.pro ? <ProTag /> : <ArrowUpRight className="h-4 w-4 text-muted-foreground" />}</div>
+                <div className="flex items-center justify-between gap-2"><c.icon className="h-5 w-5 text-primary" />{c.pro && profile?.plan !== "pro" ? <ProTag /> : <ArrowUpRight className="h-4 w-4 text-muted-foreground" />}</div>
                 <p className="mt-3 break-words font-semibold">{c.name}</p>
                 <p className="mt-1 text-xs font-normal text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{c.value ?? '—'}</span> {c.label}</p>
               </div>

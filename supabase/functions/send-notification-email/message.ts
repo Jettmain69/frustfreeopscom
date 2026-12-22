@@ -17,7 +17,7 @@ export function emailFor(source: Source, row: Row | null, ticket?: Row | null): 
     return {
       userId,
       template: isChat(row) ? 'chat-message' : 'notification',
-      data: { title: text(row.title, 200), message: text(row.body, 500), path: source === 'task' ? '/dashboard' : '/quotes' },
+      data: { title: text(row.title, 200), message: text(row.body, 500), path: row.kind === 'withdrawal_update' ? '/wallet' : source === 'task' ? '/dashboard' : '/quotes' },
       // A re-fired alert has a new time, so it is a new email; a retry of the same one is not.
       key: `${source}-${row.id}-${stamp(row.created_at)}`,
     }

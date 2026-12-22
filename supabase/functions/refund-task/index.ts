@@ -15,7 +15,7 @@ Deno.serve(async (req) => {
   if (!auth?.startsWith('Bearer ')) return json({ error: 'Sign in to request a refund.' }, 401);
   const client = createClient(url, anon, { global: { headers: { Authorization: auth } } });
   const { data: claims, error: authError } = await client.auth.getClaims(auth.slice(7));
-  if (authError || !claims?.claims?.sub) return json({ error: 'Sign in to request a refund.' }, 401);
+  if (authError || (await client.rpc('member_access')).data !== true || !claims?.claims?.sub) return json({ error: 'Sign in to request a refund.' }, 401);
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: 'A valid task is required.' }, 400);
   const admin = createClient(url, service);

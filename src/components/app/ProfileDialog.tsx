@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TrackRecord } from "@/components/app/TrackRecord";
+import { WorkerCompletion } from "./WorkerCompletion";
 import { ClientCompletionTracker } from "@/components/app/ProfileCompletion";
 
 const countryName = (code?: string | null) => { if (!code) return null; try { return new Intl.DisplayNames(undefined, { type: "region" }).of(code) ?? code; } catch { return code; } };
@@ -40,6 +41,7 @@ export function ProfileDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         {role === "worker" && <Row label="Experience" value={profile.years_experience != null ? `${profile.years_experience} year${profile.years_experience === 1 ? "" : "s"}` : null} />}
         {role === "worker" && <Row label="Portfolio" value={profile.portfolio_url} />}
       </dl>
+      {role === "worker" && <WorkerCompletion profile={profile} close={()=>onOpenChange(false)} />}
       {role === "client" && <ClientCompletionTracker profile={profile} editTo="/settings#client-profile" onNavigate={() => onOpenChange(false)} />}
       {role === "worker" && profile.bio && <div><h3 className="text-sm font-semibold">About</h3><p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{profile.bio}</p></div>}
       {role === "worker" && profile.skills?.length > 0 && <div><h3 className="text-sm font-semibold">Skills</h3><div className="mt-2 flex flex-wrap gap-2">{profile.skills.map(s => <Badge key={s} variant="secondary">{s}</Badge>)}</div></div>}

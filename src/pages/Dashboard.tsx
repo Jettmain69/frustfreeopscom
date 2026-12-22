@@ -24,7 +24,7 @@ import { postExpiresAt, isUnreadOverdueTask } from "@/lib/tasks";
 import { LIVE_EVENT } from "@/hooks/use-live-updates";
 import { PostPlanReview } from "@/components/milestones/PostPlanReview";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ProTag } from "@/components/ProTag";
+
 import { FoundingBadge } from "@/components/FoundingBadge";
 import type { FormEvent } from "react";
 import { Link, Navigate, useNavigate, useLocation, useSearchParams } from "react-router-dom";
@@ -906,7 +906,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             <span className="min-w-0 break-words">{shortcut.text}</span>
             <span className="font-medium text-primary">{shortcut.action} →</span>
           </Link>}
-          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}{isClient && <TabsTrigger value="closed">Closed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && isPro && <TabsTrigger value="favorites">Favourites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
+          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}{isClient && <TabsTrigger value="closed">Closed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && isPro && <TabsTrigger value="favorites">Favourites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers</TabsTrigger>}</TabsList>
           {isClient && isPro && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={projects.data ? tasks.filter(t => !projects.data[t.id]) : []} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value={listTab}>
@@ -1216,7 +1216,8 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             </div>}
             <p className="text-xs text-muted-foreground">Next, review your task details and any eligible milestone plan, then pay. The task goes live once payment is confirmed.</p>
             </>}
-            {!hourlyForm && <div className="space-y-2">
+            {!hourlyForm && form.sourceDraftId && <p>Occurrence due {new Date(form.deadline).toLocaleString()}</p>}
+            {!hourlyForm && !form.sourceDraftId && <div className="space-y-2">
               <Label htmlFor="task-deadline">Deadline</Label>
               <DateTimePicker id="task-deadline" value={form.deadline} minDate={new Date()} onChange={deadline => setForm({ ...form, deadline })} />
             </div>}

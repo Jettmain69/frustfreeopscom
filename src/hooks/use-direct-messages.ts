@@ -28,7 +28,10 @@ export function useDirectMessageAlerts() {
   useEffect(() => {
     if (data === undefined) return;
     if (last.current !== null && data > last.current && pathname !== "/messages") {
+      void supabase.rpc("my_alert_flags").then(({data:flags})=>{
+      if ((flags as {messages:boolean}|null)?.messages)
       toast({ title: teamRole ? "New message from a member" : "New message from the FrustFreeOps team", description: "Open Messages in the menu to read it." });
+      });
     }
     last.current = data;
   }, [data, pathname, teamRole]);

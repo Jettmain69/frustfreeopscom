@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
     const url = Deno.env.get('SUPABASE_URL')!
     const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } })
     const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7))
-    if (authError || !claims?.claims?.sub) return json({ error: 'Unauthorized' }, 401)
+    if (authError || (await userClient.rpc('member_access')).data !== true || !claims?.claims?.sub) return json({ error: 'Unauthorized' }, 401)
     const userId = claims.claims.sub as string
     const parsed = Body.safeParse(await req.json())
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
@@ -58,6 +58,8 @@ Deno.serve(async (req) => {
       if (error) throw error
       if (!post || post.client_id !== userId) return json({ error: 'Task not found' }, 404)
       if (post.status !== 'awaiting_payment') return json({ error: 'This task has already been paid for.' }, 409)
+      const available = await admin.rpc('can_check_out_occurrence',{post:post.id})
+      if (available.data !== true) return json({error:'Check the recurring schedule and due time before payment.'},409)
       // Owner's rule: a task that qualifies for milestones is paid only after its plan exists and the client reviewed it.
       const { data: needsPlan } = await admin.rpc('milestone_eligible', { _price: post.price })
       if (needsPlan && (post.blueprint_status !== 'generated' || !post.blueprint_reviewed_at)) return json({ error: 'Review the milestone plan before paying. If no plan could be prepared, edit the task details first.' }, 409)
@@ -65,6 +67,8 @@ Deno.serve(async (req) => {
       apiVersion = '2026-11-25'
       payload = { account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(post.title).slice(0, 24)}`, force_create_new_plan: true }, metadata: { kind: 'task_post', post_id: post.id, user_id: userId }, redirect_url: `${origin}/dashboard?posted=${post.id}` }
     } else if (parsed.data.kind === 'payment_method') {
+      const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+      if ((await admin.rpc('active_role',{_user_id:userId})).data !== 'client') return json({error:'Switch to Client before adding a payment method.'},403)
       // Setup-mode checkout saves the client's card without charging it.
       payload = { company_id: companyId, mode: 'setup', currency: 'usd', metadata: { kind: 'payment_method', user_id: userId }, redirect_url: `${origin}/dashboard?payment_method=1` }
     } else {

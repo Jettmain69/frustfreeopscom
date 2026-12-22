@@ -90,7 +90,7 @@ export function LoginSessionsSettings() {
     {!sessionsQuery.isLoading && sessions.length > 0 && <>
       <div className="mt-5 flex flex-col gap-2 sm:flex-row"><Button variant="outline" disabled={busy !== null || otherCount === 0 || !currentIdentified} onClick={() => { setError(""); setConfirm("others"); }}>{busy === "others" ? <LoaderCircle className="animate-spin" /> : <LogOut />}Log out of other devices</Button><Button variant="destructive" disabled={busy !== null} onClick={() => { setError(""); setConfirm("all"); }}>{busy === "all" ? <LoaderCircle className="animate-spin" /> : <LogOut />}Log out of all devices</Button></div>
       {!currentIdentified && <p role="status" className="mt-3 text-sm text-muted-foreground">This login cannot identify the current device. Sign in again to manage individual or other devices; logging out of all devices is still available.</p>}
-      <p className="mt-2 text-xs text-muted-foreground">An open device may need to refresh its session before the log-out takes effect.</p>
+      <p className="mt-2 text-xs text-muted-foreground">Other devices lose workspace access on their next request. Previously loaded pages may remain visible.</p>
     </>}
 
     <AlertDialog open={target !== null} onOpenChange={open => { if (!open && busy === null) setTarget(null); }}>

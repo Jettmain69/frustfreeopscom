@@ -42,7 +42,8 @@ export function NotificationsList({ onOpenTask, onGoToTasks, onNavigate }: { onO
         {n.kind.startsWith('revision_') && <Button size="sm" variant="outline" asChild><Link to={taskNotificationHref(n)} onClick={onNavigate}>Go to My Tasks</Link></Button>}
         {onOpenTask && ['premium_selected', 'direct_selected', 'worker_assigned', 'work_started'].includes(n.kind) && <Button size="sm" variant="outline" onClick={() => void onOpenTask(n.task_id)}>Open task chat</Button>}
         {onOpenTask && (n.kind.startsWith('deadline_') || n.kind.startsWith('milestone_') || n.kind.startsWith('reopen_') || n.kind === 'recording_added' || n.kind === 'dispute_opened') && <Button size="sm" variant="outline" onClick={() => void onOpenTask(n.task_id)}>Open task</Button>}
-        {!onOpenTask && onGoToTasks && n.kind !== 'new_message' && !n.kind.startsWith('revision_') && <Button size="sm" variant="outline" onClick={onGoToTasks}>Go to tasks</Button>}
+        {n.kind==='withdrawal_update' && <Button size="sm" variant="outline" asChild><Link to="/wallet" onClick={onNavigate}>Open Wallet</Link></Button>}
+        {!onOpenTask && onGoToTasks && n.kind!=='withdrawal_update' && n.kind !== 'new_message' && !n.kind.startsWith('revision_') && <Button size="sm" variant="outline" onClick={onGoToTasks}>Go to tasks</Button>}
         {!n.read_at && <Button size="icon" variant="ghost" title="Mark as read" aria-label={`Mark ${n.title} as read`} onClick={() => void read(n.id)}><Check className="h-4 w-4" /></Button>}
       </div>
     </article>)}

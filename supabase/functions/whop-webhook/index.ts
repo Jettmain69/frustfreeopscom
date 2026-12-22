@@ -116,7 +116,7 @@ Deno.serve(async (req) => {
       const memberId = data.member_id ?? (data.member as Record<string, unknown> | undefined)?.id
       const methodId = type === 'payment_method.created' ? data.id : data.payment_method_id ?? (data.payment_method as Record<string, unknown> | undefined)?.id
       if (typeof memberId === 'string' && /^mber_[A-Za-z0-9]+$/.test(memberId) && typeof methodId === 'string' && /^payt_[A-Za-z0-9]+$/.test(methodId)) {
-        const { error: saveError } = await admin.from('client_payment_methods').upsert({ user_id: meta.data.user_id, whop_member_id: memberId, whop_payment_method_id: methodId, updated_at: new Date().toISOString() })
+        const { error: saveError } = await admin.from('client_payment_methods').upsert({ user_id: meta.data.user_id, whop_member_id: memberId, whop_payment_method_id: methodId, environment: WHOP_MODE, updated_at: new Date().toISOString() })
         if (saveError) { console.error('payment method reference', saveError.message); return json({ error: 'Could not save payment method' }, 500) }
       }
     } else if (meta.data.kind === 'hourly_task' && meta.data.task_id && type === 'payment.succeeded') {
