@@ -25,6 +25,8 @@ import { useLiveUpdates } from "@/hooks/use-live-updates";
 import { useNotificationToasts } from "@/hooks/use-notification-toasts";
 import { useDashtaskNew } from "@/hooks/use-dashtask";
 import { useConnectingFlags } from "@/hooks/use-connecting";
+import { CosmicBackground } from "@/components/connecting/CosmicBackground";
+import { loadSettings } from "@/components/connecting/controls";
 import { unreadQuoteResponseCount } from "@/lib/quotes";
 import { usePushOpen } from "@/hooks/use-push-open";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
@@ -174,9 +176,14 @@ export function AppHeader({ immersive }: { immersive?: boolean } = {}) {
   // Pro members get the frosted-glass workspace; the class sits on <html> so every signed-in screen shares it.
   useEffect(() => { document.documentElement.classList.toggle("pro-glass", pro); return () => document.documentElement.classList.remove("pro-glass"); }, [pro]);
   const { pathname } = useLocation();
+  const cosmicEffectsAllowed = useConnectingFlags().effects;
+  const [cosmosSettings] = useState(loadSettings);
   const parts = pathname.split("/").filter(Boolean);
   return (
     <>
+      {!immersive && <div className="workspace-cosmic pointer-events-none fixed inset-0">
+        <CosmicBackground effects={cosmicEffectsAllowed && cosmosSettings.effects} motion={!cosmosSettings.reducedMotion} />
+      </div>}
       <aside className="panel-gradient glass-rail-left fixed inset-y-0 left-0 z-40 hidden w-60 shadow-sm lg:block"><SidebarBody onNotifications={() => setNotificationsOpen(true)} /></aside>
       {!immersive && <ProfileRail />}
       <FoundingCelebration />

@@ -267,3 +267,6 @@ Owner's second list of 6 Dec 2026:
 - [x] Add Back to connections to projects opened from Connecting, returning to History.
 - [x] Add status-only line filters for both roles without changing records.
 - [x] Test filter rules and desktop/mobile navigation: 16 tests pass; browser-only project data verified both screen sizes, filter persistence and all eight status controls.
+
+## Cosmic workspace background (22 Dec)
+- [x] Share Connecting's cosmic backdrop across the other signed-in sections, respecting effect and motion settings; desktop/mobile and light/dark readability checked in My Tasks, Quotations and Settings.

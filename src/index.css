@@ -370,6 +370,13 @@
   main.workspace-theme:has(> nav[aria-label="Breadcrumb"]) {
     background: var(--workspace-glass-canvas);
   }
+  /* Connecting's decorative cosmos also sits behind the other signed-in categories.
+     The fixed side rails keep their own surfaces; page content stays above the stars. */
+  main.workspace-theme:has(> .workspace-cosmic) { isolation: isolate; }
+  html.dark main.workspace-theme:has(> .workspace-cosmic) { background: hsl(0 0% 2%); }
+  main.workspace-theme > .workspace-cosmic { z-index: 0; }
+  main.workspace-theme:has(> .workspace-cosmic) > :is(section, div.container, nav[aria-label="Breadcrumb"]) { position: relative; z-index: 1; }
+  html:not(.dark) main.workspace-theme > .workspace-cosmic { opacity: 0.12; }
   main.workspace-theme:has(> nav[aria-label="Breadcrumb"]) > :is(section, div.container) .bg-card {
     background: var(--workspace-glass-surface);
     border-color: var(--workspace-glass-edge);
