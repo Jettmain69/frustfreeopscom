@@ -65,7 +65,7 @@ export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = fals
   const requested = params.get("panel");
   const panel = requested === "milestones" ? "progress" : requested;
   const tab = panel === "details" || (panel === "revision" && showRevision) || (panel === "progress" && showProgress) || (panel === "recordings" && showRecordings) || (panel === "reopen" && showReopen) ? panel : hideMessages ? "details" : "messages";
-  const setTab = (value: string) => setParams(prev => { const next = new URLSearchParams(prev); if (value === "messages") next.delete("panel"); else next.set("panel", value); return next; }, { replace: true });
+  const setTab = (value: string) => setParams(prev => { const next = new URLSearchParams(prev); if (value === "messages" && !next.has("task")) next.delete("panel"); else next.set("panel", value); return next; }, { replace: true });
   return <>
   {isClient && workers && workers.length > 0 && <div className="mb-4 space-y-3">{workers.map(id => <WorkerProfileSummary key={id} workerId={id} label={task.locked_by === id ? "Your worker" : "Interested worker"} />)}</div>}
   <Tabs value={tab} onValueChange={setTab}>

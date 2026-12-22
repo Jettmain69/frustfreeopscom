@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { agreementHref, applicationHref, fromExplore } from "@/lib/connecting/navigation";
+import { useMyProjects } from "@/hooks/use-fixed-hiring";
+import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/auth-context";
 import { usePayoutGate } from "@/hooks/use-payout-gate";
@@ -30,6 +32,16 @@ export function HiringBadges({ call }: { call: boolean }) {
 
 type Brief = { id: string; price: number; title: string; description: string; deadline: string | null; has_plan?: boolean };
 
+function BookingLink({ url }: { url: string }) {
+  return <Button asChild size="sm"><a href={url} target="_blank" rel="noreferrer">Book a call</a></Button>;
+}
+
+function ShortlistAction({ id, fallback }: { id: string; fallback: React.ReactNode }) {
+  const projects = useMyProjects();
+  const url = projects.data?.[id]?.url;
+  return url ? <BookingLink url={url} /> : fallback;
+}
+
 export function ApplyAtPrice({ task, hiring }: { task: Brief; hiring: BoardHiring }) {
   const { user } = useAuth();
   const { requirePayout } = usePayoutGate();
@@ -39,6 +51,7 @@ export function ApplyAtPrice({ task, hiring }: { task: Brief; hiring: BoardHirin
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const price = money(task.price);
+  const location = useLocation();
   const submit = async () => {
     if (!user || sending || !requirePayout()) return;
     setSending(true);
@@ -52,9 +65,14 @@ export function ApplyAtPrice({ task, hiring }: { task: Brief; hiring: BoardHirin
     void cache.invalidateQueries({ queryKey: ["fixed-projects"] });
   };
   const status = hiring.status ?? (sent ? "applied" : null);
-  if (status) return <p role="status" className="text-sm font-medium">
-    {statusText[status]} {status === "shortlisted" && <Link className="underline" to="/dashboard">Open My Tasks</Link>}
-  </p>;
+  if (status) {
+    const href = applicationHref(task.id);
+    const view = <Button asChild size="sm"><Link to={location.pathname === "/connecting" ? fromExplore(href, location.search) : href}>View application</Link></Button>;
+    return <div className="space-y-2">
+      <p role="status" className="text-sm font-medium">{statusText[status]}</p>
+      {status === "shortlisted" && hiring.call ? <ShortlistAction id={task.id} fallback={view} /> : view}
+    </div>;
+  }
   if (!review) return <Button size="sm" onClick={() => { if (requirePayout()) setReview(true); }}>Apply for {price}</Button>;
   return <section className="min-w-0 space-y-3 text-sm">
     <h4 className="break-words font-semibold">{task.title} · {price}</h4>
@@ -76,16 +94,7 @@ export function Applicants({ id, project, refresh }: { id: string; project: Proj
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<string>();
   const cache = useQueryClient();
-  useEffect(() => {
-    const target = sessionStorage.getItem("review-applicant");
-    if (!target?.startsWith(id + "-")) return;
-    const row = document.getElementById(target);
-    if (row) {
-      sessionStorage.removeItem("review-applicant");
-      row.focus();
-      row.scrollIntoView({ block: "center" });
-    }
-  }, [id, project]);
+  const { key: visit } = useLocation();
   const decide = async (a: Applicant, action: "hire" | "shortlist" | "decline") => {
     if (busy) return;
     setBusy(true);
@@ -96,11 +105,15 @@ export function Applicants({ id, project, refresh }: { id: string; project: Proj
     setConfirm(undefined);
     if (error) toast({ variant: "destructive", title: "Decision failed", description: error.message });
     else if (action === "hire") toast({ title: "Worker selected", description: "Both parties must now accept the project agreement in Activity." });
+    if (!error && action === "hire") {
+      void cache.invalidateQueries({ queryKey: ["pending-agreements"] });
+      void cache.invalidateQueries({ queryKey: ["connecting-overview"] });
+    }
     await cache.invalidateQueries({ queryKey: ["fixed-projects"] });
     setBusy(false);
     refresh();
   };
-  return <section className="mt-4 space-y-3 border-t pt-3">
+  return <section id={"applicants-" + id} tabIndex={-1} className="mt-4 scroll-mt-24 space-y-3 border-t pt-3">
     <h4 className="font-semibold">Applicants ({project.applicants.length})</h4>
     {project.url && <a className="text-sm underline" href={project.url} target="_blank" rel="noreferrer">Calendar booking link</a>}
     {!project.applicants.length && <p className="text-sm text-muted-foreground">Waiting for applications at {money(project.price)}.</p>}
@@ -110,7 +123,7 @@ export function Applicants({ id, project, refresh }: { id: string; project: Proj
       return <article key={target} id={target} tabIndex={-1} className="space-y-2 rounded-md border p-3 text-sm focus:ring-2 focus:ring-primary">
         <div className="flex flex-wrap items-center gap-2">
           <strong className="break-words">{a.name}</strong>
-          <Link className="underline" to={"/workers/" + a.worker} onClick={() => sessionStorage.setItem("review-applicant", target)}>View profile</Link>
+          <Link className="underline" to={"/workers/" + a.worker} onClick={() => sessionStorage.setItem("review-applicant:" + visit, target)}>View profile</Link>
         </div>
         <p>{a.status === "applied" ? "Applied" : statusText[a.status]}</p>
         {a.note && <p className="whitespace-pre-wrap break-words">{a.note}</p>}
@@ -129,7 +142,7 @@ export function Applicants({ id, project, refresh }: { id: string; project: Proj
         </div>)}
       </article>;
     })}
-    {!project.open && project.applicants.some(a => a.status === "selected") && <Link className="underline" to="/dashboard?tab=activity">Review project agreement</Link>}
+    {!project.open && project.applicants.some(a => a.status === "selected") && <Link className="underline" to={agreementHref(id)}>Review project agreement</Link>}
   </section>;
 }
 
@@ -138,12 +151,13 @@ export function MyApplications({ projects }: { projects: Record<string, Project>
   if (!mine.length) return null;
   return <section className="mt-6 space-y-3">
     <h2 className="text-xl font-semibold">My applications</h2>
-    {mine.map(([id, p]) => <article key={id} className="space-y-2 rounded-lg border bg-card p-4">
+    {mine.map(([id, p]) => <article key={id} id={"application-" + id} tabIndex={-1} className="scroll-mt-24 space-y-2 rounded-lg border bg-card p-4 focus:ring-2 focus:ring-primary">
       <h3 className="break-words font-semibold">{p.title} · {money(p.price)}</h3>
       <p>{statusText[p.applicants[0].status]}</p>
-      {p.url && <><Button asChild size="sm"><a href={p.url} target="_blank" rel="noreferrer">Book a call</a></Button>
+      {p.applicants[0].note && <p className="break-words text-sm">{p.applicants[0].note}</p>}
+      {p.url && <><BookingLink url={p.url} />
         <p className="text-sm">Choose a time on the client’s booking page. Opening the page does not confirm a booking.</p></>}
-      {p.applicants[0].status === "selected" && <Link className="underline" to="/dashboard?tab=activity">Review project agreement</Link>}
+      {p.applicants[0].status === "selected" && <Link className="underline" to={agreementHref(id)}>Review project agreement</Link>}
     </article>)}
   </section>;
 }

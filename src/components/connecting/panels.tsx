@@ -1,9 +1,11 @@
+import { useAuth } from "@/contexts/auth-context";
+import { agreementHref, fromExplore, latestRelationships } from "@/lib/connecting/navigation";
 import { requiresSelection } from "@/lib/fixed-hiring";
 import { ApplyAtPrice, HiringBadges } from "@/components/tasks/FixedHiring";
 import { useBoardHiring } from "@/hooks/use-fixed-hiring";
 import { FoundingBadge } from "@/components/FoundingBadge";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronDown, CircleDot, Clock, FileText, Hourglass, MapPin, Minus, RotateCcw, ShieldCheck, Sparkles, Undo2, Users, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,7 +40,7 @@ export function Panel({ title, eyebrow, onClose, collapsible = false, children }
   const heading = <div className="min-w-0">{eyebrow && <div className="mb-1 text-xs font-medium text-primary">{eyebrow}</div>}<h2 className="break-words font-sans text-base font-semibold not-italic leading-snug">{title}</h2></div>;
   return (
     <Collapsible asChild open={!collapsible || expanded} onOpenChange={setExpanded}>
-    <aside aria-label={title} className="connect-glass absolute inset-x-2 bottom-2 z-20 flex max-h-[58%] flex-col overflow-hidden animate-in fade-in-0 slide-in-from-bottom-4 md:inset-x-auto md:bottom-auto md:right-[4.25rem] md:top-20 md:max-h-[calc(100%-6rem)] md:w-[22rem] md:slide-in-from-right-4">
+    <aside aria-label={title} className="connect-glass absolute inset-x-2 bottom-16 z-20 flex max-h-[min(58%,calc(100%-11rem))] flex-col overflow-hidden animate-in fade-in-0 slide-in-from-bottom-4 md:inset-x-auto md:bottom-auto md:right-[4.25rem] md:top-20 md:max-h-[calc(100%-6rem)] md:w-[22rem] md:slide-in-from-right-4">
       <header className={cn("flex items-start justify-between gap-3", (!collapsible || expanded) && "border-b border-white/10", !collapsible && "px-4 py-3")}>
         {collapsible ? <CollapsibleTrigger asChild><button type="button" aria-label={`${expanded ? "Minimise" : "Expand"} ${title}`} title={expanded ? "Minimise" : "Expand"} className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">{heading}{expanded ? <Minus className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" /> : <ChevronDown className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />}</button></CollapsibleTrigger> : heading}
         {onClose && <button type="button" onClick={onClose} aria-label="Close panel" className="rounded-md p-1 text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"><X className="h-4 w-4" /></button>}
@@ -77,7 +79,7 @@ export function TaskCard({ task, payoutReady, onInterest, onClose }: { task: Glo
       <div className="space-y-2 border-t border-white/10 pt-4" aria-live="polite">
         {check && !hiring.data ? <p>{hiring.isError ? "Refresh to load application details." : "Loading…"}</p>
           : hiring.data?.[task.id] ? <><HiringBadges call={hiring.data[task.id].call} /><ApplyAtPrice task={task} hiring={hiring.data[task.id]} /></>
-          : task.awaiting_decision ? <><p className="flex items-center gap-2 font-medium text-primary"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />Connection requested successfully.</p><p className="text-muted-foreground">You can now see this task in My Connections. The client will review your profile and accept or decline.</p></>
+          : task.awaiting_decision ? <><p className="flex items-center gap-2 font-medium text-primary"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />Connection requested successfully.</p><p className="text-muted-foreground">You can now see this task in My Tasks. The client will review your profile and accept or decline.</p></>
           : task.declined ? <p className="text-muted-foreground">The client declined your interest in this task.</p>
           : !payoutReady ? <><p className="text-muted-foreground">Complete your payout setup to connect with clients and receive your earnings.</p><Button asChild size="sm"><Link to="/payout-setup">Complete Payout Setup</Link></Button></>
           : confirming ? <><p>Are you 100% sure you can complete "{task.title}" as described and deliver it within the deadline?</p><div className="flex gap-2"><Button size="sm" disabled={busy} onClick={() => void send()}>{busy ? "Sending…" : "Yes, I'm interested"}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirming(false)}>No</Button></div></>
@@ -90,6 +92,7 @@ export function TaskCard({ task, payoutReady, onInterest, onClose }: { task: Glo
 
 /** A client's own open post with the workers who asked to connect. Decisions stay in My Tasks. */
 export function MyTaskCard({ task, interests, live, selectedConnection, onSelectConnection, onClose }: { task: MyTask; interests: Connection[]; live: boolean; selectedConnection: string | null; onSelectConnection: (id: string) => void; onClose: () => void }) {
+  const { search } = useLocation();
   const fee = Number(task.platform_fee ?? 0);
   const hiring = useBoardHiring(!isHourly(task) && requiresSelection(task.price) ? [task.id] : []).data?.[task.id];
   return (
@@ -107,11 +110,15 @@ export function MyTaskCard({ task, interests, live, selectedConnection, onSelect
         {!interests.length ? <Empty>Your task is live.<br />Waiting for interested workers.</Empty> : <ul className="space-y-2">{interests.map(c => (
           <li key={c.id} className={cn(itemClass, selectedConnection === c.id && "border-primary")}>
             <button type="button" className="w-full text-left focus-visible:outline-none" onClick={() => onSelectConnection(c.id)}><p className="font-medium">{c.other_name}</p><p className="text-xs text-muted-foreground">{locationName(c.other_country, c.other_state)} · {postedAgo(c.at).replace("Posted", "Interested")}</p></button>
-            <div className="mt-2 flex flex-wrap gap-2">{c.other_id && <Button asChild size="sm" variant="outline"><Link to={`/workers/${c.other_id}`}>View Profile</Link></Button>}<Button asChild size="sm"><Link to={`/dashboard?negotiation=${c.id}`}>Review Interest</Link></Button></div>
+            <div className="mt-2 flex flex-wrap gap-2">{c.other_id && <Button asChild size="sm" variant="outline"><Link to={`/workers/${c.other_id}`}>View Profile</Link></Button>}<Button asChild size="sm"><Link to={fromExplore(`/dashboard?task=${c.task_id}&negotiation=${c.id}`, search)}>Review Interest</Link></Button></div>
           </li>))}</ul>}
       </div>}
       <TaskPublicToggle taskId={task.id} title={task.title} />
-      <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4"><Button asChild size="sm"><Link to={hiring ? `/dashboard?applicants=${task.id}` : `/dashboard?task=${task.id}`}>Manage Task</Link></Button><Button asChild size="sm" variant="outline"><Link to="/dashboard">Return to My Tasks</Link></Button></div>
+      <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
+        <Button asChild size="sm"><Link to={fromExplore(hiring ? `/dashboard?applicants=${task.id}` : connectingProjectHref(task.id), search)}>
+          {hiring ? "Review applicants" : "Open workspace"}
+        </Link></Button>
+      </div>
     </Panel>
   );
 }
@@ -135,6 +142,7 @@ export function CountryCard({ code, stat, tasks, connections, isWorker, onTask, 
 }
 
 export function ConnectionCard({ c, historical, onReplay, canReplay = true, replaying, onClose }: { c: Connection; historical?: boolean; onReplay?: () => void; canReplay?: boolean; replaying?: boolean; onClose: () => void }) {
+  const { search } = useLocation();
   const now = useNow(), meta = STATE_META[c.state], worker = c.side === "worker";
   const note = c.state === "completed" ? (worker ? "Congratulations! Your project is complete." : "Project completed successfully.") : meta.note;
   return (
@@ -154,8 +162,10 @@ export function ConnectionCard({ c, historical, onReplay, canReplay = true, repl
       </div>
       <p className="text-xs text-muted-foreground">{connectionJourney(c).sameState ? "Both ends of this journey stay within the recorded state. Points are illustrative; cities remain private." : connectionJourney(c).statePrecise ? "Journey points are placed within the recorded states, not at city locations." : "State information is missing or unrecognised for one or both members; those points use a country-level illustration. Cities remain private."}</p>
       <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
-        {c.kind === "interest" ? (worker ? <Button asChild size="sm"><Link to="/dashboard?tab=activity">Open in My Tasks</Link></Button> : <><Button asChild size="sm"><Link to={`/dashboard?negotiation=${c.id}`}>Review Interest</Link></Button>{c.other_id && <Button asChild size="sm" variant="outline"><Link to={`/workers/${c.other_id}`}>View Profile</Link></Button>}</>)
-          : <Button asChild size="sm"><Link to={connectingProjectHref(c.task_id)}>{c.state === "dispute" ? "Open Dispute" : "Open Project"}</Link></Button>}
+        {c.kind === "interest" ? (worker ? <Button asChild size="sm"><Link to={fromExplore(`/dashboard?task=${c.task_id}&negotiation=${c.id}`, search)}>Open in My Tasks</Link></Button> : <><Button asChild size="sm"><Link to={fromExplore(`/dashboard?task=${c.task_id}&negotiation=${c.id}`, search)}>Review Interest</Link></Button>{c.other_id && <Button asChild size="sm" variant="outline"><Link to={`/workers/${c.other_id}`}>View Profile</Link></Button>}</>)
+          : <Button asChild size="sm"><Link to={fromExplore(c.state === "agreement" ? agreementHref(c.task_id) : c.state === "review" && !worker ? "/dashboard?submission=" + c.task_id : connectingProjectHref(c.task_id), search)}>
+            {c.state === "agreement" ? "Open agreement" : c.state === "review" && !worker ? "Review submission" : c.state === "dispute" ? "Open Dispute" : "Open workspace"}
+          </Link></Button>}
         {c.state === "completed" && worker && <Button asChild size="sm" variant="outline"><Link to="/wallet">View Wallet</Link></Button>}
         {onReplay && canReplay && <Button size="sm" variant="outline" onClick={onReplay} disabled={replaying}><RotateCcw className={replaying ? "animate-spin [animation-direction:reverse]" : undefined} aria-hidden="true" />{replaying ? "Replaying…" : "Replay journey"}</Button>}
       </div>
@@ -194,18 +204,47 @@ function JourneyShare({ c }: { c: Connection }) {
   );
 }
 
-const GROUPS: ConnectionState[] = ["interest", "agreement", "active", "review", "revision", "dispute"];
-export function ConnectionsList({ connections, myTasks, isWorker, onSelect, onTask, onExplore }: { connections: Connection[]; myTasks: MyTask[]; isWorker: boolean; onSelect: (id: string) => void; onTask: (id: string) => void; onExplore: () => void }) {
-  const open = connections.filter(c => isOpenState(c.state)), waiting = myTasks.filter(t => !t.interest_count);
-  return (
-    <Panel title="My Connections" eyebrow={`${open.length} active`} collapsible>
-      {!open.length && !myTasks.length && <><Empty>Explore the globe to establish your first connection.</Empty><Button size="sm" onClick={onExplore}>Explore</Button></>}
-      {!isWorker && myTasks.length > 0 && <section><h3 className="mb-2 font-sans text-xs font-semibold uppercase not-italic tracking-wide text-muted-foreground">Published tasks ({myTasks.length}) · {waiting.length} awaiting interest</h3><ul className="space-y-2">{myTasks.map(t => <li key={t.id}><button type="button" className={itemClass} onClick={() => onTask(t.id)}><p className="font-medium">{t.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{priceText(t)} · {t.interest_count} interested</p></button></li>)}</ul></section>}
-      {GROUPS.map(state => { const rows = open.filter(c => c.state === state); return rows.length > 0 && (
-        <section key={state}><h3 className="mb-2 flex items-center gap-2"><StateBadge state={state} /><span className="text-xs text-muted-foreground">{rows.length}</span></h3>
-          <ul className="space-y-2">{rows.map(c => <li key={c.id}><button type="button" className={itemClass} onClick={() => onSelect(c.id)}><p className="font-medium">{c.title}</p><p className="mt-0.5 text-xs text-muted-foreground">{c.other_name} · {locationName(c.other_country, c.other_state)} · {priceText(c)}</p></button></li>)}</ul></section>); })}
-    </Panel>
-  );
+export function ConnectionsList({ connections, onSelect, onExplore }: {
+  connections: Connection[]; onSelect: (id: string) => void; onExplore: () => void;
+}) {
+  const { user, role } = useAuth();
+  const { search } = useLocation();
+  // The overview intentionally omits client IDs. Resolve them from the worker's
+  // own projects and agreements only, so namesakes never share a card.
+  const clients = useQuery({
+    queryKey: ["my-client-ids", user?.id, connections.filter(c => c.kind === "task").map(c => c.task_id)],
+    enabled: !!user && role === "worker",
+    queryFn: async () => {
+      const [assigned, agreements] = await Promise.all([
+        supabase.from("tasks").select("id,client_id").eq("locked_by", user!.id),
+        supabase.from("task_agreements").select("task_id,client_id").eq("worker_id", user!.id),
+      ]);
+      if (assigned.error || agreements.error) throw assigned.error || agreements.error;
+      const ids = new Map<string, string>();
+      assigned.data.forEach(t => ids.set(t.id, t.client_id));
+      agreements.data.forEach(a => ids.set(a.task_id, a.client_id));
+      return ids;
+    },
+  });
+  const people = latestRelationships(connections, clients.data ?? new Map());
+  return <Panel title="My Connections" collapsible>
+    {clients.isError && <p role="status">Some repeat clients may appear separately. <button className="underline" onClick={() => void clients.refetch()}>Retry</button></p>}
+    {clients.isLoading ? <p>Loading connections…</p> : !people.length ? <>
+      <Empty>People you work with will appear here after hiring.</Empty>
+      <Button size="sm" onClick={onExplore}>Explore</Button>
+    </> : <ul className="space-y-2">{people.map(c => <li key={c.id} className={itemClass}>
+      <button type="button" className="w-full text-left" onClick={() => onSelect(c.id)}>
+        <strong className="break-words">{c.other_name}</strong> · {c.side === "client" ? "Worker" : "Client"}
+        <span className="mt-1 block break-words text-sm text-muted-foreground">Latest project · {c.title}</span>
+      </button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button asChild size="sm"><Link to={fromExplore(c.state === "agreement" ? agreementHref(c.task_id) : connectingProjectHref(c.task_id), search)}>
+          {c.state === "agreement" ? "Open agreement" : "Open project"}
+        </Link></Button>
+        {c.side === "client" && c.other_id && <Button asChild size="sm" variant="outline"><Link to={"/workers/" + c.other_id}>View profile</Link></Button>}
+      </div>
+    </li>)}</ul>}
+  </Panel>;
 }
 
 export function HistoryList({ connections, onSelect }: { connections: Connection[]; onSelect: (id: string) => void }) {

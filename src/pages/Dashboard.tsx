@@ -1,3 +1,6 @@
+import { useProjectAgreements } from "@/hooks/use-project-agreements";
+import { agreementHref, connectingReturn, taskShortcut } from "@/lib/connecting/navigation";
+import { useConnectingFlags } from "@/hooks/use-connecting";
 import { Applicants, HiringBadges, MyApplications } from "@/components/tasks/FixedHiring";
 import { useMyProjects } from "@/hooks/use-fixed-hiring";
 import { bookingPage, requiresSelection } from "@/lib/fixed-hiring";
@@ -24,7 +27,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ProTag } from "@/components/ProTag";
 import { FoundingBadge } from "@/components/FoundingBadge";
 import type { FormEvent } from "react";
-import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, History } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -157,6 +160,11 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   const [tasksError, setTasksError] = useState("");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const projects = useMyProjects();
+  const agreements = useProjectAgreements(toolsOnly ? undefined : user?.id, role);
+  const { load: reloadAgreements, pending } = agreements;
+  useEffect(() => {
+    if (tasks.length) void reloadAgreements();
+  }, [tasks.length, reloadAgreements]);
   const [requireCall, setRequireCall] = useState(false);
   const [booking, setBooking] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -182,7 +190,11 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   const [formError, setFormError] = useState("");
   const [confirmCancelPost, setConfirmCancelPost] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [focusTaskId, setFocusTaskId] = useState<string | null>(searchParams.get("applicants"));
+  const { key: visit } = useLocation();
+  const connecting = useConnectingFlags();
+  const backToConnecting = connectingReturn(searchParams);
+  const [acceptedTask, setFocusTaskId] = useState<string | null>(null);
+  const focusTaskId = searchParams.get("applicants") ?? acceptedTask;
   const [savingTask, setSavingTask] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [lockingTaskId, setLockingTaskId] = useState<string | null>(null);
@@ -196,8 +208,17 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   const [planConfig, setPlanConfig] = useState<PlanConfig | null>(null);
   const [clientUsage, setClientUsage] = useState<ClientUsage | null>(null);
   const navigate = useNavigate();
-  const setWorkspaceTab = (tab: string) => setSearchParams(prev => { const next = new URLSearchParams(prev); if (tab === 'tasks') next.delete('tab'); else next.set('tab', tab); return next; }, { replace: true });
+  const setWorkspaceTab = (tab: string) => setSearchParams(prev => { const next = new URLSearchParams(prev); for (const k of ["applicants", "application", "submission", "feedback", "agreement"]) next.delete(k); if (tab === 'tasks') next.delete('tab'); else next.set('tab', tab); return next; }, { replace: true });
   const deepTaskId = searchParams.get('task');
+  const hasPanel = searchParams.has('panel');
+  const previousTask = useRef(deepTaskId);
+  useEffect(() => {
+    if (previousTask.current && !deepTaskId) {
+      setChatTask(null);
+      setSelectedNegotiationId(null);
+    }
+    previousTask.current = deepTaskId;
+  }, [deepTaskId]);
   const deepNegotiationId = searchParams.get('negotiation');
   useEffect(() => {
     if (!deepTaskId || !user || !role) return;
@@ -218,10 +239,10 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
       if (error || !data) { toast({ variant: 'destructive', title: 'Task details could not be opened' }); return; }
       setSelectedNegotiationId(null);
       setChatTask(data); setWorkspaceNoChat(false);
-      setSearchParams(prev => { const next = new URLSearchParams(prev); if (!next.has('panel')) next.set('panel', 'details'); return next; }, { replace: true });
+      if (!hasPanel) setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('panel', 'details'); return next; }, { replace: true });
     });
     return () => { active = false; };
-  }, [deepTaskId, deepNegotiationId, user, role, setSearchParams]);
+  }, [deepTaskId, deepNegotiationId, hasPanel, user, role, setSearchParams]);
   const selectedNegotiation = allNegotiations.find(n => n.id === selectedNegotiationId);
   // Accepting or declining an interested worker straight from the task post (confirmed in a pop-up first).
   const [decision, setDecision] = useState<{ id: string; taskId: string; worker: string; title: string; accept: boolean } | null>(null);
@@ -247,11 +268,29 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     clearIntent();
     setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete('new'); next.delete('draft'); return next; }, { replace: true });
   }, [searchParams, setSearchParams, role]);
-  // After accepting a worker the client lands on that task in My Tasks.
+  // Wait for the requested row to be rendered. A profile return takes
+  // precedence over its enclosing Applicants panel, even after a refetch.
+  const focusedVisit = useRef("");
   useEffect(() => {
-    if (!focusTaskId) return;
-    document.getElementById(`task-${focusTaskId}`)?.scrollIntoView({ block: 'center' });
-  }, [focusTaskId, tasks]);
+    if (tasksLoading || deepTaskId || focusedVisit.current === visit) return;
+    const storageKey = "review-applicant:" + visit;
+    const row = sessionStorage.getItem(storageKey);
+    const panel = ["applicants", "application", "submission", "feedback"].find(k => searchParams.has(k));
+    const target = row ?? (panel && panel + "-" + searchParams.get(panel));
+    if (!target) return;
+    const el = document.getElementById(target);
+    if (!el) return;
+    const frame = requestAnimationFrame(() => {
+      focusedVisit.current = visit;
+      sessionStorage.removeItem(storageKey);
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  });
+  useEffect(() => {
+    if (acceptedTask) document.getElementById("task-" + acceptedTask)?.scrollIntoView({ block: "center" });
+  }, [acceptedTask]);
 
   const loadNegotiations = useCallback(async () => {
     const { data, error } = await supabase.rpc('negotiation_conversations');
@@ -782,6 +821,8 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     await loadTasks();
   };
 
+  const shortcut = taskShortcut(isClient, isClient ? tasks : workerOngoing, projects.data ?? {}) ??
+    (pending && { text: pending.title, action: "Review agreement", to: agreementHref(pending.task_id) });
   const clientReviewSection = isClient && tasks.some((t) => t.status === "submitted") && (
           <div className="mt-8">
             <h2 className="text-xl font-semibold">Awaiting your review</h2>
@@ -789,7 +830,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
               {tasks.filter((t) => t.status === "submitted").map((task) => {
                 const sub = submissionsByTask[task.id];
                 return (
-                  <article key={task.id} className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6">
+                  <article key={task.id} id={"submission-" + task.id} tabIndex={-1} className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="break-words font-semibold">{task.title}</h3>
                       <Badge variant="outline">{task.category}</Badge>
@@ -857,6 +898,14 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             {toolValue === 'activity' ? <ActivityCentre onOpenTask={openHistoryTask} /> : toolValue === 'drafts' ? <TaskDrafts onUse={c => openToolConfiguration(c)} /> : toolValue === 'preferred' ? isPro ? <PreferredWorkers onStart={workerId => { setEditingTask(null); setForm({ ...emptyTaskForm, preferredWorkerId: workerId }); setFormError(''); setCreateOpen(true); }} /> : <ProToolLocked name="Preferred Workers" /> : activeTool ? !isPro ? <ProToolLocked name={toolNames[activeTool]} /> : activeTool === 'templates' ? <TaskTemplates onUse={openToolConfiguration} /> : activeTool === 'recurring' ? <RecurringTasks onReview={(c, id) => openToolConfiguration(c, id)} /> : <SpendingInsights /> : <ClientTools />}
           </div>}
         </> : <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
+          <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+            {backToConnecting && <Link className="inline-flex items-center gap-1 text-primary" to={backToConnecting}><ArrowLeft className="h-4 w-4" />Back to Connecting</Link>}
+            {connecting.enabled && <Link className="inline-flex items-center gap-1 text-primary hover:underline" to="/connecting?view=history"><History className="h-4 w-4" />Project history</Link>}
+          </div>
+          {shortcut && workspaceTab === "tasks" && <Link to={shortcut.to} className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-primary/30 bg-primary/5 px-4 py-3 text-sm">
+            <span className="min-w-0 break-words">{shortcut.text}</span>
+            <span className="font-medium text-primary">{shortcut.action} →</span>
+          </Link>}
           <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}{isClient && <TabsTrigger value="closed">Closed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && isPro && <TabsTrigger value="favorites">Favourites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
           {isClient && isPro && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={projects.data ? tasks.filter(t => !projects.data[t.id]) : []} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
@@ -864,7 +913,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         {projects.isError && <p role="alert">Applications could not be loaded. Please refresh.</p>}
         {!isClient && listTab === 'tasks' && projects.data && <MyApplications projects={projects.data} />}
         {listTab === 'tasks' && clientReviewSection}
-        {listTab === 'tasks' && activityCount > 0 && <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{activityCount} {activityCount === 1 ? 'item needs' : 'items need'} your attention.</span><Button size="sm" variant="outline" onClick={() => setWorkspaceTab('activity')}>{isClient ? 'Open Activity' : 'Open My Work'}</Button></AlertDescription></Alert>}
+        {listTab === 'tasks' && !shortcut && activityCount > 0 && <Alert className="mt-6"><AlertDescription className="flex flex-wrap items-center justify-between gap-3"><span>{activityCount} {activityCount === 1 ? 'item needs' : 'items need'} your attention.</span><Button size="sm" variant="outline" onClick={() => setWorkspaceTab('activity')}>{isClient ? 'Open Activity' : 'Open My Work'}</Button></AlertDescription></Alert>}
         {isClient && listTab === 'tasks' && <PaymentDue tasks={tasks} onChanged={() => void loadTasks()} />}
         {/* Submitted work stays in "Ongoing tasks" until the client approves it; late unsubmitted work has its own tab. */}
         {!isClient && (listTab === 'overdue' ? [true] : [false]).map(late => { const list = late ? workerOverdue : workerOngoing; return list.length > 0 && (
@@ -890,7 +939,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                     <div className="mt-3 flex flex-wrap gap-2"><ClientProfileButton clientId={task.client_id} taskId={task.id} /><WorkerDisputeButton taskId={task.id} taskTitle={task.title} onDone={() => void loadTasks()} /></div>
                     <div className="mt-3"><ClientPresenceLine row={clientPresence[task.id]} /></div>
                     {task.revision_note && (
-                      <p className="mt-2 whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 p-3 text-sm"><span className="font-medium">{task.rejected_at ? "Work rejected — redo and submit again:" : "Revision requested:"}</span> {task.revision_note}</p>
+                      <p id={"feedback-" + task.id} tabIndex={-1} className="mt-2 whitespace-pre-wrap break-words rounded-md border border-border bg-muted/40 p-3 text-sm"><span className="font-medium">{task.rejected_at ? "Work rejected — redo and submit again:" : "Revision requested:"}</span> {task.revision_note}</p>
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-4 sm:justify-end">
@@ -1035,7 +1084,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             </div>
           </div>
         )}
-        <ProjectAgreements userId={user.id} role={role} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
+        <ProjectAgreements agreements={agreements} onChanged={() => void loadTasks()} />
         <ScheduledCallsPanel userId={user.id} role={role} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
         {!isClient && <WorkerScheduledBoard canBook={workerQualified} isPro={proPlan} onBooked={() => void loadTasks()} />}
 
@@ -1100,7 +1149,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
       }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
           <DialogHeader><DialogTitle>{chatTask?.title}</DialogTitle><DialogDescription>{chatTask ? formatStatus(chatTask.status) : "Task"}</DialogDescription></DialogHeader>
-          {searchParams.get("fromConnecting") === "1" && <Button asChild variant="ghost" size="sm" className="w-fit"><Link to="/connecting?view=history"><ArrowLeft aria-hidden="true" />Back to connections</Link></Button>}
+          {backToConnecting && <Button asChild variant="ghost" size="sm" className="w-fit"><Link to={backToConnecting}><ArrowLeft aria-hidden="true" />Back to Connecting</Link></Button>}
           {chatTask && <TaskWorkspaceTabs task={chatTask} userId={user.id} hideMessages={workspaceNoChat} workers={isClient && clientTaskGroup(chatTask.status) === "ongoing" ? (chatTask.locked_by ? [chatTask.locked_by] : negotiations.filter(n => n.task_id === chatTask.id && n.status === "active").map(n => n.worker_id)) : undefined} onChanged={() => void loadTasks()} />}
         </DialogContent>
       </Dialog>
