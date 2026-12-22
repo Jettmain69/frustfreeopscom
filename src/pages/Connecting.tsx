@@ -21,7 +21,7 @@ import { clearIntent, loadIntent, markIntentResumed } from "@/lib/intent";
 
 // The 3D libraries load only when this page opens, so no other screen carries them.
 const GlobeScene = lazy(() => import("@/components/connecting/GlobeScene"));
-const TABS: { id: ConnectingView; label: string }[] = [{ id: "explore", label: "Explore" }, { id: "my-connections", label: "My Connections" }, { id: "history", label: "History" }];
+const TABS: { id: ConnectingView; label: string }[] = [{ id: "my-connections", label: "My Connections" }, { id: "history", label: "History" }];
 const CLUSTER_FROM = 7, MAX_ARCS = 40;
 
 /** If the 3D scene fails for any reason, the list keeps working and nothing else on the page is lost. */
