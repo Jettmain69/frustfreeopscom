@@ -27,6 +27,7 @@ export const CLIENT_PLAN_COMPARISON: PlanComparisonRow[] = [
   { feature: 'Recurring Tasks', detail: 'Create recurring schedules and prepare task drafts for upcoming work.', free: false },
   { feature: 'Spending Insights', detail: 'Track your spending, filter transactions and download a report.', free: false },
   { feature: 'Preferred Workers', detail: 'Save workers, add private notes and start a task with a preferred worker.', free: false },
+  { feature: 'Quotations', detail: 'Request quotations, compare worker responses and accept a quote before paying to start the task.', free: false },
 ];
 /** The one description of every plan. `locked` plans are previews only: nothing can be bought or used. `soon` features are not available yet. */
 export const PLAN_OUTLINE: PlanOutlineItem[] = [

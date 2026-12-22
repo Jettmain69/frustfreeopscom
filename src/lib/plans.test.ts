@@ -43,5 +43,5 @@ it('never advertises a not-yet-available feature as a Pro benefit', () => {
 import { CLIENT_PLAN_COMPARISON } from './plans';
 it('gives Client Free the five standard features and lists the available Pro Client Tools', () => {
   expect(CLIENT_PLAN_COMPARISON.filter(r => r.free).map(r => r.feature)).toEqual(['Unlimited task postings', 'Access to standard workers', 'Secure payments and transactions', 'Project tracking and management', 'Reviews, ratings and dispute support']);
-  expect(CLIENT_PLAN_COMPARISON.filter(r => !r.free).map(r => r.feature)).toEqual(['Task Templates', 'Recurring Tasks', 'Spending Insights', 'Preferred Workers']);
+  expect(CLIENT_PLAN_COMPARISON.filter(r => !r.free).map(r => r.feature)).toEqual(['Task Templates', 'Recurring Tasks', 'Spending Insights', 'Preferred Workers', 'Quotations']);
 });
