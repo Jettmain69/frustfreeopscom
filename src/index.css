@@ -102,15 +102,6 @@
   }
   .surface-dark, .glass-rail-left, .public-header, .public-footer { color: hsl(var(--foreground)); }
 
-  /* Signed-in screens over the cosmic backdrop (AppHeader sets .cosmic-workspace on <html>), dark mode only:
-     charcoal reading layer, lighter helper text, and a solid surface for menus and popovers. */
-  html.dark.cosmic-workspace {
-    --cosmic-veil: 0 0% 14.5%;
-    --cosmic-veil-opacity: 0.8;
-    --muted-foreground: 42 5% 76%;
-    --popover: 40 8% 9%;
-  }
-
   .dark {
     --panel-gradient: hsl(0 0% 6%);
     --app-gradient: hsl(0 0% 6%);
@@ -383,34 +374,7 @@
      The fixed side rails keep their own surfaces; page content stays above the stars. */
   main.workspace-theme:has(> .workspace-cosmic) { isolation: isolate; }
   html.dark main.workspace-theme:has(> .workspace-cosmic) { background: hsl(0 0% 2%); }
-  main.workspace-theme > .workspace-cosmic { z-index: -1; }
-  /* Cosmic dark mode: one borderless charcoal reading layer between the galaxy and the page content.
-     It spans the whole scrollable content column and fades out only inside the page's own outer padding,
-     so text always sits on the full-strength layer. Only this layer is translucent, never the content. */
-  main.workspace-theme:has(> .workspace-cosmic) { position: relative; --cosmic-veil-fade: 1rem; --cosmic-veil-left: 0px; --cosmic-veil-right: 0px; }
-  @media (min-width: 640px) { main.workspace-theme:has(> .workspace-cosmic) { --cosmic-veil-fade: 1.5rem; } }
-  @media (min-width: 1024px) { main.workspace-theme:has(> .workspace-cosmic) { --cosmic-veil-left: 15rem; } }
-  @media (min-width: 1536px) { main.workspace-theme:has(> .workspace-cosmic) { --cosmic-veil-right: 18rem; } }
-  html.dark main.workspace-theme:has(> .workspace-cosmic)::after {
-    content: "";
-    position: absolute;
-    top: 0; bottom: 0; left: var(--cosmic-veil-left); right: var(--cosmic-veil-right);
-    z-index: -1;
-    margin-inline: auto;
-    max-width: 1200px;
-    pointer-events: none;
-    background: hsl(var(--cosmic-veil) / var(--cosmic-veil-opacity));
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--cosmic-veil-fade), #000 calc(100% - var(--cosmic-veil-fade)), transparent), linear-gradient(to bottom, transparent, #000 1.25rem, #000 calc(100% - 2rem), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 var(--cosmic-veil-fade), #000 calc(100% - var(--cosmic-veil-fade)), transparent), linear-gradient(to bottom, transparent, #000 1.25rem, #000 calc(100% - 2rem), transparent);
-    -webkit-mask-composite: source-in;
-    mask-composite: intersect;
-  }
-  /* Menus, dropdown lists, popovers and tooltips: solid dark surface instead of see-through glass. */
-  html.dark.cosmic-workspace :is([role="menu"], [role="listbox"], [role="tooltip"], [data-radix-popper-content-wrapper] > *) {
-    background: hsl(var(--popover));
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  main.workspace-theme > .workspace-cosmic { z-index: 0; }
   main.workspace-theme:has(> .workspace-cosmic) > :is(section, div.container, nav[aria-label="Breadcrumb"]) { position: relative; z-index: 1; }
   html:not(.dark) main.workspace-theme > .workspace-cosmic { opacity: 0.12; }
   main.workspace-theme:has(> nav[aria-label="Breadcrumb"]) > :is(section, div.container) .bg-card {

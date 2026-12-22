@@ -190,8 +190,6 @@ export function AppHeader({ immersive }: { immersive?: boolean } = {}) {
   const pro = profile?.plan === "pro";
   // Pro members get the frosted-glass workspace; the class sits on <html> so every signed-in screen shares it.
   useEffect(() => { document.documentElement.classList.toggle("pro-glass", pro); return () => document.documentElement.classList.remove("pro-glass"); }, [pro]);
-  // Signed-in screens over the cosmic backdrop share one reading layer and solid menus; the class sits on <html> so portalled menus get it too.
-  useEffect(() => { if (immersive) return; document.documentElement.classList.add("cosmic-workspace"); return () => document.documentElement.classList.remove("cosmic-workspace"); }, [immersive]);
   const { pathname } = useLocation();
   const cosmicEffectsAllowed = useConnectingFlags().effects;
   const [cosmosSettings] = useState(loadSettings);
