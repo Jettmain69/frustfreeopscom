@@ -753,9 +753,9 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   // Clients see their open (live) tasks first; workers see the filtered open feed.
   const visibleTasks = isClient ? [...tasks].sort((a, b) => Number(b.id === focusTaskId) - Number(a.id === focusTaskId) || Number(b.status === 'open') - Number(a.status === 'open')) : tasks.filter(t => negotiations.some(n => n.task_id === t.id && n.status === 'active'));
   const requestedTab = searchParams.get('tab');
-  const workspaceTab = requestedTab === 'activity' || requestedTab === 'overdue' || (requestedTab === 'completed' && isClient) || (requestedTab === 'favorites' && isClient && isPro) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
-  // The task lists share one tab body: Ongoing (default), Completed (client) and Expired / Overdue.
-  const listTab = workspaceTab === 'completed' || workspaceTab === 'overdue' ? workspaceTab : 'tasks';
+  const workspaceTab = requestedTab === 'activity' || requestedTab === 'overdue' || ((requestedTab === 'completed' || requestedTab === 'closed') && isClient) || (requestedTab === 'favorites' && isClient && isPro) || (requestedTab === 'workers' && isClient && isPro) ? requestedTab : 'tasks';
+  // The task lists share one tab body, with closed tasks separate from ongoing work.
+  const listTab = workspaceTab === 'completed' || workspaceTab === 'closed' || workspaceTab === 'overdue' ? workspaceTab : 'tasks';
   // A worker's task stays in Ongoing after it is submitted, until the client approves it; only late unsubmitted work leaves.
   const { ongoing: workerOngoing, overdue: workerOverdue } = splitWorkerTasks(myLocked, mySubmitted);
   const gridTasks = !isClient && listTab === 'overdue' ? [] : visibleTasks;
@@ -765,8 +765,8 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     { title: "Ongoing tasks", note: "Tasks that are open, being worked on, or waiting on a review or decision.", empty: "No ongoing tasks right now.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "ongoing" && !isOverdueTask(t)) },
     { title: "Expired and overdue tasks", note: "Tasks whose deadline or work time passed before the work was delivered.", empty: "No expired or overdue tasks.", tasks: visibleTasks.filter(t => isOverdueTask(t)) },
     { title: "Completed tasks", note: "Tasks you approved, or that were settled after a dispute.", empty: "No completed tasks yet.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "completed") },
-    { title: "Closed tasks", note: "Tasks that were cancelled, declined or removed.", empty: "", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "closed" && !isOverdueTask(t)) },
-  ].filter(g => listTab === 'completed' ? g.title === "Completed tasks" : listTab === 'overdue' ? g.title === "Expired and overdue tasks" : g.title === "Ongoing tasks" || (g.title === "Closed tasks" && g.tasks.length > 0)) : [{ title: null, note: "", empty: "", tasks: gridTasks }];
+    { title: "Closed tasks", note: "Tasks that were cancelled, declined or removed.", empty: "No closed tasks yet.", tasks: visibleTasks.filter(t => clientTaskGroup(t.status) === "closed" && !isOverdueTask(t)) },
+  ].filter(g => listTab === 'completed' ? g.title === "Completed tasks" : listTab === 'overdue' ? g.title === "Expired and overdue tasks" : listTab === 'closed' ? g.title === "Closed tasks" : g.title === "Ongoing tasks") : [{ title: null, note: "", empty: "", tasks: gridTasks }];
   const displayedTaskCount = taskGroups.reduce((count, group) => count + group.tasks.length, 0);
   const activityCount = negotiations.filter(n => n.status === 'active').length + (isClient ? tasks.filter(t => t.status === 'submitted').length : myApproved.filter(t => !ratedTaskIds.has(t.id)).length);
 
@@ -857,7 +857,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             {toolValue === 'activity' ? <ActivityCentre onOpenTask={openHistoryTask} /> : toolValue === 'drafts' ? <TaskDrafts onUse={c => openToolConfiguration(c)} /> : toolValue === 'preferred' ? isPro ? <PreferredWorkers onStart={workerId => { setEditingTask(null); setForm({ ...emptyTaskForm, preferredWorkerId: workerId }); setFormError(''); setCreateOpen(true); }} /> : <ProToolLocked name="Preferred Workers" /> : activeTool ? !isPro ? <ProToolLocked name={toolNames[activeTool]} /> : activeTool === 'templates' ? <TaskTemplates onUse={openToolConfiguration} /> : activeTool === 'recurring' ? <RecurringTasks onReview={(c, id) => openToolConfiguration(c, id)} /> : <SpendingInsights /> : <ClientTools />}
           </div>}
         </> : <Tabs value={workspaceTab} onValueChange={setWorkspaceTab}>
-          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && isPro && <TabsTrigger value="favorites">Favourites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
+          <TabsList className="mt-6 h-auto flex-wrap"><TabsTrigger value="tasks">Ongoing tasks</TabsTrigger>{isClient && <TabsTrigger value="completed">Completed tasks</TabsTrigger>}{isClient && <TabsTrigger value="closed">Closed tasks</TabsTrigger>}<TabsTrigger value="overdue">Expired / Overdue{overdueCount > 0 && <Badge variant="destructive" className="ml-2">{overdueCount}</Badge>}</TabsTrigger><TabsTrigger value="activity">{isClient ? 'Activity' : 'My Work'}{activityCount > 0 && <Badge className="ml-2">{activityCount}</Badge>}</TabsTrigger>{isClient && isPro && <TabsTrigger value="favorites">Favourites</TabsTrigger>}{isClient && isPro && <TabsTrigger value="workers" className="gap-2">Browse Rated Workers<ProTag /></TabsTrigger>}</TabsList>
           {isClient && isPro && <TabsContent value="favorites"><FavoriteWorkers /></TabsContent>}
           {isClient && isPro && <TabsContent value="workers"><BrowseRatedWorkers tasks={projects.data ? tasks.filter(t => !projects.data[t.id]) : []} onSelected={async selected => { toast({ title: 'Agreement sent', description: `Once you and the worker both agree, "${selected.title}" locks and the timer starts.` }); await loadTasks(); setWorkspaceTab('tasks'); }} /></TabsContent>}
           <TabsContent value={listTab}>
@@ -907,7 +907,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             </div>
           </div>
         ); })}
-        {isClient ? <div className="mt-8 flex items-center justify-between gap-4">
+        {isClient ? displayedTaskCount > 0 && <div className="mt-8 flex items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground" aria-live="polite">{tasksLoading ? "Loading tasks…" : `${displayedTaskCount} ${displayedTaskCount === 1 ? "task" : "tasks"}`}</p>
         </div> : gridTasks.length > 0 && <div className="mt-8"><h2 className="text-xl font-semibold">Selected tasks</h2><p className="mt-1 text-sm text-muted-foreground">Tasks you said you are interested in, waiting for the client to accept.</p></div>}
 
@@ -921,7 +921,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
           <div className="flex min-h-56 items-center justify-center border-y border-border text-muted-foreground">
             <LoaderCircle className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" /> Loading tasks
           </div>
-        ) : gridTasks.length ? (
+        ) : (isClient ? displayedTaskCount > 0 : gridTasks.length > 0) ? (
           <div className="mt-4 grid gap-10">
             {taskGroups.map((group) => (
             <section key={group.title ?? "tasks"} aria-label={group.title ?? "Tasks"}>
@@ -1009,10 +1009,10 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
           <div className="flex min-h-64 flex-col items-center justify-center border-y border-border py-12 text-center">
             {isClient ? <ClipboardList className="mb-4 h-8 w-8 text-primary" aria-hidden="true" /> : <Search className="mb-4 h-8 w-8 text-primary" aria-hidden="true" />}
             <h2 className="text-lg font-semibold">
-              {listTab === 'overdue' ? "No expired or overdue tasks" : isClient ? workspaceTab === 'completed' ? "No completed tasks yet" : "No tasks posted yet" : "No ongoing tasks yet"}
+              {listTab === 'overdue' ? "No expired or overdue tasks" : isClient ? workspaceTab === 'completed' ? "No completed tasks yet" : workspaceTab === 'closed' ? "No closed tasks yet." : "No ongoing tasks right now." : "No ongoing tasks yet"}
             </h2>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              {listTab === 'overdue' ? "Tasks whose deadline or work time has passed appear here." : isClient ? workspaceTab === 'completed' ? "Your completed tasks will appear here." : "Post your first task to see it here." : "Tasks you choose and tasks you are working on appear here. Find new tasks on Home."}
+              {listTab === 'overdue' ? "Tasks whose deadline or work time has passed appear here." : isClient ? workspaceTab === 'completed' ? "Your completed tasks will appear here." : workspaceTab === 'closed' ? "Cancelled, declined or removed tasks will appear here." : "Open tasks and work awaiting completion or review will appear here." : "Tasks you choose and tasks you are working on appear here. Find new tasks on Home."}
             </p>
             {isClient && listTab === 'tasks' && <Button className="mt-5" disabled={!postingAllowed} onClick={() => { setEditingTask(null); setForm(emptyTaskForm); setFormError(""); setCreateOpen(true); }}><Plus aria-hidden="true" /> Post a task</Button>}
             {!isClient && listTab === 'tasks' && <Button asChild className="mt-5" variant="outline"><Link to="/home">Find tasks on Home</Link></Button>}
