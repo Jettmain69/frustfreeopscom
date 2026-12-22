@@ -14,7 +14,7 @@ import { COUNTRIES, EMPTY_FILTERS, MARKER_COLORS, STATE_META, countryCode, count
 import { CosmicBackground } from "@/components/connecting/CosmicBackground";
 import { webglAvailable } from "@/components/connecting/land";
 import { ConnectionLinesPanel, FiltersPanel, Legend, SettingsPanel, loadSettings, saveSettings, type GlobeSettings } from "@/components/connecting/controls";
-import { ConnectionCard, ConnectionsList, CountryCard, EarningCard, HistoryList, MyTaskCard, Panel, TaskCard, TaskList, WithdrawalCard, useEarning, useWithdrawal } from "@/components/connecting/panels";
+import { priceText, ConnectionCard, ConnectionsList, CountryCard, EarningCard, HistoryList, MyTaskCard, Panel, TaskCard, TaskList, WithdrawalCard, useEarning, useWithdrawal } from "@/components/connecting/panels";
 import type { GlobeApi, GlobeArc, GlobeMarker, GlobeRipple, GlobeSelection } from "@/components/connecting/GlobeScene";
 import { cn } from "@/lib/utils";
 import { clearIntent, loadIntent, markIntentResumed } from "@/lib/intent";
@@ -82,7 +82,8 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   const allTasks = useMemo(() => data?.tasks ?? [], [data]), myTasks = useMemo(() => data?.my_tasks ?? [], [data]), connections = useMemo(() => data?.connections ?? [], [data]);
   const tasks = useMemo(() => filterGlobeTasks(allTasks, filters, myCountry, (price, key) => { const band = priceBandByKey(key); return band ? priceInBand(price, band) : true; }), [allTasks, filters, myCountry]);
   const selectedTask = isWorker ? allTasks.find(t => t.id === taskId) : undefined, myTask = !isWorker ? myTasks.find(t => t.id === taskId) : undefined;
-  const selectedConnection = connections.find(c => c.id === connectionId);
+  const selectedConnection = connections.find(c => c.id === connectionId)
+    ?? (!selectedTask && !myTask && taskId ? connections.find(c => c.kind === "task" && c.task_id === taskId) : undefined);
   // A task chosen on the public globe before registering: its public number is turned back into the task only if it is still public.
   const publicId = isUuid(params.get("public")) ? params.get("public") : null;
   const [intentTask, setIntentTask] = useState(() => loadIntent()?.task ?? null);
@@ -211,7 +212,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   const sendInterest = async (task: GlobeTask) => {
     const { error: failed } = await supabase.rpc("start_task_negotiation", { _task_id: task.id });
     if (failed) { void queryClient.invalidateQueries({ queryKey: ["connecting-overview"] }); return failed.message; }
-    toast({ title: "Connection requested successfully.", description: "You can now see this task in My Connections." });
+    toast({ title: "Connection requested successfully.", description: "You can now see this task in My Tasks." });
     clearIntent(); setIntentTask(null);
     await queryClient.invalidateQueries({ queryKey: ["connecting-overview"] });
     void queryClient.invalidateQueries({ queryKey: ["open-task-board"] });
@@ -227,7 +228,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   const countryTasks = (code: string) => tasks.filter(t => countryCode(t.country) === code);
   const noCountry = tasks.filter(t => !countryCode(t.country)).length;
   const taskCountries = useMemo(() => [...new Set(allTasks.map(t => countryCode(t.country)).filter((c): c is string => Boolean(c)))].sort((a, b) => countryName(a).localeCompare(countryName(b))), [allTasks]);
-  const goView = (v: ConnectingView) => { setNonce(n => n + 1); patch({ view: v === "explore" ? null : v, task: null, country: null, connection: null, transaction: null, live: null, list: null }); };
+  const goView = (v: ConnectingView) => { setNonce(n => n + 1); patch({ view: v === "explore" ? null : v, task: null, country: null, connection: null, transaction: null, live: null, list: null, public: null, published: null }); };
   const payoutReady = workerPayoutVerified(profile) || Boolean(teamRole);
 
   let panel: ReactNode = null;
@@ -241,8 +242,14 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   else if (selectedConnection) panel = <ConnectionCard c={selectedConnection} historical={!isOpenState(selectedConnection.state)} onReplay={!isOpenState(selectedConnection.state) ? startReplay : undefined} canReplay={canReplay} replaying={replay.playing && replay.id === selectedConnection.id} onClose={() => select(null)} />;
   else if (taskId && data) panel = <Panel title="Task not available" onClose={() => select(null)}><p className="text-muted-foreground">This task is no longer open, or it is not available to your account.</p></Panel>;
   else if (countrySel) panel = <CountryCard code={countrySel} stat={data?.countries.find(c => c.code === countrySel)} tasks={countryTasks(countrySel)} connections={connections.filter(c => isOpenState(c.state) && countryCode(c.other_country) === countrySel).length} isWorker={isWorker} onTask={id => select({ type: "task", id })} onExplore={() => { setFilters({ ...filters, country: countrySel }); patch({ list: "1", country: null }); }} onConnections={() => goView("my-connections")} onReset={() => { select(null); api.current?.reset(); }} onClose={() => select(null)} />;
-  else if (view === "my-connections") panel = <ConnectionsList connections={connections} myTasks={myTasks} isWorker={isWorker} onSelect={id => select({ type: "connection", id })} onTask={id => select({ type: "task", id })} onExplore={() => goView("explore")} />;
+  else if (view === "my-connections") panel = <ConnectionsList connections={connections} onSelect={id => select({ type: "connection", id })} onExplore={() => goView("explore")} />;
   else if (view === "history") panel = <HistoryList connections={connections} onSelect={id => select({ type: "connection", id })} />;
+  else if (!isWorker && (listOpen || !webgl)) panel = <Panel title="Your projects" onClose={webgl ? () => patch({ list: null }) : undefined}>
+    {myTasks.map(t => <Button key={t.id} variant="outline" className="h-auto w-full justify-between gap-2 whitespace-normal text-left" onClick={() => select({ type: "task", id: t.id })}>
+      <span className="min-w-0 break-words">{t.title}</span>{priceText(t)}
+    </Button>)}
+    {!myTasks.length && <p>No open projects.</p>}
+  </Panel>;
   else if (isWorker && (listOpen || !webgl)) panel = <TaskList tasks={tasks} total={allTasks.length} onTask={id => select({ type: "task", id })} onClose={webgl ? () => patch({ list: null }) : undefined} />;
 
   const tab = view === "earnings" || view === "withdrawal" ? null : view;
@@ -258,17 +265,20 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
         : <p className="absolute inset-x-4 top-28 mx-auto max-w-md text-center text-sm text-muted-foreground">The 3D globe is not available on this device, so Connecting is showing lists instead. Everything else works as usual.</p>)}
 
       <header className="pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-2 p-4 lg:grid-cols-[1fr_auto_1fr] lg:px-8 lg:pt-5">
-        <div className="min-w-0"><h1 className="text-2xl lg:text-[1.75rem]">Connecting</h1><p className="mt-1 hidden text-xs text-muted-foreground sm:block">Discover opportunities. Connect globally. Work together.</p></div>
+        <div className="hidden min-w-0 min-[480px]:block"><h1 className="text-2xl lg:text-[1.75rem]">Connecting</h1><p className="mt-1 hidden text-xs text-muted-foreground sm:block">Discover opportunities. Connect globally. Work together.</p></div>
         <div role="tablist" aria-label="Connecting views" className="pointer-events-auto order-3 col-span-2 flex justify-center gap-1 lg:order-none lg:col-span-1">
           {TABS.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => goView(t.id)} className={cn("border-b-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:px-5 sm:text-base", tab === t.id ? "border-primary text-primary" : "border-transparent text-foreground/80 hover:text-foreground")}>{t.label}</button>)}
         </div>
-        <div className="pointer-events-auto flex justify-end gap-2">
+        <div className="pointer-events-auto flex justify-end gap-2 max-[480px]:col-span-2 max-[480px]:justify-center">
           {!maintenance && view !== "withdrawal" && view !== "earnings" && <button type="button" className="connect-icon-btn relative" aria-label={linesFiltered ? "Connection line filters (active)" : "Connection line filters"} title="Connection line filters" aria-expanded={openPanel === "lines"} onClick={() => setOpenPanel(p => p === "lines" ? null : "lines")}><GitBranch className="h-4 w-4" />{linesFiltered && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />}</button>}
           {isWorker && !maintenance && <>
             <button type="button" className="connect-icon-btn hidden sm:inline-flex" aria-label="Search tasks" aria-expanded={openPanel === "filters"} onClick={() => setOpenPanel(p => (p === "filters" ? null : "filters"))}><Search className="h-4 w-4" /></button>
             <button type="button" className="connect-icon-btn relative" aria-label={filtersActive(filters) ? "Filters (active)" : "Filters"} aria-expanded={openPanel === "filters"} onClick={() => setOpenPanel(p => (p === "filters" ? null : "filters"))}><Filter className="h-4 w-4" />{filtersActive(filters) && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />}</button>
-            <button type="button" className="connect-icon-btn" aria-label="List view" aria-pressed={listOpen} onClick={() => { select(null); patch({ list: listOpen ? null : "1", view: null }); }}><List className="h-4 w-4" /></button>
           </>}
+          {!maintenance && (view === "explore" || isWorker) && <button type="button" className="connect-icon-btn" aria-label="List view" aria-pressed={listOpen} onClick={() => {
+            setNonce(n => n + 1);
+            patch({ task: null, country: null, connection: null, live: null, list: listOpen ? null : "1", view: null });
+          }}><List className="h-4 w-4" /></button>}
           <button type="button" className="connect-icon-btn" aria-label="Globe settings" aria-expanded={openPanel === "settings"} onClick={() => setOpenPanel(p => (p === "settings" ? null : "settings"))}><Settings2 className="h-4 w-4" /></button>
           <button type="button" className="connect-icon-btn hidden sm:inline-flex" aria-label={fullscreen ? "Leave fullscreen" : "Fullscreen"} onClick={toggleFullscreen}>{fullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}</button>
         </div>
@@ -278,6 +288,8 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
       {openPanel === "lines" && <ConnectionLinesPanel filters={lineFilters} onChange={setLineFilters} onClose={() => setOpenPanel(null)} />}
 
       <div className="pointer-events-none absolute inset-x-0 top-[6.5rem] z-10 flex flex-col items-center gap-2 px-4 lg:top-20" aria-live="polite">
+        {!isWorker && !maintenance && view === "explore" && !taskId && !connectionId &&
+          <Button asChild size="sm" className="pointer-events-auto"><Link to="/dashboard?new=1">Post a project</Link></Button>}
         {hover && <span className="connect-chip">{countryName(hover)}</span>}
         {published && !publishedTask && <p className="connect-glass pointer-events-auto max-w-md px-4 py-3 text-center text-sm">{slowPayment ? "Your payment is not confirmed yet. Your task appears in My Tasks as soon as it is." : "Thanks — confirming your payment. Your task goes live as soon as it is confirmed."} <Link to="/dashboard" className="font-medium text-primary underline-offset-4 hover:underline">Return to My Tasks</Link></p>}
         {isWorker && intentTask && !publicId && !taskId && <p className="connect-glass pointer-events-auto flex items-center gap-3 px-4 py-2 text-sm"><button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={() => patch({ public: intentTask })}>Continue with the project you chose</button><button type="button" className="text-muted-foreground hover:text-foreground" onClick={() => { clearIntent(); setIntentTask(null); }}>Dismiss</button></p>}

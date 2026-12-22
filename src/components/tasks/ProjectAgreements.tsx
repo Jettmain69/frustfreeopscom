@@ -1,6 +1,6 @@
-import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
-import { useCallback, useEffect, useState } from "react";
-import { useLiveReload } from "@/hooks/use-live-updates";
+import { useSearchParams } from "react-router-dom";
+import type { useProjectAgreements } from "@/hooks/use-project-agreements";
+import { useEffect, useState } from "react";
 import { FileSignature } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -10,24 +10,16 @@ import type { Tables } from "@/integrations/supabase/types";
 import { toast } from "@/hooks/use-toast";
 import { money } from "@/lib/currency";
 import { MilestonePlan } from "@/components/milestones/MilestonePlan";
-import { activityForRole, type DashboardRole } from "@/lib/dashboard-activity";
 
 type Agreement = Tables<"task_agreements">;
 
 /** Both parties must agree to the Project Agreement before a task locks to the worker. */
-export function ProjectAgreements({ userId, role, refreshKey, onChanged }: { userId: string; role: DashboardRole; refreshKey?: number; onChanged: () => void }) {
-  const [items, setItems] = useState<Agreement[]>([]);
+export function ProjectAgreements({ agreements, onChanged }: { agreements: ReturnType<typeof useProjectAgreements>; onChanged: () => void }) {
+  const { items, mine, load } = agreements;
   const [open, setOpen] = useState<Agreement | null>(null);
   const [busy, setBusy] = useState(false);
   const [planBusy, setPlanBusy] = useState(false);
   const [declining, setDeclining] = useState<Agreement | null>(null);
-  const load = useCallback(async () => {
-    const { data } = await supabase.from("task_agreements").select("*").eq("status", "pending").eq(role === "client" ? "client_id" : "worker_id", userId).order("created_at", { ascending: false });
-    setItems(activityForRole(data ?? [], userId, role));
-  }, [userId, role]);
-  useEffect(() => { void load(); }, [load, refreshKey]);
-  useEffect(() => { const id = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, FALLBACK_REFRESH_MS); return () => window.clearInterval(id); }, [load]);
-  useLiveReload(() => void load());
   const respond = async (agree: boolean, target: Agreement | null = open) => {
     if (!target) return;
     setBusy(true);
@@ -37,8 +29,19 @@ export function ProjectAgreements({ userId, role, refreshKey, onChanged }: { use
     toast({ title: !agree ? "Agreement declined" : data?.status === "accepted" ? "Agreement complete" : "You agreed", description: !agree ? "The task is available again." : data?.status === "accepted" ? "The task is locked and the work timer has started." : "Waiting for the other party." });
     setOpen(null); await load(); onChanged();
   };
+  const [params, setParams] = useSearchParams();
+  const requested = params.get("agreement");
+  useEffect(() => {
+    const match = items.find(a => a.task_id === requested);
+    if (!match) return;
+    setOpen(match);
+    setParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.delete("agreement");
+      return next;
+    }, { replace: true });
+  }, [items, requested, setParams]);
   if (!items.length) return null;
-  const mine = (a: Agreement) => (a.client_id === userId ? a.client_agreed_at : a.worker_agreed_at);
   return <section className="mt-8" aria-labelledby="agreements-heading">
     <h2 id="agreements-heading" className="text-xl font-semibold">Project agreements</h2>
     <p className="mt-1 text-sm text-muted-foreground">The task starts once both of you agree.</p>

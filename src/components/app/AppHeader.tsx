@@ -1,9 +1,10 @@
 import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { disablePush } from "@/lib/push";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
+import { currentSection, sections } from "@/lib/connecting/navigation";
 import { useEffect, useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
-import { Bell, Briefcase, Earth, DoorOpen, ChevronsUpDown, Crown, Home, LayoutDashboard, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, User, Wallet, Zap, BadgeCheck, CircleAlert } from "lucide-react";
+import { Bell, Briefcase, Earth, DoorOpen, ChevronsUpDown, Crown, Home, ChevronDown, LightbulbIcon, FileText, Heart, LogOut, Menu, MessageSquare, Repeat, Settings, Shield, User, Wallet, Zap, BadgeCheck, CircleAlert } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { UserAvatar } from "@/components/app/UserAvatar";
@@ -39,13 +40,7 @@ function useLinks() {
   const { data: unreadMessages = 0 } = useDirectUnread();
   const { quoteNotifications } = useNotifications();
   const dashtaskNew = useDashtaskNew();
-  // Connecting follows My Tasks for clients and Home for workers; the team can switch it off.
-  const connecting = useConnectingFlags().enabled;
   return [
-    ...(role === "client" ? [] : [{ to: "/home", label: "Home", icon: Home }]),
-    ...(connecting && role !== "client" ? [{ to: "/connecting", label: "Connecting", icon: Earth, globe: true }] : []),
-    { to: "/dashboard", label: "My Tasks", icon: LayoutDashboard },
-    ...(connecting && role === "client" ? [{ to: "/connecting", label: "Connecting", icon: Earth, globe: true }] : []),
     ...(role === "client" ? [{ to: "/client-tools", label: "Client Tools", icon: Briefcase }] : []),
     // No Workers entry in the menu for anyone (owner, 6 Dec 2026); the team opens the directory from Admin or /workers.
     { to: "/quotes", label: "Quotations", icon: FileText, pro: profile?.plan !== "pro", count: role === "client" && profile?.plan === "pro" ? unreadQuoteResponseCount(quoteNotifications) : 0 },
@@ -63,12 +58,32 @@ const GROW = "inline-block origin-left transition-transform duration-150 group-h
 
 function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {
   const links = useLinks();
+  const { role } = useAuth();
+  const { pathname, search } = useLocation();
+  const active = currentSection(pathname, search);
+  const [expanded, setExpanded] = useState(true);
+  const open = !!active || expanded;
   const { unread } = useNotifications();
+  const row = "nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors";
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
+      {role === "worker" && <NavLink to="/home" onClick={onNavigate} className={({ isActive }) => cn(row, isActive && "nav-active")}>
+        <Home className="h-4 w-4" /><span className={GROW}>Home</span>
+      </NavLink>}
+      <button type="button" className={row} aria-expanded={open} aria-disabled={!!active}
+        onClick={() => { if (!active) setExpanded(!expanded); }}>
+        <Earth className="nav-globe h-4 w-4" /><span className={GROW}>Connecting</span>
+        <ChevronDown className={cn("ml-auto h-4 w-4", !open && "-rotate-90")} />
+      </button>
+      {open && <div className="ml-5 grid gap-1 border-l border-border pl-2">
+        {sections.map(({ label, to }) => <Link key={label} to={to} onClick={onNavigate}
+          aria-current={active === label ? "page" : undefined} className={cn(row, "py-2", active === label && "nav-active")}>
+          <span className={GROW}>{label}</span>
+        </Link>)}
+      </div>}
       {links.map(l => (
-        <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn("nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors", isActive && "nav-active")}>
-          <l.icon className={cn("h-4 w-4 shrink-0", "globe" in l && l.globe && "nav-globe")} /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className={cn("pro" in l && l.pro ? "" : "ml-auto")} aria-label={l.to === "/quotes" ? `${l.count} new quotation responses` : `${l.count} new`}>{l.count > 99 ? "99+" : l.count}</Badge>}
+        <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn(row, isActive && "nav-active")}>
+          <l.icon className="h-4 w-4 shrink-0" /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className={cn("pro" in l && l.pro ? "" : "ml-auto")} aria-label={l.to === "/quotes" ? `${l.count} new quotation responses` : `${l.count} new`}>{l.count > 99 ? "99+" : l.count}</Badge>}
         </NavLink>
       ))}
       <button type="button" onClick={() => { onNavigate?.(); onNotifications(); }} className="nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors">
@@ -118,7 +133,7 @@ function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void;
   const pro = profile?.plan === "pro";
   return (
     <div className="flex h-full flex-col gap-6 p-4">
-      <Link to="/home" onClick={onNavigate} aria-label="FrustFreeOps Home" className="px-2 pt-3"><span className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-7" /><SantaHat className="-left-[2px] -top-[10px] h-[18px] w-[21px]" /></span></Link>
+      <Link to={role === "worker" ? "/home" : "/dashboard"} onClick={onNavigate} aria-label="FrustFreeOps" className="px-2 pt-3"><span className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-7" /><SantaHat className="-left-[2px] -top-[10px] h-[18px] w-[21px]" /></span></Link>
       <FestiveBells />
       <div className="flex flex-1 flex-col overflow-y-auto"><div className="my-auto p-2"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div></div>
       {role === "client" && !pro && <Link to="/upgrade" onClick={onNavigate} className="upgrade-pro-button"><Crown className="h-4 w-4 shrink-0" aria-hidden="true" />Upgrade to Pro</Link>}
@@ -171,7 +186,7 @@ export function AppHeader({ immersive }: { immersive?: boolean } = {}) {
   usePushOpen();
   useDirectMessageAlerts();
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  const { profile, role } = useAuth();
   const pro = profile?.plan === "pro";
   // Pro members get the frosted-glass workspace; the class sits on <html> so every signed-in screen shares it.
   useEffect(() => { document.documentElement.classList.toggle("pro-glass", pro); return () => document.documentElement.classList.remove("pro-glass"); }, [pro]);
@@ -189,7 +204,8 @@ export function AppHeader({ immersive }: { immersive?: boolean } = {}) {
       <FoundingCelebration />
       <div className="surface-dark sticky top-0 z-30 flex h-14 items-center gap-3 bg-background px-4 lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" /></button>
-        <Link to="/home" aria-label="FrustFreeOps Home" className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-6" /><SantaHat className="-left-[2px] -top-[9px] h-[15px] w-[18px]" /></Link>
+        <Link to={role === "worker" ? "/home" : "/dashboard"} aria-label="FrustFreeOps" className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-6" /><SantaHat className="-left-[2px] -top-[9px] h-[15px] w-[18px]" /></Link>
+        {immersive && <h1 className="ml-auto text-base min-[480px]:hidden">Connecting</h1>}
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="panel-gradient glass-rail-left w-64 p-0"><SheetTitle className="sr-only">Navigation</SheetTitle><SidebarBody onNavigate={() => setOpen(false)} onNotifications={() => setNotificationsOpen(true)} /></SheetContent>
@@ -202,7 +218,7 @@ export function AppHeader({ immersive }: { immersive?: boolean } = {}) {
       </Sheet>
       {!immersive && <nav aria-label="Breadcrumb" className="container px-6 pt-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
-          <li><Link to="/home" className="hover:text-foreground">Workspace</Link></li>
+          <li><Link to={role === "worker" ? "/home" : "/dashboard"} className="hover:text-foreground">Workspace</Link></li>
           {parts.map((p, i) => <li key={i} className="flex items-center gap-1.5"><span aria-hidden="true">/</span>{i === parts.length - 1 ? <span className="text-foreground">{p === 'client-tools' ? 'Client Tools' : LABELS[p] ?? "Details"}</span> : <Link to={`/${parts.slice(0, i + 1).join("/")}`} className="hover:text-foreground">{LABELS[p] ?? p}</Link>}</li>)}
         </ol>
       </nav>}
