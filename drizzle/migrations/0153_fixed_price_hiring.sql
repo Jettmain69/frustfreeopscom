@@ -152,7 +152,7 @@ BEGIN
    INSERT INTO public.fixed_applications(task_id,worker_id,note) VALUES(_task,u,nullif(btrim(_note),''));
    INSERT INTO public.worker_notifications(worker_id,task_id,kind,title,body)
    VALUES(t.client_id,t.id,'worker_interested',t.title,'New application at your posted price. Review Applicants in My Tasks.')
-   ON CONFLICT(worker_id,task_id,kind) DO UPDATE SET read_at=NULL,created_at=now(),body=excluded.body;
+   ON CONFLICT(worker_id,task_id,kind) DO UPDATE SET read_at=NULL,cleared_at=NULL,created_at=now(),body=excluded.body;
    RETURN;
  END IF;
  IF a.worker_id IS NULL OR a.status NOT IN ('applied','shortlisted') THEN RAISE EXCEPTION 'Active application required'; END IF;
@@ -166,7 +166,7 @@ BEGIN
    )
    INSERT INTO public.worker_notifications(worker_id,task_id,kind,title,body)
    SELECT worker_id,t.id,'not_a_fit',t.title,'Another worker was selected.' FROM others
-   ON CONFLICT(worker_id,task_id,kind) DO UPDATE SET read_at=NULL,created_at=now(),body=excluded.body;
+   ON CONFLICT(worker_id,task_id,kind) DO UPDATE SET read_at=NULL,cleared_at=NULL,created_at=now(),body=excluded.body;
    g:=public.create_task_agreement_internal(t.id,_worker,'standard');
    IF g.id IS NULL THEN RAISE EXCEPTION 'Agreement could not be created'; END IF;
  ELSE
@@ -176,7 +176,7 @@ BEGIN
    VALUES(_worker,t.id,CASE WHEN _action='decline' THEN 'not_a_fit' ELSE 'premium_match' END,t.title,
      CASE WHEN _action='decline' THEN 'Application declined.' WHEN h.booking_url IS NULL THEN 'You were shortlisted.'
        ELSE 'You were shortlisted. Book a call in My Tasks.' END)
-   ON CONFLICT(worker_id,task_id,kind) DO UPDATE SET read_at=NULL,created_at=now(),body=excluded.body;
+   ON CONFLICT(worker_id,task_id,kind) DO UPDATE SET read_at=NULL,cleared_at=NULL,created_at=now(),body=excluded.body;
  END IF;
 END $$;
 

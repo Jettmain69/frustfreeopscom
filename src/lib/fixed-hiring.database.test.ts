@@ -38,10 +38,11 @@ CREATE TABLE pending_task_posts(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),cl
  deadline timestamptz DEFAULT now()+interval '7 days',tags text[],urgent boolean DEFAULT false,status text DEFAULT 'awaiting_payment',
  task_id uuid,paid_at timestamptz,payment_reference text,blueprint jsonb,reopen_request_id uuid,quote_offer_id uuid);
 CREATE TABLE task_negotiations(id uuid DEFAULT gen_random_uuid(),task_id uuid,worker_id uuid,client_id uuid,status text DEFAULT 'active');
-CREATE TABLE worker_notifications(worker_id uuid,task_id uuid,kind text,title text,body text,read_at timestamptz,created_at timestamptz,UNIQUE(worker_id,task_id,kind));
+CREATE TABLE worker_notifications(worker_id uuid,task_id uuid,kind text,title text,body text,read_at timestamptz,cleared_at timestamptz,created_at timestamptz,UNIQUE(worker_id,task_id,kind));
 CREATE TABLE task_reopen_requests(id uuid); CREATE TABLE quote_offers(id uuid);
 CREATE FUNCTION worker_payout_verified(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT verified FROM public.profiles WHERE user_id=$1 $$;
 CREATE FUNCTION task_post_expires_at(text,boolean,timestamptz,timestamptz) RETURNS timestamptz LANGUAGE sql AS $$ SELECT $3 $$;
+CREATE FUNCTION current_plan() RETURNS text LANGUAGE sql AS $$ SELECT 'pro'::text $$;
 CREATE FUNCTION release_expired_locks() RETURNS integer LANGUAGE sql AS $$ SELECT 0 $$;
 INSERT INTO profiles(user_id,name) VALUES('${client}','Owner'),('${jane}','Jane'),('${joe}','Joe');
 INSERT INTO user_roles VALUES ('${client}','client'),('${jane}','worker'),('${joe}','worker');
@@ -50,6 +51,8 @@ ${routine("0046","create_task_agreement_internal")}
 ${routine("0070","is_secure_link")}
 ${routine("0073","respond_task_agreement")}
 ${routine("0088","create_paid_task_internal")}
+${routine("0066","select_rated_worker")}
+${routine("0093","lock_task_to_worker_internal")}
 ${migration("0115")}
 INSERT INTO tasks(id,client_id,status,price,approved_price,deadline)
  VALUES('00000000-0000-4000-8000-000000000010','${client}','open',500,500,now()+interval '1 day');
@@ -75,7 +78,7 @@ const applyBoth = async (task: string) => {
     await as(worker);
     await decide(task,worker,"apply");
     await expect(one("SELECT start_task_negotiation($1)",[task])).rejects.toThrow("posted price");
-    await expect(one("UPDATE tasks SET locked_by=$2,status='locked' WHERE id=$1",[task,worker])).rejects.toThrow("selection");
+    await expect(one("SELECT lock_task_to_worker_internal($1,$2)",[task,worker])).rejects.toThrow("selection");
   }
 };
 const projects = async () => (await one<{items:Record<string,Project>}>("SELECT my_fixed_projects() items")).items;
@@ -107,6 +110,8 @@ it("rejects underfunding, stale prices, ineligible workers and alternate paths; 
   await expect(decide(task,jane,"hire")).rejects.toThrow("owner");
   await as(client);
   expect((await projects())[task].applicants).toHaveLength(2);
+  await expect(one("SELECT select_rated_worker($1,$2)",[task,joe])).rejects.toThrow("selection");
+  expect(await one("SELECT premium_selected_worker_id FROM tasks WHERE id=$1",[task])).toEqual({premium_selected_worker_id:null});
   await expect(one("SELECT create_task_agreement_internal($1,$2,'standard')",[task,joe])).rejects.toThrow("selection");
   await expect(decide(task,jane,"hire",false,399)).rejects.toThrow("price");
   await one("UPDATE profiles SET verified=false WHERE user_id=$1",[jane]);
@@ -185,4 +190,14 @@ it("requires funding on direct posts and reopens after a declined agreement", as
   await as(client);
   await decide(id,joe,"hire");
   expect((await projects())[id].applicants.map(a=>a.status)).toEqual(["declined","selected"]);
+});
+
+it("resurfaces the notification for a new applicant after the client clears it", async () => {
+  const task = await fund(await pending(400));
+  await as(jane);
+  await decide(task,jane,"apply");
+  await one("UPDATE worker_notifications SET cleared_at=now() WHERE task_id=$1",[task]);
+  await as(joe);
+  await decide(task,joe,"apply");
+  expect(await one("SELECT cleared_at FROM worker_notifications WHERE task_id=$1 AND worker_id=$2",[task,client])).toEqual({cleared_at:null});
 });
