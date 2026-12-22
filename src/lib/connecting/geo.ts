@@ -129,6 +129,11 @@ export type Connection = { id: string; kind: "interest" | "task"; state: Connect
 export type CountryStat = { code: string; open_tasks: number; workers: number | null; clients: number | null };
 export type Overview = { role: "client" | "worker" | null; country: string | null; state?: string | null; tasks: GlobeTask[]; my_tasks: MyTask[]; countries: CountryStat[]; connections: Connection[] };
 
+export type ConnectionLineFilters = { hiddenStates: ConnectionState[] };
+/** Display-only: filters never remove records from connection/history lists. */
+export const filterConnectionLines = (connections: Connection[], filters: ConnectionLineFilters) => connections.filter(c => !filters.hiddenStates.includes(c.state));
+export const connectingProjectHref = (taskId: string) => `/dashboard?${new URLSearchParams({ task: taskId, fromConnecting: "1" })}`;
+
 export type GlobeFilters = { q: string; category: string; type: "" | "fixed" | "hourly"; scope: "" | "domestic" | "international"; country: string; band: string; mine: boolean; recent: boolean };
 export const EMPTY_FILTERS: GlobeFilters = { q: "", category: "", type: "", scope: "", country: "", band: "", mine: false, recent: false };
 export const filtersActive = (f: GlobeFilters) => Boolean(f.q || f.category || f.type || f.scope || f.country || f.band || f.mine || f.recent);

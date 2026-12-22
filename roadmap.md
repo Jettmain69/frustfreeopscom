@@ -262,3 +262,8 @@ Owner's second list of 6 Dec 2026:
 - [x] Open the respective project's Messages from revision notifications, including the app-wide notification panel; both participant roles checked.
 - [x] Check payment rules, finance totals, destination links and browser flows without charging a real card; 25 tests and seven desktop/mobile browser checks pass; independent review finding fixed.
 - [ ] Verify a real extra-charge checkout payment and its signed Whop confirmation end to end — requires a client to complete payment with a card; all browser payments used simulated responses.
+
+## Connecting return and line controls (22 Dec)
+- [x] Add Back to connections to projects opened from Connecting, returning to History.
+- [x] Add status-only line filters for both roles without changing records.
+- [x] Test filter rules and desktop/mobile navigation: 16 tests pass; browser-only project data verified both screen sizes, filter persistence and all eight status controls.

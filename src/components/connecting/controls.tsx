@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Briefcase, ChevronDown, ChevronUp, FileText, User, X } from "lucide-react";
 import { TASK_CATEGORIES, PRICE_BANDS } from "@/lib/tasks";
-import { EMPTY_FILTERS, MARKER_COLORS, STATE_META, countryName, filtersActive, type ConnectionState, type GlobeFilters } from "@/lib/connecting/geo";
+import { EMPTY_FILTERS, MARKER_COLORS, STATE_META, countryName, filtersActive, type ConnectionLineFilters, type ConnectionState, type GlobeFilters } from "@/lib/connecting/geo";
 import type { GlobeQuality } from "./GlobeScene";
 import { cn } from "@/lib/utils";
 
@@ -65,6 +65,20 @@ export function SettingsPanel({ settings, effectsAllowed, onChange, onClose }: {
       </div>
     </Floating>
   );
+}
+
+export function ConnectionLinesPanel({ filters, onChange, onClose }: { filters: ConnectionLineFilters; onChange: (f: ConnectionLineFilters) => void; onClose: () => void }) {
+  const toggleState = (state: ConnectionState, show: boolean) => onChange({ hiddenStates: show ? filters.hiddenStates.filter(s => s !== state) : [...filters.hiddenStates, state] });
+  return <Floating title="Connection lines" onClose={onClose} className="right-4 top-16">
+    <div className="max-h-[60vh] space-y-4 overflow-y-auto">
+      <p className="text-xs text-muted-foreground">Choose the lines shown on the globe. Your connection lists and project records stay unchanged.</p>
+      <fieldset className="space-y-2"><legend className="mb-2 text-sm font-semibold">Project status</legend>
+        {(Object.keys(STATE_META) as ConnectionState[]).map(s => <Check key={s} label={STATE_META[s].label} checked={!filters.hiddenStates.includes(s)} onChange={show => toggleState(s, show)} />)}
+      </fieldset>
+      <button type="button" className="text-sm font-medium text-primary" onClick={() => onChange({ hiddenStates: [] })}>Show all connection lines</button>
+      <button type="button" className="block text-sm text-muted-foreground" onClick={() => onChange({ hiddenStates: Object.keys(STATE_META) as ConnectionState[] })}>Hide all connection lines</button>
+    </div>
+  </Floating>;
 }
 
 const Swatch = ({ color, line }: { color: string; line?: "solid" | "dashed" | "dotted" }) => line

@@ -12,7 +12,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { money } from "@/lib/currency";
 import { hourlyLabel, isHourly } from "@/lib/hourly";
 import { postedAgo } from "@/lib/explorer";
-import { STATE_META, countryCode, countryName, connectionJourney, locationName, historyStats, isOpenState, withdrawalView, type Connection, type ConnectionState, type CountryStat, type GlobeTask, type MyTask, type WithdrawalRow } from "@/lib/connecting/geo";
+import { STATE_META, countryCode, countryName, connectionJourney, connectingProjectHref, locationName, historyStats, isOpenState, withdrawalView, type Connection, type ConnectionState, type CountryStat, type GlobeTask, type MyTask, type WithdrawalRow } from "@/lib/connecting/geo";
 import { cn } from "@/lib/utils";
 import { TaskPublicToggle } from "@/components/tasks/TaskPublicToggle";
 import { ShareRow } from "./ShareRow";
@@ -155,7 +155,7 @@ export function ConnectionCard({ c, historical, onReplay, canReplay = true, repl
       <p className="text-xs text-muted-foreground">{connectionJourney(c).sameState ? "Both ends of this journey stay within the recorded state. Points are illustrative; cities remain private." : connectionJourney(c).statePrecise ? "Journey points are placed within the recorded states, not at city locations." : "State information is missing or unrecognised for one or both members; those points use a country-level illustration. Cities remain private."}</p>
       <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
         {c.kind === "interest" ? (worker ? <Button asChild size="sm"><Link to="/dashboard?tab=activity">Open in My Tasks</Link></Button> : <><Button asChild size="sm"><Link to={`/dashboard?negotiation=${c.id}`}>Review Interest</Link></Button>{c.other_id && <Button asChild size="sm" variant="outline"><Link to={`/workers/${c.other_id}`}>View Profile</Link></Button>}</>)
-          : <Button asChild size="sm"><Link to={`/dashboard?task=${c.task_id}`}>{c.state === "dispute" ? "Open Dispute" : "Open Project"}</Link></Button>}
+          : <Button asChild size="sm"><Link to={connectingProjectHref(c.task_id)}>{c.state === "dispute" ? "Open Dispute" : "Open Project"}</Link></Button>}
         {c.state === "completed" && worker && <Button asChild size="sm" variant="outline"><Link to="/wallet">View Wallet</Link></Button>}
         {onReplay && canReplay && <Button size="sm" variant="outline" onClick={onReplay} disabled={replaying}><RotateCcw className={replaying ? "animate-spin [animation-direction:reverse]" : undefined} aria-hidden="true" />{replaying ? "Replaying…" : "Replay journey"}</Button>}
       </div>

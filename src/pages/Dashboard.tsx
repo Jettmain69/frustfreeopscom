@@ -1,6 +1,7 @@
 import { Applicants, HiringBadges, MyApplications } from "@/components/tasks/FixedHiring";
 import { useMyProjects } from "@/hooks/use-fixed-hiring";
 import { bookingPage, requiresSelection } from "@/lib/fixed-hiring";
+import { fixedHiringRpc } from "@/lib/fixed-hiring-rpc";
 import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { ClientTools } from "@/components/client-tools/ClientTools";
 import { TaskTemplates } from "@/components/client-tools/TaskTemplates";
@@ -24,7 +25,7 @@ import { ProTag } from "@/components/ProTag";
 import { FoundingBadge } from "@/components/FoundingBadge";
 import type { FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, History } from "lucide-react";
+import { ArrowLeft, CalendarDays, CheckCircle2, ClipboardList, CreditCard, FileText, Flag, RotateCcw, Send, Timer, LoaderCircle, Plus, ShieldCheck, Star, Search, History } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -523,7 +524,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
       });
       if (postError || !post) { setSavingTask(false); setFormError(postError?.message ?? "Your task could not be saved. Try again."); return; }
       if (selection) {
-        const { error } = await supabase.rpc("configure_fixed_call", {
+        const { error } = await fixedHiringRpc("configure_fixed_call", {
           _post: post.id, _required: requireCall, _url: requireCall ? booking.trim() : "",
         });
         if (error) { setSavingTask(false); setFormError(error.message); return; }
@@ -1095,10 +1096,11 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         setChatTask(null);
         setWorkspaceNoChat(false);
         // Clear the task panel only on close, never when a tab changes.
-        setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("panel"); next.delete("task"); next.delete('negotiation'); return next; }, { replace: true });
+        setSearchParams(prev => { const next = new URLSearchParams(prev); next.delete("panel"); next.delete("task"); next.delete('negotiation'); next.delete('fromConnecting'); return next; }, { replace: true });
       }}>
         <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
           <DialogHeader><DialogTitle>{chatTask?.title}</DialogTitle><DialogDescription>{chatTask ? formatStatus(chatTask.status) : "Task"}</DialogDescription></DialogHeader>
+          {searchParams.get("fromConnecting") === "1" && <Button asChild variant="ghost" size="sm" className="w-fit"><Link to="/connecting?view=history"><ArrowLeft aria-hidden="true" />Back to connections</Link></Button>}
           {chatTask && <TaskWorkspaceTabs task={chatTask} userId={user.id} hideMessages={workspaceNoChat} workers={isClient && clientTaskGroup(chatTask.status) === "ongoing" ? (chatTask.locked_by ? [chatTask.locked_by] : negotiations.filter(n => n.task_id === chatTask.id && n.status === "active").map(n => n.worker_id)) : undefined} onChanged={() => void loadTasks()} />}
         </DialogContent>
       </Dialog>

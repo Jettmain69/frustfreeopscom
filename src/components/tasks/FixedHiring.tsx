@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/auth-context";
 import { usePayoutGate } from "@/hooks/use-payout-gate";
 import { supabase } from "@/integrations/supabase/client";
+import { fixedHiringRpc } from "@/lib/fixed-hiring-rpc";
 import { money } from "@/lib/currency";
 import type { Applicant, BoardHiring, Project } from "@/lib/fixed-hiring";
 import { Button } from "@/components/ui/button";
@@ -41,7 +42,7 @@ export function ApplyAtPrice({ task, hiring }: { task: Brief; hiring: BoardHirin
   const submit = async () => {
     if (!user || sending || !requirePayout()) return;
     setSending(true);
-    const { error } = await supabase.rpc("fixed_decision", {
+    const { error } = await fixedHiringRpc("fixed_decision", {
       _task: task.id, _worker: user.id, _price: task.price, _action: "apply", _note: note,
     });
     setSending(false);
@@ -88,7 +89,7 @@ export function Applicants({ id, project, refresh }: { id: string; project: Proj
   const decide = async (a: Applicant, action: "hire" | "shortlist" | "decline") => {
     if (busy) return;
     setBusy(true);
-    const { error } = await supabase.rpc("fixed_decision", {
+    const { error } = await fixedHiringRpc("fixed_decision", {
       _task: id, _worker: a.worker, _price: project.price, _action: action,
       _call_completed: action === "hire" && project.call,
     });

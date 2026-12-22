@@ -1,7 +1,7 @@
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Filter, List, LoaderCircle, LocateFixed, Maximize, Minimize, Minus, Pause, Play, Plus, RefreshCw, Search, Settings2 } from "lucide-react";
+import { Filter, GitBranch, List, LoaderCircle, LocateFixed, Maximize, Minimize, Minus, Pause, Play, Plus, RefreshCw, Search, Settings2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
 import { AppHeader } from "@/components/app/AppHeader";
@@ -10,10 +10,10 @@ import { toast } from "@/hooks/use-toast";
 import { useConnectingFlags, useConnectingOverview } from "@/hooks/use-connecting";
 import { workerPayoutVerified } from "@/lib/payouts";
 import { priceBandByKey, priceInBand } from "@/lib/tasks";
-import { COUNTRIES, EMPTY_FILTERS, MARKER_COLORS, STATE_META, countryCode, countryName, connectionJourney, locationLatLng, filterGlobeTasks, filtersActive, isOpenState, isUuid, latLngToVec, parseView, vecToLatLng, type Connection, type ConnectingView, type GlobeFilters, type GlobeTask, type Vec3 } from "@/lib/connecting/geo";
+import { COUNTRIES, EMPTY_FILTERS, MARKER_COLORS, STATE_META, countryCode, countryName, connectionJourney, locationLatLng, filterConnectionLines, filterGlobeTasks, filtersActive, isOpenState, isUuid, latLngToVec, parseView, vecToLatLng, type Connection, type ConnectionLineFilters, type ConnectionState, type ConnectingView, type GlobeFilters, type GlobeTask, type Vec3 } from "@/lib/connecting/geo";
 import { CosmicBackground } from "@/components/connecting/CosmicBackground";
 import { webglAvailable } from "@/components/connecting/land";
-import { FiltersPanel, Legend, SettingsPanel, loadSettings, saveSettings, type GlobeSettings } from "@/components/connecting/controls";
+import { ConnectionLinesPanel, FiltersPanel, Legend, SettingsPanel, loadSettings, saveSettings, type GlobeSettings } from "@/components/connecting/controls";
 import { ConnectionCard, ConnectionsList, CountryCard, EarningCard, HistoryList, MyTaskCard, Panel, TaskCard, TaskList, WithdrawalCard, useEarning, useWithdrawal } from "@/components/connecting/panels";
 import type { GlobeApi, GlobeArc, GlobeMarker, GlobeRipple, GlobeSelection } from "@/components/connecting/GlobeScene";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useConnectingOverview(!maintenance);
   const [settings, setSettings] = useState<GlobeSettings>(loadSettings);
-  const [openPanel, setOpenPanel] = useState<null | "filters" | "settings">(null);
+  const [openPanel, setOpenPanel] = useState<null | "filters" | "settings" | "lines">(null);
   const [hover, setHover] = useState<string | null>(null);
   const [resting, setResting] = useState(false);
   const [webgl, setWebgl] = useState(webglAvailable);
@@ -72,6 +72,9 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   const listOpen = params.get("list") === "1", live = params.get("live") === "1";
   const filters: GlobeFilters = useMemo(() => ({ q: params.get("q") ?? "", category: params.get("category") ?? "", type: (["fixed", "hourly"].includes(params.get("type") ?? "") ? params.get("type") : "") as GlobeFilters["type"], scope: (["domestic", "international"].includes(params.get("scope") ?? "") ? params.get("scope") : "") as GlobeFilters["scope"], country: countryCode(params.get("in")) ?? "", band: params.get("band") ?? "", mine: params.get("mine") === "1", recent: params.get("recent") === "1" }), [params]);
   const setFilters = (f: GlobeFilters) => patch({ q: f.q || null, category: f.category || null, type: f.type || null, scope: f.scope || null, in: f.country || null, band: f.band || null, mine: f.mine ? "1" : null, recent: f.recent ? "1" : null });
+  const lineFilters: ConnectionLineFilters = useMemo(() => ({ hiddenStates: (params.get("hideStates") ?? "").split(",").filter((s): s is ConnectionState => Object.prototype.hasOwnProperty.call(STATE_META, s)) }), [params]);
+  const linesFiltered = Boolean(lineFilters.hiddenStates.length);
+  const setLineFilters = (f: ConnectionLineFilters) => patch({ hideStates: f.hiddenStates.join(",") || null });
   const select = useCallback((s: GlobeSelection | null) => { setNonce(n => n + 1); patch({ task: s?.type === "task" ? s.id : null, country: s?.type === "country" ? s.id : null, connection: s?.type === "connection" ? s.id : null, live: null }); }, [patch]);
 
   const myCountry = countryCode(data?.country);
@@ -147,7 +150,8 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
       return { markers, arcs, ripples, hub };
     }
 
-    const shown: Connection[] = view === "history" ? (selectedConnection && !isOpenState(selectedConnection.state) ? [selectedConnection] : []) : connections.filter(c => isOpenState(c.state));
+    const candidates: Connection[] = view === "history" ? (selectedConnection && !isOpenState(selectedConnection.state) ? [selectedConnection] : connections.filter(c => !isOpenState(c.state))) : connections.filter(c => isOpenState(c.state));
+    const shown = filterConnectionLines(candidates, lineFilters);
     const focusTask = myTask?.id ?? selectedTask?.id ?? null;
     shown.slice(0, MAX_ARCS).forEach(c => {
       const { from: w, to: t } = connectionJourney(c);
@@ -175,7 +179,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
       }
     }
     return { markers, arcs, ripples, hub };
-  }, [view, myCountry, myState, isWorker, withdrawal.data, earning.data, connections, selectedConnection, connectionId, tasks, myTasks, myTask, selectedTask, taskId, countrySel, replay.id, replay.n]);
+  }, [view, myCountry, myState, isWorker, withdrawal.data, earning.data, connections, selectedConnection, connectionId, tasks, myTasks, myTask, selectedTask, taskId, countrySel, replay.id, replay.n, lineFilters]);
 
   const focus = useMemo(() => {
     const at = (p: [number, number] | null | undefined, key: string, close = false, regional = false) => (p ? { lat: p[0], lng: p[1], key, close, regional } : null);
@@ -259,6 +263,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
           {TABS.map(t => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => goView(t.id)} className={cn("border-b-2 px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:px-5 sm:text-base", tab === t.id ? "border-primary text-primary" : "border-transparent text-foreground/80 hover:text-foreground")}>{t.label}</button>)}
         </div>
         <div className="pointer-events-auto flex justify-end gap-2">
+          {!maintenance && view !== "withdrawal" && view !== "earnings" && <button type="button" className="connect-icon-btn relative" aria-label={linesFiltered ? "Connection line filters (active)" : "Connection line filters"} title="Connection line filters" aria-expanded={openPanel === "lines"} onClick={() => setOpenPanel(p => p === "lines" ? null : "lines")}><GitBranch className="h-4 w-4" />{linesFiltered && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />}</button>}
           {isWorker && !maintenance && <>
             <button type="button" className="connect-icon-btn hidden sm:inline-flex" aria-label="Search tasks" aria-expanded={openPanel === "filters"} onClick={() => setOpenPanel(p => (p === "filters" ? null : "filters"))}><Search className="h-4 w-4" /></button>
             <button type="button" className="connect-icon-btn relative" aria-label={filtersActive(filters) ? "Filters (active)" : "Filters"} aria-expanded={openPanel === "filters"} onClick={() => setOpenPanel(p => (p === "filters" ? null : "filters"))}><Filter className="h-4 w-4" />{filtersActive(filters) && <span aria-hidden="true" className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />}</button>
@@ -270,6 +275,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
       </header>
       {openPanel === "filters" && <FiltersPanel filters={filters} countries={taskCountries} hasCountry={Boolean(myCountry)} onChange={setFilters} onClose={() => setOpenPanel(null)} />}
       {openPanel === "settings" && <SettingsPanel settings={settings} effectsAllowed={effectsAllowed} onChange={setSettings} onClose={() => setOpenPanel(null)} />}
+      {openPanel === "lines" && <ConnectionLinesPanel filters={lineFilters} onChange={setLineFilters} onClose={() => setOpenPanel(null)} />}
 
       <div className="pointer-events-none absolute inset-x-0 top-[6.5rem] z-10 flex flex-col items-center gap-2 px-4 lg:top-20" aria-live="polite">
         {hover && <span className="connect-chip">{countryName(hover)}</span>}

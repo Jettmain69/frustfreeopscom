@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_FILTERS, angleBetween, arcPoints, countryCode, filterGlobeTasks, historyStats, latLngToVec, markerLatLng, vecToLatLng, withdrawalView, type Connection, type GlobeTask, type WithdrawalRow } from "./geo";
+import { EMPTY_FILTERS, angleBetween, arcPoints, connectingProjectHref, countryCode, filterConnectionLines, filterGlobeTasks, historyStats, latLngToVec, markerLatLng, vecToLatLng, withdrawalView, type Connection, type GlobeTask, type WithdrawalRow } from "./geo";
 
 const task = (over: Partial<GlobeTask>): GlobeTask => ({ id: "t", title: "Edit a video", description: "", category: "Video Editing", tags: [], price: 50, deadline: null, created_at: new Date().toISOString(), client_name: "Client", country: "US", is_funded: true, pricing_type: "fixed", hourly_rate: null, max_hours: null, has_plan: false, awaiting_decision: false, declined: false, ...over });
 const conn = (over: Partial<Connection>): Connection => ({ id: "c", kind: "task", state: "completed", task_id: "t", title: "T", category: "Design", price: 10, pricing_type: "fixed", hourly_rate: null, max_hours: null, deadline: null, at: "2026-12-01T00:00:00Z", review_due: null, side: "worker", other_id: null, other_name: "A", other_country: "US", client_country: "US", worker_country: "IN", ...over });
@@ -50,6 +50,20 @@ describe("history figures", () => {
   it("counts only finished work, split into domestic and international", () => {
     const s = historyStats([conn({}), conn({ id: "2", client_country: "IN", other_country: "IN" }), conn({ id: "3", state: "active" })]);
     expect(s).toMatchObject({ completed: 2, active: 1, total: 3, domestic: 1, international: 1, countries: 2, repeat: 1 });
+  });
+});
+
+describe("connection line controls", () => {
+  const connections = [conn({ id: "a", other_id: "alice", state: "active" }), conn({ id: "b", other_id: "bob" }), conn({ id: "c", other_id: "alice" })];
+  it("shows all lines when no filters are set", () => {
+    expect(filterConnectionLines(connections, { hiddenStates: [] })).toEqual(connections);
+  });
+  it("hides selected statuses without mutating the history", () => {
+    expect(filterConnectionLines(connections, { hiddenStates: ["completed"] }).map(c => c.id)).toEqual(["a"]);
+    expect(connections).toHaveLength(3);
+  });
+  it("marks projects opened from Connecting without changing the task id", () => {
+    expect(connectingProjectHref("project-1")).toBe("/dashboard?task=project-1&fromConnecting=1");
   });
 });
 
