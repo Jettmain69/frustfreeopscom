@@ -130,12 +130,12 @@ const Index = () => {
             <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><Briefcase className="h-10 w-10" aria-hidden="true" /></span>
             <div><h3 className="text-lg font-bold uppercase text-primary">For Clients</h3><p className="mt-3 text-base leading-7 text-foreground/90 lg:text-lg">Post your requirements, define your budget and deadline, and connect with independent professionals. Use a structured project blueprint to keep expectations and deliverables clear.</p></div>
           </div>
-          <div className="flex flex-col gap-6 rounded-2xl border border-foreground/20 bg-card/30 p-6 backdrop-blur-xl sm:flex-row lg:p-8">
+          <div className="flex flex-col gap-6 rounded-2xl border border-primary/70 bg-gradient-to-br from-primary/10 via-card/40 to-background/70 p-6 shadow-[inset_0_1px_24px_hsl(var(--primary)/0.12)] backdrop-blur-xl sm:flex-row lg:p-8">
             <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary"><UserRound className="h-10 w-10" aria-hidden="true" /></span>
             <div><h3 className="text-lg font-bold uppercase text-primary">For Professionals</h3><p className="mt-3 text-base leading-7 text-foreground/90 lg:text-lg">Discover relevant projects, showcase your expertise, and complete meaningful work. Build your professional reputation through genuine client feedback.</p></div>
           </div>
         </div>
-        <div className="mt-8 grid rounded-2xl border border-primary/10 bg-card/30 p-6 backdrop-blur-xl md:grid-cols-2 lg:mt-10 lg:p-8">
+        <div className="mt-8 grid rounded-2xl border border-primary/70 bg-gradient-to-br from-primary/10 via-card/40 to-background/70 p-6 shadow-[inset_0_1px_24px_hsl(var(--primary)/0.12)] backdrop-blur-xl md:grid-cols-2 lg:mt-10 lg:p-8">
           <div className="flex gap-5 border-b border-primary/10 pb-6 md:border-b-0 md:border-r md:pb-0 md:pr-8">
             <Layers className="mt-1 h-12 w-12 shrink-0 text-primary" aria-hidden="true" />
             <div className="border-l border-primary/15 pl-5"><h3 className="text-lg font-semibold lg:text-xl">Project Blueprint &amp; Milestones</h3><p className="mt-2 leading-7 text-muted-foreground">Every project includes a structured milestone plan for clear scope, progress tracking, and project assessment.</p></div>
