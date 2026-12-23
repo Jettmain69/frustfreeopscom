@@ -1,3 +1,4 @@
+import { BlockAccount } from "./MemberPanels";
 import { FoundingBadge } from "@/components/FoundingBadge";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -50,7 +51,7 @@ export function ClientProfileButton({ clientId, taskId, size = "sm" }: { clientI
               <Row label="Tasks posted" value={String(data.tasks_posted)} />
               <Row label="Tasks completed" value={String(data.tasks_completed)} />
             </dl>
-            <div><ReportUserButton userId={data.user_id} userName={data.name} targetRole="client" taskId={taskId} label="Report Client" /></div>
+            <div><BlockAccount id={data.user_id}/> <ReportUserButton userId={data.user_id} userName={data.name} targetRole="client" taskId={taskId} label="Report Client" /></div>
           </>}
       </DialogContent>
     </Dialog>

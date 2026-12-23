@@ -15,11 +15,13 @@ import {
 
 interface MagicLinkEmailProps {
   siteName: string
+  token?: string
   confirmationUrl: string
 }
 
 export const MagicLinkEmail = ({
   siteName,
+  token,
   confirmationUrl,
 }: MagicLinkEmailProps) => (
   <Html lang="en" dir="ltr">
@@ -35,6 +37,7 @@ export const MagicLinkEmail = ({
           Click the button below to sign in to {siteName}. This link will expire
           shortly.
         </Text>
+        {token && <Text style={text}>Your verification code is <strong>{token}</strong>. Never share it.</Text>}
         <Button className="dm-btn" style={button} href={confirmationUrl}>
           Sign in
         </Button>

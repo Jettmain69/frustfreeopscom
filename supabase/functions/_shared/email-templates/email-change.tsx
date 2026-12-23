@@ -23,6 +23,7 @@ interface EmailChangeEmailProps {
   oldEmail: string
   email: string
   newEmail: string
+  token?: string
   confirmationUrl: string
 }
 
@@ -30,6 +31,7 @@ export const EmailChangeEmail = ({
   siteName,
   oldEmail,
   newEmail,
+  token,
   confirmationUrl,
 }: EmailChangeEmailProps) => (
   <Html lang="en" dir="ltr">
@@ -55,6 +57,7 @@ export const EmailChangeEmail = ({
         <Text style={text}>
           Click the button below to confirm this change:
         </Text>
+        {token && <Text style={text}>Your verification code is <strong>{token}</strong>. Never share it.</Text>}
         <Button className="dm-btn" style={button} href={confirmationUrl}>
           Confirm Email Change
         </Button>

@@ -32,6 +32,7 @@ import { PostExpiryCountdown } from "@/components/tasks/PostExpiryCountdown";
 import { postExpiresAt } from "@/lib/tasks";
 
 type BoardTask = {
+  recurrence?: string | null;
   id: string; title: string; description: string; category: string; price: number; deadline: string | null; created_at: string; tags: string[] | null;
   client_name: string; client_avatar_url: string | null; is_funded: boolean; awaiting_decision: boolean; declined?: boolean; client_last_seen_at?: string | null; urgent?: boolean; has_plan?: boolean; pricing_type?: string; hourly_rate?: number | null; max_hours?: number | null;
 };
@@ -47,7 +48,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   const queryClient = useQueryClient();
   const { requirePayout } = usePayoutGate();
   const { data, isLoading, error, refetch, isFetching } = useQuery({
-    queryKey: ["open-task-board", !!fast],
+    queryKey: ["open-task-board", !!fast, user?.id],
     queryFn: async () => {
       const { data, error } = await supabase.rpc("open_task_board", { _fast: !!fast });
       if (error) throw error;
@@ -184,6 +185,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   </div>;
   const priceText = (t: BoardTask) => isHourly(t) ? hourlyLabel(t) : money(t.price);
   // An hourly task is not paid up front: the client's card is authorised and charged for the approved hours at the end.
+  const recurring = (task: BoardTask) => task.recurrence && <p className="my-2 text-xs text-muted-foreground"><Badge variant="outline">Recurring</Badge> {task.recurrence}</p>;
   const funded = (t: BoardTask) => isHourly(t) ? <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Hourly · card authorised</Badge> : t.is_funded && <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Project funded</Badge>;
   const due = (t: BoardTask) => {
     const expiry = postExpiresAt(t);
@@ -196,7 +198,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
       {shown.map(t => (
         <li key={t.id} className="min-w-0">
           <article className="flex h-full flex-col rounded-lg border border-border bg-card p-5">
-            <div className="flex items-start justify-between gap-3">{poster(t)}{funded(t)}</div>
+            <div className="flex items-start justify-between gap-3">{poster(t)}{funded(t)}</div>{recurring(t)}
             {fast && t.urgent && <Badge className="mt-4 w-fit gap-1"><Zap className="h-3 w-3" aria-hidden="true" />{URGENT_TAG}</Badge>}
             {hiring.data?.[t.id] && <HiringBadges call={hiring.data[t.id].call} />}
             <h3 className={fast && t.urgent ? "mt-2 break-words text-lg font-semibold" : "mt-4 break-words text-lg font-semibold"}>{t.title}</h3>
@@ -216,7 +218,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
       <DialogContent className="workspace-theme max-h-[85vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
         {details && <>
           <DialogHeader><DialogTitle className="break-words pr-6">{details.title}</DialogTitle><DialogDescription>{details.category}</DialogDescription></DialogHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">{poster(details)}{funded(details)}</div>
+          <div className="flex flex-wrap items-center justify-between gap-3">{poster(details)}{funded(details)}</div>{recurring(details)}
           <p className="whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{details.description}</p>
           {!!details.tags?.length && <div className="flex flex-wrap gap-2">{details.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div>}
           {hiring.data?.[details.id] && <HiringBadges call={hiring.data[details.id].call} />}

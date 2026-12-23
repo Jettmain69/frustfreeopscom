@@ -11,7 +11,7 @@ import { PRO_PRICE_LABEL } from "@/lib/plans";
 import { Link } from "react-router-dom";
 import { proBenefits } from "@/lib/pro-upsell";
 
-type Subscription = { plan: "free" | "pro"; billed: boolean; status?: string; cancel_at_period_end?: boolean; period_end?: string | null };
+type Subscription = { manage_url?:string; plan: "free" | "pro"; billed: boolean; status?: string; cancel_at_period_end?: boolean; period_end?: string | null };
 const day = (v?: string | null) => v ? new Date(v).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : null;
 
 async function call(action: "status" | "cancel") {
@@ -47,6 +47,7 @@ export function SubscriptionSettings() {
     {!pro && (!role || proBenefits(role).length > 0) && <div className="mt-4 space-y-3 text-sm text-muted-foreground"><p>Client Pro is {PRO_PRICE_LABEL}. The Free and Pro comparison and the Go Pro button are in Upgrade to Pro.</p><Button asChild><Link to="/upgrade">Upgrade to Pro</Link></Button></div>}
     {pro && error && <p role="alert" className="mt-4 text-sm text-destructive">{(error as Error).message}</p>}
     {pro && data && !data.billed && <p className="mt-4 text-sm text-muted-foreground">Your Pro access is complimentary. Nothing is being charged, so there is nothing to cancel.</p>}
+    {pro && data?.manage_url && <Button asChild variant="outline"><a href={data.manage_url} target="_blank" rel="noreferrer">Manage billing on Whop</a></Button>}
     {pro && data?.billed && ending && <p className="mt-4 text-sm text-muted-foreground">Your subscription is cancelled and will not renew. You keep Pro{until ? ` until ${until}` : " until the end of the period you paid for"}, then your account moves to the Free plan.</p>}
     {pro && data?.billed && !ending && <Button className="mt-4" variant="outline" disabled={cancel.isPending} onClick={() => setConfirm(true)}>{cancel.isPending ? "Cancelling…" : "Cancel subscription"}</Button>}
     <AlertDialog open={confirm} onOpenChange={setConfirm}><AlertDialogContent>

@@ -1,3 +1,4 @@
+import { Reactivate } from "@/components/app/MemberPanels";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
@@ -21,6 +22,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [teamRole, setTeamRole] = useState<TeamRole | null>(null);
   const [loading, setLoading] = useState(true);
   const [secondStepPending, setSecondStepPending] = useState(false);
+  const [paused,setPaused]=useState(false);
   const [welcome, setWelcome] = useState(false);
   const { pathname } = useLocation();
 
@@ -34,10 +36,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!active) return;
 
       // Token refreshes re-emit the same user: keep screens mounted instead of flashing a loader.
-      if (nextUser && loadedUserId === nextUser.id) return;
+      if (nextUser && loadedUserId === nextUser.id) {setUser(nextUser);return;}
       setUser(nextUser);
       if (!nextUser) {
-        loadedUserId = null;
+        setPaused(false);loadedUserId = null;
         setProfile(null);
         setRole(null);
         setRoles([]);
@@ -59,6 +61,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (!active || currentRequestId !== requestId) return;
       if (!profileResult.error && !roleResult.error) loadedUserId = nextUser.id;
+      setPaused(profileResult.error?.message==="Account deactivated");
+      if(profileResult.error?.code==="28000") {await supabase.auth.signOut({scope:"local"});return;}
       setProfile(profileResult.data);
       const held = (roleResult.data ?? []).map(r => r.role);
       const preferred = profileResult.data?.active_role;
@@ -93,7 +97,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (!user) return;
     const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
     if (!error) setProfile(data);
+    else if (error.message==="Account deactivated") setPaused(true);
+    else if (error.code==="28000") await supabase.auth.signOut({scope:"local"});
   }, [user]);
+  useEffect(()=>{
+    if(!user||paused||secondStepPending)return;
+    const sync=()=>{if(document.visibilityState==="visible")void refreshProfile()};
+    const timer=window.setInterval(sync,ACCOUNT_REFRESH_MS);
+    window.addEventListener("focus",sync);
+    return ()=>{window.clearInterval(timer);window.removeEventListener("focus",sync)};
+  },[user,refreshProfile,paused,secondStepPending]);
   const payoutVerified = workerPayoutVerified(profile);
   useEffect(() => {
     if (role !== "worker" || !user?.email || !profile?.whop_account_id) return;
@@ -120,7 +133,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (error) throw error;
     window.location.assign("/dashboard");
   }, []);
-  const value = useMemo(() => ({ user, profile, role, roles, teamRole, loading, refreshProfile, switchRole }), [user, profile, role, roles, teamRole, loading, refreshProfile, switchRole]);
+  const value = useMemo(() => ({ user, profile:role==="worker"&&profile?.plan==="pro"?{...profile,plan:"free"}:profile, role, roles, teamRole, loading, refreshProfile, switchRole }), [user, profile, role, roles, teamRole, loading, refreshProfile, switchRole]);
 
   // Accounts with 2-step sign-in see only the code prompt until they pass it.
   // A revoked account sees only the notice; the database separately refuses its new tasks, interest, work, messages and withdrawals.
@@ -128,7 +141,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const ready = Boolean(user) && !loading;
   const acceptTerms = async () => { await refreshProfile(); setWelcome(true); };
   const screen = ready && profile?.access_revoked ? <AccessRevoked banned={Boolean(profile.banned_at)} />
-    : ready && secondStepPending ? <TwoFactorChallenge onVerified={() => setSecondStepPending(false)} />
+    : ready && secondStepPending ? <TwoFactorChallenge onVerified={() => window.location.reload()} />
+    : ready && paused ? <Reactivate/>
     : ready && needsTermsAcceptance(profile) && pathname !== "/reset-password" ? <TermsGate onAccepted={acceptTerms} />
     : <>{children}{user && welcome && <WelcomeDialog role={role} onClose={() => setWelcome(false)} />}</>;
   return <AuthContext.Provider value={value}>{screen}</AuthContext.Provider>;

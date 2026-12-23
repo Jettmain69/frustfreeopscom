@@ -1,3 +1,4 @@
+import { BlockAccount } from "@/components/app/MemberPanels";
 import { FoundingBadge } from "@/components/FoundingBadge";
 import { PreferredWorkerProfileButton } from "@/components/client-tools/PreferredWorkerProfileButton";
 import { useQuery } from "@tanstack/react-query";
@@ -22,9 +23,9 @@ const WorkerProfile = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { role: viewerRole, teamRole } = useAuth();
+  const { role: viewerRole, teamRole, user } = useAuth();
   const { data, isLoading, error } = useQuery({
-    queryKey: ["worker-profile", id], enabled: !!id,
+    queryKey: ["worker-profile", id, user?.id], enabled: !!id && !!user, gcTime: 0,
     queryFn: async () => { if (!id) throw new Error('Worker is required'); const { data, error } = await supabase.rpc("worker_public_profile", { _worker_id: id }); if (error) throw error; return data as unknown as WorkerProfileData; },
   });
   const completed = data?.history.filter(h => h.status === "approved" || h.status === "resolved").length ?? 0;
@@ -43,7 +44,7 @@ const WorkerProfile = () => {
             {data.verified && <Badge className="gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Identity verified</Badge>}
             <FoundingBadge userId={data.user_id} />
             {data.years_experience != null && <span className="text-sm"><strong>{data.years_experience}</strong> {data.years_experience === 1 ? "year" : "years"} of experience</span>}
-            <span className="ml-auto flex flex-wrap items-center gap-2"><FavoriteWorkerButton workerId={data.user_id} name={data.name} withLabel /><PreferredWorkerProfileButton workerId={data.user_id} name={data.name} /><ReportUserButton userId={data.user_id} userName={data.name} targetRole="worker" /></span>
+            <span className="ml-auto flex flex-wrap items-center gap-2"><BlockAccount id={data.user_id}/><FavoriteWorkerButton workerId={data.user_id} name={data.name} withLabel /><PreferredWorkerProfileButton workerId={data.user_id} name={data.name} /><ReportUserButton userId={data.user_id} userName={data.name} targetRole="worker" /></span>
           </div>
           <section className="mt-5 rounded-lg border border-border bg-card p-5" aria-labelledby="about-worker">
             <h2 id="about-worker" className="text-lg font-semibold">About</h2>

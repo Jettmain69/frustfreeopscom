@@ -41,8 +41,8 @@ async function vapidAuthorization(endpoint: string, keys: VapidKeys, subject: st
 }
 
 const hkdf = async (salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, bytes: number) => {
-  const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits'])
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, bytes * 8))
+  const key = await crypto.subtle.importKey('raw', ikm.slice(), 'HKDF', false, ['deriveBits'])
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: salt.slice(), info: info.slice() }, key, bytes * 8))
 }
 
 /** Encrypts a message so only the member's browser can read it. */
@@ -75,7 +75,7 @@ export async function sendPush(target: PushTarget, payload: unknown, keys: Vapid
   const res = await fetch(target.endpoint, {
     method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(8000),
     headers: { Authorization: await vapidAuthorization(target.endpoint, keys, subject), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high' },
-    body,
+    body: body.slice(),
   })
   await res.body?.cancel()
   return res.status

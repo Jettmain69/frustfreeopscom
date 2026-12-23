@@ -3970,7 +3970,7 @@ export type Database = {
           kind: string
           negotiation_id: string | null
           read_at: string | null
-          task_id: string
+          task_id: string | null
           title: string
           worker_id: string
         }
@@ -3983,7 +3983,7 @@ export type Database = {
           kind: string
           negotiation_id?: string | null
           read_at?: string | null
-          task_id: string
+          task_id: string | null
           title: string
           worker_id: string
         }
@@ -3995,7 +3995,7 @@ export type Database = {
           kind?: string
           negotiation_id?: string | null
           read_at?: string | null
-          task_id?: string
+          task_id?: string | null
           title?: string
           worker_id?: string
         }
@@ -4028,6 +4028,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      my_alert_flags: { Args: Record<PropertyKey, never>; Returns: Json }
+      prepare_recurring_review: { Args: { _id: string; _first: boolean }; Returns: Json }
+      account_settings: { Args: { action: string; payload?: Json }; Returns: Json }
       accept_reopen_price: {
         Args: { _request_id: string }
         Returns: {

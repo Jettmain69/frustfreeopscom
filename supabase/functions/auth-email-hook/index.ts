@@ -151,6 +151,7 @@ const handler = createAuthEmailHandler({
       subject: 'Your login link',
       render: (data) =>
         React.createElement(MagicLinkEmail, {
+          token: data.token ?? '',
           siteName: SITE_NAME,
           confirmationUrl: data.url,
         }),
@@ -167,6 +168,7 @@ const handler = createAuthEmailHandler({
       subject: 'Confirm your new email',
       render: (data) =>
         React.createElement(EmailChangeEmail, {
+          token: data.token ?? '',
           siteName: SITE_NAME,
           oldEmail: data.old_email ?? '',
           email: data.email,

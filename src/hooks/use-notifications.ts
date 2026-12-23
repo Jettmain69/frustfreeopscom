@@ -25,7 +25,8 @@ export function useNotifications() {
         lastReminderSync.set(user!.id, now);
         await Promise.all([supabase.rpc("sync_deadline_reminders"), supabase.rpc("sync_phase_reminders"), supabase.rpc("sync_verification_reminder")]);
       }
-      const [reminders, notifications, quotes, drafts] = await Promise.all([
+      const [flags, reminders, notifications, quotes, drafts] = await Promise.all([
+        supabase.rpc("my_alert_flags"),
         supabase.from("verification_reminders").select("*").eq("user_id", user!.id).is("cleared_at", null).order("created_at", { ascending: false }).limit(30),
         supabase.from("worker_notifications").select("*").eq("worker_id", user!.id).is("cleared_at", null).order("created_at", { ascending: false }).limit(100),
         supabase.from("quote_notifications").select("*").eq("user_id", user!.id).is("cleared_at", null).order("created_at", { ascending: false }).limit(50),
@@ -33,7 +34,7 @@ export function useNotifications() {
       ]);
       if (notifications.error) throw notifications.error;
       if (drafts.error) throw drafts.error;
-      return { notifications: notifications.data ?? [], reminders: reminders.data ?? [], quoteNotifications: quotes.data ?? [], draftNotifications: (drafts.data ?? []).map(d => ({ id: d.id, created_at: d.created_at, read_at: d.read_at, title: String((d.configuration as Record<string, unknown>).title ?? 'Recurring task'), body: 'Your recurring task draft is ready for review.', kind: 'recurring_draft' })) };
+      return { notifications: notifications.data ?? [], reminders: reminders.data ?? [], quoteNotifications: quotes.data ?? [], draftNotifications: ((flags.data as {projects:boolean}|null)?.projects ? drafts.data ?? [] : []).map(d => ({ id: d.id, created_at: d.created_at, read_at: d.read_at, title: String((d.configuration as Record<string, unknown>).title ?? 'Recurring task'), body: 'Your recurring task draft is ready for review.', kind: 'recurring_draft' })) };
     },
   });
   // "Your card is ready": one notice per membership, kept on the membership itself so it can never be sent twice.

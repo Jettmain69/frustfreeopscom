@@ -7,3 +7,7 @@ project_id = "exvrwtqumlkshiyskmsy"
     verify_jwt = false
   [functions.send-notification-email]
     verify_jwt = false
+
+[auth.mfa.totp]
+  enroll_enabled = true
+  verify_enabled = true

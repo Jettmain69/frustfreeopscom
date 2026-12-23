@@ -1,5 +1,5 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { sendPush, vapidKeys, type VapidKeys } from './webpush.ts'
 
@@ -24,7 +24,7 @@ const same = (a: string, b: string) => {
 }
 const cut = (s: unknown, n: number) => String(s ?? '').slice(0, n)
 
-type Admin = ReturnType<typeof createClient>
+type Admin = SupabaseClient
 type Message = { title: string; body: string; url: string; tag: string }
 
 async function deliver(admin: Admin, userId: string, message: Message) {
@@ -33,7 +33,7 @@ async function deliver(admin: Admin, userId: string, message: Message) {
   const k = await keys()
   let sent = 0
   const gone: string[] = []
-  await Promise.all((devices ?? []).map(async (d) => {
+  await Promise.all((devices ?? []).map(async (d: { id: string; endpoint: string; p256dh: string; auth: string }) => {
     try {
       const status = await sendPush(d as { endpoint: string; p256dh: string; auth: string }, message, k, SUBJECT)
       if (status >= 200 && status < 300) sent++
@@ -45,16 +45,16 @@ async function deliver(admin: Admin, userId: string, message: Message) {
   return { devices: devices?.length ?? 0, sent }
 }
 
-async function messageFor(admin: Admin, source: 'task' | 'quote' | 'direct', id: string): Promise<{ userId: string; message: Message } | null> {
+async function messageFor(admin: Admin, source: 'task' | 'quote' | 'direct', id: string): Promise<{ userId: string; kind?: string; message: Message } | null> {
   if (source === 'task') {
-    const { data } = await admin.from('worker_notifications').select('worker_id,task_id,title,body,read_at,cleared_at').eq('id', id).maybeSingle()
+    const { data } = await admin.from('worker_notifications').select('worker_id,task_id,kind,title,body,read_at,cleared_at').eq('id', id).maybeSingle()
     if (!data || data.read_at || data.cleared_at) return null
-    return { userId: data.worker_id as string, message: { title: cut(data.title, 120), body: cut(data.body, 300), url: '/dashboard', tag: `task-${id}` } }
+    return { userId: data.worker_id as string, kind:data.kind as string, message: { title: cut(data.title, 120), body: cut(data.body, 300), url: data.kind === 'withdrawal_update' ? '/wallet' : '/dashboard', tag: `task-${id}` } }
   }
   if (source === 'quote') {
-    const { data } = await admin.from('quote_notifications').select('user_id,title,body,read_at,cleared_at').eq('id', id).maybeSingle()
+    const { data } = await admin.from('quote_notifications').select('user_id,kind,title,body,read_at,cleared_at').eq('id', id).maybeSingle()
     if (!data || data.read_at || data.cleared_at) return null
-    return { userId: data.user_id as string, message: { title: cut(data.title, 120), body: cut(data.body, 300), url: '/quotes', tag: `quote-${id}` } }
+    return { userId: data.user_id as string, kind:data.kind as string, message: { title: cut(data.title, 120), body: cut(data.body, 300), url: '/quotes', tag: `quote-${id}` } }
   }
   const { data } = await admin.from('direct_messages').select('member_id,from_staff,read_at').eq('id', id).maybeSingle()
   if (!data || !data.from_staff || data.read_at) return null
@@ -79,6 +79,8 @@ Deno.serve(async (req) => {
       if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
       const found = await messageFor(admin, parsed.data.source, parsed.data.id)
       if (!found) return json({ sent: 0 })
+      const permission = await admin.rpc('member_alert_allowed',{u:found.userId,src:parsed.data.source,kind:found.kind??null,email:false})
+      if (permission.data !== true) return json({sent:0})
       return json(await deliver(admin, found.userId, found.message))
     }
 
@@ -86,7 +88,7 @@ Deno.serve(async (req) => {
     if (!auth?.startsWith('Bearer ')) return json({ error: 'Unauthorized' }, 401)
     const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } })
     const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7))
-    if (authError || !claims?.claims?.sub || claims.claims.role !== 'authenticated') return json({ error: 'Unauthorized' }, 401)
+    if (authError || (await userClient.rpc('member_access')).data !== true || !claims?.claims?.sub || claims.claims.role !== 'authenticated') return json({ error: 'Unauthorized' }, 401)
     const parsed = Test.safeParse(raw)
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
     return json(await deliver(admin, claims.claims.sub as string, { title: 'Notifications are on', body: 'This is how FrustFreeOps alerts will appear on this device.', url: '/settings#notifications', tag: 'push-test' }))

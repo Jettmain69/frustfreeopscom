@@ -38,6 +38,8 @@ Deno.serve(async (req) => {
     const planned = emailFor(source, row as Row | null, ticket)
     if (!planned) return json({ sent: false, reason: 'nothing_to_send' })
 
+    const permission = await admin.rpc('member_alert_allowed', {u:planned.userId,src:source,kind:row?.kind??null,email:true})
+    if (permission.data !== true) return json({sent:false,reason:'preferences'})
     const { data: profile } = await admin.from('profiles').select('access_revoked,banned_at,name').eq('user_id', planned.userId).maybeSingle()
     if (profile?.access_revoked) return json({ sent: false, reason: 'access_revoked' })
     if (source === 'founding') {
