@@ -397,6 +397,16 @@
     box-shadow: var(--workspace-glass-shadow);
   }
   main.workspace-theme:has(> nav[aria-label="Breadcrumb"]) > :is(section, div.container) .bg-card.rounded-lg { border-radius: 0.75rem; }
+  /* Translucent frosted-glass tiles for Activity Centre entries over the cosmic backdrop. */
+  .activity-tile {
+    background: hsl(var(--card) / 0.76);
+    border: 1px solid var(--workspace-glass-edge);
+    box-shadow: var(--workspace-glass-shadow);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+  .activity-tile:hover { border-color: hsl(var(--primary) / 0.45); }
   /* Left menu rows (AppHeader NavList). */
   .nav-item { color: hsl(var(--nav-foreground)); }
   .nav-item:hover, .nav-item:focus-visible { background: hsl(var(--foreground) / 0.08); color: hsl(var(--foreground)); }

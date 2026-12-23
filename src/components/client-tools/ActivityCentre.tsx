@@ -53,15 +53,15 @@ export function ActivityCentre({ onOpenTask }: { onOpenTask: (id: string) => voi
     <ToolLoading loading={query.isLoading} error={query.isError} />
     {query.data && <p className="text-sm text-muted-foreground" role="status">{total} {total === 1 ? 'event' : 'events'}{filtered ? ' match' : ''}{search ? ` “${search}”` : ''}</p>}
     {query.data && !list.length && <p className="py-6 text-muted-foreground">No activity matches these filters.</p>}
-    <div className={`divide-y divide-border ${query.isPlaceholderData ? 'opacity-60' : ''}`}>{list.map(r => <article key={r.id} className="flex flex-wrap items-start justify-between gap-3 py-4">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{activityLabels[r.event] ?? r.event}</h3><Badge variant="outline">{activityStatusLabel(r.status)}</Badge></div>
-        <Button variant="link" className="h-auto max-w-full whitespace-normal p-0 text-left" onClick={() => onOpenTask(r.task_id)}>{r.title}</Button>
+    <div className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${query.isPlaceholderData ? 'opacity-60' : ''}`}>{list.map(r => <article key={r.id} className="activity-tile flex min-w-0 flex-col justify-between gap-4 rounded-xl p-5">
+      <div className="min-w-0 space-y-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">{activityLabels[r.event] ?? r.event}</h3><Badge variant="outline">{activityStatusLabel(r.status)}</Badge></div>
+        <Button variant="link" className="h-auto max-w-full whitespace-normal p-0 text-left font-medium" onClick={() => onOpenTask(r.task_id)}>{r.title}</Button>
         <p className="text-xs text-muted-foreground">{[r.category, r.pricing_type === 'hourly' ? 'Hourly' : r.pricing_type === 'fixed' ? 'Fixed price' : null, r.worker_name ? `Worker: ${r.worker_name}` : null].filter(Boolean).join(' · ')}</p>
         <p className="break-all text-xs text-muted-foreground">Task {r.task_id}</p>
-        <time className="mt-1 block text-xs text-muted-foreground" dateTime={r.created_at}>{new Date(r.created_at).toLocaleString()}</time>
+        <time className="block pt-1 text-xs text-muted-foreground" dateTime={r.created_at}>{new Date(r.created_at).toLocaleString()}</time>
       </div>
-      {r.transaction && <Button variant="outline" size="sm" onClick={() => setTransaction(r)}><Receipt aria-hidden="true" />Transaction details</Button>}
+      {r.transaction && <div className="pt-1"><Button variant="outline" size="sm" onClick={() => setTransaction(r)}><Receipt aria-hidden="true" />Transaction details</Button></div>}
     </article>)}</div>
     {total > 30 && <div className="flex flex-wrap items-center justify-between gap-3"><Button variant="outline" disabled={page === 0 || query.isFetching} onClick={() => setPage(page - 1)}>Previous</Button><p className="text-sm">Page {page + 1} of {Math.ceil(total / 30)}</p><Button variant="outline" disabled={(page + 1) * 30 >= total || query.isFetching} onClick={() => setPage(page + 1)}>Next</Button></div>}
     <Dialog open={!!transaction} onOpenChange={o => { if (!o) setTransaction(null); }}>
