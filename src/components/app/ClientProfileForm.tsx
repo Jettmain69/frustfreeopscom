@@ -19,6 +19,7 @@ export function ClientProfileForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const set = (key: keyof typeof form, value: string) => setForm(old => ({ ...old, [key]: value }));
+  const reset = () => { setForm({ business_name: profile?.business_name ?? "", industry: profile?.industry ?? "", business_description: profile?.business_description ?? "", typical_needs: profile?.typical_needs ?? "" }); setError(""); };
   const save = async (e: FormEvent) => {
     e.preventDefault();
     const problem = clientProfileError(form);
@@ -43,7 +44,7 @@ export function ClientProfileForm() {
         <div className="space-y-2"><Label htmlFor="client-description">Business description</Label><Textarea id="client-description" rows={4} maxLength={L.descriptionMax} value={form.business_description} onChange={e => set("business_description", e.target.value)} placeholder="What you or your business does, and who for." /><p className="text-xs text-muted-foreground">At least {L.descriptionMin} characters to count towards your profile.</p></div>
         <div className="space-y-2"><Label htmlFor="client-needs">Typical outsourcing requirements</Label><Textarea id="client-needs" rows={4} maxLength={L.needsMax} value={form.typical_needs} onChange={e => set("typical_needs", e.target.value)} placeholder="The kind of work you usually need done, how often, and any tools you use." /><p className="text-xs text-muted-foreground">At least {L.needsMin} characters to count towards your profile.</p></div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" disabled={busy}>{busy && <LoaderCircle className="animate-spin" aria-hidden="true" />}Save profile</Button>
+        <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>{busy && <LoaderCircle className="animate-spin" aria-hidden="true" />}{busy ? "Saving…" : "Save Changes"}</Button><Button type="button" variant="outline" disabled={busy} onClick={reset}>Cancel</Button><Button type="button" variant="ghost" disabled={busy} onClick={reset}>Reset</Button></div>
       </form>
       <ClientCompletionTracker profile={profile} className="self-start" />
     </div>

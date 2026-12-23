@@ -6,7 +6,7 @@ import { sendPush, vapidKeys, type VapidKeys } from './webpush.ts'
 // GET  -> the public key browsers need to subscribe (safe to share).
 // POST -> either the database asking to deliver one notification row (x-push-token), or a signed-in member's own test push.
 const SUBJECT = 'https://frustfreeops.com'
-const Deliver = z.object({ source: z.enum(['task', 'quote', 'direct']), id: z.string().uuid() })
+const Deliver = z.object({ source: z.enum(['task', 'quote', 'direct', 'account']), id: z.string().uuid() })
 const Test = z.object({ test: z.literal(true) })
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
@@ -45,7 +45,7 @@ async function deliver(admin: Admin, userId: string, message: Message) {
   return { devices: devices?.length ?? 0, sent }
 }
 
-async function messageFor(admin: Admin, source: 'task' | 'quote' | 'direct', id: string): Promise<{ userId: string; message: Message } | null> {
+async function messageFor(admin: Admin, source: 'task' | 'quote' | 'direct' | 'account', id: string): Promise<{ userId: string; message: Message } | null> {
   if (source === 'task') {
     const { data } = await admin.from('worker_notifications').select('worker_id,task_id,title,body,read_at,cleared_at').eq('id', id).maybeSingle()
     if (!data || data.read_at || data.cleared_at) return null
@@ -55,6 +55,12 @@ async function messageFor(admin: Admin, source: 'task' | 'quote' | 'direct', id:
     const { data } = await admin.from('quote_notifications').select('user_id,title,body,read_at,cleared_at').eq('id', id).maybeSingle()
     if (!data || data.read_at || data.cleared_at) return null
     return { userId: data.user_id as string, message: { title: cut(data.title, 120), body: cut(data.body, 300), url: '/quotes', tag: `quote-${id}` } }
+  }
+  if (source === 'account') {
+    const { data } = await admin.from('account_notifications').select('user_id,title,body,link,read_at,cleared_at').eq('id', id).maybeSingle()
+    if (!data || data.read_at || data.cleared_at) return null
+    const link = String(data.link ?? '')
+    return { userId: data.user_id as string, message: { title: cut(data.title, 120), body: cut(data.body, 300), url: /^\/[a-z0-9/_#?=&-]*$/i.test(link) ? link : '/dashboard', tag: `account-${id}` } }
   }
   const { data } = await admin.from('direct_messages').select('member_id,from_staff,read_at').eq('id', id).maybeSingle()
   if (!data || !data.from_staff || data.read_at) return null

@@ -30,10 +30,12 @@ import { usePayoutGate } from "@/hooks/use-payout-gate";
 import { PayoutSetupNotice } from "./PayoutSetupNotice";
 import { PostExpiryCountdown } from "@/components/tasks/PostExpiryCountdown";
 import { postExpiresAt } from "@/lib/tasks";
+import { Repeat } from "lucide-react";
+import { recurrenceLabel } from "@/lib/client-tools";
 
 type BoardTask = {
   id: string; title: string; description: string; category: string; price: number; deadline: string | null; created_at: string; tags: string[] | null;
-  client_name: string; client_avatar_url: string | null; is_funded: boolean; awaiting_decision: boolean; declined?: boolean; client_last_seen_at?: string | null; urgent?: boolean; has_plan?: boolean; pricing_type?: string; hourly_rate?: number | null; max_hours?: number | null;
+  client_name: string; client_avatar_url: string | null; is_funded: boolean; awaiting_decision: boolean; declined?: boolean; client_last_seen_at?: string | null; urgent?: boolean; has_plan?: boolean; recurring?: { frequency: string; interval_days: number } | null; pricing_type?: string; hourly_rate?: number | null; max_hours?: number | null;
 };
 
 const SORTS = TASK_SORTS.filter(option => option.value !== "default");
@@ -199,6 +201,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
             <div className="flex items-start justify-between gap-3">{poster(t)}{funded(t)}</div>
             {fast && t.urgent && <Badge className="mt-4 w-fit gap-1"><Zap className="h-3 w-3" aria-hidden="true" />{URGENT_TAG}</Badge>}
             {hiring.data?.[t.id] && <HiringBadges call={hiring.data[t.id].call} />}
+            {t.recurring && <Badge variant="outline" className="mt-3 w-fit gap-1 border-primary/30 text-primary"><Repeat className="h-3 w-3" aria-hidden="true" />Recurring · {recurrenceLabel(t.recurring.frequency, t.recurring.interval_days)}</Badge>}
             <h3 className={fast && t.urgent ? "mt-2 break-words text-lg font-semibold" : "mt-4 break-words text-lg font-semibold"}>{t.title}</h3>
             <p className="mt-2 line-clamp-4 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{t.description}</p>
             <button type="button" onClick={() => setDetails(t)} className="mt-1 self-start text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">View full details</button>
@@ -220,6 +223,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
           <p className="whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{details.description}</p>
           {!!details.tags?.length && <div className="flex flex-wrap gap-2">{details.tags.map(tag => <Badge key={tag} variant="secondary">{tag}</Badge>)}</div>}
           {hiring.data?.[details.id] && <HiringBadges call={hiring.data[details.id].call} />}
+          {details.recurring && <p className="flex items-start gap-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"><Repeat className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" /><span><strong>Recurring project · {recurrenceLabel(details.recurring.frequency, details.recurring.interval_days)}.</strong> The client posts this work on a schedule. Each posting is its own paid project with its own deadline, so taking this one covers this posting only.</span></p>}
           {details.has_plan && <TaskPublicPlan taskId={details.id} />}
           <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4">
             <div className="space-y-1"><p className="text-xl font-semibold text-primary">{priceText(details)}</p>{due(details)}</div>

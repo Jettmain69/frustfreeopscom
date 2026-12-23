@@ -7,6 +7,7 @@ import { ACCOUNT_REFRESH_MS, APP_WIDE_REFRESH_MS, FALLBACK_REFRESH_MS } from "@/
 import { needsSecondStep } from "@/lib/two-factor";
 import { TwoFactorChallenge } from "@/components/app/TwoFactorChallenge";
 import { AccessRevoked } from "@/components/app/AccessRevoked";
+import { AccountDeactivated } from "@/components/app/AccountDeactivated";
 import { TermsGate, WelcomeDialog } from "@/components/app/TermsGate";
 import { needsTermsAcceptance } from "@/lib/terms";
 import { useLocation } from "react-router-dom";
@@ -67,6 +68,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setTeamRole(teamResult.error ? null : teamResult.data);
       setSecondStepPending(needsSecondStep(levelResult.data?.currentLevel, levelResult.data?.nextLevel));
       setLoading(false);
+      // Each real sign-in session is written once to the member's own sign-in history.
+      if (profileResult.data) void supabase.rpc("account_settings", { action: "record_login" }).then(() => undefined, () => undefined);
     };
 
     // onAuthStateChange fires INITIAL_SESSION from local storage, so no extra network round-trip is needed.
@@ -129,6 +132,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const acceptTerms = async () => { await refreshProfile(); setWelcome(true); };
   const screen = ready && profile?.access_revoked ? <AccessRevoked banned={Boolean(profile.banned_at)} />
     : ready && secondStepPending ? <TwoFactorChallenge onVerified={() => setSecondStepPending(false)} />
+    : ready && profile?.deactivated_at && pathname !== "/reset-password" ? <AccountDeactivated since={profile.deactivated_at} onReactivated={refreshProfile} />
     : ready && needsTermsAcceptance(profile) && pathname !== "/reset-password" ? <TermsGate onAccepted={acceptTerms} />
     : <>{children}{user && welcome && <WelcomeDialog role={role} onClose={() => setWelcome(false)} />}</>;
   return <AuthContext.Provider value={value}>{screen}</AuthContext.Provider>;

@@ -24,6 +24,8 @@ interface EmailChangeEmailProps {
   email: string
   newEmail: string
   confirmationUrl: string
+  // Six-digit code for confirming inside Settings instead of following the link.
+  token?: string
 }
 
 export const EmailChangeEmail = ({
@@ -31,6 +33,7 @@ export const EmailChangeEmail = ({
   oldEmail,
   newEmail,
   confirmationUrl,
+  token,
 }: EmailChangeEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head>
@@ -58,6 +61,11 @@ export const EmailChangeEmail = ({
         <Button className="dm-btn" style={button} href={confirmationUrl}>
           Confirm Email Change
         </Button>
+        {token ? (
+          <Text style={text}>
+            Or enter this code in Settings → Personal Information: <strong>{token}</strong>
+          </Text>
+        ) : null}
         <Text style={footer}>
           If you didn't request this change, please secure your account
           immediately.

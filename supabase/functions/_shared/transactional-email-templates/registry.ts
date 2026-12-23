@@ -14,6 +14,7 @@ import { template as notification } from './notification.tsx'
 import { template as supportReply } from './support-reply.tsx'
 import { template as teamMessage } from './team-message.tsx'
 import { template as foundingWelcome } from './founding-welcome.tsx'
+import { template as verificationCode } from './verification-code.tsx'
 
 /** Template registry: maps template names to their React Email components. */
 export const TEMPLATES: Record<string, TemplateEntry> = {
@@ -22,4 +23,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'team-message': teamMessage,
   'support-reply': supportReply,
   'founding-welcome': foundingWelcome,
+  'verification-code': verificationCode,
 }

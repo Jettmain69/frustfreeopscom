@@ -30,6 +30,7 @@ export function ProfessionalProfileForm() {
     if (!result.error) { setTags(result.tags); setTagInput(""); }
     return result;
   };
+  const reset = () => { setBio(profile?.bio ?? ""); setUrl(profile?.portfolio_url ?? ""); setYears(profile?.years_experience != null ? String(profile.years_experience) : ""); setTags(profile?.skills ?? []); setTagInput(""); setError(""); };
   const save = async (e: FormEvent) => {
     e.preventDefault();
     const y = years.trim() === "" ? null : Number(years);
@@ -59,7 +60,7 @@ export function ProfessionalProfileForm() {
         <div className="flex gap-2"><Input id="pp-tag" maxLength={40} placeholder="e.g. Video Editor" value={tagInput} onChange={e => setTagInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); addTag(tagInput); } }} /><Button type="button" variant="outline" onClick={() => addTag(tagInput)}><Plus />Add</Button></div>
         <AiSuggestionChips add label="Suggested skills" suggestions={ai.failed ? skillSuggestions(tags, tagInput) : ai.suggestions} loading={ai.loading} onPick={addTag} />
       </div>
-      <Button type="submit" disabled={busy}>{busy && <LoaderCircle className="animate-spin" />}Save profile</Button>
+      <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>{busy && <LoaderCircle className="animate-spin" />}{busy ? "Saving…" : "Save Changes"}</Button><Button type="button" variant="outline" disabled={busy} onClick={reset}>Cancel</Button><Button type="button" variant="ghost" disabled={busy} onClick={reset}>Reset</Button></div>
     </form>
   </section>;
 }

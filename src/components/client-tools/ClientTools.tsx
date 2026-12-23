@@ -35,7 +35,7 @@ export function TaskTemplatesButton() {
         if (profile?.plan === 'pro') navigate('/client-tools?tool=templates');
         else { setError(''); setOpen(true); }
       }}>
-        <ClipboardList aria-hidden="true" /> Task Templates <ProTag className="border border-primary-foreground/40" />
+        <ClipboardList aria-hidden="true" /> Task Templates {profile?.plan !== 'pro' && <ProTag className="border border-primary-foreground/40" />}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="workspace-theme max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-lg border-border bg-card text-card-foreground">
@@ -61,6 +61,9 @@ export function TaskTemplatesButton() {
 export function ClientTools() {
   const query = useClientToolsSummary();
   const spending = useSpending();
+  const { profile } = useAuth();
+  // A Pro member has already unlocked these tools, so the Pro marker would only repeat what they know.
+  const isPro = profile?.plan === 'pro';
   const month = new Date().toISOString().slice(0, 7);
   const monthTotal = (spending.data ?? []).filter(r => r.currency === 'USD' && r.at.slice(0, 7) === month).reduce((s, r) => s + Number(r.amount), 0);
   const cards = [
@@ -80,7 +83,7 @@ export function ClientTools() {
           <Button asChild key={c.name} variant="outline" className="h-auto min-w-0 justify-start whitespace-normal bg-card p-4 text-left">
             <Link to={c.to}>
               <div className="w-full min-w-0">
-                <div className="flex items-center justify-between gap-2"><c.icon className="h-5 w-5 text-primary" />{c.pro ? <ProTag /> : <ArrowUpRight className="h-4 w-4 text-muted-foreground" />}</div>
+                <div className="flex items-center justify-between gap-2"><c.icon className="h-5 w-5 text-primary" />{c.pro && !isPro ? <ProTag /> : <ArrowUpRight className="h-4 w-4 text-muted-foreground" />}</div>
                 <p className="mt-3 break-words font-semibold">{c.name}</p>
                 <p className="mt-1 text-xs font-normal text-muted-foreground"><span className="font-semibold tabular-nums text-foreground">{c.value ?? '—'}</span> {c.label}</p>
               </div>

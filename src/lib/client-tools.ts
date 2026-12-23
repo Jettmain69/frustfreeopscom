@@ -77,3 +77,22 @@ export function transactionAmounts(t: ActivityTransaction | null) {
   if (t.received != null) rows.push({ label: 'Amount received', amount: Number(t.received) });
   return rows;
 }
+
+/** "Weekly", "Every 3 days": how a recurring schedule is described on cards for both clients and workers. */
+export const recurrenceLabel = (frequency: string, intervalDays: number) => frequency === 'custom' ? `Every ${intervalDays} ${intervalDays === 1 ? 'day' : 'days'}` : frequency === 'daily' ? 'Daily' : frequency === 'weekly' ? 'Weekly' : frequency === 'monthly' ? 'Monthly' : frequency;
+
+/**
+ * The deadline offered when a recurring posting is reviewed, as the local "yyyy-MM-ddTHH:mm" the posting form expects.
+ * Each posting is due when the next one starts. A posting reviewed late keeps the same working time, counted from now, so the deadline is never in the past.
+ */
+export function occurrenceDeadline(scheduledAt: string | null, deadlineAt: string | null, now = new Date()): string {
+  if (!deadlineAt) return '';
+  const due = new Date(deadlineAt);
+  if (Number.isNaN(due.getTime())) return '';
+  const start = scheduledAt ? new Date(scheduledAt) : null;
+  const hour = 3_600_000;
+  const length = start && !Number.isNaN(start.getTime()) ? Math.max(due.getTime() - start.getTime(), hour) : 24 * hour;
+  const chosen = due.getTime() - now.getTime() >= hour ? due : new Date(now.getTime() + length);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${chosen.getFullYear()}-${pad(chosen.getMonth() + 1)}-${pad(chosen.getDate())}T${pad(chosen.getHours())}:${pad(chosen.getMinutes())}`;
+}

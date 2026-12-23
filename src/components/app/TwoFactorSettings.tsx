@@ -17,6 +17,7 @@ export function TwoFactorSettings() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [disabling, setDisabling] = useState(false);
   const load = useCallback(async () => {
     const { data } = await supabase.auth.mfa.listFactors();
     setActiveId(data?.totp?.find(f => f.status === "verified")?.id ?? null);
@@ -46,11 +47,16 @@ export function TwoFactorSettings() {
   };
   const cancel = async () => { if (setup) await supabase.auth.mfa.unenroll({ factorId: setup.factorId }); setSetup(null); setError(""); };
   const turnOff = async () => {
-    if (!activeId || !window.confirm("Turn off 2-step sign-in? Your account will be protected by your password only.")) return;
+    if (!activeId) return;
+    if (!isAuthenticatorCode(code)) { setError("Enter the 6-digit code from your authenticator app to turn this off."); return; }
     setBusy(true); setError("");
+    // A current code proves the person switching it off still holds the authenticator.
+    const { error: wrong } = await supabase.auth.mfa.challengeAndVerify({ factorId: activeId, code: code.trim() });
+    if (wrong) { setBusy(false); setError("That code is not right. Check your app and try again."); return; }
     const { error: e } = await supabase.auth.mfa.unenroll({ factorId: activeId });
     setBusy(false);
     if (e) { setError(e.message); return; }
+    setDisabling(false); setCode("");
     await supabase.auth.refreshSession(); await load();
     toast({ title: "2-step sign-in is off" });
   };
@@ -67,7 +73,10 @@ export function TwoFactorSettings() {
         <div className="space-y-2"><Label htmlFor="totp-setup-code">2. Enter the 6-digit code the app shows</Label><Input id="totp-setup-code" className="w-40 tracking-widest" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ""))} /></div>
         <div className="flex gap-2"><Button disabled={busy} onClick={() => void confirm()}>{busy && <LoaderCircle className="animate-spin" />}Turn on</Button><Button variant="outline" disabled={busy} onClick={() => void cancel()}>Cancel</Button></div>
       </div>
-      : activeId ? <Button className="mt-4" variant="outline" disabled={busy} onClick={() => void turnOff()}>Turn off 2-step sign-in</Button>
+      : activeId ? (disabling ? <div className="mt-4 space-y-3">
+          <div className="space-y-2"><Label htmlFor="totp-off-code">Enter a current code from your authenticator app to turn 2-step sign-in off</Label><Input id="totp-off-code" className="w-40 tracking-widest" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ""))} /></div>
+          <div className="flex gap-2"><Button variant="destructive" disabled={busy} onClick={() => void turnOff()}>{busy && <LoaderCircle className="animate-spin" />}Turn off</Button><Button variant="outline" disabled={busy} onClick={() => { setDisabling(false); setCode(""); setError(""); }}>Cancel</Button></div>
+        </div> : <div className="mt-4 space-y-2"><Button variant="outline" disabled={busy} onClick={() => { setError(""); setCode(""); setDisabling(true); }}>Turn off 2-step sign-in</Button><p className="text-xs text-muted-foreground">Lost your authenticator? There are no backup codes, so contact Customer Support and our team will verify you before removing it.</p></div>)
       : <Button className="mt-4" disabled={busy} onClick={() => void start()}>{busy && <LoaderCircle className="animate-spin" />}Set up authenticator app</Button>}
   </section>;
 }

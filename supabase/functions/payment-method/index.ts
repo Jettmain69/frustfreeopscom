@@ -1,0 +1,43 @@
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
+import { createClient } from 'npm:@supabase/supabase-js@2'
+import { z } from 'npm:zod@3'
+import { whop, whopKey } from '../_shared/whop-payouts.ts'
+
+// Shows the signed-in client the masked details of their own saved card, read from Whop.
+// Card numbers never reach FrustFreeOps: only the brand, last four digits and expiry Whop returns are passed on, and nothing is stored.
+const Body = z.object({ action: z.literal('get') })
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+const num = (v: unknown) => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : null }
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
+  const auth = req.headers.get('Authorization')
+  if (!auth?.startsWith('Bearer ')) return json({ error: 'Unauthorized' }, 401)
+  const url = Deno.env.get('SUPABASE_URL') ?? ''
+  const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY') ?? '', { global: { headers: { Authorization: auth } } })
+  const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7))
+  if (authError || !claims?.claims?.sub || claims.claims.role !== 'authenticated') return json({ error: 'Unauthorized' }, 401)
+  const parsed = Body.safeParse(await req.json().catch(() => null))
+  if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
+  const userId = claims.claims.sub as string
+  const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
+  const [{ data: profile }, { data: method }] = await Promise.all([
+    admin.from('profiles').select('payment_method_on_file').eq('user_id', userId).maybeSingle(),
+    admin.from('client_payment_methods').select('whop_payment_method_id').eq('user_id', userId).maybeSingle(),
+  ])
+  const onFile = Boolean(profile?.payment_method_on_file)
+  const id = method?.whop_payment_method_id as string | undefined
+  const key = Deno.env.get('WHOP_API_KEY') || whopKey()
+  if (!onFile || !id || !key) return json({ on_file: onFile, card: null })
+  try {
+    const found = await whop(`/payment_methods/${encodeURIComponent(id)}`, key) as Record<string, unknown>
+    const card = (found.card ?? found) as Record<string, unknown>
+    const last4 = String(card.last4 ?? card.last_four ?? '')
+    // Without the last four digits there is nothing safe to show, so the screen says details are unavailable.
+    if (!/^\d{4}$/.test(last4)) return json({ on_file: true, card: null })
+    return json({ on_file: true, card: { brand: typeof card.brand === 'string' ? card.brand.slice(0, 30) : null, last4, exp_month: num(card.exp_month), exp_year: num(card.exp_year) } })
+  } catch {
+    return json({ on_file: true, card: null })
+  }
+})

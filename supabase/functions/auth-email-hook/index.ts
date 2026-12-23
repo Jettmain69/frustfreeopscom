@@ -172,6 +172,7 @@ const handler = createAuthEmailHandler({
           email: data.email,
           newEmail: data.new_email ?? '',
           confirmationUrl: data.url,
+          token: data.token ?? '',
         }),
     },
     reauthentication: {

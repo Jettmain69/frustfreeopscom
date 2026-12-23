@@ -14,6 +14,175 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_addresses: {
+        Row: {
+          city: string
+          country: string
+          created_at: string
+          id: string
+          is_primary: boolean
+          kind: string
+          label: string | null
+          line1: string
+          line2: string | null
+          postal_code: string | null
+          recipient: string | null
+          region: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          city: string
+          country: string
+          created_at?: string
+          id?: string
+          is_primary?: boolean
+          kind: string
+          label?: string | null
+          line1: string
+          line2?: string | null
+          postal_code?: string | null
+          recipient?: string | null
+          region?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          city?: string
+          country?: string
+          created_at?: string
+          id?: string
+          is_primary?: boolean
+          kind?: string
+          label?: string | null
+          line1?: string
+          line2?: string | null
+          postal_code?: string | null
+          recipient?: string | null
+          region?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      account_deletion_requests: {
+        Row: {
+          id: string
+          reason: string | null
+          requested_at: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          reason?: string | null
+          requested_at?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+          verified_at: string
+        }
+        Update: {
+          id?: string
+          reason?: string | null
+          requested_at?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: []
+      }
+      account_notifications: {
+        Row: {
+          body: string
+          cleared_at: string | null
+          created_at: string
+          id: string
+          in_app: boolean
+          kind: string
+          link: string
+          read_at: string | null
+          ref: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          cleared_at?: string | null
+          created_at?: string
+          id?: string
+          in_app?: boolean
+          kind: string
+          link?: string
+          read_at?: string | null
+          ref: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          cleared_at?: string | null
+          created_at?: string
+          id?: string
+          in_app?: boolean
+          kind?: string
+          link?: string
+          read_at?: string | null
+          ref?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      account_otps: {
+        Row: {
+          attempts: number
+          code_hash: string
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          purpose: string
+          user_id: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code_hash: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          purpose: string
+          user_id: string
+          verified_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          purpose?: string
+          user_id?: string
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       admin_activity_log: {
         Row: {
           action_type: string
@@ -55,6 +224,25 @@ export type Database = {
         }
         Update: {
           email?: string
+        }
+        Relationships: []
+      }
+      blocked_accounts: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
         }
         Relationships: []
       }
@@ -241,6 +429,7 @@ export type Database = {
           client_id: string
           configuration: NonNullable<Json>
           created_at: string
+          deadline_at: string | null
           id: string
           occurrence_index: number | null
           post_id: string | null
@@ -257,6 +446,7 @@ export type Database = {
           client_id: string
           configuration: NonNullable<Json>
           created_at?: string
+          deadline_at?: string | null
           id?: string
           occurrence_index?: number | null
           post_id?: string | null
@@ -272,6 +462,7 @@ export type Database = {
           client_id?: string
           configuration?: NonNullable<Json>
           created_at?: string
+          deadline_at?: string | null
           id?: string
           occurrence_index?: number | null
           post_id?: string | null
@@ -1090,6 +1281,34 @@ export type Database = {
           },
         ]
       }
+      login_activity: {
+        Row: {
+          country: string | null
+          id: string
+          session_id: string
+          signed_in_at: string
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          country?: string | null
+          id?: string
+          session_id: string
+          signed_in_at?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          country?: string | null
+          id?: string
+          session_id?: string
+          signed_in_at?: string
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       milestone_reviews: {
         Row: {
           attachment_name: string | null
@@ -1573,28 +1792,37 @@ export type Database = {
           banned_at: string | null
           banned_by: string | null
           banned_reason: string | null
+          billing_details: NonNullable<Json>
           bio: string | null
           business_description: string | null
           business_name: string | null
           city: string | null
           country: string | null
           created_at: string
+          deactivated_at: string | null
           email: string
+          first_name: string | null
           identity_verification_status: string
           industry: string | null
+          last_name: string | null
           last_seen_at: string | null
           name: string
+          notification_preferences: NonNullable<Json>
           other_tasks: string | null
           payment_method_on_file: boolean
           payout_preference: string
           phone: string | null
+          phone_verified_at: string | null
           plan: string
           portfolio_url: string | null
+          privacy_preferences: NonNullable<Json>
           pro_upsell_daily_count: number
           pro_upsell_day: string | null
           pro_upsell_last_dismissed_at: string | null
           pro_upsell_last_shown_at: string | null
+          profile_visibility: string
           rating_avg: number
+          show_online_status: boolean
           skills: string[]
           state: string | null
           terms_accepted_at: string | null
@@ -1622,28 +1850,37 @@ export type Database = {
           banned_at?: string | null
           banned_by?: string | null
           banned_reason?: string | null
+          billing_details?: NonNullable<Json>
           bio?: string | null
           business_description?: string | null
           business_name?: string | null
           city?: string | null
           country?: string | null
           created_at?: string
+          deactivated_at?: string | null
           email: string
+          first_name?: string | null
           identity_verification_status?: string
           industry?: string | null
+          last_name?: string | null
           last_seen_at?: string | null
           name: string
+          notification_preferences?: NonNullable<Json>
           other_tasks?: string | null
           payment_method_on_file?: boolean
           payout_preference?: string
           phone?: string | null
+          phone_verified_at?: string | null
           plan?: string
           portfolio_url?: string | null
+          privacy_preferences?: NonNullable<Json>
           pro_upsell_daily_count?: number
           pro_upsell_day?: string | null
           pro_upsell_last_dismissed_at?: string | null
           pro_upsell_last_shown_at?: string | null
+          profile_visibility?: string
           rating_avg?: number
+          show_online_status?: boolean
           skills?: string[]
           state?: string | null
           terms_accepted_at?: string | null
@@ -1670,28 +1907,37 @@ export type Database = {
           banned_at?: string | null
           banned_by?: string | null
           banned_reason?: string | null
+          billing_details?: NonNullable<Json>
           bio?: string | null
           business_description?: string | null
           business_name?: string | null
           city?: string | null
           country?: string | null
           created_at?: string
+          deactivated_at?: string | null
           email?: string
+          first_name?: string | null
           identity_verification_status?: string
           industry?: string | null
+          last_name?: string | null
           last_seen_at?: string | null
           name?: string
+          notification_preferences?: NonNullable<Json>
           other_tasks?: string | null
           payment_method_on_file?: boolean
           payout_preference?: string
           phone?: string | null
+          phone_verified_at?: string | null
           plan?: string
           portfolio_url?: string | null
+          privacy_preferences?: NonNullable<Json>
           pro_upsell_daily_count?: number
           pro_upsell_day?: string | null
           pro_upsell_last_dismissed_at?: string | null
           pro_upsell_last_shown_at?: string | null
+          profile_visibility?: string
           rating_avg?: number
+          show_online_status?: boolean
           skills?: string[]
           state?: string | null
           terms_accepted_at?: string | null
@@ -2077,6 +2323,7 @@ export type Database = {
           cleared_at: string | null
           created_at: string
           id: string
+          in_app: boolean
           kind: string
           quote_request_id: string
           read_at: string | null
@@ -2090,6 +2337,7 @@ export type Database = {
           cleared_at?: string | null
           created_at?: string
           id?: string
+          in_app?: boolean
           kind: string
           quote_request_id: string
           read_at?: string | null
@@ -2102,6 +2350,7 @@ export type Database = {
           cleared_at?: string | null
           created_at?: string
           id?: string
+          in_app?: boolean
           kind?: string
           quote_request_id?: string
           read_at?: string | null
@@ -3967,6 +4216,7 @@ export type Database = {
           cleared_at: string | null
           created_at: string
           id: string
+          in_app: boolean
           kind: string
           negotiation_id: string | null
           read_at: string | null
@@ -3980,6 +4230,7 @@ export type Database = {
           cleared_at?: string | null
           created_at?: string
           id?: string
+          in_app?: boolean
           kind: string
           negotiation_id?: string | null
           read_at?: string | null
@@ -3992,6 +4243,7 @@ export type Database = {
           cleared_at?: string | null
           created_at?: string
           id?: string
+          in_app?: boolean
           kind?: string
           negotiation_id?: string | null
           read_at?: string | null
@@ -4054,6 +4306,13 @@ export type Database = {
         }
       }
       accept_terms: { Args: Record<PropertyKey, never>; Returns: string }
+      account_export: { Args: { _uid: string }; Returns: Json }
+      account_obligations: { Args: { _uid: string }; Returns: Json }
+      account_settings: {
+        Args: { action: string; payload?: Json }
+        Returns: Json
+      }
+      account_settings_view: { Args: { _uid: string }; Returns: Json }
       activate_task_blueprint_internal: {
         Args: { _task_id: string }
         Returns: undefined
@@ -4134,6 +4393,10 @@ export type Database = {
       admin_ban_user: {
         Args: { _reason: string; _user_id: string }
         Returns: undefined
+      }
+      admin_deletion_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       admin_direct_threads: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_dto_waitlist: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -4316,6 +4579,10 @@ export type Database = {
       admin_revenue_overview: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      admin_review_deletion_request: {
+        Args: { _decision: string; _id: string; _note?: string }
+        Returns: undefined
       }
       admin_review_founding_member: {
         Args: { _reason: string; _restore: boolean; _user: string }
@@ -4825,6 +5092,7 @@ export type Database = {
       }
       can_read_negotiation: { Args: { _id: string }; Returns: boolean }
       can_read_task_thread: { Args: { _task_id: string }; Returns: boolean }
+      can_view_profile: { Args: { _target: string }; Returns: boolean }
       cancellation_fee_rate: {
         Args: { _assigned_at: string; _at: string; _deadline: string }
         Returns: number
@@ -5794,6 +6062,10 @@ export type Database = {
         Args: { _new: Json; _old: Json; _op: string; _src: string }
         Returns: string
       }
+      email_copy_recipient_base: {
+        Args: { _new: Json; _old: Json; _op: string; _src: string }
+        Returns: string
+      }
       email_refire_window: { Args: Record<PropertyKey, never>; Returns: string }
       expire_dashtask_posts: {
         Args: Record<PropertyKey, never>
@@ -5893,6 +6165,7 @@ export type Database = {
         Returns: undefined
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_blocked_between: { Args: { _a: string; _b: string }; Returns: boolean }
       is_drive_link: { Args: { _url: string }; Returns: boolean }
       is_finance_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_push_endpoint: { Args: { _url: string }; Returns: boolean }
@@ -6083,6 +6356,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      mark_account_notifications: {
+        Args: { _clear?: boolean; _id?: string }
+        Returns: undefined
+      }
       mark_all_worker_notifications_read: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -6193,6 +6470,7 @@ export type Database = {
         Args: { _notification_id: string }
         Returns: undefined
       }
+      members_connected: { Args: { _a: string; _b: string }; Returns: boolean }
       message_contact_flags: { Args: { _body: string }; Returns: string[] }
       milestone_eligible: { Args: { _price: number }; Returns: boolean }
       milestone_max_price: { Args: Record<PropertyKey, never>; Returns: number }
@@ -6220,6 +6498,26 @@ export type Database = {
         Returns: Json
       }
       normalized_task_tags: { Args: { _tags: string[] }; Returns: string[] }
+      notification_allowed: {
+        Args: { _channel: string; _kind: string; _user: string }
+        Returns: boolean
+      }
+      notification_category: { Args: { _kind: string }; Returns: string }
+      notification_category_keys: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      notify_account: {
+        Args: {
+          _body: string
+          _kind: string
+          _link: string
+          _ref: string
+          _title: string
+          _user: string
+        }
+        Returns: undefined
+      }
       offer_revision_round: {
         Args: { _note: string; _task_id: string; _url?: string }
         Returns: {
@@ -6618,6 +6916,31 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      prepare_recurring_occurrence: {
+        Args: { _schedule_id: string }
+        Returns: {
+          cleared_at: string | null
+          client_id: string
+          configuration: NonNullable<Json>
+          created_at: string
+          deadline_at: string | null
+          id: string
+          occurrence_index: number | null
+          post_id: string | null
+          read_at: string | null
+          schedule_id: string | null
+          scheduled_at: string | null
+          source_task_id: string | null
+          status: string
+          task_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "client_task_drafts"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       preview_recurring_occurrences: {
         Args: {
           _end_local?: string
@@ -6630,6 +6953,7 @@ export type Database = {
         }
         Returns: Json
       }
+      profile_discoverable: { Args: { _target: string }; Returns: boolean }
       propose_extra_charge: {
         Args: { _amount: number; _description: string; _task_id: string }
         Returns: {

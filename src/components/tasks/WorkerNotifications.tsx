@@ -10,13 +10,13 @@ import { taskNotificationHref } from '@/lib/task-messages';
 
 /** The notification rows, with Mark all read and Clear all always on show for clients and workers alike. With onOpenTask the task actions open the chat in place; otherwise onGoToTasks leads to the tasks page. */
 export function NotificationsList({ onOpenTask, onGoToTasks, onNavigate }: { onOpenTask?: (taskId: string) => Promise<void> | void; onGoToTasks?: () => void; onNavigate?: () => void }) {
-  const { foundingNotice, markFoundingRead, notifications, reminders, quoteNotifications, draftNotifications, markDraftRead, unread, failed, loading, markRead, markQuoteRead, markReminderRead, markAllRead, clearAll } = useNotifications();
+  const { accountNotifications, markAccountRead, foundingNotice, markFoundingRead, notifications, reminders, quoteNotifications, draftNotifications, markDraftRead, unread, failed, loading, markRead, markQuoteRead, markReminderRead, markAllRead, clearAll } = useNotifications();
   const { data: unreadMessages = 0 } = useDirectUnread();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const read = async (id: string) => setError(await markRead(id) ? '' : 'Notification could not be marked as read.');
   const all = async (action: () => Promise<boolean>, failure: string) => { setBusy(true); setError(await action() ? '' : failure); setBusy(false); };
-  const count = notifications.length + reminders.length + quoteNotifications.length + draftNotifications.length + (foundingNotice ? 1 : 0);
+  const count = accountNotifications.length + notifications.length + reminders.length + quoteNotifications.length + draftNotifications.length + (foundingNotice ? 1 : 0);
   return <div className="divide-y divide-border">
     <div className="flex flex-wrap justify-end gap-2 pb-3">
       <Button size="sm" variant="outline" disabled={busy || unread === 0} onClick={() => void all(markAllRead, 'Notifications could not be marked as read.')}><CheckCheck className="h-4 w-4" aria-hidden="true" />Mark all read</Button>
@@ -32,9 +32,16 @@ export function NotificationsList({ onOpenTask, onGoToTasks, onNavigate }: { onO
         {!n.read_at && <Button size="icon" variant="ghost" title="Mark as read" aria-label={`Mark ${n.title} as read`} onClick={() => void markQuoteRead(n.id).then(ok => setError(ok ? '' : 'Notification could not be marked as read.'))}><Check className="h-4 w-4" /></Button>}
       </div>
     </article>)}
+    {accountNotifications.map(n => <article key={n.id} className="flex flex-wrap justify-between gap-3 py-4">
+      <div className="min-w-0"><div className="break-words text-sm font-semibold">{n.title}{!n.read_at && <Badge variant="outline" className="ml-2">New</Badge>}</div><p className="mt-1 break-words text-sm text-muted-foreground">{n.body}</p><time className="mt-1 block text-xs text-muted-foreground" dateTime={n.created_at}>{timestamp(n.created_at)}</time></div>
+      <div className="flex items-center gap-2">
+        <Button size="sm" variant="outline" asChild><Link to={/^\/[a-z0-9/_#?=&-]*$/i.test(n.link) ? n.link : "/dashboard"} onClick={() => { void markAccountRead(n.id); onNavigate?.(); }}>{n.link.startsWith("/wallet") ? "Open Wallet" : "Open project"}</Link></Button>
+        {!n.read_at && <Button size="icon" variant="ghost" title="Mark as read" aria-label={`Mark ${n.title} as read`} onClick={() => void markAccountRead(n.id).then(ok => setError(ok ? '' : 'Notification could not be marked as read.'))}><Check className="h-4 w-4" /></Button>}
+      </div>
+    </article>)}
     {draftNotifications.map(n => <article key={n.id} className="flex flex-wrap justify-between gap-3 py-4"><div className="min-w-0"><div className="break-words text-sm font-semibold">{n.title}{!n.read_at && <Badge variant="outline" className="ml-2">New</Badge>}</div><p className="mt-1 text-sm text-muted-foreground">{n.body}</p><time className="mt-1 block text-xs text-muted-foreground" dateTime={n.created_at}>{timestamp(n.created_at)}</time></div><div className="flex items-center gap-2"><Button size="sm" variant="outline" asChild><Link to="/client-tools?tool=recurring" onClick={onNavigate}>Review Draft</Link></Button>{!n.read_at && <Button size="icon" variant="ghost" title="Mark as read" aria-label={`Mark ${n.title} as read`} onClick={() => void markDraftRead(n.id)}><Check className="h-4 w-4" /></Button>}</div></article>)}
     {unreadMessages > 0 && <article className="flex flex-wrap justify-between gap-3 py-4"><div className="min-w-0"><div className="text-sm font-semibold">New messages<Badge variant="outline" className="ml-2">New</Badge></div><p className="mt-1 text-sm text-muted-foreground">You have {unreadMessages} unread {unreadMessages === 1 ? 'message' : 'messages'} in Messages.</p></div><Button size="sm" variant="outline" asChild><Link to="/messages" onClick={onNavigate}>Open Messages</Link></Button></article>}
-    {!loading && !failed && !unreadMessages && !notifications.length && !reminders.length && !quoteNotifications.length && !draftNotifications.length && !foundingNotice && <p className="py-4 text-sm text-muted-foreground">No notifications yet.</p>}
+    {!loading && !failed && !unreadMessages && !accountNotifications.length && !notifications.length && !reminders.length && !quoteNotifications.length && !draftNotifications.length && !foundingNotice && <p className="py-4 text-sm text-muted-foreground">No notifications yet.</p>}
     {notifications.map(n => <article key={n.id} className="flex flex-wrap justify-between gap-3 py-4">
       <div className="min-w-0"><div className="break-words text-sm font-semibold">{n.title}{!n.read_at && <Badge variant="outline" className="ml-2">New</Badge>}</div><p className="mt-1 text-sm text-muted-foreground">{n.body}</p><time className="mt-1 block text-xs text-muted-foreground" dateTime={n.created_at}>{timestamp(n.created_at)}</time></div>
       <div className="flex items-center gap-2">

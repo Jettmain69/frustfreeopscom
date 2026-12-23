@@ -1086,6 +1086,13 @@
       "when": 1797944330676,
       "tag": "0154_enable_fixed_price_hiring",
       "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1798056307769,
+      "tag": "0155_account_settings_and_recurring",
+      "breakpoints": true
     }
   ]
 }
