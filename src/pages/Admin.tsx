@@ -31,6 +31,7 @@ import { FinanceReconciliation } from '@/components/wallet/FinanceReconciliation
 import { canReconcilePayouts } from '@/lib/payouts';
 import { FlaggedMessages } from '@/components/tasks/FlaggedMessages';
 import { AdminUsers } from '@/components/admin/AdminUsers';
+import { UnverifiedClients } from '@/components/admin/UnverifiedClients';
 import { PricingReview } from '@/components/admin/PricingReview';
 import { TaskPayments } from '@/components/admin/TaskPayments';
 
@@ -142,6 +143,7 @@ export default function Admin() {
   const content: Record<(typeof SECTIONS)[number]['id'], ReactNode> = {
     users: <Views views={[
       { id: 'all', label: 'All users', content: <AdminUsers currentUserId={user.id} /> },
+      { id: 'unverified-clients', label: 'Unverified clients', content: <UnverifiedClients /> },
       { id: 'unverified', label: `Unverified workers (${unverified?.length ?? '—'})`, content: <div className="pt-5"><h2 className="text-xl font-semibold">Unverified workers</h2><div className="mt-4 divide-y divide-border border-y border-border">
         {!unverified ? <p className="py-5 text-sm text-muted-foreground">Loading workers…</p> : !unverified.length && <p className="py-5 text-sm text-muted-foreground">Everyone is verified.</p>}
         {unverified?.map(w => <div key={w.user_id} className="flex flex-wrap items-center justify-between gap-4 py-5 text-sm"><div className="min-w-0"><p className="break-words font-medium">{w.name}</p><p className="break-all text-muted-foreground">{w.email} · ★ {Number(w.rating_avg).toFixed(1)}</p></div><span className="text-muted-foreground">Whop verification required</span></div>)}

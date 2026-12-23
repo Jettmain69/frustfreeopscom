@@ -97,3 +97,16 @@ it('rejects anonymous directory reads and team-role assignments', async () => {
   await expect(directory()).rejects.toThrow('permission denied');
   await expect(db.query('SELECT public.admin_set_team_role($1,\'support\')', [id(3)])).rejects.toThrow('permission denied');
 });
+it('separates unverified and pending clients without including verified clients or workers', async () => {
+  await db.exec('RESET ROLE');
+  await db.query("UPDATE public.user_roles SET role='client' WHERE user_id IN ($1,$2)", [id(2), id(4)]);
+  await db.query("UPDATE public.profiles SET verification_status='pending' WHERE user_id=$1", [id(4)]);
+  await asUser(1);
+  const unverified = await directory('client', 'unverified');
+  const pending = await directory('client', 'pending');
+  expect(unverified.total).toBe(1);
+  expect(unverified.users.map(user => user.user_id)).toEqual([id(1)]);
+  expect(pending.total).toBe(1);
+  expect(pending.users.map(user => user.user_id)).toEqual([id(4)]);
+  expect([...unverified.users, ...pending.users].some(user => user.user_id === id(2))).toBe(false);
+});
