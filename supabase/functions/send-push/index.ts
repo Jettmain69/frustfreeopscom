@@ -46,27 +46,27 @@ async function deliver(admin: Admin, userId: string, message: Message) {
   return { devices: devices?.length ?? 0, sent }
 }
 
-async function messageFor(admin: Admin, source: 'task' | 'quote' | 'direct' | 'account', id: string): Promise<{ userId: string; message: Message } | null> {
+async function messageFor(admin: Admin, source: 'task' | 'quote' | 'direct' | 'account', id: string): Promise<{ userId: string; message: Message; kind: string } | null> {
   if (source === 'task') {
-    const { data } = await admin.from('worker_notifications').select('worker_id,task_id,title,body,read_at,cleared_at').eq('id', id).maybeSingle()
+    const { data } = await admin.from('worker_notifications').select('worker_id,task_id,title,body,kind,read_at,cleared_at').eq('id', id).maybeSingle()
     if (!data || data.read_at || data.cleared_at) return null
-    return { userId: data.worker_id as string, message: { title: cut(data.title, 120), body: cut(data.body, 300), url: '/dashboard', tag: `task-${id}` } }
+    return { userId: data.worker_id as string, kind: String(data.kind), message: { title: cut(data.title, 120), body: cut(data.body, 300), url: '/dashboard', tag: `task-${id}` } }
   }
   if (source === 'quote') {
-    const { data } = await admin.from('quote_notifications').select('user_id,title,body,read_at,cleared_at').eq('id', id).maybeSingle()
+    const { data } = await admin.from('quote_notifications').select('user_id,title,body,kind,read_at,cleared_at').eq('id', id).maybeSingle()
     if (!data || data.read_at || data.cleared_at) return null
-    return { userId: data.user_id as string, message: { title: cut(data.title, 120), body: cut(data.body, 300), url: '/quotes', tag: `quote-${id}` } }
+    return { userId: data.user_id as string, kind: String(data.kind), message: { title: cut(data.title, 120), body: cut(data.body, 300), url: '/quotes', tag: `quote-${id}` } }
   }
   if (source === 'account') {
-    const { data } = await admin.from('account_notifications').select('user_id,title,body,link,read_at,cleared_at').eq('id', id).maybeSingle()
+    const { data } = await admin.from('account_notifications').select('user_id,title,body,link,kind,read_at,cleared_at').eq('id', id).maybeSingle()
     if (!data || data.read_at || data.cleared_at) return null
     const link = String(data.link ?? '')
-    return { userId: data.user_id as string, message: { title: cut(data.title, 120), body: cut(data.body, 300), url: /^\/[a-z0-9/_#?=&-]*$/i.test(link) ? link : '/dashboard', tag: `account-${id}` } }
+    return { userId: data.user_id as string, kind: String(data.kind), message: { title: cut(data.title, 120), body: cut(data.body, 300), url: /^\/[a-z0-9/_#?=&-]*$/i.test(link) ? link : '/dashboard', tag: `account-${id}` } }
   }
   const { data } = await admin.from('direct_messages').select('member_id,from_staff,read_at').eq('id', id).maybeSingle()
   if (!data || !data.from_staff || data.read_at) return null
   // The message text stays inside the app; the push only says there is one.
-  return { userId: data.member_id as string, message: { title: 'New message from the FrustFreeOps team', body: 'Open Messages to read and reply.', url: '/messages', tag: 'team-message' } }
+  return { userId: data.member_id as string, kind: 'team_message', message: { title: 'New message from the FrustFreeOps team', body: 'Open Messages to read and reply.', url: '/messages', tag: 'team-message' } }
 }
 
 Deno.serve(async (req) => {
@@ -86,6 +86,10 @@ Deno.serve(async (req) => {
       if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
       const found = await messageFor(admin, parsed.data.source, parsed.data.id)
       if (!found) return json({ sent: 0 })
+      const { data: canSend, error: preferenceError } = await admin.rpc('notification_allowed', { _user: found.userId, _channel: 'push', _kind: found.kind })
+      if (preferenceError) return json({ error: 'Notification preferences could not be checked.' }, 500)
+      if (canSend !== true) return json({ sent: 0, reason: 'preference_disabled' })
+
       return json(await deliver(admin, found.userId, found.message))
     }
 

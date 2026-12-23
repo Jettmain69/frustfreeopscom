@@ -15,7 +15,7 @@ CREATE TABLE profiles(user_id uuid PRIMARY KEY,name text,email text,phone text,p
  business_name text,industry text,business_description text,typical_needs text,payment_method_on_file boolean DEFAULT false,agreed_to_terms boolean,agreed_at timestamptz,terms_accepted_at timestamptz,
  whop_account_id text,whop_account_environment text,last_seen_at timestamptz);
 GRANT SELECT ON profiles TO authenticated; ALTER TABLE profiles ENABLE ROW LEVEL SECURITY; CREATE POLICY "People can read their own profile" ON profiles FOR SELECT TO authenticated USING(user_id=(select auth.uid()));
-CREATE TABLE user_roles(user_id uuid,role app_role,created_at timestamptz DEFAULT now(),PRIMARY KEY(user_id,role));
+CREATE TABLE user_roles(user_id uuid,role app_role,created_at timestamptz DEFAULT now(),id uuid DEFAULT gen_random_uuid(),PRIMARY KEY(user_id,role));
 CREATE TABLE user_team_roles(user_id uuid,team_role text);
 CREATE FUNCTION is_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,auth AS $$ SELECT EXISTS(SELECT 1 FROM user_team_roles WHERE user_id=auth.uid()) $$;
 CREATE FUNCTION is_super_admin() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public,auth AS $$ SELECT EXISTS(SELECT 1 FROM user_team_roles WHERE user_id=auth.uid() AND team_role='super_admin') $$;
@@ -67,3 +67,12 @@ CREATE FUNCTION clean_task_configuration(_config jsonb) RETURNS jsonb LANGUAGE s
 CREATE FUNCTION start_task_post(text,text,text,numeric,timestamptz,text[],boolean) RETURNS pending_task_posts LANGUAGE plpgsql SET search_path=public,auth AS $$ DECLARE r pending_task_posts;BEGIN INSERT INTO pending_task_posts(client_id,title,description,category,price,deadline,tags,urgent) VALUES(auth.uid(),$1,$2,$3,$4,$5,$6,$7) RETURNING * INTO r;RETURN r;END $$;
 CREATE FUNCTION set_task_preferred_worker(uuid,uuid,uuid) RETURNS void LANGUAGE sql SET search_path=public,auth AS $$ SELECT $$;
 CREATE FUNCTION connecting_overview() RETURNS jsonb LANGUAGE sql SET search_path=public,auth AS $$ SELECT '{}'::jsonb $$;
+
+CREATE TABLE public_task_listings(task_id uuid,listed boolean);
+ALTER TABLE profiles ADD COLUMN banned_at timestamptz;
+ALTER TABLE tasks ADD COLUMN taken_down_at timestamptz;
+CREATE FUNCTION task_is_public(uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT false $$;
+CREATE FUNCTION post_client_hourly_draft(uuid,jsonb,uuid) RETURNS tasks LANGUAGE sql AS $$ SELECT * FROM tasks LIMIT 1 $$;
+CREATE FUNCTION worker_directory(text) RETURNS jsonb LANGUAGE sql AS $$ SELECT '[]'::jsonb $$;
+CREATE FUNCTION quote_center() RETURNS jsonb LANGUAGE sql AS $$ SELECT '[]'::jsonb $$;
+CREATE FUNCTION worker_task_feed() RETURNS jsonb LANGUAGE sql AS $$ SELECT '[]'::jsonb $$;

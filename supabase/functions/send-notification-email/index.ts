@@ -37,6 +37,12 @@ Deno.serve(async (req) => {
     }
     const planned = emailFor(source, row as Row | null, ticket)
     if (!planned) return json({ sent: false, reason: 'nothing_to_send' })
+    // Re-check at dispatch too: the member may have switched the topic off after this email was queued.
+    const kind = source === 'support' ? 'support_reply' : source === 'direct' ? 'team_message' : String((row as Row | null)?.kind ?? '')
+    const { data: canSend, error: preferenceError } = await admin.rpc('notification_allowed', { _user: planned.userId, _channel: 'email', _kind: kind })
+    if (preferenceError) return json({ error: 'Notification preferences could not be checked.' }, 500)
+    if (canSend !== true) return json({ sent: false, reason: 'preference_disabled' })
+
 
     const { data: profile } = await admin.from('profiles').select('access_revoked,banned_at,name').eq('user_id', planned.userId).maybeSingle()
     if (profile?.access_revoked) return json({ sent: false, reason: 'access_revoked' })

@@ -13,9 +13,14 @@ describe('Account Settings database and access rules',()=>{
   db=new PGlite();await db.exec(readFileSync(new URL('../test/account/fixture.sql',import.meta.url),'utf8'));
   await db.exec(source('0155_account_settings_and_recurring.sql'));
   await db.exec(source('0156_account_access_and_recurring.sql'));
+  const roleSql=source('0157_account_role_and_publication.sql');
+  await db.exec(roleSql.slice(0,roleSql.indexOf('-- Deactivated accounts')));
+  const checks=source('0158_account_final_checks.sql');
+  await db.exec(checks.slice(0,checks.indexOf('-- This is a supported')));
+  await db.exec(source('0159_account_canonical_functions.sql'));
   await db.query(`INSERT INTO profiles(user_id,name,plan,country,state) VALUES($1,'Asha Rao','pro','IN','Karnataka'),($2,'Ben Lee','free','GB','England'),($3,'Worker One','free','IN','Karnataka'),($4,'Worker Two','free','GB','England')`,[client,other,worker,worker2]);
   await db.query(`INSERT INTO auth.users(id,email,encrypted_password) VALUES($1,'asha@example.org','hash'),($2,'ben@example.org','hash'),($3,'worker1@example.org','hash'),($4,'worker2@example.org','hash')`,[client,other,worker,worker2]);
-  await db.query(`INSERT INTO user_roles VALUES($1,'client',now()),($2,'client',now()),($3,'worker',now()),($4,'worker',now());`,[client,other,worker,worker2]);
+  await db.query(`INSERT INTO user_roles(user_id,role,created_at) VALUES($1,'client',now()),($2,'client',now()),($3,'worker',now()),($4,'worker',now());`,[client,other,worker,worker2]);
   await db.query(`INSERT INTO auth.sessions(id,user_id,user_agent) VALUES($1,$2,'Test browser')`,[sid,client]);await as();
  },30000);
  afterAll(async()=>{await db?.close();});
@@ -72,6 +77,15 @@ describe('Account Settings database and access rules',()=>{
   await db.query('UPDATE profiles SET wallet_balance=0 WHERE user_id=$1',[client]);await call('request_deletion');
   expect((await call('get')).account.deletion_request.status).toBe('pending');await expect(call('request_deletion')).rejects.toThrow('already have');await call('cancel_deletion');
  });
+ it('Client Pro does not transfer to the Worker role and returns on switching back',async()=>{
+  await as();expect((await db.query<{v:string}>('SELECT current_plan() v')).rows[0].v).toBe('pro');
+  await db.query("INSERT INTO user_roles(user_id,role) VALUES($1,'worker');",[client]);
+  await db.query("UPDATE profiles SET active_role='worker' WHERE user_id=$1",[client]);
+  expect((await db.query<{v:string}>('SELECT current_plan() v')).rows[0].v).toBe('free');
+  expect((await db.query<{v:boolean}>('SELECT quote_access($1) v',[client])).rows[0].v).toBe(false);
+  await db.query("UPDATE profiles SET active_role='client' WHERE user_id=$1",[client]);
+  expect((await db.query<{v:string}>('SELECT current_plan() v')).rows[0].v).toBe('pro');
+ });
  it('export contains only the caller’s data and excludes credentials and other addresses',async()=>{
   await as(other);const e=await call('export');expect(e.account.name).toBe('Ben Lee');expect(e.addresses).toEqual([]);expect(e.account).not.toHaveProperty('encrypted_password');expect(JSON.stringify(e)).not.toContain('23 Hill Street');
  });
@@ -90,4 +104,18 @@ describe('Account Settings database and access rules',()=>{
   expect(Date.parse(post.deadline)).toBeLessThan(Date.parse('2027-03-15'));expect((await db.query('SELECT id FROM tasks WHERE title=$1',[cfg.title])).rows).toHaveLength(0);
   const again=(await db.query<{id:string}>('SELECT (start_client_draft_post($1,$2)).id',[d1,cfg])).rows[0].id;expect(again).toBe(post.id);
  });
+ it('Worker Home excludes unpaid, private, expired and paused/cancelled recurring opportunities without duplicating cards',async()=>{
+  await as(worker);await db.query("UPDATE profiles SET active_role='worker' WHERE user_id=$1",[worker]);
+  const due=new Date(Date.now()+7*24*3600000).toISOString();
+  const insert=async(title:string,paid:boolean,preferred:string|null=null)=>(await db.query<{id:string}>("INSERT INTO tasks(client_id,title,description,category,price,status,deadline,paid_at,preferred_worker_id) VALUES($1,$2,'A real brief for this isolated fixture','Design',100,'open',$3,CASE WHEN $4 THEN now() END,$5) RETURNING id",[client,title,due,paid,preferred])).rows[0].id;
+  const paid=await insert('Published opportunity',true),unpaid=await insert('Unfunded draft',false),privateTask=await insert('Private invitation',true,worker2),recurring=await insert('Recurring published opportunity',true);
+  const sched=(await db.query<{id:string}>("INSERT INTO recurring_task_schedules(client_id,status,frequency) VALUES($1,'active','weekly') RETURNING id",[client])).rows[0].id;
+  await db.query("INSERT INTO client_task_drafts(client_id,schedule_id,occurrence_index,status,task_id) VALUES($1,$2,0,'published',$3)",[client,sched,recurring]);
+  const feed=async()=>(await db.query<{v:{id:string;recurring:unknown}[]}>('SELECT open_task_board(false) v')).rows[0].v;
+  let rows=await feed();expect(rows.map(r=>r.id)).toContain(paid);expect(rows.map(r=>r.id)).toContain(recurring);expect(rows.map(r=>r.id)).not.toContain(unpaid);expect(rows.map(r=>r.id)).not.toContain(privateTask);expect(rows.filter(r=>r.id===recurring)).toHaveLength(1);expect(rows.find(r=>r.id===recurring)?.recurring).toMatchObject({frequency:'weekly'});
+  await db.query("UPDATE recurring_task_schedules SET status='paused' WHERE id=$1",[sched]);expect((await feed()).map(r=>r.id)).not.toContain(recurring);
+  await db.query("UPDATE recurring_task_schedules SET status='cancelled' WHERE id=$1",[sched]);expect((await feed()).map(r=>r.id)).not.toContain(recurring);
+  await db.query("UPDATE tasks SET deadline=now()-interval '1 minute' WHERE id=$1",[paid]);expect((await feed()).map(r=>r.id)).not.toContain(paid);
+ });
+
 });

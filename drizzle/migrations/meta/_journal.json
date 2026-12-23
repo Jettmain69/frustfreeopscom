@@ -1114,6 +1114,20 @@
       "when": 1798059387060,
       "tag": "0158_account_final_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1798059591105,
+      "tag": "0159_account_canonical_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1798059746649,
+      "tag": "0160_account_live_refresh",
+      "breakpoints": true
     }
   ]
 }
