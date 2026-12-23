@@ -6,7 +6,7 @@ import { whop, whopKey } from '../_shared/whop-payouts.ts'
 
 // Shows the signed-in client the masked details of their own saved card, read from Whop.
 // Card numbers never reach FrustFreeOps: only the brand, last four digits and expiry Whop returns are passed on, and nothing is stored.
-const Body = z.object({ action: z.literal('get') })
+const Body = z.object({ action: z.enum(['get', 'remove']) })
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const num = (v: unknown) => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : null }
 
@@ -32,6 +32,18 @@ Deno.serve(async (req) => {
   const onFile = Boolean(profile?.payment_method_on_file)
   const id = method?.whop_payment_method_id as string | undefined
   const key = whopKey()
+  if (parsed.data.action === 'remove') {
+    const { error: needed } = await userClient.rpc('check_payment_method_removal')
+    if (needed) return json({ error: needed.message }, 409)
+    if (id) {
+      if (!key) return json({ error: 'Whop payment-method management is not configured.' }, 503)
+      try { await whop(`/payment_methods/${encodeURIComponent(id)}`, key, { method: 'DELETE' }) }
+      catch { return json({ error: 'Whop could not remove this card. Your saved payment method was not changed.' }, 502) }
+    }
+    const { error: failed } = await userClient.rpc('account_settings', { action: 'remove_payment_method' })
+    if (failed) return json({ error: 'The provider removed the card, but FrustFreeOps could not update the saved reference. Contact Customer Support before posting hourly work.' }, 500)
+    return json({ removed: true })
+  }
   if (!onFile || !id || !key) return json({ on_file: onFile, card: null })
   try {
     const found = await whop(`/payment_methods/${encodeURIComponent(id)}`, key) as Record<string, unknown>

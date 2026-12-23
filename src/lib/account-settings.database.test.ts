@@ -4,8 +4,9 @@ import { beforeAll, afterAll, describe, expect, it } from 'vitest';
 const client='00000000-0000-4000-8000-000000000001',other='00000000-0000-4000-8000-000000000002',worker='00000000-0000-4000-8000-000000000003',worker2='00000000-0000-4000-8000-000000000004';
 const sid='10000000-0000-4000-8000-000000000001';
 let db:PGlite;
+type SettingsTestResult={personal:{name:string};notifications:{channels:Record<string,boolean>;categories:Record<string,boolean>};addresses:{id:string;is_primary:boolean}[];account:{name:string;deactivated_at:string|null;deletion_request:{status:string}};verified:boolean};
 const as=async(uid=client,jwt:Record<string,unknown>={})=>{await db.exec('RESET ROLE');await db.query("SELECT set_config('app.uid',$1,false),set_config('app.jwt',$2,false)",[uid,JSON.stringify({session_id:sid,aal:'aal1',...jwt})]);};
-const call=async(action:string,payload:Record<string,unknown>={})=>(await db.query<{v:Record<string,any>}>('SELECT public.account_settings($1,$2) v',[action,payload])).rows[0].v;
+const call=async(action:string,payload:Record<string,unknown>={})=>(await db.query<{v:SettingsTestResult}>('SELECT public.account_settings($1,$2) v',[action,payload])).rows[0].v;
 const source=(file:string)=>readFileSync(new URL(`../../drizzle/migrations/${file}`,import.meta.url),'utf8');
 describe('Account Settings database and access rules',()=>{
  beforeAll(async()=>{
@@ -35,7 +36,7 @@ describe('Account Settings database and access rules',()=>{
  });
  it('keeps addresses private, validates ownership and maintains one primary address',async()=>{
   await as();let s=await call('save_address',{kind:'residential',line1:'23 Hill Street',city:'Bristol',country:'GB'});const id=s.addresses[0].id;
-  s=await call('save_address',{kind:'business',line1:'24 Hill Street',city:'Bristol',country:'GB',is_primary:true});expect(s.addresses.filter((a:any)=>a.is_primary)).toHaveLength(1);
+  s=await call('save_address',{kind:'business',line1:'24 Hill Street',city:'Bristol',country:'GB',is_primary:true});expect(s.addresses.filter(a=>a.is_primary)).toHaveLength(1);
   await as(other);await expect(call('set_primary_address',{id})).rejects.toThrow('Address not found');
   await db.exec('SET ROLE authenticated');expect((await db.query('SELECT * FROM account_addresses')).rows).toHaveLength(0);await as();
  });

@@ -37,7 +37,11 @@ function PaymentMethodCard({ data, run }: Props) {
   });
   const remove = async () => {
     setBusy(true);
-    try { await run("remove_payment_method"); await refreshProfile(); await queryClient.invalidateQueries({ queryKey: ["payment-method"] }); toast({ title: "Payment method removed", description: "FrustFreeOps no longer has a saved card for your account." }); }
+    try { const { data: body, error: failed } = await supabase.functions.invoke<{ removed?: boolean; error?: string }>("payment-method", { body: { action: "remove" } });
+      let result = body;
+      if (failed && "context" in failed && failed.context instanceof Response) result = await failed.context.json().catch(() => null);
+      if (failed || !result?.removed) throw new Error(result?.error ?? "Whop could not remove the card. Please try again.");
+      await run("get"); await refreshProfile(); await queryClient.invalidateQueries({ queryKey: ["payment-method"] }); toast({ title: "Payment method removed", description: "FrustFreeOps no longer has a saved card for your account." }); }
     catch (err) { toast({ title: "The card was not removed", description: errorMessage(err), variant: "destructive" }); }
     setBusy(false); setConfirm(false);
   };
@@ -52,11 +56,11 @@ function PaymentMethodCard({ data, run }: Props) {
         <Badge>Default</Badge>
       </div>
       <p className="text-sm text-muted-foreground">FrustFreeOps keeps one saved card, so it is always the default. Adding another replaces it.</p>
-      <div className="flex flex-wrap gap-2"><AuthorizePaymentMethodButton size="sm" /><Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirm(true)}><Trash2 />Stop using saved card</Button></div>
+      <div className="flex flex-wrap gap-2"><AuthorizePaymentMethodButton size="sm" /><Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirm(true)}><Trash2 />Remove card</Button></div>
     </div>}
     <AlertDialog open={confirm} onOpenChange={o => { if (!o && !busy) setConfirm(false); }}>
-      <AlertDialogContent className="workspace-theme"><AlertDialogHeader><AlertDialogTitle>Stop using your saved card?</AlertDialogTitle><AlertDialogDescription>FrustFreeOps will stop using this card. You will need to add one again before posting an hourly or call-first project. A card that is still needed for an open hourly project cannot be removed.</AlertDialogDescription></AlertDialogHeader>
-        <AlertDialogFooter><AlertDialogCancel disabled={busy}>Keep card</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={e => { e.preventDefault(); void remove(); }}>Stop using card</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+      <AlertDialogContent className="workspace-theme"><AlertDialogHeader><AlertDialogTitle>Remove your saved card?</AlertDialogTitle><AlertDialogDescription>Whop will remove this saved card and FrustFreeOps will stop using it. You will need to add one again before posting an hourly or call-first project. A card still needed for an hourly project or active subscription cannot be removed.</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogFooter><AlertDialogCancel disabled={busy}>Keep card</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={e => { e.preventDefault(); void remove(); }}>Remove card</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
     </AlertDialog>
   </SettingsCard>;
 }

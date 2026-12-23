@@ -137,7 +137,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (error) throw error;
     window.location.assign("/dashboard");
   }, []);
-  const effectiveProfile = profile && role === "worker" ? { ...profile, plan: profile.worker_plan } : profile;
+  const effectiveProfile = useMemo(() => profile && role === "worker" ? { ...profile, plan: profile.worker_plan } : profile, [profile, role]);
   const value = useMemo(() => ({ user, profile: effectiveProfile, role, roles, teamRole, loading, refreshProfile, switchRole }), [user, effectiveProfile, role, roles, teamRole, loading, refreshProfile, switchRole]);
 
   // Accounts with 2-step sign-in see only the code prompt until they pass it.

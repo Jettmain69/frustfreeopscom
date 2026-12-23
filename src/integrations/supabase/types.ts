@@ -1837,6 +1837,7 @@ export type Database = {
           whop_verification_status: string
           whop_verified_at: string | null
           work_categories: string[]
+          worker_plan: string
           worker_stage: string
           years_experience: number | null
         }
@@ -1895,6 +1896,7 @@ export type Database = {
           whop_verification_status?: string
           whop_verified_at?: string | null
           work_categories?: string[]
+          worker_plan?: string
           worker_stage?: string
           years_experience?: number | null
         }
@@ -1952,6 +1954,7 @@ export type Database = {
           whop_verification_status?: string
           whop_verified_at?: string | null
           work_categories?: string[]
+          worker_plan?: string
           worker_stage?: string
           years_experience?: number | null
         }
@@ -5102,6 +5105,10 @@ export type Database = {
         Returns: number
       }
       cancellation_terms_internal: { Args: { _task_id: string }; Returns: Json }
+      check_payment_method_removal: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       check_request_access: {
         Args: Record<PropertyKey, never>
         Returns: undefined
