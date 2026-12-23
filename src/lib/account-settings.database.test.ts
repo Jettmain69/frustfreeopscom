@@ -18,6 +18,7 @@ describe('Account Settings database and access rules',()=>{
   const checks=source('0158_account_final_checks.sql');
   await db.exec(checks.slice(0,checks.indexOf('-- This is a supported')));
   await db.exec(source('0159_account_canonical_functions.sql'));
+  await db.exec(source('0161_public_visitors_pass_request_check.sql'));
   await db.query(`INSERT INTO profiles(user_id,name,plan,country,state) VALUES($1,'Asha Rao','pro','IN','Karnataka'),($2,'Ben Lee','free','GB','England'),($3,'Worker One','free','IN','Karnataka'),($4,'Worker Two','free','GB','England')`,[client,other,worker,worker2]);
   await db.query(`INSERT INTO auth.users(id,email,encrypted_password) VALUES($1,'asha@example.org','hash'),($2,'ben@example.org','hash'),($3,'worker1@example.org','hash'),($4,'worker2@example.org','hash')`,[client,other,worker,worker2]);
   await db.query(`INSERT INTO user_roles(user_id,role,created_at) VALUES($1,'client',now()),($2,'client',now()),($3,'worker',now()),($4,'worker',now());`,[client,other,worker,worker2]);
@@ -116,6 +117,14 @@ describe('Account Settings database and access rules',()=>{
   await db.query("UPDATE recurring_task_schedules SET status='paused' WHERE id=$1",[sched]);expect((await feed()).map(r=>r.id)).not.toContain(recurring);
   await db.query("UPDATE recurring_task_schedules SET status='cancelled' WHERE id=$1",[sched]);expect((await feed()).map(r=>r.id)).not.toContain(recurring);
   await db.query("UPDATE tasks SET deadline=now()-interval '1 minute' WHERE id=$1",[paid]);expect((await feed()).map(r=>r.id)).not.toContain(paid);
+ });
+
+ it('lets signed-out visitors through the request check so public pages load, and still refuses an ended member session',async()=>{
+  await db.query("SELECT set_config('app.role','anon',false),set_config('app.uid','',false),set_config('app.jwt','',false)");
+  await db.exec('SET ROLE anon');await expect(db.query('SELECT public.check_request_access()')).resolves.toBeTruthy();
+  await db.exec('RESET ROLE');await db.query("SELECT set_config('app.role','',false)");
+  await as(client,{session_id:'10000000-0000-4000-8000-0000000000ff'});await db.exec('SET ROLE authenticated');
+  await expect(db.query('SELECT public.check_request_access()')).rejects.toThrow('session has ended');await as();
  });
 
 });
