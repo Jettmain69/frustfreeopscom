@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import cosmos from "@/assets/connecting-cosmos-gold.jpg.asset.json";
+import cosmos from "@/assets/connecting-cosmos.jpg.asset.json";
 
 type Star = { x: number; y: number; r: number; base: number; speed: number; phase: number; warm: boolean; depth: number };
 
@@ -35,7 +35,7 @@ export function CosmicBackground({ effects, motion, dimmed }: { effects: boolean
         // Two unrelated rhythms per star keep the twinkle irregular.
         const tw = motion ? 0.7 + 0.3 * Math.sin(now * 0.001 * s.speed + s.phase) * Math.sin(now * 0.00037 * s.speed + s.phase * 2.3) : 1;
         ctx.globalAlpha = s.base * tw;
-        ctx.fillStyle = s.warm ? "#FFE6A3" : "#F6F0E2";
+        ctx.fillStyle = s.warm ? "#FFE6A3" : "#EDEBFF";
         ctx.beginPath(); ctx.arc(s.x - pointer.x * s.depth, s.y - pointer.y * s.depth, s.r, 0, 6.2832); ctx.fill();
       }
       for (const d of dust) {
@@ -72,7 +72,7 @@ export function CosmicBackground({ effects, motion, dimmed }: { effects: boolean
   }, [effects, motion]);
   return (
     <div aria-hidden="true" className="connect-cosmos pointer-events-none absolute inset-0 overflow-hidden">
-      {effects && <img ref={plateRef} src={cosmos.url} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[72%_50%] opacity-90 lg:object-right will-change-transform" style={{ transform: "scale(1.06)" }} />}
+      {effects && <img ref={plateRef} src={cosmos.url} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-80 will-change-transform" style={{ transform: "scale(1.06)" }} />}
       {effects && <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />}
       <div className="connect-cosmos-light absolute inset-0" />
       <div className={`absolute inset-0 bg-black transition-opacity duration-1000 ${dimmed ? "opacity-45" : "opacity-0"}`} />
