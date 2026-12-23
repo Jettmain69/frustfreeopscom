@@ -112,7 +112,7 @@ describe('Account Settings database and access rules',()=>{
   const sched=(await db.query<{id:string}>("INSERT INTO recurring_task_schedules(client_id,status,frequency) VALUES($1,'active','weekly') RETURNING id",[client])).rows[0].id;
   await db.query("INSERT INTO client_task_drafts(client_id,schedule_id,occurrence_index,status,task_id) VALUES($1,$2,0,'published',$3)",[client,sched,recurring]);
   const feed=async()=>(await db.query<{v:{id:string;recurring:unknown}[]}>('SELECT open_task_board(false) v')).rows[0].v;
-  let rows=await feed();expect(rows.map(r=>r.id)).toContain(paid);expect(rows.map(r=>r.id)).toContain(recurring);expect(rows.map(r=>r.id)).not.toContain(unpaid);expect(rows.map(r=>r.id)).not.toContain(privateTask);expect(rows.filter(r=>r.id===recurring)).toHaveLength(1);expect(rows.find(r=>r.id===recurring)?.recurring).toMatchObject({frequency:'weekly'});
+  const rows=await feed();expect(rows.map(r=>r.id)).toContain(paid);expect(rows.map(r=>r.id)).toContain(recurring);expect(rows.map(r=>r.id)).not.toContain(unpaid);expect(rows.map(r=>r.id)).not.toContain(privateTask);expect(rows.filter(r=>r.id===recurring)).toHaveLength(1);expect(rows.find(r=>r.id===recurring)?.recurring).toMatchObject({frequency:'weekly'});
   await db.query("UPDATE recurring_task_schedules SET status='paused' WHERE id=$1",[sched]);expect((await feed()).map(r=>r.id)).not.toContain(recurring);
   await db.query("UPDATE recurring_task_schedules SET status='cancelled' WHERE id=$1",[sched]);expect((await feed()).map(r=>r.id)).not.toContain(recurring);
   await db.query("UPDATE tasks SET deadline=now()-interval '1 minute' WHERE id=$1",[paid]);expect((await feed()).map(r=>r.id)).not.toContain(paid);

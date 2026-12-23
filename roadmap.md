@@ -1,12 +1,13 @@
 # Current request — Account settings and recurring tasks
 
-- [x] Inspect the existing app and connected data; preserve migration 0154 as the starting point.
-- [x] Add Settings storage and owner-checked account_settings with the six sections; preserve sessions, membership and wallet entry points.
-- [x] Add privacy, blocking, notification choices, personal export, deactivation and verified deletion requests with team review.
-- [x] Add shared live-session and authenticator checks for database, storage and protected Edge Functions.
-- [x] Add Worker professional profile completion and hide redundant Client Pro tool markers.
-- [ ] Finish recurring publication controls, timezone deadlines and discovery filters; test without a real payment.
-- [ ] Deploy and verify new and updated Edge Functions; check provider configuration.
-- [ ] Add and run focused permission and profile/recurring tests; independently review the full change; fix findings.
-- [ ] Verify desktop/mobile Settings, navigation, saved preferences and exports in the live preview.
-- [ ] Report all tested, unverified and blocked items; no real payment, deletion or changes to existing business records during testing.
+- [x] Build the six persistent Settings sections in the main project, preserving sessions, membership and wallet entry points.
+- [x] Add privacy, blocking, notification choices, private export, deactivation and verified deletion requests with team review.
+- [x] Enforce tracked sessions and authenticator assurance on private data, storage and protected functions.
+- [x] Add Worker professional profile completion and remove redundant Client Pro tool markers.
+- [x] Add recurring publication controls, timezone deadlines and discovery filters; test without a real payment.
+- [x] Deploy updated functions; connect eligible card removal to Whop and enforce notification choices at dispatch.
+- [x] Pass 85 focused regression tests; fix the independent review's migration reliability finding with complete verified definitions.
+- [x] Check desktop/mobile login and the protected Settings refusal for an untrackable automatic session.
+- [ ] Final signed-in desktop/mobile Settings, saved preferences, export and profile check: blocked because automatic sign-in has no trackable device session; requires ordinary member sign-in, not weaker protection.
+- [ ] End-to-end SMS verification, real subscription/payment/refund/payout, delivered email/push and deletion review: not exercised on live accounts; requires configured providers and authorised real actions.
+- [ ] Category wording choice: awaiting owner's answer; current wording remains unchanged.
