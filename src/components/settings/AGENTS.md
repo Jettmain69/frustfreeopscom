@@ -1,0 +1,3 @@
+- Settings categories share account_settings(action,payload) and existing profile, session, wallet and provider flows; this avoids conflicting sources of truth.
+- The six categories live in ?section= with legacy heading hashes mapped to their category; desktop shows a category nav beside content, mobile starts with the nav and has Back.
+- Saved data is authoritative. Cancel and Reset restore saved values; success is shown only after the server confirms, never from optimistic defaults.

@@ -1,3 +1,4 @@
+import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
@@ -44,6 +45,8 @@ Deno.serve(async (req) => {
     const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7))
     const uid = claims?.claims?.sub
     if (authError || !uid || claims.claims.role !== 'authenticated') return json({ error: 'Unauthorized' }, 401)
+    const sessionError = await sessionAccessError(userClient)
+    if (sessionError) return json({ error: sessionError }, 401)
     const parsed = Body.safeParse(await req.json().catch(() => null))
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
     const { task_id, post_id, timezone } = parsed.data

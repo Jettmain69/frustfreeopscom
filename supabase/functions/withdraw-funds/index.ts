@@ -1,3 +1,4 @@
+import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
@@ -18,6 +19,8 @@ Deno.serve(async (req) => {
   const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY') ?? '', { global: { headers: { Authorization: auth } } })
   const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7))
   if (authError || !claims?.claims?.sub) return json({ error: 'Unauthorized' }, 401)
+  const sessionError = await sessionAccessError(userClient)
+  if (sessionError) return json({ error: sessionError }, 401)
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return json({ error: 'The minimum withdrawal is $10.00, in whole cents.' }, 400)
   const { amount, app_origin } = parsed.data

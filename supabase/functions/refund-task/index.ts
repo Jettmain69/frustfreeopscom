@@ -1,3 +1,4 @@
+import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
@@ -16,6 +17,8 @@ Deno.serve(async (req) => {
   const client = createClient(url, anon, { global: { headers: { Authorization: auth } } });
   const { data: claims, error: authError } = await client.auth.getClaims(auth.slice(7));
   if (authError || !claims?.claims?.sub) return json({ error: 'Sign in to request a refund.' }, 401);
+  const sessionError = await sessionAccessError(client)
+  if (sessionError) return json({ error: sessionError }, 401)
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: 'A valid task is required.' }, 400);
   const admin = createClient(url, service);

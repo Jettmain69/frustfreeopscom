@@ -1,2 +1,2 @@
 - Whop cancellation refunds use persisted request metadata and a stable idempotency key; match payment, currency and amount, and mark completed only after the provider reports success.
-- Never log Whop payment bodies or refund API responses; they may contain buyer details.
+- Never log Whop payment bodies or refund API responses; they may contain buyer details.- Protected service calls use sessionAccessError before privileged work; Data API and Storage additionally check live sessions and authenticator assurance, so a signed but revoked token is insufficient.

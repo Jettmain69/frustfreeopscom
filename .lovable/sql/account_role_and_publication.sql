@@ -1,0 +1,34 @@
+-- Separate the dormant Worker plan from Client Pro, without changing the existing Client subscription.
+ALTER TABLE public.profiles ADD COLUMN worker_plan text NOT NULL DEFAULT 'free';
+ALTER TABLE public.profiles ADD CONSTRAINT profiles_worker_plan_check CHECK(worker_plan IN ('free','pro'));
+COMMENT ON COLUMN public.profiles.worker_plan IS 'Worker membership, separate from the existing plan column used for Client Pro. Worker Pro offers remain paused.';
+-- Preserve any legacy Pro granted to someone originally registered as a Worker; later Client upgrades never change this column.
+UPDATE public.profiles p SET worker_plan='pro' WHERE p.plan='pro' AND (SELECT r.role FROM public.user_roles r WHERE r.user_id=p.user_id ORDER BY r.created_at,r.id LIMIT 1)='worker';
+CREATE OR REPLACE FUNCTION public.current_plan() RETURNS text LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT coalesce((SELECT CASE WHEN public.active_role(p.user_id)='worker' THEN p.worker_plan ELSE p.plan END FROM public.profiles p WHERE p.user_id=(SELECT auth.uid())),'free');
+$$;
+CREATE OR REPLACE FUNCTION public.quote_access(_user_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path='' AS $$
+ SELECT coalesce((SELECT CASE WHEN public.active_role(p.user_id)='worker' THEN p.worker_plan ELSE p.plan END='pro' FROM public.profiles p WHERE p.user_id=_user_id),false);
+$$;
+
+-- Deactivated accounts leave public listings, and recurring pause/cancel is honoured in the public Connecting view too.
+DO $$ DECLARE def text; BEGIN
+ SELECT pg_get_functiondef('public.task_is_public(uuid)'::regprocedure) INTO def;
+ IF def IS NOT NULL THEN
+  def:=replace(def,'WHERE t.id=', 'WHERE NOT EXISTS(SELECT 1 FROM public.profiles px WHERE px.user_id=t.client_id AND px.deactivated_at IS NOT NULL) AND public.recurring_task_discoverable(t.id) AND t.id=');
+  EXECUTE def;
+ END IF;
+ SELECT pg_get_functiondef('public.post_client_hourly_draft(uuid,jsonb,uuid)'::regprocedure) INTO def;
+ def:=replace(def,'IF c->>''pricing_type''<>''hourly''', 'IF d.schedule_id IS NOT NULL AND EXISTS(SELECT 1 FROM public.recurring_task_schedules s WHERE s.id=d.schedule_id AND s.status IN (''paused'',''cancelled'')) THEN RAISE EXCEPTION ''Resume the schedule before publishing a posting.''; END IF;
+ IF c->>''pricing_type''<>''hourly''');
+ EXECUTE def;
+END $$;
+
+-- Ended/deactivated accounts cannot be selected as a new Preferred Worker; blocks apply to new invitations too.
+DO $$ DECLARE def text; BEGIN
+ SELECT pg_get_functiondef('public.set_task_preferred_worker(uuid,uuid,uuid)'::regprocedure) INTO def;
+ def:=replace(def,'BEGIN', 'BEGIN
+ IF _worker_id IS NOT NULL AND (public.is_blocked_between((SELECT auth.uid()),_worker_id) OR EXISTS(SELECT 1 FROM public.profiles WHERE user_id=_worker_id AND deactivated_at IS NOT NULL)) THEN RAISE EXCEPTION ''This worker is not available for a new project.''; END IF;');
+ EXECUTE def;
+END $$;
+NOTIFY pgrst,'reload schema';

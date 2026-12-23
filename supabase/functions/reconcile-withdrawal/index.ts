@@ -1,3 +1,4 @@
+import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
@@ -19,6 +20,8 @@ Deno.serve(async (req) => {
   const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY') ?? '', { global: { headers: { Authorization: auth } } })
   const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7))
   if (authError || !claims?.claims?.sub) return json({ error: 'Unauthorized' }, 401)
+  const sessionError = await sessionAccessError(userClient)
+  if (sessionError) return json({ error: sessionError }, 401)
   // Checked as the caller, so only Finance staff and super-admins get any further.
   const { data: allowed, error: roleError } = await userClient.rpc('is_finance_admin')
   if (roleError) return json({ error: 'Your access could not be checked.' }, 500)

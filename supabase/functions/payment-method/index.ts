@@ -1,3 +1,4 @@
+import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
@@ -18,6 +19,8 @@ Deno.serve(async (req) => {
   const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY') ?? '', { global: { headers: { Authorization: auth } } })
   const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7))
   if (authError || !claims?.claims?.sub || claims.claims.role !== 'authenticated') return json({ error: 'Unauthorized' }, 401)
+  const sessionError = await sessionAccessError(userClient)
+  if (sessionError) return json({ error: sessionError }, 401)
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
   const userId = claims.claims.sub as string
@@ -28,7 +31,7 @@ Deno.serve(async (req) => {
   ])
   const onFile = Boolean(profile?.payment_method_on_file)
   const id = method?.whop_payment_method_id as string | undefined
-  const key = Deno.env.get('WHOP_API_KEY') || whopKey()
+  const key = whopKey()
   if (!onFile || !id || !key) return json({ on_file: onFile, card: null })
   try {
     const found = await whop(`/payment_methods/${encodeURIComponent(id)}`, key) as Record<string, unknown>

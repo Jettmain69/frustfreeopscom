@@ -45,3 +45,4 @@
 - Clear the task panel query on dialog close, not effect cleanup; search-param setters change with navigation and would reset selected tabs.
 - Brand colours are index.css tokens; black areas use `.surface-dark`; `text-primary` reads `--primary-text`; logos unfiltered, on dark areas only.
 - Connecting's globe is three.js: read the `3d-game` skill and src/components/connecting/AGENTS.md first; rendering bugs have non-obvious causes.
+

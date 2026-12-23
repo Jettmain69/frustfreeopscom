@@ -7,10 +7,12 @@ import { ACCOUNT_REFRESH_MS, APP_WIDE_REFRESH_MS, FALLBACK_REFRESH_MS } from "@/
 import { needsSecondStep } from "@/lib/two-factor";
 import { TwoFactorChallenge } from "@/components/app/TwoFactorChallenge";
 import { AccessRevoked } from "@/components/app/AccessRevoked";
+import { SessionEnded } from "@/components/app/SessionEnded";
 import { AccountDeactivated } from "@/components/app/AccountDeactivated";
 import { TermsGate, WelcomeDialog } from "@/components/app/TermsGate";
 import { needsTermsAcceptance } from "@/lib/terms";
 import { useLocation } from "react-router-dom";
+import { LIVE_EVENT } from "@/hooks/use-live-updates";
 import { AuthContext } from "./auth-context";
 import type { AppRole, Profile, TeamRole } from "./auth-context";
 
@@ -22,6 +24,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [teamRole, setTeamRole] = useState<TeamRole | null>(null);
   const [loading, setLoading] = useState(true);
   const [secondStepPending, setSecondStepPending] = useState(false);
+  const [sessionEnded, setSessionEnded] = useState(false);
   const [welcome, setWelcome] = useState(false);
   const { pathname } = useLocation();
 
@@ -44,6 +47,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setRoles([]);
         setTeamRole(null);
         setSecondStepPending(false);
+        setSessionEnded(false);
         setLoading(false);
         return;
       }
@@ -60,6 +64,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       if (!active || currentRequestId !== requestId) return;
       if (!profileResult.error && !roleResult.error) loadedUserId = nextUser.id;
+      setSessionEnded(/session has ended/i.test(profileResult.error?.message ?? ""));
       setProfile(profileResult.data);
       const held = (roleResult.data ?? []).map(r => r.role);
       const preferred = profileResult.data?.active_role;
@@ -97,6 +102,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
     if (!error) setProfile(data);
   }, [user]);
+  // Subscription webhooks ring the member's doorbell; a focus and slow safety net cover missed rings.
+  useEffect(() => {
+    if (!user) return;
+    const sync = () => { if (document.visibilityState === "visible") void refreshProfile(); };
+    window.addEventListener(LIVE_EVENT, sync);
+    window.addEventListener("focus", sync);
+    const timer = window.setInterval(sync, ACCOUNT_REFRESH_MS);
+    return () => { window.removeEventListener(LIVE_EVENT, sync); window.removeEventListener("focus", sync); window.clearInterval(timer); };
+  }, [user, refreshProfile]);
   const payoutVerified = workerPayoutVerified(profile);
   useEffect(() => {
     if (role !== "worker" || !user?.email || !profile?.whop_account_id) return;
@@ -123,14 +137,16 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (error) throw error;
     window.location.assign("/dashboard");
   }, []);
-  const value = useMemo(() => ({ user, profile, role, roles, teamRole, loading, refreshProfile, switchRole }), [user, profile, role, roles, teamRole, loading, refreshProfile, switchRole]);
+  const effectiveProfile = profile && role === "worker" ? { ...profile, plan: profile.worker_plan } : profile;
+  const value = useMemo(() => ({ user, profile: effectiveProfile, role, roles, teamRole, loading, refreshProfile, switchRole }), [user, effectiveProfile, role, roles, teamRole, loading, refreshProfile, switchRole]);
 
   // Accounts with 2-step sign-in see only the code prompt until they pass it.
   // A revoked account sees only the notice; the database separately refuses its new tasks, interest, work, messages and withdrawals.
   // An account that has not accepted the terms sees only the terms; the password-reset page stays reachable so a recovery link still works.
   const ready = Boolean(user) && !loading;
   const acceptTerms = async () => { await refreshProfile(); setWelcome(true); };
-  const screen = ready && profile?.access_revoked ? <AccessRevoked banned={Boolean(profile.banned_at)} />
+  const screen = ready && sessionEnded ? <SessionEnded />
+    : ready && profile?.access_revoked ? <AccessRevoked banned={Boolean(profile.banned_at)} />
     : ready && secondStepPending ? <TwoFactorChallenge onVerified={() => setSecondStepPending(false)} />
     : ready && profile?.deactivated_at && pathname !== "/reset-password" ? <AccountDeactivated since={profile.deactivated_at} onReactivated={refreshProfile} />
     : ready && needsTermsAcceptance(profile) && pathname !== "/reset-password" ? <TermsGate onAccepted={acceptTerms} />

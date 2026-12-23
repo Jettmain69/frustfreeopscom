@@ -52,11 +52,11 @@ function PaymentMethodCard({ data, run }: Props) {
         <Badge>Default</Badge>
       </div>
       <p className="text-sm text-muted-foreground">FrustFreeOps keeps one saved card, so it is always the default. Adding another replaces it.</p>
-      <div className="flex flex-wrap gap-2"><AuthorizePaymentMethodButton size="sm" /><Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirm(true)}><Trash2 />Remove card</Button></div>
+      <div className="flex flex-wrap gap-2"><AuthorizePaymentMethodButton size="sm" /><Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirm(true)}><Trash2 />Stop using saved card</Button></div>
     </div>}
     <AlertDialog open={confirm} onOpenChange={o => { if (!o && !busy) setConfirm(false); }}>
-      <AlertDialogContent className="workspace-theme"><AlertDialogHeader><AlertDialogTitle>Remove your saved card?</AlertDialogTitle><AlertDialogDescription>FrustFreeOps will stop using this card. You will need to add one again before posting an hourly or call-first project. A card that is still needed for an open hourly project cannot be removed.</AlertDialogDescription></AlertDialogHeader>
-        <AlertDialogFooter><AlertDialogCancel disabled={busy}>Keep card</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={e => { e.preventDefault(); void remove(); }}>Remove card</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
+      <AlertDialogContent className="workspace-theme"><AlertDialogHeader><AlertDialogTitle>Stop using your saved card?</AlertDialogTitle><AlertDialogDescription>FrustFreeOps will stop using this card. You will need to add one again before posting an hourly or call-first project. A card that is still needed for an open hourly project cannot be removed.</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogFooter><AlertDialogCancel disabled={busy}>Keep card</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={e => { e.preventDefault(); void remove(); }}>Stop using card</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
     </AlertDialog>
   </SettingsCard>;
 }

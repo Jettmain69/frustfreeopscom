@@ -1,3 +1,4 @@
+import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
@@ -18,15 +19,18 @@ Deno.serve(async (req) => {
     const userClient = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: auth } } })
     const { data: claims, error: authError } = await userClient.auth.getClaims(auth.slice(7))
     if (authError || !claims?.claims?.sub || claims.claims.role !== 'authenticated') return json({ error: 'Unauthorized' }, 401)
+    const sessionError = await sessionAccessError(userClient)
+    if (sessionError) return json({ error: sessionError }, 401)
 
     const parsed = Body.safeParse(await req.json().catch(() => null))
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
     const wanted = [...new Set(parsed.data.paths)]
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-    const { data: rows, error } = await admin.from('profiles').select('avatar_url').in('avatar_url', wanted)
+    const { data: rows, error } = await admin.from('profiles').select('user_id,avatar_url').in('avatar_url', wanted)
     if (error) throw error
-    const current = (rows ?? []).map(r => r.avatar_url as string)
+    const visible = await Promise.all((rows ?? []).map(async r => { const { data: canRead } = await userClient.rpc('can_view_profile', { _target: r.user_id }); return canRead === true ? r.avatar_url as string : null }))
+    const current = visible.filter((p): p is string => p !== null)
     const links: Record<string, string> = {}
     if (current.length) {
       const { data: signed, error: signError } = await admin.storage.from(BUCKET).createSignedUrls(current, 3600)

@@ -5045,6 +5045,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      assert_workspace_access: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       attach_post_blueprint_internal: {
         Args: { _post_id: string; _task_id: string }
         Returns: string
@@ -5098,6 +5102,10 @@ export type Database = {
         Returns: number
       }
       cancellation_terms_internal: { Args: { _task_id: string }; Returns: Json }
+      check_request_access: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       claim_pro_upsell: { Args: Record<PropertyKey, never>; Returns: boolean }
       clean_task_configuration: { Args: { _config: Json }; Returns: Json }
       clear_all_worker_notifications: {
@@ -7127,6 +7135,7 @@ export type Database = {
         }
         Returns: string
       }
+      recurring_task_discoverable: { Args: { _task: string }; Returns: boolean }
       reissue_open_blueprint_internal: {
         Args: { _task_id: string }
         Returns: string
@@ -7979,6 +7988,8 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      session_is_active: { Args: Record<PropertyKey, never>; Returns: boolean }
+      session_is_assured: { Args: Record<PropertyKey, never>; Returns: boolean }
       set_call_meeting_link: {
         Args: { _call_id: string; _link: string }
         Returns: {
