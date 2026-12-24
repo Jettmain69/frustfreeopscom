@@ -1,3 +1,10 @@
+# Current request — Dashboard LCP (24 Dec 2026)
+
+- [x] Measure real visitor paint timings and identify task cards blocked by secondary reads.
+- [x] Render task lists before ratings, conversations, badges and submission details; preserve cleanup ordering and awaited action refreshes.
+- [x] Compilation and lint passed; 43 task regressions passed. Four simulated Client/Worker ongoing/submitted scenarios render cards while secondary reads remain blocked, then show arriving submission details.
+- [ ] Published before/after LCP needs new visitor readings after publication.
+
 # Current request — Free worker features (24 Dec 2026)
 
 - [x] Remove worker quotation paywalls in the screen, menu and server access rule; keep Client Pro and subscription records intact.

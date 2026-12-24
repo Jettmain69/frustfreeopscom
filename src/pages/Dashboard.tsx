@@ -359,16 +359,19 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     await supabase.rpc("auto_approve_overdue_submissions");
     await supabase.rpc("sync_hourly_work");
 
-    // Fetch everything for the screen at once instead of one request after another.
-    const [mainResult, usage, lockedRes, approvedRes, , ratingsRes, submittedRes] = await Promise.all([
+    // Start secondary details alongside the task reads, without letting them
+    // hold the first task-card paint hostage. Keep cleanup above the reads.
+    const activity = Promise.all([
+      loadNegotiations(),
+      supabase.from("ratings").select("task_id").eq("rater_id", user.id),
+    ]);
+    const [mainResult, usage, lockedRes, approvedRes, submittedRes] = await Promise.all([
       role === 'client'
         ? supabase.from('tasks').select('*').eq('client_id', user.id).order('created_at', { ascending: false })
         : supabase.rpc('worker_task_feed'),
       role === 'client' ? supabase.rpc('client_plan_usage') : Promise.resolve(null),
       role === 'worker' ? workerTaskQuery('locked') : Promise.resolve(null),
       role === 'worker' ? workerTaskQuery('completed') : Promise.resolve(null),
-      loadNegotiations(),
-      supabase.from("ratings").select("task_id").eq("rater_id", user.id),
       role === 'worker' ? workerTaskQuery('submitted') : Promise.resolve(null),
     ]);
 
@@ -382,24 +385,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
       setMyApproved((approvedRes?.data as Task[] | null) ?? []);
       const submitted = (submittedRes?.data as Task[] | null) ?? [];
       setMySubmitted(submitted);
-      await loadSubmissions(submitted);
       if (!error) { const feed = mainResult.data as unknown as WorkerFeed; data = feed.tasks; setHiddenHighValueCount(feed.hidden_high_value_count); setPlanConfig(feed.config); }
-    }
-
-    setRatedTaskIds(new Set((ratingsRes.data ?? []).map((x) => x.task_id)));
-
-    if (!error && role === "client") {
-      const workerIds = [...new Set((data ?? []).map((t) => t.locked_by).filter(Boolean))] as string[];
-      const [badgeRes] = await Promise.all([
-        workerIds.length ? supabase.rpc("worker_badges", { _worker_ids: workerIds }) : Promise.resolve(null),
-        loadSubmissions(data ?? []),
-      ]);
-      if (badgeRes) {
-        const b = badgeRes.data;
-        const map: Record<string, { name: string; rating_avg: number; verified: boolean }> = {};
-        (b ?? []).forEach((x) => { map[x.user_id] = { name: x.name, rating_avg: Number(x.rating_avg), verified: x.verified }; });
-        setBadges(map);
-      }
     }
 
     if (error) {
@@ -409,6 +395,25 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
       setTasks(data ?? []);
     }
     setTasksLoading(false);
+
+    const details = role === 'worker'
+      ? loadSubmissions((submittedRes?.data as Task[] | null) ?? [])
+      : !error ? Promise.all([
+          loadSubmissions(data ?? []),
+          (async () => {
+            const workerIds = [...new Set((data ?? []).map(t => t.locked_by).filter(Boolean))] as string[];
+            if (!workerIds.length) { setBadges({}); return; }
+            const { data: rows, error: badgeError } = await supabase.rpc("worker_badges", { _worker_ids: workerIds });
+            if (badgeError) return;
+            const map: Record<string, { name: string; rating_avg: number; verified: boolean }> = {};
+            (rows ?? []).forEach(x => { map[x.user_id] = { name: x.name, rating_avg: Number(x.rating_avg), verified: x.verified }; });
+            setBadges(map);
+          })(),
+        ]) : Promise.resolve();
+
+    // Action callers can still await all refreshed details; cards are already visible.
+    const [[, ratingsRes]] = await Promise.all([activity, details]);
+    setRatedTaskIds(new Set((ratingsRes.data ?? []).map((x) => x.task_id)));
   }, [user, role, loadNegotiations, loadSubmissions, workerTaskQuery]);
 
   useEffect(() => {
@@ -421,7 +426,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
       if (document.visibilityState !== 'visible') return;
       void loadNegotiations();
       if (role === 'client') {
-        void supabase.from('tasks').select('*').eq('client_id', user.id).order('created_at', { ascending: false }).then(async ({ data, error }) => { if (error) return; await loadSubmissions(data ?? []); setTasks(data ?? []); });
+        void supabase.from('tasks').select('*').eq('client_id', user.id).order('created_at', { ascending: false }).then(async ({ data, error }) => { if (error) return; setTasks(data ?? []); await loadSubmissions(data ?? []); });
         void supabase.rpc('client_plan_usage').then(({ data, error }) => { if (!error) setClientUsage(data as unknown as ClientUsage); });
       } else {
         void supabase.rpc('worker_task_feed').then(({ data, error }) => { if (!error) { const feed = data as unknown as WorkerFeed; setTasks(feed.tasks); setHiddenHighValueCount(feed.hidden_high_value_count); setPlanConfig(feed.config); } });
@@ -429,7 +434,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
       if (role === 'worker') {
         void workerTaskQuery('completed').then(({ data, error }) => { if (!error) setMyApproved(data ?? []); });
         void workerTaskQuery('locked').then(({ data, error }) => { if (!error) setMyLocked(data ?? []); });
-        void workerTaskQuery('submitted').then(async ({ data, error }) => { if (error) return; await loadSubmissions(data ?? []); setMySubmitted(data ?? []); });
+        void workerTaskQuery('submitted').then(async ({ data, error }) => { if (error) return; setMySubmitted(data ?? []); await loadSubmissions(data ?? []); });
       }
     };
     // Live rings bring changes at once; the timer is only the safety net, and coming back to the tab catches up on rings missed while hidden.
