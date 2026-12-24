@@ -19,6 +19,8 @@ import { FoundingBadge } from "@/components/FoundingBadge";
 import { FoundingCelebration } from "@/components/founding/FoundingCelebration";
 import { CompletionRing } from "@/components/app/ProfileCompletion";
 import { clientProfileCompletion } from "@/lib/client-profile";
+import { workerProfileCompletion } from "@/lib/worker-profile";
+import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { useNotifications } from "@/hooks/use-notifications";
 import { useDirectMessageAlerts, useDirectUnread } from "@/hooks/use-direct-messages";
@@ -112,7 +114,7 @@ function AccountMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
         <UserAvatar name={profile?.name} path={profile?.avatar_url} className="h-9 w-9" fallbackClassName="text-sm" />
-        {role === "client" && <CompletionRing percent={clientProfileCompletion(profile).percent} className="h-8 w-8" />}
+        {(role === "client" || role === "worker") && <CompletionRing percent={role === "worker" ? workerProfileCompletion(profile).percent : clientProfileCompletion(profile).percent} className="h-8 w-8" />}
         <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{profile?.name}</span><span className="block truncate text-xs capitalize text-muted-foreground">{teamRole ? "Admin" : role ?? "Member"}</span></span>
         <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
       </DropdownMenuTrigger>
@@ -148,8 +150,9 @@ function ProfileRail() {
   const { profile, role, teamRole } = useAuth();
   if (!profile) return null;
   const verified = role === "worker" ? profile.whop_verification_status === "approved" || profile.identity_verification_status === "verified" : true;
-  const complete = Boolean(profile.bio);
   const percent = clientProfileCompletion(profile).percent;
+  const workerCompletion = workerProfileCompletion(profile);
+  const workerEditTo = workerCompletion.next ? `/settings?section=personal&focus=${workerCompletion.next.fieldId}` : "/settings?section=personal";
   const quick = role === "client"
     ? (profile.plan === "pro" ? [{ to: "/dashboard?tab=favorites", label: "Favourites", icon: Heart }] : [])
     : [{ to: "/fast", label: "Browse Dashtask", icon: Zap }, { to: "/payout-setup", label: "Payout Status", icon: Wallet }, { to: "/home", label: "Open tasks", icon: Briefcase }];
@@ -167,7 +170,11 @@ function ProfileRail() {
           {role === "worker" && <Pill ok={verified} yes="Verified" no="Not verified" />}
           {role === "client"
             ? <Link to="/settings#client-profile" className="inline-flex items-center gap-2 rounded-full bg-muted px-2 py-1 text-xs font-medium hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><CompletionRing percent={percent} className="h-8 w-8" /><span className="pr-1.5">{percent === 100 ? "Profile complete" : "Complete your profile"}</span></Link>
-            : <Pill ok={complete} yes="Profile complete" no="Profile incomplete" />}
+            : role === "worker" && <Link to={workerEditTo} className="w-full rounded-lg bg-muted px-3 py-2 text-left hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="flex items-center justify-between gap-2 text-xs font-medium"><span>Profile completion</span><span className="tabular-nums text-primary">{workerCompletion.percent}%</span></span>
+              <Progress value={workerCompletion.percent} className="mt-2 h-2" aria-label={`Professional profile ${workerCompletion.percent}% complete`} />
+              <span className="mt-2 block text-xs text-muted-foreground">{workerCompletion.percent === 100 ? "Profile complete" : "Complete your profile"}</span>
+            </Link>}
         </div>
       </div>
       {quick.length > 0 && <div className="glass-panel mt-4 rounded-xl p-3">
