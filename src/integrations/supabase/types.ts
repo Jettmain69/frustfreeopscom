@@ -9030,6 +9030,7 @@ export type Database = {
         | "cancelled"
         | "price_finalized"
         | "cancelled_fee_charged"
+        | "assignment_ended"
       team_role:
         | "super_admin"
         | "support"
@@ -9182,6 +9183,7 @@ export const Constants = {
         "cancelled",
         "price_finalized",
         "cancelled_fee_charged",
+        "assignment_ended",
       ],
       team_role: ["super_admin", "support", "verifier", "moderator", "finance"],
       verification_status: ["unverified", "pending", "verified"],

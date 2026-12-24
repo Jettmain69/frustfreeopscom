@@ -1,0 +1,2 @@
+-- A worker's hourly assignment that the client ended after its deadline. Kept apart from 'cancelled': the worker's final claim is still open.
+ALTER TYPE public.task_status ADD VALUE IF NOT EXISTS 'assignment_ended';

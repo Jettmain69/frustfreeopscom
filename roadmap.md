@@ -1,3 +1,12 @@
+# Current request — Hourly Dashtask workflow (24 Dec 2026)
+
+- [ ] Backend rules: sessions, limits, extensions, claims, shared budget, reliability, payments
+- [ ] Tests for the 9 scenarios plus simultaneous actions
+- [ ] Payment function, confirmation handling and hourly sweep
+- [ ] Posting form, listing, worker controls, client review, end and reopen, final claims
+- [ ] Admin cases and missed deadlines
+- [ ] Notifications, drafts, FAQ wording, independent review, browser checks
+
 # Current request — Account settings and recurring tasks
 
 - [x] Build the six persistent Settings sections in the main project, preserving sessions, membership and wallet entry points.

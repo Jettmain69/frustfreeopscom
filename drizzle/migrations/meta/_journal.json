@@ -1135,6 +1135,13 @@
       "when": 1798061190295,
       "tag": "0161_public_visitors_pass_request_check",
       "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1798120608736,
+      "tag": "0162_hourly_assignment_ended_status",
+      "breakpoints": true
     }
   ]
 }
