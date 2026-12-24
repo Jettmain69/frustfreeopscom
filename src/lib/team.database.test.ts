@@ -69,7 +69,8 @@ beforeAll(async () => {
   const migration = sql("0173_team_and_membership");
   await db.exec(migration);
   await db.exec(migration);
-  await db.exec("CREATE TRIGGER signup AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION create_account_profile_and_role()");
+  await db.exec(sql("0174_verify_signup_trigger"));
+  await db.exec(sql("0174_verify_signup_trigger"));
 },30000);
 afterAll(async () => { await db.close(); });
 
