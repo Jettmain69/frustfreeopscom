@@ -1198,6 +1198,13 @@
       "when": 1798132935038,
       "tag": "0170_protect_client_quotation_capacity",
       "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1798135674700,
+      "tag": "0171_one_time_prelaunch_founding_client_reset",
+      "breakpoints": true
     }
   ]
 }
