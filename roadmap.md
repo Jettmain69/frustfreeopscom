@@ -1,11 +1,14 @@
 # Current request — Hourly Dashtask workflow (24 Dec 2026)
 
-- [ ] Backend rules: sessions, limits, extensions, claims, shared budget, reliability, payments
-- [ ] Tests for the 9 scenarios plus simultaneous actions
-- [ ] Payment function, confirmation handling and hourly sweep
-- [ ] Posting form, listing, worker controls, client review, end and reopen, final claims
-- [ ] Admin cases and missed deadlines
-- [ ] Notifications, drafts, FAQ wording, independent review, browser checks
+- [x] Backend rules: sessions, limits, independent extensions, claims, shared budget, reliability and payments.
+- [x] Passed 90 focused tests: the 9 scenarios, repeated queued actions, private handoffs, saved/missing/refused card states, protected accounts and final case closure. PGlite serialises its connection; this is not a production concurrency/load test.
+- [x] Deploy payment, signed confirmation and hourly sweep handlers; preserve legacy settlement.
+- [x] Posting, listings, worker controls, client review, end/reopen and final handoff evidence.
+- [x] Admin hourly claims, missed deadlines, partial/zero awards and attribution corrections.
+- [x] Stored notifications and draft wording; independent review finding fixed and regression-tested. FAQ remains retired.
+- [x] Simulated client/worker/admin desktop and phone checks, including an already-open worker completion refresh; latest compilation passed.
+- [ ] Launch check: ordinary signed-in accounts, real Whop saved-card/hosted checkout and signed confirmation, delivered email/push. Automatic tester sessions are untracked and refused; simulated checks did not move real money or verify delivery.
+- [ ] Full regression follow-up: four pre-existing stale assertions in pricing (2), signup (1), wallet policies (1) still fail. The enum expectation affected by this request was updated and passed; no unrelated business rules were changed to satisfy old assertions.
 
 # Current request — Account settings and recurring tasks
 
@@ -19,4 +22,4 @@
 - [x] Check desktop/mobile login and the protected Settings refusal for an untrackable automatic session.
 - [ ] Final signed-in desktop/mobile Settings, saved preferences, export and profile check: blocked because automatic sign-in has no trackable device session; requires ordinary member sign-in, not weaker protection.
 - [ ] End-to-end SMS verification, real subscription/payment/refund/payout, delivered email/push and deletion review: not exercised on live accounts; requires configured providers and authorised real actions.
-- [ ] Category wording choice: awaiting owner's answer; current wording remains unchanged.
+- [x] Category wording: owner confirmed “Web Development / Software”; kept unchanged and saved the decision.

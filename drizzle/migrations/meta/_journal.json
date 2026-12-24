@@ -1163,6 +1163,20 @@
       "when": 1798124956659,
       "tag": "0165_hourly_validation_and_work_files",
       "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1798125248345,
+      "tag": "0166_hourly_protected_actions_and_completion",
+      "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1798125293270,
+      "tag": "0167_close_final_hourly_cases",
+      "breakpoints": true
     }
   ]
 }

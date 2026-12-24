@@ -26,7 +26,7 @@ export function HourlyWorkspace({taskId,compact=false,admin=false,onChanged}:{ta
  const running=v?.sessions.some(e=>!e.ended_at);
  useEffect(()=>{if(!running)return;const i=setInterval(()=>setTick(Date.now()),1000);return()=>clearInterval(i);},[running]);
  const seconds=v?Math.min(Number(v.task.max_hours)*3600,v.seconds+(running?Math.max(0,(Math.min(tick,v.cutoff?Date.parse(v.cutoff):tick)-Date.parse(v.now))/1000):0)):0;
- const refresh=async()=>{await Promise.all([qc.invalidateQueries({queryKey:['hourly-workspace',taskId]}),qc.invalidateQueries({queryKey:['hourly-items']}),qc.invalidateQueries({queryKey:['task-timer',taskId]}),qc.invalidateQueries({queryKey:['task-details',taskId]}),qc.invalidateQueries({queryKey:['hourly-admin']})]);onChanged?.();};
+ const refresh=async()=>{await Promise.all([qc.invalidateQueries({queryKey:['hourly-workspace',taskId]}),qc.invalidateQueries({queryKey:['hourly-items']}),qc.invalidateQueries({queryKey:['task-timer',taskId]}),qc.invalidateQueries({queryKey:['task-details',taskId]}),qc.invalidateQueries({queryKey:['hourly-admin']}),qc.invalidateQueries({queryKey:['hourly-admin-misses']})]);onChanged?.();};
  const m=useMutation({mutationFn:async(fn:()=>Promise<void>)=>{setError('');await fn();},onSuccess:async()=>{setAction('');setReason('');setApproveIncrease(false);await refresh();},onError:(e)=>{setError(e instanceof Error?e.message:'This action could not be saved.');void refresh();}});
  const run=(fn:()=>Promise<void>)=>m.mutate(fn);
  const check=({error}:{error:{message:string}|null})=>{if(error)throw new Error(error.message);};

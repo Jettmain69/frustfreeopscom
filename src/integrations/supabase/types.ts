@@ -6605,6 +6605,10 @@ export type Database = {
         }
         Returns: string
       }
+      hourly_request_guard: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       hourly_response: {
         Args: { _claim: string; _note: string }
         Returns: undefined

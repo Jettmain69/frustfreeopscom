@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
       if (failError) { console.error('hourly charge failure', failError.message); return json({ error: 'The card could not be charged and the task could not be updated. Please try again.' }, 500) }
     }
     if (s.user_id && s.user_id !== userId) return json({ state: 'client_action' })
-    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers,
+    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': `hourly-checkout-${paymentId ?? taskId}` },
       body: JSON.stringify({ account_id: companyId, mode: 'payment', variant, metadata, redirect_url: `${allowedOrigin(parsed.data.app_origin)}/dashboard?task=${s.task_id ?? taskId}&panel=hours` }) })
     const data = res.ok ? await res.json() : null
     if (!data?.purchase_url) { console.error(`Whop hourly checkout [${res.status}]`); return json({ error: 'Could not start the payment.' }, 502) }

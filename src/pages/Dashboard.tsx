@@ -341,6 +341,12 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     setSubmissionsByTask(latest);
   }, []);
 
+  const workerTaskQuery = useCallback((kind: 'locked' | 'submitted' | 'completed') => {
+    const query = supabase.from('tasks').select('*').eq('locked_by', user!.id);
+    return kind === 'completed' ? query.in('status', ['approved', 'resolved']).order('created_at', { ascending: false })
+      : query.eq('status', kind).order(kind === 'locked' ? 'lock_expires_at' : 'created_at', { ascending: kind === 'locked' });
+  }, [user]);
+
   const loadTasks = useCallback(async (background = false) => {
     if (!user || !role) return;
     if (!background) setTasksLoading(true);
@@ -359,11 +365,11 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         ? supabase.from('tasks').select('*').eq('client_id', user.id).order('created_at', { ascending: false })
         : supabase.rpc('worker_task_feed'),
       role === 'client' ? supabase.rpc('client_plan_usage') : Promise.resolve(null),
-      role === 'worker' ? supabase.from("tasks").select("*").eq("status", "locked").eq("locked_by", user.id).order("lock_expires_at", { ascending: true }) : Promise.resolve(null),
-      role === 'worker' ? supabase.from("tasks").select("*").eq("status", "approved").eq("locked_by", user.id).order("created_at", { ascending: false }) : Promise.resolve(null),
+      role === 'worker' ? workerTaskQuery('locked') : Promise.resolve(null),
+      role === 'worker' ? workerTaskQuery('completed') : Promise.resolve(null),
       loadNegotiations(),
       supabase.from("ratings").select("task_id").eq("rater_id", user.id),
-      role === 'worker' ? supabase.from("tasks").select("*").eq("status", "submitted").eq("locked_by", user.id).order("created_at", { ascending: false }) : Promise.resolve(null),
+      role === 'worker' ? workerTaskQuery('submitted') : Promise.resolve(null),
     ]);
 
     let data: Task[] | null = null;
@@ -403,7 +409,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
       setTasks(data ?? []);
     }
     setTasksLoading(false);
-  }, [user, role, loadNegotiations, loadSubmissions]);
+  }, [user, role, loadNegotiations, loadSubmissions, workerTaskQuery]);
 
   useEffect(() => {
     void loadTasks();
@@ -421,8 +427,9 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         void supabase.rpc('worker_task_feed').then(({ data, error }) => { if (!error) { const feed = data as unknown as WorkerFeed; setTasks(feed.tasks); setHiddenHighValueCount(feed.hidden_high_value_count); setPlanConfig(feed.config); } });
       }
       if (role === 'worker') {
-        void supabase.from('tasks').select('*').eq('status', 'locked').eq('locked_by', user.id).order('lock_expires_at', { ascending: true }).then(({ data, error }) => { if (!error) setMyLocked(data ?? []); });
-        void supabase.from('tasks').select('*').eq('status', 'submitted').eq('locked_by', user.id).order('created_at', { ascending: false }).then(async ({ data, error }) => { if (error) return; await loadSubmissions(data ?? []); setMySubmitted(data ?? []); });
+        void workerTaskQuery('completed').then(({ data, error }) => { if (!error) setMyApproved(data ?? []); });
+        void workerTaskQuery('locked').then(({ data, error }) => { if (!error) setMyLocked(data ?? []); });
+        void workerTaskQuery('submitted').then(async ({ data, error }) => { if (error) return; await loadSubmissions(data ?? []); setMySubmitted(data ?? []); });
       }
     };
     // Live rings bring changes at once; the timer is only the safety net, and coming back to the tab catches up on rings missed while hidden.
@@ -430,7 +437,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     window.addEventListener(LIVE_EVENT, refreshLive);
     document.addEventListener('visibilitychange', refreshLive);
     return () => { window.clearInterval(timer); window.removeEventListener(LIVE_EVENT, refreshLive); document.removeEventListener('visibilitychange', refreshLive); };
-  }, [user, role, loadNegotiations, loadSubmissions]);
+  }, [user, role, loadNegotiations, loadSubmissions, workerTaskQuery]);
 
   const proPlan = workerHasFullAccess(profile?.plan);
 
