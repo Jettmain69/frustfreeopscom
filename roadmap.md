@@ -1,3 +1,10 @@
+# Current request — Immediate Public preview updates (24 Dec 2026)
+
+- [x] Add data-free visitor notifications for preview switches and task availability changes.
+- [x] Subscribe public Connecting and homepage globe; refresh after reconnect, with slow fallback for missed events.
+- [x] Passed 13 focused tests, including data-free bulk notifications and switch-off removal; independent review found no issues.
+- [x] Two anonymous browser pages joined the real notification channel; a simulated switch-off removed the list card and already-open details without refresh. No real client post was altered.
+
 # Current request — Hourly Dashtask workflow (24 Dec 2026)
 
 - [x] Backend rules: sessions, limits, independent extensions, claims, shared budget, reliability and payments.

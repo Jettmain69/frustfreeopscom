@@ -44,6 +44,15 @@ beforeAll(async () => {
     UPDATE tasks SET locked_by='${worker}' WHERE id='${u(15)}';
   `);
   await db.exec(readFileSync(new URL('../../../.lovable/sql/public_connecting.sql', import.meta.url), 'utf8'));
+  await db.exec(`
+    CREATE SCHEMA realtime;
+    CREATE TABLE realtime.messages(topic text);
+    CREATE TABLE public.test_public_rings(payload jsonb, event text, topic text, private boolean);
+    CREATE FUNCTION realtime.topic() RETURNS text LANGUAGE sql AS $$SELECT 'public-explore'::text$$;
+    CREATE FUNCTION realtime.send(payload jsonb, event text, topic text, private boolean) RETURNS void LANGUAGE sql AS $$INSERT INTO public.test_public_rings VALUES(payload,event,topic,private)$$;
+    ALTER TABLE public.profiles ADD COLUMN deactivated_at timestamptz;
+  `);
+  await db.exec(readFileSync(new URL('../../../drizzle/migrations/0168_public_preview_live_updates.sql', import.meta.url), 'utf8'));
   await db.exec(`INSERT INTO public_task_listings(task_id) VALUES ('${u(10)}'),('${u(12)}'),('${u(13)}'),('${u(14)}')`);
 });
 afterAll(async () => { await db.close(); });
@@ -137,4 +146,18 @@ it('counts a funnel step once per visitor and ignores unknown steps and personal
 it('hides everything when the public globe is switched off', async () => {
   await db.exec(`UPDATE platform_config SET enabled=false WHERE key='public_connecting_enabled'`);
   expect(await explore()).toEqual({ enabled: false, tasks: [], stats: {} });
+});
+it('rings once per bulk preview switch, carries no private data, and ignores unchanged switches', async () => {
+  await db.exec(`TRUNCATE test_public_rings; UPDATE public_task_listings SET listed=false WHERE listed=true;`);
+  expect((await db.query('SELECT * FROM test_public_rings')).rows).toEqual([{ payload: {}, event: 'ring', topic: 'public-explore', private: true }]);
+  await db.exec(`TRUNCATE test_public_rings; UPDATE public_task_listings SET listed=false;`);
+  expect((await db.query('SELECT * FROM test_public_rings')).rows).toEqual([]);
+});
+it('rings when a listed project becomes unavailable or its client loses public eligibility', async () => {
+  await db.exec(`UPDATE public_task_listings SET listed=true WHERE task_id='${u(10)}'; TRUNCATE test_public_rings; UPDATE tasks SET status='locked' WHERE id='${u(10)}';`);
+  expect((await db.query('SELECT * FROM test_public_rings')).rows).toHaveLength(1);
+  await db.exec(`TRUNCATE test_public_rings; UPDATE profiles SET deactivated_at=now() WHERE user_id='${client}';`);
+  expect((await db.query('SELECT * FROM test_public_rings')).rows).toHaveLength(1);
+  await db.exec(`TRUNCATE test_public_rings; UPDATE profiles SET name='Unpublished name change' WHERE user_id='${client}';`);
+  expect((await db.query('SELECT * FROM test_public_rings')).rows).toEqual([]);
 });
