@@ -5735,6 +5735,7 @@ export type Database = {
       }
       client_plan_usage: { Args: Record<PropertyKey, never>; Returns: Json }
       client_public_profile: { Args: { _client_id: string }; Returns: Json }
+      client_quote_access: { Args: { _uid: string }; Returns: boolean }
       client_spending_records: {
         Args: Record<PropertyKey, never>
         Returns: Json

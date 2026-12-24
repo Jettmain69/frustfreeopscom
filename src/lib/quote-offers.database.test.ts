@@ -52,16 +52,18 @@ describe('quotes on a quotation request', () => {
     const msgBlock = budgetSql.slice(budgetSql.indexOf("d:=pg_get_functiondef('public.send_quote_message"));
     await db.exec(`DO $$ DECLARE d text; BEGIN ${msgBlock}`);
     await db.exec(readFileSync('drizzle/migrations/0121_reject_nonfinite_quote_message_amount.sql', 'utf8'));
+    await db.exec(readFileSync('drizzle/migrations/0169_free_worker_quotation_access.sql', 'utf8'));
+    await db.exec(readFileSync('drizzle/migrations/0170_protect_client_quotation_capacity.sql', 'utf8'));
     await db.exec(`
       INSERT INTO public.profiles(user_id,name,plan,business_name,typical_needs,payout_ok) VALUES
         ('${client}','Main Client','pro','Acme','Design work',false),
         ('${otherClient}','Other Client','pro','Globex','Research work',false),
-        ('${anna}','Anna','pro',NULL,NULL,true),('${ben}','Ben','pro',NULL,NULL,true),('${cara}','Cara','pro',NULL,NULL,true);
+        ('${anna}','Anna','free',NULL,NULL,true),('${ben}','Ben','free',NULL,NULL,true),('${cara}','Cara','free',NULL,NULL,true);
       INSERT INTO public.user_roles(user_id,role) VALUES ('${client}','client'),('${otherClient}','client'),('${anna}','worker'),('${ben}','worker'),('${cara}','worker');
     `);
   });
 
-  it('lets several workers quote on the same request and shows the client every quote', async () => {
+  it('lets several Free workers quote on the same request and shows the client every quote', async () => {
     await as(client);
     const request = (await createQuote('Brand refresh')).id;
     await as(anna); await quote(request, 150);
@@ -76,6 +78,21 @@ describe('quotes on a quotation request', () => {
     expect(seen.map(t => t.worker_id).sort()).toEqual([anna, ben, cara]);
     expect(seen.every(t => t.offer_status === 'pending')).toBe(true);
     expect((await note(client, request))).toBeTruthy();
+  });
+
+  it('does not unlock client decisions or private offers by switching a downgraded client to Worker', async () => {
+    await as(client);
+    const request = (await createQuote('Role switch guard')).id;
+    await as(anna); const offer = await quote(request, 100);
+    await db.query("UPDATE public.profiles SET plan='free' WHERE user_id=$1", [client]);
+    await db.query("UPDATE public.user_roles SET role='worker' WHERE user_id=$1", [client]);
+    await as(client);
+    expect((await one<{ r: { id: string }[] }>('SELECT public.quote_center() r')).r.some(r => r.id === request)).toBe(false);
+    await expect(decide(offer.id, true)).rejects.toThrow(/Pro plan/);
+    await expect(db.query("SELECT public.send_quote_message($1,$2,'Client reply')", [request, anna])).rejects.toThrow(/Client Pro required/);
+    await db.query("UPDATE public.user_roles SET role='client' WHERE user_id=$1", [client]);
+    await db.query("UPDATE public.profiles SET plan='pro' WHERE user_id=$1", [client]);
+    expect((await decide(offer.id, false)).status).toBe('rejected');
   });
 
   it('keeps one quote per worker, which can be updated until the client decides', async () => {

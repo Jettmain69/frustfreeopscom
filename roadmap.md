@@ -1,3 +1,9 @@
+# Current request — Free worker features (24 Dec 2026)
+
+- [x] Remove worker quotation paywalls in the screen, menu and server access rule; keep Client Pro and subscription records intact.
+- [x] Verified Free worker browsing, offers and conversations with regression tests and simulated browser states; Free clients remain locked.
+- [x] Independent review found a client-capacity loophole; protected client decisions, replies, payment preparation and own-request visibility, with regression coverage.
+
 # Current request — Immediate Public preview updates (24 Dec 2026)
 
 - [x] Add data-free visitor notifications for preview switches and task availability changes.

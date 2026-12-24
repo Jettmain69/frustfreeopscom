@@ -1184,6 +1184,20 @@
       "when": 1798130085310,
       "tag": "0168_public_preview_live_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1798132777201,
+      "tag": "0169_free_worker_quotation_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1798132935038,
+      "tag": "0170_protect_client_quotation_capacity",
+      "breakpoints": true
     }
   ]
 }

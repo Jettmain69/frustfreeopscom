@@ -64,11 +64,16 @@ describe("quotation requests", () => {
     expect(quoteRequestSchema.safeParse({ ...brief, target_date: "2000-01-01" }).success).toBe(false);
   });
   it("tags only Pro clients' requests Featured", () => {
-    expect(canUseQuotations("pro")).toBe(true);
-    for (const plan of ["free", null, undefined, ""]) expect(canUseQuotations(plan)).toBe(false);
+    expect(canUseQuotations("pro", "client")).toBe(true);
+    for (const plan of ["free", null, undefined, ""]) expect(canUseQuotations(plan, "client")).toBe(false);
     expect(quoteIsFeaturedFor("pro")).toBe(true);
     expect(quoteIsFeaturedFor("free")).toBe(false);
     expect(quoteIsFeaturedFor(null)).toBe(false);
+  });
+  it("opens quotations to every worker without granting Client Pro", () => {
+    for (const plan of ["free", "pro", null, undefined, ""]) expect(canUseQuotations(plan, "worker")).toBe(true);
+    expect(canUseQuotations("free", "client")).toBe(false);
+    expect(canUseQuotations("pro", null)).toBe(false);
   });
   it("counts only unread worker responses for the Quotations menu", () => {
     expect(unreadQuoteResponseCount([

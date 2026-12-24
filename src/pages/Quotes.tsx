@@ -277,7 +277,7 @@ function QuoteDetail({ request, workerParam, interested, onBack, onPickWorker }:
   );
 }
 
-/** Quotations: Pro members only. Clients manage their requests and read responses; workers browse open requests and respond. */
+/** Quotations: all workers and Pro clients. Clients manage their requests and read responses; workers browse open requests and respond. */
 const Quotes = () => {
   const { user, role, profile } = useAuth();
   const location = useLocation();
@@ -303,13 +303,13 @@ const Quotes = () => {
   const groups = { open, sent, history };
   const labels = { open: "Open requests", sent: "Sent quotes", history: "History" } as const;
   const empty = { open: "No open requests available to quote on.", sent: "No quotes awaiting a client decision.", history: "Your quotation history will appear here." };
-  if (!canUseQuotations(profile?.plan)) return (
+  if (!canUseQuotations(profile?.plan, role)) return (
     <AppLayout eyebrow="Quotations" title="Quotation Requests" description="Detailed briefs and workers' quotes, in one place.">
       <section aria-labelledby="quotes-locked-heading" className="mx-auto max-w-xl rounded-lg border border-primary/30 bg-primary/5 p-8 text-center">
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><Lock className="h-6 w-6" aria-hidden="true" /></span>
         <ProTag className="mt-4" />
-        <h2 id="quotes-locked-heading" className="mt-3 text-xl font-semibold">Quotations are for Pro members</h2>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{isClient ? "Upgrade to Pro to send a detailed brief and receive quotes from workers." : "Quotation requests open to workers on Pro. Worker Pro is not available yet, so there is nothing to do here for now."}</p>
+        <h2 id="quotes-locked-heading" className="mt-3 text-xl font-semibold">Quotations are for Pro clients</h2>
+        <p className="mt-2 text-sm leading-6 text-muted-foreground">{isClient ? "Upgrade to Pro to send a detailed brief and receive quotes from workers." : "Switch to your Worker role to browse briefs and send quotes without a subscription."}</p>
         {isClient && <Button asChild className="mt-6"><Link to="/upgrade">View Pro options</Link></Button>}
       </section>
     </AppLayout>

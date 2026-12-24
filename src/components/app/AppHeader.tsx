@@ -1,3 +1,4 @@
+import { canUseQuotations } from "@/lib/quotes";
 import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { disablePush } from "@/lib/push";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
@@ -43,7 +44,7 @@ function useLinks() {
   return [
     ...(role === "client" ? [{ to: "/client-tools", label: "Client Tools", icon: Briefcase }] : []),
     // No Workers entry in the menu for anyone (owner, 6 Dec 2026); the team opens the directory from Admin or /workers.
-    { to: "/quotes", label: "Quotations", icon: FileText, pro: profile?.plan !== "pro", count: role === "client" && profile?.plan === "pro" ? unreadQuoteResponseCount(quoteNotifications) : 0 },
+    { to: "/quotes", label: "Quotations", icon: FileText, pro: !canUseQuotations(profile?.plan, role), count: role === "client" && profile?.plan === "pro" ? unreadQuoteResponseCount(quoteNotifications) : 0 },
     // Clients do not see Dashtask unless they are on the team (owner, 8 Dec 2026); workers find urgent tasks there.
     ...(role === "client" && !teamRole ? [] : [{ to: "/fast", label: "Dashtask", icon: Zap, count: dashtaskNew }]),
     ...(role === "worker" ? [{ to: "/wallet", label: "Wallet", icon: Wallet }, { to: "/dto", label: "DTO", icon: DoorOpen }] : []),

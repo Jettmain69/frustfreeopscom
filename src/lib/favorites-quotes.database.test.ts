@@ -51,6 +51,7 @@ describe('favorite workers and quotation requests', () => {
     `);
     for (const file of ['0077_quotations_pro_only.sql', '0078_quotations_pro_only_all_roles.sql']) await db.exec(readFileSync(`drizzle/migrations/${file}`, 'utf8'));
     await db.exec(readFileSync('.lovable/sql/simplify_quotation_form.sql', 'utf8'));
+    await db.exec(readFileSync('drizzle/migrations/0169_free_worker_quotation_access.sql', 'utf8'));
     await db.exec(`
       INSERT INTO public.profiles(user_id,name,plan,business_name,typical_needs,payout_ok) VALUES
         ('${client}','Main Client','pro','Acme','Design work',false),
@@ -78,7 +79,7 @@ describe('favorite workers and quotation requests', () => {
     expect((await one<{ n: number }>('SELECT count(*)::int n FROM public.favorite_workers')).n).toBe(0);
   });
 
-  it('keeps quotations for Pro members only, clients and workers alike', async () => {
+  it('lets Free workers browse and reply while keeping Client quotations Pro-only', async () => {
     await as(freeClient);
     await expect(createQuote()).rejects.toThrow(/Pro plan/);
     await as(proClient);
@@ -86,9 +87,10 @@ describe('favorite workers and quotation requests', () => {
     expect(quote.featured).toBe(true);
     const center = async () => (await one<{ r: unknown[] }>('SELECT public.quote_center() r')).r;
     expect((await center()).length).toBeGreaterThan(0);
-    for (const member of [freeClient, freeWorker]) { await as(member); expect(await center()).toEqual([]); }
+    await as(freeClient); expect(await center()).toEqual([]);
     await as(freeWorker);
-    await expect(send(quote.id, null, 'I can do it')).rejects.toThrow(/Pro plan/);
+    expect((await center()).length).toBeGreaterThan(0);
+    await send(quote.id, null, 'I can do it');
     // A client who leaves Pro can no longer reply in a conversation.
     await as(worker);
     await send(quote.id, null, 'Happy to help.');

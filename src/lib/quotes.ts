@@ -28,8 +28,9 @@ export const quoteRequestSchema = z.object({
 export type QuoteRequestForm = z.input<typeof quoteRequestSchema>;
 export const emptyQuoteForm: QuoteRequestForm = { title: "", category: "" as QuoteRequestForm["category"], brief: "", goals: "", deliverables: "", requirements: "", budget_band: "", start_date: "", target_date: "", reference_url: "", tags: [] };
 
-/** Quotations are a Pro-only area for every role; mirrors quote_access() in the database. */
-export const canUseQuotations = (plan: string | null | undefined): boolean => plan === "pro";
+/** All workers and Pro clients can use quotations; mirrors quote_access() in the database. */
+export const canUseQuotations = (plan: string | null | undefined, role: string | null | undefined): boolean =>
+  role === "worker" || (role === "client" && plan === "pro");
 
 /** One menu-badge count per unread worker-response thread; client replies and quote decisions do not count. */
 export const unreadQuoteResponseCount = (notifications: readonly { kind: string; read_at: string | null }[]): number =>
