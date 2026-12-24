@@ -44,6 +44,8 @@ beforeAll(async () => {
     CREATE FUNCTION auth.role() RETURNS text LANGUAGE sql AS $$SELECT 'authenticated'::text$$;
     CREATE FUNCTION session_is_active() RETURNS boolean LANGUAGE sql AS $$SELECT true$$;
     CREATE FUNCTION session_is_assured() RETURNS boolean LANGUAGE sql AS $$SELECT true$$;
+    CREATE ROLE authenticator;
+    CREATE TABLE worker_notifications(worker_id uuid);
     CREATE TABLE platform_owner(user_id uuid);
     INSERT INTO platform_owner VALUES ('${admin}');
     CREATE FUNCTION admin_set_team_role(uuid,team_role) RETURNS void LANGUAGE sql AS $$ SELECT $$;
@@ -71,6 +73,8 @@ beforeAll(async () => {
   await db.exec(migration);
   await db.exec(sql("0174_verify_signup_trigger"));
   await db.exec(sql("0174_verify_signup_trigger"));
+  await db.exec(sql("0175_employee_request_checks"));
+  await db.exec(sql("0175_employee_request_checks"));
 },30000);
 afterAll(async () => { await db.close(); });
 
@@ -122,6 +126,8 @@ it("provisions staff without marketplace records, gates activation and revokes a
   await expect(db.exec("INSERT INTO user_roles VALUES(auth.uid(),'client')")).rejects.toThrow(/marketplace/);
   await expect(act("edit")).rejects.toThrow(/Super Admin/);
   await as(admin);
+  await db.query("INSERT INTO worker_notifications VALUES($1)", [u(4)]);
+  expect(await one("SELECT count(*)::int v FROM worker_notifications")).toBe(0);
   await act("suspend");
   await as(u(4));
   expect(await one("SELECT is_admin() v")).toBe(false);
