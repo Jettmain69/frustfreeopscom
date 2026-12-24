@@ -89,7 +89,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.app_metadata.account_kind === "employee") return;
     const touch = () => { if (document.visibilityState === "visible") void supabase.rpc("touch_last_seen").then(() => undefined); };
     touch();
     const timer = window.setInterval(touch, APP_WIDE_REFRESH_MS);
