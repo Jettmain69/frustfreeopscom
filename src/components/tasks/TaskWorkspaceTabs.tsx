@@ -1,3 +1,4 @@
+import { HourlyWorkspace } from "./HourlyWorkspace";
 import { useSearchParams } from "react-router-dom";
 import { clientTaskGroup } from "@/lib/tasks";
 import { Badge } from "@/components/ui/badge";
@@ -64,13 +65,14 @@ export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = fals
   const showProgress = showMilestones || started || awaitingWorker;
   const requested = params.get("panel");
   const panel = requested === "milestones" ? "progress" : requested;
-  const tab = panel === "details" || (panel === "revision" && showRevision) || (panel === "progress" && showProgress) || (panel === "recordings" && showRecordings) || (panel === "reopen" && showReopen) ? panel : hideMessages ? "details" : "messages";
+  const tab = (panel === "hours" && hourly) || panel === "details" || (panel === "revision" && showRevision) || (panel === "progress" && showProgress) || (panel === "recordings" && showRecordings) || (panel === "reopen" && showReopen) ? panel : hideMessages ? "details" : "messages";
   const setTab = (value: string) => setParams(prev => { const next = new URLSearchParams(prev); if (value === "messages" && !next.has("task")) next.delete("panel"); else next.set("panel", value); return next; }, { replace: true });
   return <>
   {isClient && workers && workers.length > 0 && <div className="mb-4 space-y-3">{workers.map(id => <WorkerProfileSummary key={id} workerId={id} label={task.locked_by === id ? "Your worker" : "Interested worker"} />)}</div>}
   <Tabs value={tab} onValueChange={setTab}>
     <TabsList className="h-auto flex-wrap justify-start">
       {!hideMessages && <TabsTrigger value="messages">{isClient ? "Chat with worker" : "Messages"}<TaskMessageBadge taskId={task.id} /></TabsTrigger>}
+      {hourly && <TabsTrigger value="hours">Hours and payment</TabsTrigger>}
       <TabsTrigger value="details">{isClient && clientTaskGroup(task.status) === "completed" ? "Task details" : "Timeline"}</TabsTrigger>
       {showProgress && <TabsTrigger value="progress">Progress</TabsTrigger>}
       {showRevision && <TabsTrigger value="revision">Revision Round{revisionNeedsMe(rounds.data ?? [], isClient) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>}
@@ -78,6 +80,7 @@ export function TaskWorkspaceTabs({ task, userId, onChanged, hideMessages = fals
       {showReopen && <TabsTrigger value="reopen">More updates{reopenNeedsMe(reopen.data?.[0], userId) && <Badge className="ml-2">Action needed</Badge>}</TabsTrigger>}
     </TabsList>
     {!hideMessages && <TabsContent value="messages" className="mt-4">{awaitingWorker ? waitNote(neverStarted ? "No worker took this task, so there is no chat." : "No worker is on this task yet. The chat opens here as soon as you accept a worker.") : messages}</TabsContent>}
+    {hourly && <TabsContent value="hours" className="mt-4"><HourlyWorkspace taskId={task.id} onChanged={onChanged} /></TabsContent>}
     <TabsContent value="details" className="mt-4"><TaskDetails taskId={task.id} userId={userId} onChanged={onChanged} /></TabsContent>
     {showProgress && <TabsContent value="progress" className="mt-4">{showMilestones
       ? <MilestoneProgress taskId={task.id} taskStatus={task.status} userId={userId} clientId={task.client_id} />

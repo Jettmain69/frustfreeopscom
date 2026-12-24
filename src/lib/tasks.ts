@@ -41,7 +41,7 @@ export const URGENT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** Posting window only; mirrors task_post_expires_at(), not the assigned worker's timer. */
 export const postExpiresAt = (task: { pricing_type?: string | null; urgent?: boolean | null; deadline?: string | null; created_at?: string | null }): string | null =>
-  task.pricing_type === "hourly" && task.created_at ? new Date(new Date(task.created_at).getTime() + URGENT_WINDOW_MS).toISOString()
+  task.pricing_type === "hourly" && task.created_at ? new Date(Math.min(new Date(task.created_at).getTime() + URGENT_WINDOW_MS, task.deadline ? new Date(task.deadline).getTime() : Infinity)).toISOString()
   : isUrgentTask(task) ? task.deadline ?? null : null;
 
 export const formatPostCountdown = (remaining: number): string => {
@@ -218,7 +218,7 @@ export const autoApproveAt = (submittedAt: string) => new Date(new Date(submitte
 /** Where a client's task sits in My Tasks: finished work is "completed", withdrawn or removed tasks are "closed", everything else is still "ongoing". */
 export const clientTaskGroup = (status: string): "ongoing" | "completed" | "closed" =>
   status === "approved" || status === "resolved" ? "completed"
-  : ["cancelled", "cancelled_fee_charged", "declined", "taken_down"].includes(status) ? "closed" : "ongoing";
+  : ["cancelled", "cancelled_fee_charged", "declined", "taken_down", "assignment_ended"].includes(status) ? "closed" : "ongoing";
 
 /** Tag on a Dashtask post that reached its deadline without a worker (owner's wording). */
 export const NO_PICKS_TAG = "No show/No picks";

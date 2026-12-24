@@ -1,3 +1,4 @@
+import { HourlyWorkspace } from "./HourlyWorkspace";
 import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -29,41 +30,10 @@ export function useTrackedSeconds(entries: TimeEntry[] | undefined) {
 
 /** Workers may start a stopped timer, but only submission/assignment changes stop it. */
 export function HourlyTimer({ taskId, canControl }: { taskId: string; canControl: boolean }) {
-  const queryClient = useQueryClient();
-  const timer = useTaskTimer(taskId);
-  const { seconds, running } = useTrackedSeconds(timer.data);
-  const [busy, setBusy] = useState(false);
-  const toggle = async () => {
-    setBusy(true);
-    const { error } = await supabase.rpc("set_task_timer", { _task_id: taskId, _running: true });
-    setBusy(false);
-    if (error) toast({ title: "Timer could not be changed", description: error.message, variant: "destructive" });
-    await queryClient.invalidateQueries({ queryKey: ["task-timer", taskId] });
-  };
-  return <div className="flex flex-wrap items-center gap-3 rounded-md border border-border p-3" role="group" aria-label="Work timer">
-    <span className="inline-flex items-center gap-1.5 font-mono text-sm tabular-nums" aria-live="off"><Timer className="h-4 w-4 text-primary" aria-hidden="true" />{formatDuration(seconds)}</span>
-    <span className="text-xs text-muted-foreground">{running ? "Timer running" : "Time worked"} · {formatHours(secondsToHours(seconds))}</span>
-    {canControl && !running && <Button size="sm" disabled={busy || timer.isLoading || timer.isError} onClick={() => void toggle()}><Play aria-hidden="true" />Start timer</Button>}
-  </div>;
+  return <HourlyWorkspace taskId={taskId} compact />;
 }
 
 /** What the client sees on submitted hourly work: reported hours beside the timer, the amount, and the payment state once approved. */
 export function HourlyReview({ task }: { task: Tables<"tasks"> }) {
-  const timer = useTaskTimer(task.id);
-  const [busy, setBusy] = useState(false);
-  const rate = Number(task.hourly_rate ?? 0), hours = Number(task.hours_worked ?? 0);
-  const amount = hourlyAmount(rate, hours), fee = marketplaceFee(amount);
-  const pay = async () => {
-    setBusy(true);
-    try { const result = await startHourlyCharge(task.id); if (result.url) { window.location.assign(result.url); return; } toast({ title: "Payment started", description: "Your card is being charged. The task completes once the payment is confirmed." }); }
-    catch (e) { toast({ title: "Payment unavailable", description: e instanceof Error ? e.message : "Try again later.", variant: "destructive" }); }
-    setBusy(false);
-  };
-  return <div className="space-y-2 rounded-md border border-border p-3 text-sm">
-    <p><span className="font-semibold">{formatHours(hours)} reported</span> at {money(rate)}/hr · timer shows {formatHours(secondsToHours(trackedSeconds(timer.data ?? [])))} · maximum {formatHours(Number(task.max_hours ?? 0))}</p>
-    <p className="tabular-nums">Charge for these hours: <span className="font-semibold">{money(amount + fee)}</span> ({money(amount)} work plus {money(fee)} service fee)</p>
-    {task.hours_approved_at && (task.hourly_charge_status === "processing"
-      ? <p role="status" className="text-muted-foreground">Hours approved. Your card is being charged; the task completes once the payment is confirmed.</p>
-      : <div className="flex flex-wrap items-center gap-3"><p className="text-muted-foreground">{task.hourly_charge_status === "failed" ? "Hours approved, but your saved card could not be charged." : "Hours approved. Payment is still due."}</p><Button size="sm" disabled={busy} onClick={() => void pay()}><CreditCard aria-hidden="true" />{busy ? "Opening…" : "Pay now"}</Button></div>)}
-  </div>;
+  return <HourlyWorkspace taskId={task.id} />;
 }

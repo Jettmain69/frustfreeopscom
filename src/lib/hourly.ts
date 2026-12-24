@@ -34,7 +34,7 @@ export const reportedHoursError = (hours: string, maxHours: number, rate: number
 
 export const formatHours = (hours: number) => `${Number(Number(hours).toFixed(2))} ${Number(hours) === 1 ? "hour" : "hours"}`;
 /** "$20.00/hr · up to 10 hours" */
-export const hourlyLabel = (task: HourlyFields) => `${money(Number(task.hourly_rate ?? 0))}/hr · up to ${formatHours(Number(task.max_hours ?? 0))}`;
+export const hourlyLabel = (task: HourlyFields) => `${money(Number(task.hourly_rate ?? 0))}/hr · Up to ${Number(task.max_hours ?? 0)} billable ${Number(task.max_hours ?? 0) === 1 ? "hour" : "hours"}`;
 
 export type TimeEntry = { started_at: string; ended_at: string | null };
 /** Seconds on the worker's timer; a running entry counts up to `now`. */

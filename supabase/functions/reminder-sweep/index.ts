@@ -12,6 +12,8 @@ Deno.serve(async (req) => {
     if (draftError) throw draftError
     const { data: expired, error: expireError } = await admin.rpc('expire_dashtask_posts')
     if (expireError) throw expireError
+    const { error: hourlyError } = await admin.rpc('sync_hourly_work')
+    if (hourlyError) throw hourlyError
     const { data, error } = await admin.rpc('sync_all_reminders')
     if (error) throw error
     return new Response(JSON.stringify({ created: data ?? 0, drafts: drafts ?? 0, expired: expired ?? 0 }), { headers: { 'Content-Type': 'application/json' } })

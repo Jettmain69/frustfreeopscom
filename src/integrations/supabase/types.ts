@@ -1194,6 +1194,359 @@ export type Database = {
           },
         ]
       }
+      hourly_assignments: {
+        Row: {
+          accepted_deadline: string | null
+          carried_files: NonNullable<Json>
+          ended_at: string | null
+          overdue_at: string | null
+          pause_note: string | null
+          pause_reason: string | null
+          paused_at: string | null
+          project_id: string
+          task_id: string
+          worker_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_deadline?: string | null
+          carried_files?: NonNullable<Json>
+          ended_at?: string | null
+          overdue_at?: string | null
+          pause_note?: string | null
+          pause_reason?: string | null
+          paused_at?: string | null
+          project_id: string
+          task_id: string
+          worker_id?: string | null
+        }
+        Update: {
+          accepted_deadline?: string | null
+          carried_files?: NonNullable<Json>
+          ended_at?: string | null
+          overdue_at?: string | null
+          pause_note?: string | null
+          pause_reason?: string | null
+          paused_at?: string | null
+          project_id?: string
+          task_id?: string
+          worker_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hourly_assignments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "hourly_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hourly_assignments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hourly_claims: {
+        Row: {
+          amount: number
+          approved: number
+          case_at: string | null
+          case_reason: string | null
+          contested: number | null
+          decided_at: string | null
+          decided_by: string | null
+          decision_note: string | null
+          difference_note: string | null
+          evidence: string | null
+          file_path: string | null
+          filed_at: string | null
+          hours: number | null
+          id: string
+          reserve: number
+          review_by: string | null
+          state: string
+          summary: string | null
+          task_id: string
+          tracked_seconds: number
+          url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number
+          approved?: number
+          case_at?: string | null
+          case_reason?: string | null
+          contested?: number | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          difference_note?: string | null
+          evidence?: string | null
+          file_path?: string | null
+          filed_at?: string | null
+          hours?: number | null
+          id?: string
+          reserve?: number
+          review_by?: string | null
+          state?: string
+          summary?: string | null
+          task_id: string
+          tracked_seconds?: number
+          url?: string | null
+        }
+        Update: {
+          amount?: number
+          approved?: number
+          case_at?: string | null
+          case_reason?: string | null
+          contested?: number | null
+          decided_at?: string | null
+          decided_by?: string | null
+          decision_note?: string | null
+          difference_note?: string | null
+          evidence?: string | null
+          file_path?: string | null
+          filed_at?: string | null
+          hours?: number | null
+          id?: string
+          reserve?: number
+          review_by?: string | null
+          state?: string
+          summary?: string | null
+          task_id?: string
+          tracked_seconds?: number
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hourly_claims_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hourly_extensions: {
+        Row: {
+          by_user: string
+          created_at: string
+          deadline_state: string | null
+          extra_hours: number | null
+          hours_state: string | null
+          id: string
+          new_deadline: string | null
+          reason: string | null
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          by_user: string
+          created_at?: string
+          deadline_state?: string | null
+          extra_hours?: number | null
+          hours_state?: string | null
+          id?: string
+          new_deadline?: string | null
+          reason?: string | null
+          task_id: string
+        }
+        Update: {
+          by_user?: string
+          created_at?: string
+          deadline_state?: string | null
+          extra_hours?: number | null
+          hours_state?: string | null
+          id?: string
+          new_deadline?: string | null
+          reason?: string | null
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hourly_extensions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hourly_history: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          detail: NonNullable<Json>
+          id: number
+          kind: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: never
+          kind: string
+          task_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: never
+          kind?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hourly_history_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hourly_incidents: {
+        Row: {
+          attribution: string
+          confirmed_at: string | null
+          deadline: string
+          id: string
+          note: string | null
+          reviewed_by: string | null
+          task_id: string
+          worker_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attribution?: string
+          confirmed_at?: string | null
+          deadline: string
+          id?: string
+          note?: string | null
+          reviewed_by?: string | null
+          task_id: string
+          worker_id: string
+        }
+        Update: {
+          attribution?: string
+          confirmed_at?: string | null
+          deadline?: string
+          id?: string
+          note?: string | null
+          reviewed_by?: string | null
+          task_id?: string
+          worker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hourly_incidents_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hourly_payments: {
+        Row: {
+          amount: number
+          attempts: number
+          claim_id: string
+          client_fee: number
+          created_at: string
+          id: string
+          kind: string
+          paid_at: string | null
+          received: number | null
+          reference: string | null
+          state: string
+          task_id: string
+          worker_fee: number
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          attempts?: number
+          claim_id: string
+          client_fee: number
+          created_at?: string
+          id?: string
+          kind: string
+          paid_at?: string | null
+          received?: number | null
+          reference?: string | null
+          state?: string
+          task_id: string
+          worker_fee: number
+        }
+        Update: {
+          amount?: number
+          attempts?: number
+          claim_id?: string
+          client_fee?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          paid_at?: string | null
+          received?: number | null
+          reference?: string | null
+          state?: string
+          task_id?: string
+          worker_fee?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hourly_payments_claim_id_fkey"
+            columns: ["claim_id"]
+            isOneToOne: false
+            referencedRelation: "hourly_claims"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "hourly_payments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hourly_projects: {
+        Row: {
+          budget: number
+          client_id: string
+          id: string
+          original_budget: number
+        }
+        ComputedFields: never
+        Insert: {
+          budget: number
+          client_id: string
+          id: string
+          original_budget: number
+        }
+        Update: {
+          budget?: number
+          client_id?: string
+          id?: string
+          original_budget?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hourly_projects_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       identity_verification_submissions: {
         Row: {
           file_path: string
@@ -4423,6 +4776,15 @@ export type Database = {
       }
       admin_founding_overview: { Args: { _search?: string }; Returns: Json }
       admin_funnel_report: { Args: { _days?: number }; Returns: Json }
+      admin_hourly_award: {
+        Args: { _award: number; _claim: string; _reason: string }
+        Returns: string
+      }
+      admin_hourly_incident: {
+        Args: { _attribution: string; _id: string; _note: string }
+        Returns: undefined
+      }
+      admin_hourly_misses: { Args: { _page?: number }; Returns: Json }
       admin_identity_verification_queue: {
         Args: { _page?: number }
         Returns: Json
@@ -5070,6 +5432,10 @@ export type Database = {
       }
       begin_hourly_charge_internal: {
         Args: { _client_id: string; _task_id: string }
+        Returns: Json
+      }
+      begin_hourly_payment: {
+        Args: { _id: string; _user: string }
         Returns: Json
       }
       book_task_call: {
@@ -6090,6 +6456,7 @@ export type Database = {
         Args: { _task_id: string }
         Returns: undefined
       }
+      fail_hourly_payment: { Args: { _id: string }; Returns: undefined }
       fast_task_window: { Args: Record<PropertyKey, never>; Returns: string }
       feature_access_for: {
         Args: { _key: string; _user: string }
@@ -6175,6 +6542,108 @@ export type Database = {
       }
       has_feature_access: { Args: { feature_key: string }; Returns: boolean }
       has_premium_membership: { Args: { _user_id: string }; Returns: boolean }
+      hourly_budget: { Args: { _project: string }; Returns: Json }
+      hourly_carried_access: { Args: { _path: string }; Returns: boolean }
+      hourly_change: {
+        Args: {
+          _deadline: string
+          _extra: number
+          _reason: string
+          _task: string
+        }
+        Returns: string
+      }
+      hourly_cutoff: { Args: { _task: string }; Returns: string }
+      hourly_decide_change: {
+        Args: {
+          _approve: boolean
+          _id: string
+          _increase?: number
+          _part: string
+        }
+        Returns: undefined
+      }
+      hourly_end: { Args: { _note: string; _task: string }; Returns: undefined }
+      hourly_ensure: { Args: { _task: string }; Returns: undefined }
+      hourly_items: {
+        Args: { _admin?: boolean; _page?: number }
+        Returns: Json
+      }
+      hourly_make_payment: {
+        Args: { _amount: number; _claim: string; _kind: string }
+        Returns: string
+      }
+      hourly_notice: {
+        Args: {
+          _detail: Json
+          _kind: string
+          _recipient?: string
+          _task: string
+        }
+        Returns: undefined
+      }
+      hourly_reopen: {
+        Args: {
+          _deadline: string
+          _hours: number
+          _increase?: number
+          _rate: number
+          _scope: string
+          _task: string
+        }
+        Returns: string
+      }
+      hourly_reopen_selected: {
+        Args: {
+          _deadline: string
+          _files?: string[]
+          _hours: number
+          _increase?: number
+          _rate: number
+          _scope: string
+          _task: string
+        }
+        Returns: string
+      }
+      hourly_response: {
+        Args: { _claim: string; _note: string }
+        Returns: undefined
+      }
+      hourly_restriction: { Args: { _worker: string }; Returns: string }
+      hourly_review: {
+        Args: {
+          _action: string
+          _claim: string
+          _contested?: number
+          _reason?: string
+        }
+        Returns: string
+      }
+      hourly_seconds: { Args: { _task: string }; Returns: number }
+      hourly_submit: {
+        Args: {
+          _difference?: string
+          _evidence?: string
+          _file?: string
+          _hours: number
+          _summary: string
+          _task: string
+          _url?: string
+        }
+        Returns: string
+      }
+      hourly_sync: { Args: { _task: string }; Returns: undefined }
+      hourly_timer: {
+        Args: {
+          _action: string
+          _note?: string
+          _reason?: string
+          _task: string
+        }
+        Returns: undefined
+      }
+      hourly_view: { Args: { _task: string }; Returns: Json }
+      hourly_work_files: { Args: { _task: string }; Returns: Json }
       initialize_worker_task_access: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -8142,6 +8611,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      settle_hourly_payment: {
+        Args: { _amount: number; _id: string; _reference: string }
+        Returns: undefined
+      }
       settle_hourly_task_internal: {
         Args: { _amount: number; _reference: string; _task_id: string }
         Returns: {
@@ -8762,6 +9235,7 @@ export type Database = {
         Returns: number
       }
       sync_deadline_reminders_for: { Args: { _uid: string }; Returns: number }
+      sync_hourly_work: { Args: Record<PropertyKey, never>; Returns: number }
       sync_phase_reminders: {
         Args: Record<PropertyKey, never>
         Returns: number

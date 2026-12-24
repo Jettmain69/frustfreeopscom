@@ -1,3 +1,4 @@
+import { HourlyItems, HourlyWorkspace } from "@/components/tasks/HourlyWorkspace";
 import { useProjectAgreements } from "@/hooks/use-project-agreements";
 import { agreementHref, connectingReturn, taskShortcut } from "@/lib/connecting/navigation";
 import { useConnectingFlags } from "@/hooks/use-connecting";
@@ -350,6 +351,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     await supabase.rpc("expire_dashtask_posts");
     // Work the client has not reviewed within 24 hours is approved automatically (no scheduled job: it runs when either side opens the workspace).
     await supabase.rpc("auto_approve_overdue_submissions");
+    await supabase.rpc("sync_hourly_work");
 
     // Fetch everything for the screen at once instead of one request after another.
     const [mainResult, usage, lockedRes, approvedRes, , ratingsRes, submittedRes] = await Promise.all([
@@ -445,8 +447,8 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     let message = "";
     for (let i = 0; i < attempts; i++) {
       const { data: hourlyTask, error } = f.sourceDraftId
-        ? await supabase.rpc("post_client_hourly_draft", { _draft_id: f.sourceDraftId, _configuration: { ...f }, _worker_id: f.preferredWorkerId ?? null })
-        : await supabase.rpc("post_hourly_task", { _title: f.title, _description: f.description, _category: f.category, _rate: Number(f.hourly_rate), _max_hours: Number(f.max_hours), _deadline: null, _tags: f.tags, _urgent: true });
+        ? await supabase.rpc("post_client_hourly_draft", { _draft_id: f.sourceDraftId, _configuration: { ...f, deadline: deadlineToIso(f.deadline) }, _worker_id: f.preferredWorkerId ?? null })
+        : await supabase.rpc("post_hourly_task", { _title: f.title, _description: f.description, _category: f.category, _rate: Number(f.hourly_rate), _max_hours: Number(f.max_hours), _deadline: deadlineToIso(f.deadline), _tags: f.tags, _urgent: true });
       if (!error) {
         if (!f.sourceDraftId && f.preferredWorkerId && hourlyTask) {
           const { error: preferenceError } = await supabase.rpc('set_task_preferred_worker', { _post_id: null, _task_id: hourlyTask.id, _worker_id: f.preferredWorkerId });
@@ -508,7 +510,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
     if (!user || role !== "client") return;
 
     const hourly = !editingTask && form.pricing_type === "hourly";
-    const result = taskFormSchema.safeParse(hourly ? { ...form, fixed_price: "", deadline: "none" } : form);
+    const result = taskFormSchema.safeParse(hourly ? { ...form, fixed_price: "" } : form);
     if (!result.success) {
       setFormError(result.error.issues[0]?.message ?? "Check the task details and try again.");
       return;
@@ -519,6 +521,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
       const offerError = hourlyOfferError(form.hourly_rate, form.max_hours);
       // Hourly tasks have no deadline date and always go to Dashtask (post_hourly_task enforces the tag).
       if (offerError) { setFormError(offerError); return; }
+      if (!deadlineToIso(form.deadline) || new Date(deadlineToIso(form.deadline)!).getTime() <= Date.now()) { setFormError("Choose a future Deliver by date and time."); return; }
       // Owner's rule: the next step after rate and hours is always card authorisation; the task is posted on the way back.
       if (!form.cardAuthorized) {
         setFormError("");
@@ -854,9 +857,9 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                       </div>
                     ) : <p className="text-sm text-muted-foreground">Submission details unavailable.</p>}
                     <div className="flex flex-wrap gap-2">
-                      {!task.hours_approved_at && <Button size="sm" disabled={reviewBusy === task.id} onClick={() => setApprovalTask(task)}><CheckCircle2 aria-hidden="true" /> {isHourly(task) ? "Approve hours" : "Approve"}</Button>}
-                      {!task.hours_approved_at && <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>}
-                      <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>
+                      {!isHourly(task) && !task.hours_approved_at && <Button size="sm" disabled={reviewBusy === task.id} onClick={() => setApprovalTask(task)}><CheckCircle2 aria-hidden="true" /> {isHourly(task) ? "Approve hours" : "Approve"}</Button>}
+                      {!isHourly(task) && !task.hours_approved_at && <Button size="sm" variant="outline" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "revision" }); }}><RotateCcw aria-hidden="true" /> Request Revision</Button>}
+                      {!isHourly(task) && <Button size="sm" variant="destructive" disabled={reviewBusy === task.id} onClick={() => { setReviewError(""); setReviewComment(""); setReviewing({ task, action: "dispute" }); }}><Flag aria-hidden="true" /> Dispute</Button>}
                       <Button size="sm" onClick={() => setChatTask(task)}><ClipboardList aria-hidden="true" />{task.worker_revision_proposal ? "Worker proposes changes" : "Worker details"}<TaskMessageBadge taskId={task.id} /></Button>
                     </div>
                   </article>
@@ -890,6 +893,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         </div>
 
         {isClient && !toolsOnly && !isPro && <div className="mt-6"><HomeProPromotion /></div>}
+        {!toolsOnly && <HourlyItems />}
         {!isClient && <section className="border-b border-border py-5"><p className="text-sm text-muted-foreground">Your selected and ongoing tasks</p></section>}
         {isClient && !toolsOnly && <div className="mt-6"><ComingSoonRoadmap highValueEnabled={highValueEnabled} role="client" /></div>}
         {toolsOnly ? <>
@@ -929,7 +933,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                       <Badge variant="outline">{task.category}</Badge>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-3"><TaskStatusBadge status={task.status} />{isOverdueTask(task) && <Badge variant="destructive">{overdueTag(task)}</Badge>}<p className="text-sm font-semibold tabular-nums">{isHourly(task) ? (task.status === "submitted" ? `${formatHours(Number(task.hours_worked ?? 0))} · ${money(hourlyAmount(Number(task.hourly_rate), Number(task.hours_worked ?? 0)))}` : hourlyLabel(task)) : money(task.price)}</p></div>
-                    {isHourly(task) && task.status === "locked" && <div className="mt-3"><HourlyTimer taskId={task.id} canControl /></div>}
+                    {isHourly(task) && task.status === "locked" && <div className="mt-3"><HourlyWorkspace taskId={task.id} /></div>}
                     {task.status === "submitted" && submissionsByTask[task.id] && (isHourly(task)
                       ? <p className="mt-3 rounded-md bg-muted/50 p-3 text-sm">Submitted {formatDateTime(submissionsByTask[task.id].submitted_at)} · {task.hours_approved_at ? "the client approved your hours and the payment is being collected. Your earnings are added once it is confirmed." : "waiting for the client to approve your hours. Hourly tasks are not approved automatically."}</p>
                       : <p className="mt-3 rounded-md bg-muted/50 p-3 text-sm">Submitted {formatDateTime(submissionsByTask[task.id].submitted_at)} · waiting for the client's review. Approved automatically on {formatDateTime(autoApproveAt(submissionsByTask[task.id].submitted_at))} if the client does not review it first.</p>)}
@@ -943,10 +947,10 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-4 sm:justify-end">
-                    {task.status === "locked" && task.lock_expires_at && <span className="flex flex-col items-end gap-0.5"><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks(true)} />{task.locked_at && <span className="text-xs text-muted-foreground">Started {formatDateTime(task.locked_at)}</span>}</span>}
+                    {task.status === "locked" && !isHourly(task) && task.lock_expires_at && <span className="flex flex-col items-end gap-0.5"><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks(true)} />{task.locked_at && <span className="text-xs text-muted-foreground">Started {formatDateTime(task.locked_at)}</span>}</span>}
                     <Button size="sm" variant="outline" onClick={() => openTaskDetails(task)}><History aria-hidden="true" />Timeline</Button>
                     <Button size="sm" variant="outline" onClick={() => { setChatTask(task); setWorkspaceNoChat(false); setSearchParams(prev => { const next = new URLSearchParams(prev); next.set('panel', 'messages'); return next; }, { replace: true }); }}>Messages<TaskMessageBadge taskId={task.id} /></Button>
-                    {task.status === "locked" && <Button size="sm" onClick={() => { setSubmitError(""); setSubmitHours(""); setSubmitTask(task); }}>
+                    {task.status === "locked" && !isHourly(task) && <Button size="sm" onClick={() => { setSubmitError(""); setSubmitHours(""); setSubmitTask(task); }}>
                       <Send aria-hidden="true" /> Submit Work
                     </Button>}
                   </div>
@@ -1022,7 +1026,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   <p className="mt-1 break-words text-xl font-semibold tabular-nums">{isHourly(task) && !task.hours_approved_at ? hourlyLabel(task) : task.min_price !== null && task.max_price !== null && task.approved_price === null ? (task.min_price === task.max_price ? money(task.max_price) : `${money(task.min_price)} – ${money(task.max_price)}`) : task.approved_price === null && task.status === "scheduling_open" ? "Set after call" : money(task.approved_price ?? task.price)}</p>
                   {isClient && isHourly(task) && !task.hours_approved_at && <p className="mt-2 text-xs text-muted-foreground">No charge yet. Highest possible charge {money(Number(task.price) + marketplaceFee(Number(task.price)))} including the service fee.</p>}
                   {isClient && isHourly(task) && task.status === "locked" && <div className="mt-3 text-left"><HourlyTimer taskId={task.id} canControl={false} /></div>}
-                  {isClient && task.status === "open" && !task.locked_by && postExpiresAt(task) && <div className="mt-3"><p className="text-xs text-muted-foreground">Post expires in</p><PostExpiryCountdown expiresAt={postExpiresAt(task)!} onExpire={() => void loadTasks(true)} /></div>}
+                  {isClient && task.status === "open" && !task.locked_by && postExpiresAt(task) && <div className="mt-3"><p className="text-xs text-muted-foreground">Time left to claim listing</p><PostExpiryCountdown expiresAt={postExpiresAt(task)!} onExpire={() => void loadTasks(true)} /></div>}
                   {isClient && task.approved_price !== null && (!isHourly(task) || task.hours_approved_at) && <p className="mt-2 text-xs text-muted-foreground">Client fee {money(marketplaceFee(task.approved_price))} · Total {money(task.approved_price + marketplaceFee(task.approved_price) + Number(task.protection_fee ?? 0))}</p>}
                   {isClient && <TaskClientActions hiring={!!projects.data?.[task.id] && !task.locked_by} task={task} onChanged={() => void loadTasks()} />}
                   {isClient && task.status === "open" && !task.preferred_worker_id && <div className="mt-4 max-w-xl"><TaskPublicToggle taskId={task.id} title={task.title} compact /></div>}
@@ -1033,7 +1037,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
                   {task.status === "disputed" && (isClient || task.locked_by === user.id) && <DisputeEvidenceLinks taskId={task.id} canAdd />}
                   {isClient && task.locked_by && clientTaskGroup(task.status) !== "ongoing" && <div className="mt-2"><ReportUserButton userId={task.locked_by} userName="worker" targetRole="worker" taskId={task.id} /></div>}
                   {!isClient && task.locked_by === user.id && <div className="mt-2"><ReportUserButton userId={task.client_id} userName="client" targetRole="client" taskId={task.id} /></div>}
-                  {isClient && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><p className="text-xs text-muted-foreground">Work timer{task.locked_at ? ` · started ${formatDateTime(task.locked_at)}` : ""}</p><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks(true)} /></div>}
+                  {isClient && !isHourly(task) && task.lock_expires_at && task.status === 'locked' && <div className="mt-3"><p className="text-xs text-muted-foreground">Work timer{task.locked_at ? ` · started ${formatDateTime(task.locked_at)}` : ""}</p><Countdown expiresAt={workTimerEnd(task.lock_expires_at, task.deadline, Boolean(task.revision_note)) ?? task.lock_expires_at} onExpire={() => void loadTasks(true)} /></div>}
                   {!isClient && <p className="mt-2 text-xs text-muted-foreground">Worker fee {money(marketplaceFee(task.price))} · Net earnings {money(Math.max(0, task.price - marketplaceFee(task.price)))}</p>}
                   {!isClient && negotiations.some(n => n.task_id === task.id && n.status === 'active') && <p className="mt-4 text-sm font-medium text-primary">Interest sent · awaiting client decision</p>}
                   {!isClient && negotiations.some(n => n.task_id === task.id && n.status === 'declined') && <p className="mt-4 text-sm text-muted-foreground">The client declined your interest in this task</p>}
@@ -1194,10 +1198,10 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             {hourlyForm ? <>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2"><Label htmlFor="task-hourly-rate">Hourly rate (USD)</Label><CurrencyInput id="task-hourly-rate" min="4" value={form.hourly_rate} onChange={e => setForm({ ...form, hourly_rate: e.target.value })} /></div>
-                <div className="space-y-2"><Label htmlFor="task-max-hours">Maximum hours</Label><Input id="task-max-hours" type="number" inputMode="decimal" min="0.25" step="0.25" value={form.max_hours} onChange={e => setForm({ ...form, max_hours: e.target.value })} /></div>
+                <div className="space-y-2"><Label htmlFor="task-max-hours">Maximum billable hours</Label><Input id="task-max-hours" type="number" inputMode="decimal" min="0.25" step="0.25" value={form.max_hours} onChange={e => setForm({ ...form, max_hours: e.target.value })} /></div>
               </div>
-              <p className="text-xs text-muted-foreground" aria-live="polite">Hourly tasks have no deadline date and are posted in Dashtask automatically. No milestone plan and no payment now. Your card is only authorised; at the end you approve the hours the worker reports (their work timer is shown beside them) and the card is charged for those hours. The worker can never bill more than your maximum.</p>
-              {!hourlyOfferError(form.hourly_rate, form.max_hours) && <p className="rounded-md bg-muted/50 p-3 text-sm">Highest possible charge: <span className="font-semibold tabular-nums">{money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)) + marketplaceFee(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours))))}</span> ({money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)))} for {formatHours(Number(form.max_hours))} plus the service fee). You pay less if fewer hours are worked.</p>}
+              <p className="text-xs text-muted-foreground" aria-live="polite">Hourly tasks are posted in Dashtask automatically. Start, Pause and Resume track billable time. The cap and Deliver by deadline stop billing. No milestone plan and no payment now. Your card is only authorised; at the end you approve the hours the worker reports (their work timer is shown beside them) and the card is charged for those hours. The worker can never bill more than your maximum.</p>
+              {!hourlyOfferError(form.hourly_rate, form.max_hours) && <p className="rounded-md bg-muted/50 p-3 text-sm">Maximum client total: <span className="font-semibold tabular-nums">{money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)) + marketplaceFee(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours))))}</span> ({money(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours)))} labour + {money(marketplaceFee(hourlyAmount(Number(form.hourly_rate), Number(form.max_hours))))} service fee). Maximum client total above; you pay only approved hours.</p>}
             </> : <>
             <div className="space-y-2"><Label htmlFor="task-fixed-price">Fixed price (USD, minimum {money(FIXED_PRICE_MIN)})</Label><CurrencyInput id="task-fixed-price" min={String(FIXED_PRICE_MIN)} value={form.fixed_price} onChange={e => setForm({ ...form, fixed_price: e.target.value })} /></div>
             {payFirst && requiresSelection(formPrice) && <div className="space-y-3 rounded-md border p-4 text-sm">
@@ -1216,9 +1220,10 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
             </div>}
             <p className="text-xs text-muted-foreground">Next, review your task details and any eligible milestone plan, then pay. The task goes live once payment is confirmed.</p>
             </>}
-            {!hourlyForm && <div className="space-y-2">
-              <Label htmlFor="task-deadline">Deadline</Label>
+            {<div className="space-y-2">
+              <Label htmlFor="task-deadline">{hourlyForm ? "Deliver by" : "Deadline"}</Label>
               <DateTimePicker id="task-deadline" value={form.deadline} minDate={new Date()} onChange={deadline => setForm({ ...form, deadline })} />
+              <p className="text-xs text-muted-foreground">Timezone: {Intl.DateTimeFormat().resolvedOptions().timeZone}</p>
             </div>}
             {payFirst && !form.preferredWorkerId && <label className="flex items-start gap-3 rounded-md border border-border p-3 text-sm">
               <Checkbox checked={form.publicPreview !== false} onCheckedChange={v => setForm({ ...form, publicPreview: v === true })} className="mt-0.5" />

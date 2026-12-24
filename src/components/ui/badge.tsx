@@ -16,6 +16,7 @@ const badgeVariants = cva(
         payment_due: "task-status-pending",
         scheduling_open: "task-status-pending",
         agreement_pending: "task-status-locked",
+        assignment_ended: "task-status-declined",
         cancelled: "task-status-declined",
         cancelled_fee_charged: "task-status-declined",
         price_finalized: "task-status-pending",

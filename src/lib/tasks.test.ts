@@ -21,7 +21,8 @@ describe("task posting rules", () => {
     expect(isUnreadOverdueTask({ ...task, status: 'submitted' }, now)).toBe(false);
     expect(isUnreadOverdueTask({ status: 'taken_down', expired_at: task.lock_expires_at, client_overdue_read_at: read.client_overdue_read_at }, now)).toBe(false);
   });
-  it("expires hourly posts 24 hours after posting, including legacy deadlines", () => {
+  it("expires hourly posts at the earlier pickup window or delivery deadline", () => {
+    expect(postExpiresAt({pricing_type:"hourly",created_at:"2026-12-13T10:00:00Z",deadline:"2026-12-13T12:00:00Z"})).toBe("2026-12-13T12:00:00.000Z");
     expect(postExpiresAt({ pricing_type: "hourly", created_at: "2026-12-13T10:00:00Z", deadline: "2026-12-25T10:00:00Z" })).toBe("2026-12-14T10:00:00.000Z");
   });
   it("keeps fixed Dashtask expiry at the client's deadline and reaches zero only at expiry", () => {

@@ -6,7 +6,7 @@ import { z } from 'npm:zod@3'
 
 // Hourly tasks are paid at the end: the client approves the reported hours, then the saved card is charged for them.
 // If the saved card cannot be charged from here, the client is sent to a Whop payment page for the same amount.
-const Body = z.object({ task_id: z.string().uuid(), app_origin: z.string().url().optional() })
+const Body = z.object({ task_id: z.string().uuid(), payment_id: z.string().uuid().optional(), app_origin: z.string().url().optional() })
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const allowedOrigin = (o?: string) => o && (/^https:\/\/(www\.)?frustfreeops\.com$/.test(o) || /^https:\/\/[a-z0-9-]+\.lovable\.app$/.test(o)) ? o : 'https://frustfreeops.com'
 const VERSION = '2026-11-25'
@@ -28,31 +28,40 @@ Deno.serve(async (req) => {
     const key = Deno.env.get('WHOP_API_KEY'); const companyId = Deno.env.get('WHOP_COMPANY_ID')
     if (!key || !companyId) return json({ error: 'Payments are not configured yet.' }, 503)
     const taskId = parsed.data.task_id
-    // Runs as the client, so only the task's own client can approve the hours.
-    const { error: approveError } = await userClient.rpc('approve_hourly_hours', { _task_id: taskId })
-    if (approveError) return json({ error: approveError.message }, 409)
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-    const { data: step, error: stepError } = await admin.rpc('begin_hourly_charge_internal', { _task_id: taskId, _client_id: userId })
-    if (stepError || !step) { console.error('hourly charge', stepError?.message); return json({ error: 'Could not start the payment.' }, 500) }
-    const s = step as { state: string; title?: string; total?: number; attempt?: number; member_id?: string; payment_method_id?: string }
+    let paymentId = parsed.data.payment_id
+    if (!paymentId) {
+      const { error: approveError } = await userClient.rpc('approve_hourly_hours', { _task_id: taskId })
+      if (approveError) return json({ error: approveError.message }, 409)
+      const { data: rows, error: findError } = await admin.from('hourly_payments').select('id').eq('task_id',taskId).neq('state','paid').order('created_at').limit(1)
+      if (findError) return json({ error: 'Could not find the approved payment.' }, 500)
+      paymentId = rows?.[0]?.id
+    }
+    const { data: step, error: stepError } = paymentId
+      ? await admin.rpc('begin_hourly_payment', { _id: paymentId, _user: userId })
+      : await admin.rpc('begin_hourly_charge_internal', { _task_id: taskId, _client_id: userId })
+    if (stepError || !step) return json({ error: 'Could not start this payment.' }, 409)
+    const s = step as { state: string; title?: string; total?: number; attempt?: number; member_id?: string; payment_method_id?: string; task_id?:string; user_id?:string }
+    if (s.state === 'client_action') return json({ state: 'client_action' })
     if (s.state === 'paid' || s.state === 'processing') return json({ state: s.state })
     const total = Math.round(Number(s.total) * 100) / 100
     const variant = { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Hours: ${String(s.title).slice(0, 23)}`, force_create_new_plan: true }
-    const metadata = { kind: 'hourly_task', task_id: taskId, user_id: userId }
+    const metadata = { kind: 'hourly_task', task_id: s.task_id ?? taskId, user_id: s.user_id ?? userId, ...(paymentId ? { hourly_payment_id: paymentId } : {}) }
     const headers = { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Api-Version-Date': VERSION }
     if (s.state === 'charge') {
-      const res = await fetch(`${WHOP_API_BASE}/payments`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': `hourly-${taskId}-${s.attempt}` },
+      const res = await fetch(`${WHOP_API_BASE}/payments`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': `hourly-${paymentId ?? taskId}-${s.attempt}` },
         body: JSON.stringify({ account_id: companyId, member_id: s.member_id, payment_method_id: s.payment_method_id, off_session: true, variant, metadata }) })
       if (res.ok) return json({ state: 'processing' })
       // Never log the response body: it can hold buyer details.
       console.error(`Whop saved-card charge failed [${res.status}]`)
       await res.body?.cancel()
-      const { error: failError } = await admin.rpc('fail_hourly_charge_internal', { _task_id: taskId })
+      const { error: failError } = paymentId ? await admin.rpc('fail_hourly_payment', { _id: paymentId }) : await admin.rpc('fail_hourly_charge_internal', { _task_id: taskId })
       // Without this record the task would stay "processing" and offer no way to pay, so stop here rather than report a payment page.
       if (failError) { console.error('hourly charge failure', failError.message); return json({ error: 'The card could not be charged and the task could not be updated. Please try again.' }, 500) }
     }
+    if (s.user_id && s.user_id !== userId) return json({ state: 'client_action' })
     const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers,
-      body: JSON.stringify({ account_id: companyId, mode: 'payment', variant, metadata, redirect_url: `${allowedOrigin(parsed.data.app_origin)}/dashboard?paid=${taskId}` }) })
+      body: JSON.stringify({ account_id: companyId, mode: 'payment', variant, metadata, redirect_url: `${allowedOrigin(parsed.data.app_origin)}/dashboard?task=${s.task_id ?? taskId}&panel=hours` }) })
     const data = res.ok ? await res.json() : null
     if (!data?.purchase_url) { console.error(`Whop hourly checkout [${res.status}]`); return json({ error: 'Could not start the payment.' }, 502) }
     return json({ state: 'checkout', url: data.purchase_url })

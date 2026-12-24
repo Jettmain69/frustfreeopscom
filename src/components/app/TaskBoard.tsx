@@ -189,7 +189,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
   const funded = (t: BoardTask) => isHourly(t) ? <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Hourly · card authorised</Badge> : t.is_funded && <Badge variant="outline" className="shrink-0 gap-1 border-primary/30 bg-primary/10 text-primary"><ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />Project funded</Badge>;
   const due = (t: BoardTask) => {
     const expiry = postExpiresAt(t);
-    return <div className="space-y-1"><p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />{t.deadline ? `Due ${fullDate(t.deadline)}` : "No deadline"}</p>{expiry && <PostExpiryCountdown expiresAt={expiry} onExpire={() => void expirePost(t.id)} />}</div>;
+    return <div className="space-y-1"><p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />{t.deadline ? `${isHourly(t) ? "Deliver by" : "Due"} ${fullDate(t.deadline)}` : "No deadline"}</p>{expiry && <p className="text-xs text-muted-foreground">Time left to claim listing</p>}{expiry && <PostExpiryCountdown expiresAt={expiry} onExpire={() => void expirePost(t.id)} />}</div>;
   };
   return (<>{controls}
     {loadProblem && <p role="alert" className="mb-6 text-sm text-destructive">{loadProblem}</p>}
@@ -235,6 +235,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
     <Dialog open={confirming !== null} onOpenChange={open => { if (!open && !sending) setConfirming(null); }}>
       <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
         <DialogHeader><DialogTitle>Confirm your interest</DialogTitle><DialogDescription>Are you 100% sure you can complete "{confirming?.title}" as described and deliver it within the deadline?</DialogDescription></DialogHeader>
+        {confirming && isHourly(confirming) && <div className="space-y-2"><p>{hourlyLabel(confirming)}</p><p>Deliver by {confirming.deadline ? fullDate(confirming.deadline) : "Not yet agreed"}</p><p>{confirming.description}</p></div>}
         <DialogFooter><Button variant="outline" disabled={sending} onClick={() => setConfirming(null)}>No</Button><Button disabled={sending} onClick={() => void sendInterest()}>{sending ? "Sending…" : "Yes"}</Button></DialogFooter>
       </DialogContent>
     </Dialog></>

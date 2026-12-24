@@ -1,3 +1,4 @@
+import { HourlyItems, HourlyMisses } from "@/components/tasks/HourlyWorkspace";
 import { useCallback, useEffect, useState } from 'react';
 import { DeletionRequests } from "@/components/admin/DeletionRequests";
 import { ConnectingSettings } from '@/components/admin/ConnectingSettings';
@@ -157,6 +158,8 @@ export default function Admin() {
       { id: 'early-access', label: 'Early access', content: <EarlyAccess /> },
     ]} />,
     disputes: <Views views={[
+      { id: 'hourly', label: 'Hourly cases', content: <HourlyItems admin /> },
+      { id: 'hourly-misses', label: 'Hourly missed deadlines', content: <HourlyMisses /> },
       { id: 'open', label: `Open disputes (${disputedCount ?? '—'})`, content: <AdminTasks mode="disputed" refresh={refresh} onResolved={resolved} /> },
       { id: 'resolved', label: 'Resolved', content: <AdminTasks mode="resolved" refresh={refresh} onResolved={resolved} /> },
     ]} />,

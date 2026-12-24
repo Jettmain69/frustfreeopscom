@@ -14,7 +14,7 @@ export function TaskDrafts({ onUse }: { onUse: (configuration: TaskConfiguration
     <section className="space-y-5 py-6" aria-label="Drafts">
       <div>
         <h2 className="text-2xl font-semibold">Drafts</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Hourly posts that no worker picked within 24 hours are kept here. Reuse one to post it again.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Hourly posts that reach their pickup window or delivery deadline without a worker are kept here. Choose a new future Deliver by time before reposting.</p>
       </div>
       <ToolLoading loading={drafts.isLoading} error={drafts.isError} />
       {!drafts.isLoading && !drafts.isError && list.length === 0 && <p className="text-sm text-muted-foreground">No drafts yet.</p>}

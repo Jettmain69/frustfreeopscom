@@ -8,7 +8,7 @@ import { moneyAmount, refundMatches, type RefundRecord, type RefundRequest } fro
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const Event = z.object({ type: z.string(), data: z.record(z.unknown()).default({}) })
-const Meta = z.object({ kind: z.enum(['task', 'task_post', 'pro', 'payment_method', 'hourly_task', 'extra_charge']), task_id: z.string().uuid().optional(), post_id: z.string().uuid().optional(), user_id: z.string().uuid().optional(), charge_id: z.string().uuid().optional() })
+const Meta = z.object({ kind: z.enum(['task', 'task_post', 'pro', 'payment_method', 'hourly_task', 'extra_charge']), task_id: z.string().uuid().optional(), post_id: z.string().uuid().optional(), user_id: z.string().uuid().optional(), hourly_payment_id: z.string().uuid().optional(), charge_id: z.string().uuid().optional() })
 
 function b64(bytes: ArrayBuffer) { return btoa(String.fromCharCode(...new Uint8Array(bytes))) }
 function safeEqual(a: string, b: string) { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0 }
@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
       if (amount === null || currency !== 'usd' || typeof data.id !== 'string' || !/^pay_[A-Za-z0-9]+$/.test(data.id)) return json({ error: 'Invalid payment confirmation' }, 400)
       const { error } = await admin.rpc('confirm_task_payment_internal', { _task_id: meta.data.task_id, _amount: amount, _reference: `whop:${data.id}`, _actor: null })
       if (error) { console.error('task payment', error); return json({ error: 'Could not confirm' }, 500) }
-      const { error: receiptError } = await admin.rpc('record_task_receipt_internal', { _task_id: meta.data.task_id, _reference: `whop:${data.id}`, _amount: amount, _currency: 'usd' })
+      const { error: receiptError } = meta.data.hourly_payment_id ? { error: null } : await admin.rpc('record_task_receipt_internal', { _task_id: meta.data.task_id, _reference: `whop:${data.id}`, _amount: amount, _currency: 'usd' })
       if (receiptError) return json({ error: 'Could not record receipt' }, 500)
     } else if (meta.data.kind === 'task_post' && type === 'payment.succeeded' && meta.data.post_id) {
       // Pay first: this confirmed payment is what creates the task, already live.
@@ -125,13 +125,13 @@ Deno.serve(async (req) => {
       const amount = moneyAmount(raw)
       const currency = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>).currency : data.currency
       if (amount === null || currency !== 'usd' || typeof data.id !== 'string' || !/^pay_[A-Za-z0-9]+$/.test(data.id)) return json({ error: 'Invalid payment confirmation' }, 400)
-      const { error } = await admin.rpc('settle_hourly_task_internal', { _task_id: meta.data.task_id, _amount: amount, _reference: `whop:${data.id}` })
+      const { error } = meta.data.hourly_payment_id ? await admin.rpc('settle_hourly_payment', { _id: meta.data.hourly_payment_id, _amount: amount, _reference: `whop:${data.id}` }) : await admin.rpc('settle_hourly_task_internal', { _task_id: meta.data.task_id, _amount: amount, _reference: `whop:${data.id}` })
       if (error) { console.error('hourly payment', error.message); return json({ error: 'Could not confirm' }, 500) }
-      const { error: receiptError } = await admin.rpc('record_task_receipt_internal', { _task_id: meta.data.task_id, _reference: `whop:${data.id}`, _amount: amount, _currency: 'usd' })
+      const { error: receiptError } = meta.data.hourly_payment_id ? { error: null } : await admin.rpc('record_task_receipt_internal', { _task_id: meta.data.task_id, _reference: `whop:${data.id}`, _amount: amount, _currency: 'usd' })
       if (receiptError) return json({ error: 'Could not record receipt' }, 500)
     } else if (meta.data.kind === 'hourly_task' && meta.data.task_id && ['payment.failed', 'payment.requires_action'].includes(type)) {
       // The saved card was refused or needs the client: they pay from their dashboard instead.
-      const { error } = await admin.rpc('fail_hourly_charge_internal', { _task_id: meta.data.task_id })
+      const { error } = meta.data.hourly_payment_id ? await admin.rpc('fail_hourly_payment', { _id: meta.data.hourly_payment_id }) : await admin.rpc('fail_hourly_charge_internal', { _task_id: meta.data.task_id })
       if (error) { console.error('hourly payment failure', error.message); return json({ error: 'Could not update' }, 500) }
     } else if (meta.data.kind === 'pro' && meta.data.user_id) {
       const updated = type === 'membership.updated' ? String(data.status ?? '') : ''

@@ -49,6 +49,6 @@ describe("hourly tasks", () => {
   });
   it("labels an hourly task by its rate and maximum", () => {
     expect(isHourly({ pricing_type: "fixed" })).toBe(false);
-    expect(hourlyLabel({ pricing_type: "hourly", hourly_rate: 20, max_hours: 10 })).toBe("$20.00/hr · up to 10 hours");
+    expect(hourlyLabel({ pricing_type: "hourly", hourly_rate: 20, max_hours: 10 })).toBe("$20.00/hr · Up to 10 billable hours");
   });
 });
