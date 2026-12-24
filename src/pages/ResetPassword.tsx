@@ -36,7 +36,9 @@ const ResetPassword = () => {
     setBusy(false);
     if (err) { setError(err.message); return; }
     setDone(true);
-    setTimeout(() => navigate("/dashboard", { replace: true }), 1500);
+    const { data } = await supabase.auth.getUser();
+    if (data.user?.app_metadata.account_kind === "employee") window.location.replace("/team-login");
+    else setTimeout(() => navigate("/dashboard", { replace: true }), 1500);
   };
 
   return (

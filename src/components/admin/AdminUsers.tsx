@@ -1,15 +1,14 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from 'react';
-import { Download, RefreshCw, Star } from 'lucide-react';
+import { Lock, Download, RefreshCw, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import type { AppRole } from '@/contexts/auth-context';
-import { TEAM_ROLES, teamRoleLabel, usersCsv, deliverUsersCsv } from '@/lib/admin-users';
-import type { TeamRole, UserDirectory } from '@/lib/admin-users';
+import { teamRoleLabel, usersCsv, deliverUsersCsv } from '@/lib/admin-users';
+import type { UserDirectory } from '@/lib/admin-users';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { AccessButton } from './AccessButton';
@@ -18,6 +17,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 
 export function AdminUsers({ currentUserId }: { currentUserId: string }) {
   const [search, setSearch] = useState('');
+  const [main, setMain] = useState('all');
+  const [plan, setPlan] = useState('all');
+  const [status, setStatus] = useState('all');
   const [role, setRole] = useState('all');
   const [verification, setVerification] = useState('all');
   const [sort, setSort] = useState('newest');
@@ -33,25 +35,25 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
   useEffect(() => {
     let active = true;
     setData(null); setError('');
-    void supabase.rpc('admin_users', { _search: search, _role: role, _verification: verification, _sort: sort, _page: page }).then(({ data: d, error: e }) => {
+    void supabase.rpc('member_directory', { _main: main, _plan: plan, _status: status, _search: search, _role: role, _verification: verification, _sort: sort, _page: page }).then(({ data: d, error: e }) => {
       if (!active) return;
       if (e) { setError('Users could not be loaded.'); return; }
       const result = d as unknown as UserDirectory;
       setData(result);
     });
     return () => { active = false; };
-  }, [search, role, verification, sort, page, reload]);
+  }, [search, main, plan, status, role, verification, sort, page, reload]);
 
   useEffect(() => {
     let active = true;
     setCsv(null); setExportError('');
-    void supabase.rpc('admin_users', { _search: search, _role: role, _verification: verification, _sort: sort, _export: true }).then(({ data: d, error: e }) => {
+    void supabase.rpc('member_directory', { _main: main, _plan: plan, _status: status, _search: search, _role: role, _verification: verification, _sort: sort, _export: true }).then(({ data: d, error: e }) => {
       if (!active) return;
       if (e) { setExportError('CSV could not be prepared. Refresh to retry.'); return; }
       setCsv(new Blob([usersCsv((d as unknown as UserDirectory).users)], { type: 'text/csv;charset=utf-8' }));
     });
     return () => { active = false; };
-  }, [search, role, verification, sort, reload]);
+  }, [search, main, plan, status, role, verification, sort, reload]);
 
   const run = async (id: string, call: PromiseLike<{ error: { message: string } | null }>, done: string) => {
     setBusy(id);
@@ -72,23 +74,35 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
     </div>
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div className="space-y-2"><Label htmlFor="users-search">Search</Label><Input id="users-search" placeholder="Name or email" value={search} onChange={e => filter(setSearch, e.target.value)} /></div>
-      <div className="space-y-2"><Label htmlFor="users-role">Role</Label><Select value={role} onValueChange={v => filter(setRole, v)}><SelectTrigger id="users-role"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All roles</SelectItem><SelectItem value="client">Client</SelectItem><SelectItem value="worker">Worker</SelectItem></SelectContent></Select></div>
+      <div className="space-y-2"><Label htmlFor="users-role">Current View</Label><Select value={role} onValueChange={v => filter(setRole, v)}><SelectTrigger id="users-role"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All roles</SelectItem><SelectItem value="client">Client</SelectItem><SelectItem value="worker">Worker</SelectItem></SelectContent></Select></div>
       <div className="space-y-2"><Label htmlFor="users-verification">Verification status</Label><Select value={verification} onValueChange={v => filter(setVerification, v)}><SelectTrigger id="users-verification"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{['unverified', 'pending', 'verified'].map(v => <SelectItem key={v} value={v}>{teamRoleLabel(v)}</SelectItem>)}</SelectContent></Select></div>
+      {([
+        ['Main Role', main, setMain, ['client', 'worker', 'review']],
+        ['Subscription', plan, setPlan, ['free', 'pro']],
+        ['Account Status', status, setStatus, ['active', 'suspended', 'banned', 'deactivated']],
+      ] as const).map(([title, value, setter, options]) => <label className="space-y-2 text-sm" key={title}>{title}
+        <select className="block w-full rounded-md border bg-background p-2 capitalize" value={value} onChange={e => filter(setter, e.target.value)}>
+          {['all', ...options].map(o => <option key={o}>{o}</option>)}
+        </select></label>)}
       <div className="space-y-2"><Label htmlFor="users-sort">Sort by</Label><Select value={sort} onValueChange={v => filter(setSort, v)}><SelectTrigger id="users-sort"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="newest">Newest signup</SelectItem><SelectItem value="oldest">Oldest signup</SelectItem><SelectItem value="role">Role</SelectItem><SelectItem value="verification">Verification status</SelectItem><SelectItem value="rating">Highest rating</SelectItem></SelectContent></Select></div>
     </div>
     {(error || exportError) && <p role="alert" className="text-sm text-destructive">{error || exportError}</p>}
     <div className="overflow-x-auto border-y border-border">
       <table className="w-full text-left text-sm">
-        <thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{['Account', 'Role', 'Verification', 'Rating', 'Signup date (UTC)', 'Team role', 'Plan', 'Payment method', 'Access'].map(h => <th key={h} className="whitespace-nowrap px-3 py-3 font-medium">{h}</th>)}</tr></thead>
+        <thead className="bg-muted/50 text-xs text-muted-foreground"><tr>{['Account', 'Main Role', 'Current View', 'Account Status', 'Founding Member', 'Last Active', 'Verification', 'Rating', 'Signup date (UTC)', 'Team role', 'Subscription', 'Payment method', 'Access'].map(h => <th key={h} className="whitespace-nowrap px-3 py-3 font-medium">{h}{h === 'Main Role' && <span tabIndex={0} title="This is the original role selected when the account was created. It cannot be changed by switching views."><Lock className="ml-1 inline h-3 w-3" /></span>}</th>)}</tr></thead>
         <tbody className="divide-y divide-border">
-          {!data ? <tr><td colSpan={9} className="px-3 py-8 text-muted-foreground">{error ? 'Unable to load users.' : 'Loading users…'}</td></tr> : !data.users.length && <tr><td colSpan={9} className="px-3 py-8 text-muted-foreground">No users match these filters.</td></tr>}
+          {!data ? <tr><td colSpan={13} className="px-3 py-8 text-muted-foreground">{error ? 'Unable to load users.' : 'Loading users…'}</td></tr> : !data.users.length && <tr><td colSpan={13} className="px-3 py-8 text-muted-foreground">No users match these filters.</td></tr>}
           {data?.users.map(u => <tr key={u.user_id}>
             <td className="min-w-48 max-w-72 px-3 py-4"><p className="break-words font-medium">{u.name || 'No name provided'}</p><p className="mt-1 break-all text-xs text-muted-foreground">{u.email}</p>{u.user_id !== currentUserId && <Link to={`/messages?member=${u.user_id}`} className="mt-1 inline-block text-xs font-medium text-primary hover:underline">Message</Link>}</td>
-            <td className="px-3 py-4"><Select value={u.role ?? ''} disabled={busy !== null || !u.role} onValueChange={v => void run(u.user_id, supabase.rpc('admin_set_user_role', { _user_id: u.user_id, _role: v as AppRole }), 'Marketplace role updated')}><SelectTrigger className="w-28" aria-label={`Role for ${u.email}`}><SelectValue placeholder="No role" /></SelectTrigger><SelectContent><SelectItem value="client">Client</SelectItem><SelectItem value="worker">Worker</SelectItem></SelectContent></Select></td>
+            <td className="px-3 capitalize">{u.main_role ?? 'Needs review'}</td>
+            <td className="px-3 capitalize">{u.role ?? '—'}</td>
+            <td className="px-3 capitalize">{u.account_status}</td>
+            <td className="px-3">{u.membership_code ?? '—'}</td>
+            <td className="px-3">{u.last_seen_at ? new Date(u.last_seen_at).toLocaleString() : '—'}</td>
             <td className="whitespace-nowrap px-3 py-4"><span className={u.verification_status === 'verified' ? 'text-primary font-medium' : 'text-muted-foreground'}>{teamRoleLabel(u.verification_status)}</span></td>
             <td className="px-3 py-4"><span className="inline-flex items-center gap-1 tabular-nums"><Star className="h-3 w-3 text-primary" />{Number(u.rating_avg).toFixed(1)}</span></td>
             <td className="whitespace-nowrap px-3 py-4 text-muted-foreground">{new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(u.created_at))}</td>
-            <td className="px-3 py-4">{data.can_manage_team ? <Select value={u.team_role ?? 'none'} disabled={busy !== null || (u.user_id === currentUserId && u.team_role === 'super_admin')} onValueChange={v => void run(u.user_id, supabase.rpc('admin_set_team_role', { _user_id: u.user_id, _team_role: v === 'none' ? undefined : v as TeamRole }), 'Team role updated')}><SelectTrigger className="w-36" aria-label={`Team role for ${u.email}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No team access</SelectItem>{TEAM_ROLES.map(r => <SelectItem key={r} value={r}>{teamRoleLabel(r)}</SelectItem>)}</SelectContent></Select> : <span className="whitespace-nowrap text-muted-foreground">{u.team_role ? teamRoleLabel(u.team_role) : 'No team access'}</span>}</td>
+            <td className="px-3">{u.team_role ? teamRoleLabel(u.team_role) : '—'}</td>
             <td className="px-3 py-4">{data.can_manage_team ? <Select value={u.plan ?? 'free'} disabled={busy !== null} onValueChange={v => setPlanChange({ id: u.user_id, email: u.email, plan: v as 'free' | 'pro' })}><SelectTrigger className="w-24" aria-label={`Plan for ${u.email}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="free">Free</SelectItem><SelectItem value="pro">Pro</SelectItem></SelectContent></Select> : <span>{u.plan === 'pro' ? 'Pro' : 'Free'}</span>}</td>
             <td className="px-3 py-4">{u.role === 'client' ? <label className="inline-flex items-center gap-2 whitespace-nowrap text-xs"><Switch checked={Boolean(u.payment_method_on_file)} disabled={busy !== null} aria-label={`Payment method on file for ${u.email}`} onCheckedChange={v => void run(u.user_id, supabase.rpc('admin_set_payment_method', { _user_id: u.user_id, _on_file: v }), 'Payment method status updated')} />{u.payment_method_on_file ? 'On file' : 'None'}</label> : <span className="text-muted-foreground">—</span>}</td>
             <td className="whitespace-nowrap px-3 py-4">{u.user_id === currentUserId ? <span className="text-muted-foreground">You</span> : <div className="flex items-center gap-2">{u.banned_at ? <Badge variant="destructive" title={u.banned_reason ?? undefined}>Banned</Badge> : u.access_revoked && <Badge variant="destructive">Revoked</Badge>}<AccessButton userId={u.user_id} label={u.email} revoked={Boolean(u.access_revoked)} disabled={busy !== null} onDone={() => setReload(n => n + 1)} />{!u.banned_at && <BanAccountButton userId={u.user_id} label={u.email} disabled={busy !== null} onDone={() => setReload(n => n + 1)} />}</div>}</td>

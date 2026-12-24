@@ -11,7 +11,7 @@ import { SessionEnded } from "@/components/app/SessionEnded";
 import { AccountDeactivated } from "@/components/app/AccountDeactivated";
 import { TermsGate, WelcomeDialog } from "@/components/app/TermsGate";
 import { needsTermsAcceptance } from "@/lib/terms";
-import { useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { LIVE_EVENT } from "@/hooks/use-live-updates";
 import { AuthContext } from "./auth-context";
 import type { AppRole, Profile, TeamRole } from "./auth-context";
@@ -105,11 +105,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Subscription webhooks ring the member's doorbell; a focus and slow safety net cover missed rings.
   useEffect(() => {
     if (!user) return;
-    const sync = () => { if (document.visibilityState === "visible") void refreshProfile(); };
+    let mounted = true;
+    const sync = () => {
+      if (document.visibilityState !== "visible") return;
+      void refreshProfile();
+      void supabase.rpc("current_team_role").then(({ data, error }) => {
+        if (mounted) setTeamRole(error ? null : data);
+      });
+    };
     window.addEventListener(LIVE_EVENT, sync);
     window.addEventListener("focus", sync);
     const timer = window.setInterval(sync, ACCOUNT_REFRESH_MS);
-    return () => { window.removeEventListener(LIVE_EVENT, sync); window.removeEventListener("focus", sync); window.clearInterval(timer); };
+    return () => { mounted = false; window.removeEventListener(LIVE_EVENT, sync); window.removeEventListener("focus", sync); window.clearInterval(timer); };
   }, [user, refreshProfile]);
   const payoutVerified = workerPayoutVerified(profile);
   useEffect(() => {
@@ -147,8 +154,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const acceptTerms = async () => { await refreshProfile(); setWelcome(true); };
   const screen = ready && sessionEnded ? <SessionEnded />
     : ready && profile?.access_revoked ? <AccessRevoked banned={Boolean(profile.banned_at)} />
-    : ready && secondStepPending ? <TwoFactorChallenge onVerified={() => setSecondStepPending(false)} />
+    : ready && secondStepPending ? <TwoFactorChallenge onVerified={() => window.location.reload()} />
     : ready && profile?.deactivated_at && pathname !== "/reset-password" ? <AccountDeactivated since={profile.deactivated_at} onReactivated={refreshProfile} />
+    : ready && user?.app_metadata.account_kind === "employee" && !["/reset-password", "/team-login"].includes(pathname) && (!teamRole || !pathname.startsWith("/admin"))
+      ? <Navigate replace to={teamRole ? "/admin" : "/team-login"} />
     : ready && needsTermsAcceptance(profile) && pathname !== "/reset-password" ? <TermsGate onAccepted={acceptTerms} />
     : <>{children}{user && welcome && <WelcomeDialog role={role} onClose={() => setWelcome(false)} />}</>;
   return <AuthContext.Provider value={value}>{screen}</AuthContext.Provider>;

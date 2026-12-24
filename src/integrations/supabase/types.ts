@@ -2144,6 +2144,7 @@ export type Database = {
       profiles: {
         Row: {
           access_revoked: boolean
+          main_role: Database["public"]["Enums"]["app_role"] | null
           active_role: Database["public"]["Enums"]["app_role"] | null
           agreed_at: string | null
           agreed_to_terms: boolean
@@ -5245,6 +5246,11 @@ export type Database = {
       }
       admin_user_list: {
         Args: { _page: number; _search: string }
+        Returns: Json
+      }
+      manage_employee: { Args: { op: string; payload?: Json }; Returns: Json }
+      member_directory: {
+        Args: { _main?: string; _plan?: string; _status?: string; _role?: string; _verification?: string; _search?: string; _sort?: string; _page?: number; _export?: boolean }
         Returns: Json
       }
       admin_users: {
@@ -9522,6 +9528,7 @@ export type Database = {
         | "cancelled_fee_charged"
         | "assignment_ended"
       team_role:
+        | "admin"
         | "super_admin"
         | "support"
         | "verifier"
@@ -9675,7 +9682,7 @@ export const Constants = {
         "cancelled_fee_charged",
         "assignment_ended",
       ],
-      team_role: ["super_admin", "support", "verifier", "moderator", "finance"],
+      team_role: ["admin", "super_admin", "support", "verifier", "moderator", "finance"],
       verification_status: ["unverified", "pending", "verified"],
     },
   },

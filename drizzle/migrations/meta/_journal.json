@@ -1212,6 +1212,13 @@
       "when": 1798137393948,
       "tag": "0172_hourly_voluntary_completion_bonus",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1798137393949,
+      "tag": "0173_team_and_membership",
+      "breakpoints": true
     }
   ]
 }
