@@ -1196,6 +1196,7 @@ export type Database = {
       }
       hourly_assignments: {
         Row: {
+          accepted_cap: number | null
           accepted_deadline: string | null
           carried_files: NonNullable<Json>
           ended_at: string | null
@@ -1209,6 +1210,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          accepted_cap?: number | null
           accepted_deadline?: string | null
           carried_files?: NonNullable<Json>
           ended_at?: string | null
@@ -1221,6 +1223,7 @@ export type Database = {
           worker_id?: string | null
         }
         Update: {
+          accepted_cap?: number | null
           accepted_deadline?: string | null
           carried_files?: NonNullable<Json>
           ended_at?: string | null
@@ -1457,6 +1460,7 @@ export type Database = {
         Row: {
           amount: number
           attempts: number
+          bonus_amount: number
           claim_id: string
           client_fee: number
           created_at: string
@@ -1473,6 +1477,7 @@ export type Database = {
         Insert: {
           amount: number
           attempts?: number
+          bonus_amount?: number
           claim_id: string
           client_fee: number
           created_at?: string
@@ -1488,6 +1493,7 @@ export type Database = {
         Update: {
           amount?: number
           attempts?: number
+          bonus_amount?: number
           claim_id?: string
           client_fee?: number
           created_at?: string
@@ -6554,6 +6560,11 @@ export type Database = {
         }
         Returns: string
       }
+      hourly_complete_full: {
+        Args: { _claim: string; _expected_total: number }
+        Returns: string
+      }
+      hourly_completion_quote: { Args: { _claim: string }; Returns: Json }
       hourly_cutoff: { Args: { _task: string }; Returns: string }
       hourly_decide_change: {
         Args: {

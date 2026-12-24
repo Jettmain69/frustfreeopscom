@@ -1,3 +1,10 @@
+# Current request — Hourly completion bonus
+
+- [x] Server-confirmed voluntary bonus within the accepted assignment and shared allocation; preserve hours, ordinary approvals and disputes.
+- [x] Itemised confirmation, payment receipt and worker earnings; reuse Whop charge and signed settlement.
+- [x] All 85 focused hourly/task/fee/dispute tests passed. Independent review: no high or critical findings. Nine simulated browser scenarios passed: bonus desktop/phone, ordinary approval, partial payment, unresolved dispute, stale confirmation, failure/retry, double-click and itemised Worker Wallet. Replacement budgets and 48-hour timeout verified in isolated database tests; no real Whop charges or notification delivery exercised.
+- [ ] Real Whop sandbox card/checkout confirmation needs an authorised payment test; no real money moved by simulated checks.
+
 # Current request — Dashboard LCP (24 Dec 2026)
 
 - [x] Measure real visitor paint timings and identify task cards blocked by secondary reads.
