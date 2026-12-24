@@ -73,8 +73,11 @@ function Review({ postId, onClose, onEdit }: { postId: string; onClose: () => vo
 
 /** Step two of posting: the client reads the milestone plan prepared from the task details, then pays. Nothing is live before payment. */
 export function PostPlanReview({ postId, onClose, onEdit }: { postId: string | null; onClose: () => void; onEdit: () => void }) {
+  // The post is only live once payment is confirmed, so clicking past this step must not discard it:
+  // the review closes only through its own buttons.
+  const keepOpen = (event: Event) => event.preventDefault();
   return <Dialog open={postId !== null} onOpenChange={open => { if (!open) onClose(); }}>
-    <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
+    <DialogContent onInteractOutside={keepOpen} onEscapeKeyDown={keepOpen} className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
       <DialogHeader><DialogTitle>Review your milestones</DialogTitle><DialogDescription>Check the plan for your task, then make the payment to put it live.</DialogDescription></DialogHeader>
       {postId && <Review key={postId} postId={postId} onClose={onClose} onEdit={onEdit} />}
     </DialogContent>
