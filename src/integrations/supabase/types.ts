@@ -403,6 +403,7 @@ export type Database = {
       }
       client_payment_methods: {
         Row: {
+          financial_environment: string
           updated_at: string
           user_id: string
           whop_member_id: string
@@ -410,12 +411,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          financial_environment?: string
           updated_at?: string
           user_id: string
           whop_member_id: string
           whop_payment_method_id: string
         }
         Update: {
+          financial_environment?: string
           updated_at?: string
           user_id?: string
           whop_member_id?: string
@@ -725,6 +728,7 @@ export type Database = {
           client_total_amount: number | null
           commission_amount: number | null
           created_at: string
+          financial_environment: string
           gross_amount: number | null
           id: string
           task_id: string
@@ -738,6 +742,7 @@ export type Database = {
           client_total_amount?: number | null
           commission_amount?: number | null
           created_at?: string
+          financial_environment?: string
           gross_amount?: number | null
           id?: string
           task_id: string
@@ -750,6 +755,7 @@ export type Database = {
           client_total_amount?: number | null
           commission_amount?: number | null
           created_at?: string
+          financial_environment?: string
           gross_amount?: number | null
           id?: string
           task_id?: string
@@ -1464,6 +1470,7 @@ export type Database = {
           claim_id: string
           client_fee: number
           created_at: string
+          financial_environment: string
           id: string
           kind: string
           paid_at: string | null
@@ -1481,6 +1488,7 @@ export type Database = {
           claim_id: string
           client_fee: number
           created_at?: string
+          financial_environment?: string
           id?: string
           kind: string
           paid_at?: string | null
@@ -1497,6 +1505,7 @@ export type Database = {
           claim_id?: string
           client_fee?: number
           created_at?: string
+          financial_environment?: string
           id?: string
           kind?: string
           paid_at?: string | null
@@ -1527,6 +1536,7 @@ export type Database = {
         Row: {
           budget: number
           client_id: string
+          financial_environment: string
           id: string
           original_budget: number
         }
@@ -1534,12 +1544,14 @@ export type Database = {
         Insert: {
           budget: number
           client_id: string
+          financial_environment?: string
           id: string
           original_budget: number
         }
         Update: {
           budget?: number
           client_id?: string
+          financial_environment?: string
           id?: string
           original_budget?: number
         }
@@ -1797,6 +1809,7 @@ export type Database = {
           amount: number
           created_at: string
           entry_type: string
+          financial_environment: string
           from_status: string | null
           id: string
           payout_request_id: string
@@ -1812,6 +1825,7 @@ export type Database = {
           amount: number
           created_at?: string
           entry_type: string
+          financial_environment?: string
           from_status?: string | null
           id?: string
           payout_request_id: string
@@ -1826,6 +1840,7 @@ export type Database = {
           amount?: number
           created_at?: string
           entry_type?: string
+          financial_environment?: string
           from_status?: string | null
           id?: string
           payout_request_id?: string
@@ -1854,6 +1869,7 @@ export type Database = {
           currency: string
           failed_at: string | null
           failure_reason: string | null
+          financial_environment: string
           id: string
           payout_preference: string
           provider_status: string | null
@@ -1881,6 +1897,7 @@ export type Database = {
           currency?: string
           failed_at?: string | null
           failure_reason?: string | null
+          financial_environment?: string
           id?: string
           payout_preference: string
           provider_status?: string | null
@@ -1907,6 +1924,7 @@ export type Database = {
           currency?: string
           failed_at?: string | null
           failure_reason?: string | null
+          financial_environment?: string
           id?: string
           payout_preference?: string
           provider_status?: string | null
@@ -1946,6 +1964,7 @@ export type Database = {
           created_at: string
           deadline: string
           description: string
+          financial_environment: string
           id: string
           paid_at: string | null
           payment_reference: string | null
@@ -1972,6 +1991,7 @@ export type Database = {
           created_at?: string
           deadline: string
           description: string
+          financial_environment?: string
           id?: string
           paid_at?: string | null
           payment_reference?: string | null
@@ -1997,6 +2017,7 @@ export type Database = {
           created_at?: string
           deadline?: string
           description?: string
+          financial_environment?: string
           id?: string
           paid_at?: string | null
           payment_reference?: string | null
@@ -2191,6 +2212,7 @@ export type Database = {
           wallet_balance: number
           whop_account_environment: string
           whop_account_id: string | null
+          whop_live_account_confirmed: boolean
           whop_membership_id: string | null
           whop_sandbox_account_id: string | null
           whop_verification_status: string
@@ -2250,6 +2272,7 @@ export type Database = {
           wallet_balance?: number
           whop_account_environment?: string
           whop_account_id?: string | null
+          whop_live_account_confirmed?: boolean
           whop_membership_id?: string | null
           whop_sandbox_account_id?: string | null
           whop_verification_status?: string
@@ -2308,6 +2331,7 @@ export type Database = {
           wallet_balance?: number
           whop_account_environment?: string
           whop_account_id?: string | null
+          whop_live_account_confirmed?: boolean
           whop_membership_id?: string | null
           whop_sandbox_account_id?: string | null
           whop_verification_status?: string
@@ -3607,6 +3631,7 @@ export type Database = {
           client_id: string
           created_at: string
           credited_at: string | null
+          financial_environment: string
           gross_amount: number
           paid_at: string | null
           payment_reference: string | null
@@ -3627,6 +3652,7 @@ export type Database = {
           client_id: string
           created_at?: string
           credited_at?: string | null
+          financial_environment?: string
           gross_amount: number
           paid_at?: string | null
           payment_reference?: string | null
@@ -3646,6 +3672,7 @@ export type Database = {
           client_id?: string
           created_at?: string
           credited_at?: string | null
+          financial_environment?: string
           gross_amount?: number
           paid_at?: string | null
           payment_reference?: string | null
@@ -3926,6 +3953,7 @@ export type Database = {
           created_at: string
           currency: string
           error: string | null
+          financial_environment: string
           id: string
           payment_id: string
           provider_reference: string | null
@@ -3941,6 +3969,7 @@ export type Database = {
           created_at?: string
           currency?: string
           error?: string | null
+          financial_environment?: string
           id?: string
           payment_id: string
           provider_reference?: string | null
@@ -3955,6 +3984,7 @@ export type Database = {
           created_at?: string
           currency?: string
           error?: string | null
+          financial_environment?: string
           id?: string
           payment_id?: string
           provider_reference?: string | null
@@ -4217,6 +4247,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -4286,6 +4317,7 @@ export type Database = {
           dispute_reason?: string | null
           expired_at?: string | null
           finalized_price?: number | null
+          financial_environment?: string
           flagged_for_admin?: boolean
           hourly_charge_attempts?: number
           hourly_charge_status?: string | null
@@ -4354,6 +4386,7 @@ export type Database = {
           dispute_reason?: string | null
           expired_at?: string | null
           finalized_price?: number | null
+          financial_environment?: string
           flagged_for_admin?: boolean
           hourly_charge_attempts?: number
           hourly_charge_status?: string | null
@@ -4539,6 +4572,112 @@ export type Database = {
           commission_type?: string | null
           commission_value?: number | null
           id?: boolean
+        }
+        Relationships: []
+      }
+      whop_event_receipts: {
+        Row: {
+          attempts: number
+          body_hash: string
+          created_at: string
+          event_id: string
+          event_timestamp: string | null
+          event_type: string
+          lease_until: string
+          processed_at: string | null
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          body_hash: string
+          created_at?: string
+          event_id: string
+          event_timestamp?: string | null
+          event_type: string
+          lease_until: string
+          processed_at?: string | null
+          state: string
+        }
+        Update: {
+          attempts?: number
+          body_hash?: string
+          created_at?: string
+          event_id?: string
+          event_timestamp?: string | null
+          event_type?: string
+          lease_until?: string
+          processed_at?: string | null
+          state?: string
+        }
+        Relationships: []
+      }
+      whop_legacy_profiles: {
+        Row: {
+          archived_at: string
+          reason: string
+          snapshot: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string
+          reason?: string
+          snapshot: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          archived_at?: string
+          reason?: string
+          snapshot?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: []
+      }
+      whop_payment_references: {
+        Row: {
+          created_at: string
+          financial_environment: string
+          reference: string
+          target_id: string
+          target_kind: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          financial_environment?: string
+          reference: string
+          target_id: string
+          target_kind: string
+        }
+        Update: {
+          created_at?: string
+          financial_environment?: string
+          reference?: string
+          target_id?: string
+          target_kind?: string
+        }
+        Relationships: []
+      }
+      whop_production_control: {
+        Row: {
+          approval_note: string | null
+          approved_at: string | null
+          money_enabled: boolean
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          approval_note?: string | null
+          approved_at?: string | null
+          money_enabled?: boolean
+          singleton?: boolean
+        }
+        Update: {
+          approval_note?: string | null
+          approved_at?: string | null
+          money_enabled?: boolean
+          singleton?: boolean
         }
         Relationships: []
       }
@@ -4817,6 +4956,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -4889,6 +5029,7 @@ export type Database = {
           currency: string
           failed_at: string | null
           failure_reason: string | null
+          financial_environment: string
           id: string
           payout_preference: string
           provider_status: string | null
@@ -5006,6 +5147,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -5162,6 +5304,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -5284,6 +5427,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -5361,6 +5505,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -5486,6 +5631,14 @@ export type Database = {
         Returns: undefined
       }
       claim_pro_upsell: { Args: Record<PropertyKey, never>; Returns: boolean }
+      claim_whop_event: {
+        Args: { _hash: string; _id: string; _timestamp: string; _type: string }
+        Returns: boolean
+      }
+      claim_whop_payment: {
+        Args: { _id: string; _kind: string; _reference: string }
+        Returns: boolean
+      }
       clean_task_configuration: { Args: { _config: Json }; Returns: Json }
       clear_all_worker_notifications: {
         Args: Record<PropertyKey, never>
@@ -5525,6 +5678,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -5602,6 +5756,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -5684,6 +5839,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -5914,6 +6070,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -5996,6 +6153,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -6076,6 +6234,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -6278,6 +6437,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -6355,6 +6515,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -6470,6 +6631,10 @@ export type Database = {
         Returns: boolean
       }
       feature_enabled: { Args: { _key: string }; Returns: boolean }
+      financial_record_is_live: {
+        Args: { _id: string; _table: string }
+        Returns: boolean
+      }
       finish_task_refund_internal: {
         Args: {
           _currency: string
@@ -6486,6 +6651,7 @@ export type Database = {
           created_at: string
           currency: string
           error: string | null
+          financial_environment: string
           id: string
           payment_id: string
           provider_reference: string | null
@@ -6498,6 +6664,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      finish_whop_event: {
+        Args: { _id: string; _ok: boolean }
+        Returns: undefined
       }
       fixed_board: { Args: { _ids: string[] }; Returns: Json }
       fixed_decision: {
@@ -6702,6 +6872,7 @@ export type Database = {
         Args: { _id: string; _post_id?: string; _task_id?: string }
         Returns: undefined
       }
+      live_money_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
       lock_task: {
         Args: { _task_id: string }
         Returns: {
@@ -6724,6 +6895,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -6801,6 +6973,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -6903,6 +7076,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -7059,6 +7233,7 @@ export type Database = {
           currency: string
           failed_at: string | null
           failure_reason: string | null
+          financial_environment: string
           id: string
           payout_preference: string
           provider_status: string | null
@@ -7094,6 +7269,7 @@ export type Database = {
           currency: string
           failed_at: string | null
           failure_reason: string | null
+          financial_environment: string
           id: string
           payout_preference: string
           provider_status: string | null
@@ -7129,6 +7305,7 @@ export type Database = {
           currency: string
           failed_at: string | null
           failure_reason: string | null
+          financial_environment: string
           id: string
           payout_preference: string
           provider_status: string | null
@@ -7169,6 +7346,7 @@ export type Database = {
           currency: string
           failed_at: string | null
           failure_reason: string | null
+          financial_environment: string
           id: string
           payout_preference: string
           provider_status: string | null
@@ -7232,6 +7410,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -7318,6 +7497,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -7400,6 +7580,7 @@ export type Database = {
           client_id: string
           created_at: string
           credited_at: string | null
+          financial_environment: string
           gross_amount: number
           paid_at: string | null
           payment_reference: string | null
@@ -7522,6 +7703,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -7708,6 +7890,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -7797,6 +7980,7 @@ export type Database = {
           created_at: string
           currency: string
           error: string | null
+          financial_environment: string
           id: string
           payment_id: string
           provider_reference: string | null
@@ -7850,6 +8034,7 @@ export type Database = {
           currency: string
           failed_at: string | null
           failure_reason: string | null
+          financial_environment: string
           id: string
           payout_preference: string
           provider_status: string | null
@@ -7876,6 +8061,10 @@ export type Database = {
         }
       }
       require_client_tools: { Args: { _pro?: boolean }; Returns: string }
+      require_live_money: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       resolve_public_task: { Args: { _public_id: string }; Returns: string }
       respond_revision_round: {
         Args: { _note: string; _round_id: string; _url?: string }
@@ -8011,6 +8200,7 @@ export type Database = {
           created_at: string
           deadline: string
           description: string
+          financial_environment: string
           id: string
           paid_at: string | null
           payment_reference: string | null
@@ -8055,6 +8245,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -8232,6 +8423,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -8309,6 +8501,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -8550,6 +8743,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -8653,6 +8847,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -8720,6 +8915,7 @@ export type Database = {
           created_at: string
           deadline: string
           description: string
+          financial_environment: string
           id: string
           paid_at: string | null
           payment_reference: string | null
@@ -8754,6 +8950,7 @@ export type Database = {
           created_at: string
           deadline: string
           description: string
+          financial_environment: string
           id: string
           paid_at: string | null
           payment_reference: string | null
@@ -8788,6 +8985,7 @@ export type Database = {
           created_at: string
           deadline: string
           description: string
+          financial_environment: string
           id: string
           paid_at: string | null
           payment_reference: string | null
@@ -8850,6 +9048,7 @@ export type Database = {
           created_at: string
           deadline: string
           description: string
+          financial_environment: string
           id: string
           paid_at: string | null
           payment_reference: string | null
@@ -8882,6 +9081,7 @@ export type Database = {
           created_at: string
           currency: string
           error: string | null
+          financial_environment: string
           id: string
           payment_id: string
           provider_reference: string | null
@@ -8944,6 +9144,7 @@ export type Database = {
           created_at: string
           deadline: string
           description: string
+          financial_environment: string
           id: string
           paid_at: string | null
           payment_reference: string | null
@@ -9075,6 +9276,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -9163,6 +9365,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -9359,6 +9562,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null
@@ -9443,6 +9647,7 @@ export type Database = {
           dispute_reason: string | null
           expired_at: string | null
           finalized_price: number | null
+          financial_environment: string
           flagged_for_admin: boolean
           hourly_charge_attempts: number
           hourly_charge_status: string | null

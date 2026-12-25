@@ -1,3 +1,4 @@
+import { liveMoneyError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -25,6 +26,8 @@ Deno.serve(async (req) => {
   if (!parsed.success) return json({ error: 'The minimum withdrawal is $10.00, in whole cents.' }, 400)
   const { amount, app_origin } = parsed.data
   const userId = claims.claims.sub as string
+  const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+  const locked = await liveMoneyError(safety); if (locked) return json({ error: locked }, 503);
   const key = whopKey(), companyId = Deno.env.get('WHOP_COMPANY_ID')
   if (!key || !companyId) return json({ error: 'Withdrawals are not configured yet.' }, 503)
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')

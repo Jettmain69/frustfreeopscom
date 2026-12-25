@@ -10,3 +10,5 @@
 
 - Auth emails use the managed SDK handler scaffold and retain its versioned imports; brand templates without replacing verification or delivery logic.
 - send-notification-email is called only by the database with the push_config token; it reads the row and the member's address itself (emailFor in message.ts), never quotes chat or reply text, and returns EmailAPIError codes instead of retrying. App email templates share layout.tsx; redeploy it with preview-transactional-email after any template change.
+
+- Whop production uses live-only whop-env.ts, billing WHOP_API_KEY and payouts WHOP_LIVE_ACCOUNT_API_KEY (no fallback). Immutable financial environments quarantine pre-cutover records; service-only whop_production_control gates real money. Signed receipts and unique payment references protect settlement, and onboarding confirms the account parent and external owner before KYC eligibility.

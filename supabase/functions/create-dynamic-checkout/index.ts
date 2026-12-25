@@ -1,3 +1,4 @@
+import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { WHOP_API_BASE } from '../_shared/whop-env.ts'
@@ -23,6 +24,9 @@ Deno.serve(async (req) => {
     const userId = claims.claims.sub as string
     const parsed = Body.safeParse(await req.json())
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
+    const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+    const locked = await liveMoneyError(safety); if (locked) return json({ error: locked }, 503);
+    const historical = await liveRecordError(safety, 'tasks', parsed.data.task_id); if (historical) return json({ error: historical }, 409);
     const key = Deno.env.get('WHOP_API_KEY'); const companyId = Deno.env.get('WHOP_COMPANY_ID')
     if (!key || !companyId) return json({ error: 'Payments are not configured yet.' }, 503)
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
@@ -44,7 +48,7 @@ Deno.serve(async (req) => {
     }
     const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}) }, body: JSON.stringify(payload) })
     const text = await res.text()
-    if (!res.ok) { console.error(`Whop checkout [${res.status}]: ${text}`); return json({ error: 'Could not start checkout.' }, 502) }
+    if (!res.ok) { console.error(`Whop checkout [${res.status}]`); return json({ error: 'Could not start checkout.' }, 502) }
     const data = JSON.parse(text)
     if (!data.purchase_url) return json({ error: 'Could not start checkout.' }, 502)
     return json({ purchase_url: data.purchase_url, url: data.purchase_url, amount: total })

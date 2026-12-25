@@ -1,3 +1,4 @@
+import { requireLivePayments } from '@/lib/live-payments';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, BarChart3, CalendarClock, ClipboardList, FileText, History, Heart, Check, Sparkles } from 'lucide-react';
@@ -14,7 +15,7 @@ export function TaskTemplatesButton() {
   const { profile, loading } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const upgrade = () => { if (PRO_CHECKOUT_URL) window.location.assign(PRO_CHECKOUT_URL); };
+  const upgrade = async () => { if (!await requireLivePayments()) return; if (PRO_CHECKOUT_URL) window.location.assign(PRO_CHECKOUT_URL); };
   return (
     <>
       <Button className="edge-glow" disabled={loading || !profile} onClick={() => {

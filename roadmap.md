@@ -1,3 +1,16 @@
+# Current request — Whop production preparation (25 Dec 2026)
+
+- [x] Switch all environment settings to live and separate billing and payout credentials.
+- [x] Preserve and quarantine pre-cutover financial history; prevent test wallet balances and saved references from becoming live funds.
+- [x] Add server, database and subscription-action safety locks pending founder approval.
+- [x] Harden signed webhooks for account/environment verification, replay, duplicates and out-of-order events.
+- [x] Perform non-financial live API checks, deploy functions and exercise safety regressions.
+- [x] Produce the final configuration, verification, rollback and controlled-testing report.
+- [ ] Live plan ID, required API permissions, provider model approval, actual Whop delivery and controlled money test: waiting on founder/provider.
+- [ ] Historical unpaid projects remain quarantined pending financial review; no automatic relabelling based only on missing payment references.
+- [x] 138 focused/regression tests, Deno checks and lint passed; deployed synthetic signature/replay/money-lock checks and two simulated subscription actions passed. Independent review raised historical unpaid-work continuation; quarantining remains intentional under the founder's explicit uncertain-environment rule.
+- [x] Keep FFO49, as reconfirmed by the founder; $49 for three months then $97 remains unchanged.
+
 # Current request — Promo code FFO49 (25 Dec 2026)
 
 - [x] Change the banner and checkout promo code from BETA49 to FFO49 everywhere it appears.

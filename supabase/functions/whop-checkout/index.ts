@@ -1,3 +1,4 @@
+import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { WHOP_API_BASE } from '../_shared/whop-env.ts'
@@ -5,8 +6,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { extraChargeCheckout } from '../_shared/extra-charge-checkout.ts'
 
-// Plan of the owner's Whop page whop.com/frustfreeops/ffo-pro-subscription (src/lib/pro-upsell.ts links to it).
-const PRO_PLAN_ID = 'plan_EP0pNyPMr0RBI'
+// Set only after the production variant and existing pricing have been verified.
+const PRO_PLAN_ID = Deno.env.get('WHOP_PRO_PLAN_ID')
 const Body = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('task'), task_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('task_post'), post_id: z.string().uuid(), app_origin: z.string().url().optional() }),
@@ -31,11 +32,18 @@ Deno.serve(async (req) => {
     const userId = claims.claims.sub as string
     const parsed = Body.safeParse(await req.json())
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
+    const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+    const locked = await liveMoneyError(safety); if (locked) return json({ error: locked }, 503);
     const key = Deno.env.get('WHOP_API_KEY'); const companyId = Deno.env.get('WHOP_COMPANY_ID')
     if (!key || !companyId) return json({ error: 'Payments are not configured yet.' }, 503)
+    if ('task_id' in parsed.data || 'post_id' in parsed.data || 'charge_id' in parsed.data) {
+      const table = 'post_id' in parsed.data ? 'pending_task_posts' : 'charge_id' in parsed.data ? 'task_extra_charges' : 'tasks';
+      const id = 'post_id' in parsed.data ? parsed.data.post_id : 'charge_id' in parsed.data ? parsed.data.charge_id : parsed.data.task_id;
+      const historical = await liveRecordError(safety, table, id); if (historical) return json({ error: historical }, 409);
+    }
     const origin = allowedOrigin(parsed.data.app_origin)
     let payload: Record<string, unknown>
-    let apiVersion: string | undefined
+    const apiVersion = '2026-11-25'
     let extraChargeId: string | undefined
     if (parsed.data.kind === 'extra_charge') {
       const safeOrigin = origin.startsWith('https://') ? origin : 'https://frustfreeops.com'
@@ -43,7 +51,6 @@ Deno.serve(async (req) => {
       if (error || !payment) return json({ error: error?.message ?? 'Extra charge not found.' }, 409)
       if (payment.checkout_url) return json({ url: payment.checkout_url })
       extraChargeId = payment.charge_id
-      apiVersion = '2026-11-25'
       payload = extraChargeCheckout(payment, companyId)
     } else if (parsed.data.kind === 'task') {
       const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
@@ -52,7 +59,6 @@ Deno.serve(async (req) => {
       if (!task || task.client_id !== userId) return json({ error: 'Task not found' }, 404)
       if (task.status !== 'payment_due') return json({ error: 'This task is not awaiting payment.' }, 409)
       const total = Math.round((Number(task.approved_price) + Number(task.platform_fee ?? 0) + Number(task.protection_fee ?? 0)) * 100) / 100
-      apiVersion = '2026-11-25'
       payload = { account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(task.title).slice(0, 24)}`, force_create_new_plan: true }, metadata: { kind: 'task', task_id: task.id, user_id: userId }, redirect_url: `${origin}/dashboard?paid=${task.id}` }
     } else if (parsed.data.kind === 'task_post') {
       // Pay first: the task itself is created by the webhook only once this payment succeeds.
@@ -65,13 +71,13 @@ Deno.serve(async (req) => {
       const { data: needsPlan } = await admin.rpc('milestone_eligible', { _price: post.price })
       if (needsPlan && (post.blueprint_status !== 'generated' || !post.blueprint_reviewed_at)) return json({ error: 'Review the milestone plan before paying. If no plan could be prepared, edit the task details first.' }, 409)
       const total = Math.round((Number(post.price) + Number(post.platform_fee)) * 100) / 100
-      apiVersion = '2026-11-25'
       payload = { account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(post.title).slice(0, 24)}`, force_create_new_plan: true }, metadata: { kind: 'task_post', post_id: post.id, user_id: userId }, redirect_url: `${origin}/dashboard?posted=${post.id}` }
     } else if (parsed.data.kind === 'payment_method') {
       // Setup-mode checkout saves the client's card without charging it.
-      payload = { company_id: companyId, mode: 'setup', currency: 'usd', metadata: { kind: 'payment_method', user_id: userId }, redirect_url: `${origin}/dashboard?payment_method=1` }
+      payload = { account_id: companyId, mode: 'setup', currency: 'usd', metadata: { kind: 'payment_method', user_id: userId }, redirect_url: `${origin}/dashboard?payment_method=1` }
     } else {
-      payload = { variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
+      if (!PRO_PLAN_ID || !/^plan_[A-Za-z0-9]+$/.test(PRO_PLAN_ID)) return json({ error: 'The live Client Pro plan ID has not been verified.' }, 503);
+      payload = { account_id: companyId, variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
     }
     const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}), ...(extraChargeId ? { 'Idempotency-Key': `extra-charge:${extraChargeId}` } : {}) }, body: JSON.stringify(payload) })
     const text = await res.text()

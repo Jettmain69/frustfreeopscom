@@ -2,7 +2,7 @@ import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
-import { whop, whopKey } from '../_shared/whop-payouts.ts'
+import { whop } from '../_shared/whop-payouts.ts'
 
 // Shows the signed-in client the masked details of their own saved card, read from Whop.
 // Card numbers never reach FrustFreeOps: only the brand, last four digits and expiry Whop returns are passed on, and nothing is stored.
@@ -27,11 +27,11 @@ Deno.serve(async (req) => {
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
   const [{ data: profile }, { data: method }] = await Promise.all([
     admin.from('profiles').select('payment_method_on_file').eq('user_id', userId).maybeSingle(),
-    admin.from('client_payment_methods').select('whop_payment_method_id').eq('user_id', userId).maybeSingle(),
+    admin.from('client_payment_methods').select('whop_payment_method_id,financial_environment').eq('user_id', userId).maybeSingle(),
   ])
   const onFile = Boolean(profile?.payment_method_on_file)
-  const id = method?.whop_payment_method_id as string | undefined
-  const key = whopKey()
+  const id = method?.financial_environment === 'live' ? method.whop_payment_method_id as string : undefined
+  const key = Deno.env.get('WHOP_API_KEY')
   if (parsed.data.action === 'remove') {
     const { error: needed } = await userClient.rpc('check_payment_method_removal')
     if (needed) return json({ error: needed.message }, 409)

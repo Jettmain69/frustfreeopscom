@@ -1,3 +1,4 @@
+import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -28,6 +29,9 @@ Deno.serve(async (req) => {
   if (allowed !== true) return json({ error: 'Financial administrators only' }, 403)
   const parsed = Body.safeParse(await req.json().catch(() => null))
   if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
+  const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+  const locked = await liveMoneyError(safety); if (locked) return json({ error: locked }, 503);
+  const historical = await liveRecordError(safety, 'payout_requests', parsed.data.id); if (historical) return json({ error: historical }, 409);
   const key = whopKey(), companyId = Deno.env.get('WHOP_COMPANY_ID')
   if (!key || !companyId) return json({ error: 'Whop is not configured.' }, 503)
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')

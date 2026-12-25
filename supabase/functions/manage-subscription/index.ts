@@ -1,8 +1,9 @@
+import { liveMoneyError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
-import { whop, whopKey } from '../_shared/whop-payouts.ts'
+import { whop } from '../_shared/whop-payouts.ts'
 
 // Shows the signed-in account's own Pro subscription and lets them cancel it at the end of the paid period.
 // The plan itself only changes when Whop's signed webhook reports the membership ended.
@@ -27,10 +28,11 @@ Deno.serve(async (req) => {
   if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
   const userId = claims.claims.sub as string
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
+  if (parsed.data.action === 'cancel') { const locked = await liveMoneyError(admin); if (locked) return json({ error: locked }, 503); }
   const { data: profile, error } = await admin.from('profiles').select('plan, whop_membership_id').eq('user_id', userId).maybeSingle()
   if (error || !profile) return json({ error: 'Account not found' }, 404)
   if (profile.plan !== 'pro') return json({ plan: 'free', billed: false })
-  const key = Deno.env.get('WHOP_API_KEY') || whopKey(), companyId = Deno.env.get('WHOP_COMPANY_ID')
+  const key = Deno.env.get('WHOP_API_KEY'), companyId = Deno.env.get('WHOP_COMPANY_ID')
   if (!key || !companyId) return json({ plan: 'pro', billed: false })
   try {
     let id = profile.whop_membership_id as string | null

@@ -11,10 +11,10 @@ export async function whopPayoutSetup(userId: string, email: string, action: "st
 }
 
 // Must match supabase/functions/_shared/whop-env.ts and public.whop_mode().
-export const WHOP_MODE: "sandbox" | "live" = "sandbox";
+export const WHOP_MODE: "sandbox" | "live" = "live";
 
-export function workerPayoutVerified(profile: { whop_account_id: string | null; whop_verification_status: string; identity_verification_status: string; whop_account_environment: string } | null) {
-  return profile?.whop_account_environment === WHOP_MODE && Boolean(profile?.whop_account_id) && profile?.whop_verification_status === "approved" && profile?.identity_verification_status === "verified";
+export function workerPayoutVerified(profile: { whop_account_id: string | null; whop_verification_status: string; identity_verification_status: string; whop_account_environment: string; whop_live_account_confirmed?: boolean } | null) {
+  return profile?.whop_account_environment === WHOP_MODE && profile.whop_live_account_confirmed === true && Boolean(profile?.whop_account_id) && profile?.whop_verification_status === "approved" && profile?.identity_verification_status === "verified";
 }
 
 // Withdrawal states. The permitted moves between them live only in the database (payout_transition_allowed).
