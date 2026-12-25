@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { PRO_PROMOTION, isProPromotionActive } from './pro-promotion';
 
-it('offers BETA49 at $49/month for 3 months followed by $97/month', () => {
-  expect(PRO_PROMOTION.code).toBe('BETA49');
+it('offers FFO49 at $49/month for 3 months followed by $97/month', () => {
+  expect(PRO_PROMOTION.code).toBe('FFO49');
   expect(PRO_PROMOTION.amountUsd).toBe(49);
   expect(PRO_PROMOTION.discountedMonths).toBe(3);
   expect(PRO_PROMOTION.renewalAmountUsd).toBe(97);

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { PRO_PROMOTION, isProPromotionActive } from '@/lib/pro-promotion';
 
-/** The BETA49 offer, shown only to signed-in Free clients on their dashboard until the offer ends. */
+/** The FFO49 offer, shown only to signed-in Free clients on their dashboard until the offer ends. */
 export function HomeProPromotion() {
   const [active, setActive] = useState(() => isProPromotionActive());
 

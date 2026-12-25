@@ -1,6 +1,6 @@
 import { PLAN_OUTLINE, WORKER_PRO_ENABLED } from './plans';
-// The owner's Whop page for Client Pro; its plan must be PRO_PLAN_ID in the whop-checkout function.
-const checkout = 'https://sandbox.whop.com/frustfreeops/ffo-pro-subscription/';
+// The owner's Whop page for Client Pro (set 25 Dec 2026); every Pro subscription button opens this link.
+const checkout = 'https://whop.com/frustfreeops/beta-launch-ffo-pro-subscription/';
 export const PRO_CHECKOUT_URL = (() => {
   if (!checkout) return null;
   try {

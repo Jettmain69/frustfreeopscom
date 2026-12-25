@@ -7,33 +7,19 @@ import { ProTag } from '@/components/ProTag';
 import { useAuth } from '@/contexts/auth-context';
 import { useClientToolsSummary, useSpending } from '@/hooks/use-client-tools';
 import { money } from '@/lib/currency';
-import { startWhopCheckout } from '@/lib/checkout';
 import { PRO_PRICE_LABEL } from '@/lib/plans';
-import { proBenefits } from '@/lib/pro-upsell';
+import { PRO_CHECKOUT_URL, proBenefits } from '@/lib/pro-upsell';
 
 export function TaskTemplatesButton() {
   const { profile, loading } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const upgrade = async () => {
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    try {
-      const url = await startWhopCheckout({ kind: 'pro' });
-      window.location.assign(url);
-    } catch {
-      setError('Checkout could not be opened. Please try again.');
-      setBusy(false);
-    }
-  };
+  const upgrade = () => { if (PRO_CHECKOUT_URL) window.location.assign(PRO_CHECKOUT_URL); };
   return (
     <>
       <Button className="edge-glow" disabled={loading || !profile} onClick={() => {
         if (profile?.plan === 'pro') navigate('/client-tools?tool=templates');
-        else { setError(''); setOpen(true); }
+        else setOpen(true);
       }}>
         <ClipboardList aria-hidden="true" /> Task Templates {profile?.plan !== 'pro' && <ProTag className="border border-primary-foreground/40" />}
       </Button>
@@ -47,10 +33,9 @@ export function TaskTemplatesButton() {
           <ul className="space-y-3">{proBenefits('client').map(benefit => (
             <li key={benefit} className="flex items-start gap-3 text-sm"><Check aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" /><span>{benefit}</span></li>
           ))}</ul>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <div className="flex flex-wrap gap-3">
-            <Button disabled={busy} onClick={() => void upgrade()}>{busy ? 'Opening checkout…' : 'Upgrade to Pro'}<ArrowUpRight aria-hidden="true" /></Button>
-            <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>Not now</Button>
+            <Button disabled={!PRO_CHECKOUT_URL} onClick={upgrade}>Upgrade to Pro<ArrowUpRight aria-hidden="true" /></Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>Not now</Button>
           </div>
         </DialogContent>
       </Dialog>

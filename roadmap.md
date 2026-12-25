@@ -1,3 +1,13 @@
+# Current request — Promo code FFO49 (25 Dec 2026)
+
+- [x] Change the banner and checkout promo code from BETA49 to FFO49 everywhere it appears.
+- [ ] The FFO49 coupon must exist in Whop with the $49/month for 3 months then $97/month terms; the app only shows the code.
+
+# Current request — Pro subscription link (25 Dec 2026)
+
+- [x] Point every Pro subscription action button at https://whop.com/frustfreeops/beta-launch-ffo-pro-subscription/.
+- [ ] Automatic account upgrade after payment needs the live Whop plan ID; a payment made through the plain link carries no account tag.
+
 # Current request — Hourly completion bonus
 
 - [x] Server-confirmed voluntary bonus within the accepted assignment and shared allocation; preserve hours, ordinary approvals and disputes.

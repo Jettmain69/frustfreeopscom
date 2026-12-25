@@ -14,12 +14,11 @@ it('sets regular Client Pro to $97 a month without an automatic introductory dis
 import { workerHasFullAccess } from './plans';
 import { proBenefits, PRO_CHECKOUT_URL } from './pro-upsell';
 import { readFileSync } from 'node:fs';
-it('uses the supplied Whop plan for the public link and account-tagged checkout', () => {
-  expect(PRO_CHECKOUT_URL).toBe('https://sandbox.whop.com/frustfreeops/ffo-pro-subscription/');
-  const source = readFileSync(new URL('../../supabase/functions/whop-checkout/index.ts', import.meta.url), 'utf8');
-  const planId = source.match(/const PRO_PLAN_ID = '([^']+)'/)?.[1];
-  expect(planId).toBe('plan_EP0pNyPMr0RBI');
-  expect(source).toContain("variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }");
+it('sends every Pro subscription button to the Whop Pro page', () => {
+  expect(PRO_CHECKOUT_URL).toBe('https://whop.com/frustfreeops/beta-launch-ffo-pro-subscription/');
+  for (const file of ['../components/ProUpgradeButton.tsx', '../components/client-tools/ClientTools.tsx']) {
+    expect(readFileSync(new URL(file, import.meta.url), 'utf8')).toContain('PRO_CHECKOUT_URL');
+  }
 });
 it('gives every worker the full task board while Worker Pro is paused', () => {
   expect(workerHasFullAccess('pro')).toBe(true);

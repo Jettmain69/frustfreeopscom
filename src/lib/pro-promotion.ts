@@ -1,5 +1,5 @@
 export const PRO_PROMOTION = {
-  code: 'BETA49',
+  code: 'FFO49',
   amountUsd: 49,
   discountedMonths: 3,
   renewalAmountUsd: 97,
