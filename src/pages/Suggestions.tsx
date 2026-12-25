@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Navigate } from "react-router-dom";
+import { teamCan } from "@/lib/team-access";
 import type { FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LoaderCircle, Send } from "lucide-react";
@@ -40,10 +42,15 @@ export default Suggestions;
 
 type SuggestionRow = { id: string; body: string; created_at: string; name: string | null; email: string | null };
 export const AdminSuggestions = () => {
+  const { user, teamRole, loading } = useAuth();
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-suggestions"],
+    enabled: !loading && !!user && teamCan(teamRole, 'support'),
     queryFn: async () => { const { data, error } = await supabase.rpc("admin_suggestions"); if (error) throw error; return data as unknown as SuggestionRow[]; },
   });
+  if (loading) return <p role="status">Checking team access…</p>;
+  if (!user) return <Navigate to="/team-login" replace />;
+  if (!teamCan(teamRole, 'support')) return <Navigate to="/admin" replace />;
   return (
     <AppLayout adminOnly eyebrow="Admin" title="Suggestions" description="Everything clients and workers have submitted, newest first.">
       {isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading suggestions" />

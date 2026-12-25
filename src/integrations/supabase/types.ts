@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "17.1"
+    PostgrestVersion: "17.2"
   }
   public: {
     Tables: {
@@ -573,13 +573,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "direct_messages_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["user_id"]
-          },
-          {
             foreignKeyName: "direct_messages_report_id_fkey"
             columns: ["report_id"]
             isOneToOne: false
@@ -772,6 +765,89 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
+      }
+      employee_events: {
+        Row: {
+          actor: string | null
+          employee: string | null
+          id: number
+          occurred_at: string | null
+          previous: Json | null
+          updated: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          employee?: string | null
+          id?: never
+          occurred_at?: string | null
+          previous?: Json | null
+          updated?: Json | null
+        }
+        Update: {
+          actor?: string | null
+          employee?: string | null
+          id?: never
+          occurred_at?: string | null
+          previous?: Json | null
+          updated?: Json | null
+        }
+        Relationships: []
+      }
+      employees: {
+        Row: {
+          assignment: Database["public"]["Enums"]["team_role"]
+          created_by: string | null
+          department: string | null
+          email: string
+          full_name: string
+          id: string
+          invitation_attempt: string | null
+          invitation_attempt_at: string | null
+          invitation_detail: string | null
+          invitation_result: string | null
+          invited_at: string | null
+          linked: boolean
+          revoked_at: string | null
+          status: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          assignment: Database["public"]["Enums"]["team_role"]
+          created_by?: string | null
+          department?: string | null
+          email: string
+          full_name: string
+          id?: string
+          invitation_attempt?: string | null
+          invitation_attempt_at?: string | null
+          invitation_detail?: string | null
+          invitation_result?: string | null
+          invited_at?: string | null
+          linked?: boolean
+          revoked_at?: string | null
+          status: string
+          user_id?: string | null
+        }
+        Update: {
+          assignment?: Database["public"]["Enums"]["team_role"]
+          created_by?: string | null
+          department?: string | null
+          email?: string
+          full_name?: string
+          id?: string
+          invitation_attempt?: string | null
+          invitation_attempt_at?: string | null
+          invitation_detail?: string | null
+          invitation_result?: string | null
+          invited_at?: string | null
+          linked?: boolean
+          revoked_at?: string | null
+          status?: string
+          user_id?: string | null
+        }
+        Relationships: []
       }
       favorite_workers: {
         Row: {
@@ -2043,6 +2119,49 @@ export type Database = {
           },
         ]
       }
+      personal_messages: {
+        Row: {
+          body: string
+          id: string
+          read_at: string | null
+          recipient: string
+          sender: string
+          sent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          id?: string
+          read_at?: string | null
+          recipient: string
+          sender: string
+          sent_at?: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          read_at?: string | null
+          recipient?: string
+          sender?: string
+          sent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "personal_messages_recipient_fkey"
+            columns: ["recipient"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "personal_messages_sender_fkey"
+            columns: ["sender"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       platform_config: {
         Row: {
           description: string | null
@@ -2165,6 +2284,7 @@ export type Database = {
           industry: string | null
           last_name: string | null
           last_seen_at: string | null
+          main_role: Database["public"]["Enums"]["app_role"] | null
           name: string
           notification_preferences: NonNullable<Json>
           other_tasks: string | null
@@ -2224,6 +2344,7 @@ export type Database = {
           industry?: string | null
           last_name?: string | null
           last_seen_at?: string | null
+          main_role?: Database["public"]["Enums"]["app_role"] | null
           name: string
           notification_preferences?: NonNullable<Json>
           other_tasks?: string | null
@@ -2282,6 +2403,7 @@ export type Database = {
           industry?: string | null
           last_name?: string | null
           last_seen_at?: string | null
+          main_role?: Database["public"]["Enums"]["app_role"] | null
           name?: string
           notification_preferences?: NonNullable<Json>
           other_tasks?: string | null
@@ -3292,15 +3414,7 @@ export type Database = {
           id?: string
           user_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "suggestions_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["user_id"]
-          },
-        ]
+        Relationships: []
       }
       support_ticket_replies: {
         Row: {
@@ -4639,7 +4753,15 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      support_identities: {
+        Row: {
+          email: string | null
+          name: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       accept_reopen_price: {
@@ -4675,6 +4797,16 @@ export type Database = {
         Returns: Json
       }
       account_settings_view: { Args: { _uid: string }; Returns: Json }
+      activate_employee_profile: {
+        Args: {
+          accepted: boolean
+          chosen: Database["public"]["Enums"]["app_role"]
+          country_code: string
+          display_name: string
+          region: string
+        }
+        Returns: undefined
+      }
       activate_task_blueprint_internal: {
         Args: { _task_id: string }
         Returns: undefined
@@ -4762,6 +4894,10 @@ export type Database = {
       }
       admin_direct_threads: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_dto_waitlist: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_employee_activity: {
+        Args: { _employee: string; _page?: number }
+        Returns: Json
+      }
       admin_feature_flags: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_flagged_messages: { Args: { _page?: number }; Returns: Json }
       admin_founding_audit: { Args: { _user: string }; Returns: Json }
@@ -6455,6 +6591,15 @@ export type Database = {
         Returns: string
       }
       email_refire_window: { Args: Record<PropertyKey, never>; Returns: string }
+      employee_delivery_result: {
+        Args: {
+          attempt: string
+          detail: string
+          employee_id: string
+          outcome: string
+        }
+        Returns: undefined
+      }
       expire_dashtask_posts: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -6856,6 +7001,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      manage_employee: { Args: { op: string; payload?: Json }; Returns: Json }
       mark_account_notifications: {
         Args: { _clear?: boolean; _id?: string }
         Returns: undefined
@@ -6969,6 +7115,20 @@ export type Database = {
       mark_worker_notification_read: {
         Args: { _notification_id: string }
         Returns: undefined
+      }
+      member_directory: {
+        Args: {
+          _export?: boolean
+          _main?: string
+          _page?: number
+          _plan?: string
+          _role?: string
+          _search?: string
+          _sort?: string
+          _status?: string
+          _verification?: string
+        }
+        Returns: Json
       }
       members_connected: { Args: { _a: string; _b: string }; Returns: boolean }
       message_contact_flags: { Args: { _body: string }; Returns: string[] }
@@ -7207,6 +7367,10 @@ export type Database = {
       payout_transition_allowed: {
         Args: { _from: string; _to: string }
         Returns: boolean
+      }
+      personal_inbox: {
+        Args: { mark_seen?: boolean; message?: string; peer?: string }
+        Returns: Json
       }
       plan_config: { Args: Record<PropertyKey, never>; Returns: Json }
       plan_month: { Args: Record<PropertyKey, never>; Returns: string }
@@ -9311,6 +9475,8 @@ export type Database = {
       task_public_listing: { Args: { _task_id: string }; Returns: Json }
       task_public_plan: { Args: { _task_id: string }; Returns: Json }
       task_timeline: { Args: { _task_id: string }; Returns: Json }
+      team_can: { Args: { operation: string }; Returns: boolean }
+      team_recipients: { Args: { term: string }; Returns: Json }
       touch_last_seen: { Args: Record<PropertyKey, never>; Returns: undefined }
       track_funnel_event: {
         Args: {
@@ -9527,6 +9693,7 @@ export type Database = {
         | "verifier"
         | "moderator"
         | "finance"
+        | "admin"
       verification_status: "unverified" | "pending" | "verified"
     }
     CompositeTypes: {
@@ -9675,7 +9842,14 @@ export const Constants = {
         "cancelled_fee_charged",
         "assignment_ended",
       ],
-      team_role: ["super_admin", "support", "verifier", "moderator", "finance"],
+      team_role: [
+        "super_admin",
+        "support",
+        "verifier",
+        "moderator",
+        "finance",
+        "admin",
+      ],
       verification_status: ["unverified", "pending", "verified"],
     },
   },

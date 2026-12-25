@@ -1212,6 +1212,62 @@
       "when": 1798137393948,
       "tag": "0172_hourly_voluntary_completion_bonus",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1798137393949,
+      "tag": "0173_team_and_membership",
+      "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1798137393950,
+      "tag": "0174_verify_signup_trigger",
+      "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1798137393951,
+      "tag": "0175_employee_request_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1798166000000,
+      "tag": "0176_team_capabilities_and_personal_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1798166060000,
+      "tag": "0177_support_identities_for_employees",
+      "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1798166120000,
+      "tag": "0178_employee_invitation_retry_guards",
+      "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1798166180000,
+      "tag": "0179_employee_activity_lookup",
+      "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1798166240000,
+      "tag": "0180_restore_revoked_employee_invitation",
+      "breakpoints": true
     }
   ]
 }

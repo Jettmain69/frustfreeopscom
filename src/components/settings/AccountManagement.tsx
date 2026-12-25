@@ -25,6 +25,8 @@ const ObligationList = ({ items }: { items: Obligation[] }) => <ul className="sp
 
 function RoleCard({ data }: { data: AccountSettingsData }) {
   const { role, label, busy, run } = useRoleSwitch();
+  const { profile } = useAuth();
+  if (!role) return null;
   const pro = data.billing.plan === "pro";
   return <SettingsCard id="switch-role" title="Switch between Client and Worker" description="One account can post projects as a Client and take projects as a Worker. Your projects, messages, connections, ratings, balances and history stay with the account whichever side you are using." badge={<Badge variant="outline" className="capitalize">Using: {role ?? "none"}</Badge>}>
     <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
@@ -32,6 +34,11 @@ function RoleCard({ data }: { data: AccountSettingsData }) {
       <li>Client Pro belongs to the Client side{pro ? ": your Pro tools are waiting when you switch back, and your subscription is unchanged." : "."}</li>
       <li>Switching never gives team or admin access.</li>
     </ul>
+    <div className="mt-4 space-y-1">
+      <p className="capitalize">Main Role: {profile?.main_role ?? "Needs review"} 🔒</p>
+      <p className="capitalize">Current View: {role}</p>
+      <p className="text-sm text-muted-foreground">Your main role is the role you originally selected when creating your account. You can switch between Client and Worker views without changing your main role.</p>
+    </div>
     <Button className="mt-4" disabled={busy} onClick={() => void run()}>{busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <ArrowLeftRight aria-hidden="true" />}{label}</Button>
   </SettingsCard>;
 }
@@ -42,6 +49,8 @@ function DeactivateCard({ data, run }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const blocking = data.account.obligations.filter(o => o.blocks_deactivation);
+
+
   const pro = data.billing.plan === "pro";
   const confirm = async () => {
     setBusy(true); setError("");
