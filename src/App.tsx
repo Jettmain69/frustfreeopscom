@@ -59,6 +59,7 @@ const App = () => (
               <Route path="/explore/task/:publicId" element={<Explore />} />
               <Route path="/explore/journey/:shareId" element={<Explore />} />
               <Route path="/team-login" element={<TeamLogin />} />
+              <Route path="/team/login" element={<Navigate to="/team-login" replace />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route element={<WorkerOnboardingGate />}>

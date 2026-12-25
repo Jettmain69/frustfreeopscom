@@ -32,7 +32,8 @@ export default function TeamLogin() {
     <section className="w-full max-w-md">
       <img className="mx-auto mb-8 h-8" src={logo} alt="FrustFreeOps" />
       <div className="rounded-xl border bg-card p-7 text-card-foreground shadow-xl">
-        <h1 className="mb-6 text-2xl font-semibold">{reset ? "Reset your password" : "Team sign-in"}</h1>
+        <h1 className="text-2xl font-semibold">{reset ? "Reset your password" : "Team sign-in"}</h1>
+        <p className="mb-6 mt-2 text-sm text-muted-foreground">Authorised personnel only. Access is by invitation from a Super Admin.</p>
         {loading ? <p role="status">Checking access…</p> : user ? <>
           <p role="alert">This session has no active team access. Contact a Super Admin or sign in with another account.</p>
           <Button className="mt-4" onClick={() => void supabase.auth.signOut({scope:"local"})}>Sign out</Button>

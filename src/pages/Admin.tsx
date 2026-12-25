@@ -36,6 +36,7 @@ import { AdminUsers } from '@/components/admin/AdminUsers';
 import { UnverifiedClients } from '@/components/admin/UnverifiedClients';
 import { PricingReview } from '@/components/admin/PricingReview';
 import { TaskPayments } from '@/components/admin/TaskPayments';
+import { adminSectionAllowed, teamCan } from '@/lib/team-access';
 
 type Overview = { approved_count: number; unverified_workers: { user_id: string; name: string; email: string; rating_avg: number }[] };
 
@@ -133,14 +134,15 @@ export default function Admin() {
     else { setData(result.data as unknown as Overview); setError(''); }
   }, []);
   useEffect(() => {
-    if (!loading && user && teamRole) void load();
+    if (!loading && user && teamCan(teamRole, 'tasks')) void load();
   }, [user, loading, teamRole, load]);
   if (loading) return <main className="workspace-theme flex min-h-screen items-center justify-center bg-background"><LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading admin" /></main>;
-  if (!user) return <Navigate to="/auth" replace />;
+  if (!user) return <Navigate to="/team-login" replace />;
   if (!teamRole) return <Navigate to="/dashboard" replace />;
-  const sections = SECTIONS.filter(s => s.id !== "team" || teamRole === "super_admin");
+  const sections = SECTIONS.filter(s => adminSectionAllowed(teamRole, s.id));
   const active = sections.find(s => s.id === section);
-  if (!active) return <Navigate to="/admin/users" replace />;
+  if (!sections.length) return <main className="workspace-theme min-h-screen bg-background p-8 text-foreground"><h1 className="text-2xl">No dashboard sections assigned</h1><p className="mt-4">Contact a Super Admin to review your employee permissions.</p><Button className="mt-4" onClick={() => void supabase.auth.signOut({scope:'local'})}>Sign out</Button></main>;
+  if (!active) return <Navigate to={`/admin/${sections[0].id}`} replace />;
   const resolved = () => { setRefresh(n => n + 1); setParams({ view: 'resolved' }, { replace: true }); void load(); };
   const unverified = data?.unverified_workers;
 
@@ -148,12 +150,12 @@ export default function Admin() {
     team: <TeamManagement />,
     users: <Views views={[
       { id: 'all', label: 'All users', content: <AdminUsers currentUserId={user.id} /> },
-      { id: 'unverified-clients', label: 'Unverified clients', content: <UnverifiedClients /> },
+      ...(teamRole === 'super_admin' ? [{ id: 'unverified-clients', label: 'Unverified clients', content: <UnverifiedClients /> }] : []),
       { id: 'unverified', label: `Unverified workers (${unverified?.length ?? '—'})`, content: <div className="pt-5"><h2 className="text-xl font-semibold">Unverified workers</h2><div className="mt-4 divide-y divide-border border-y border-border">
         {!unverified ? <p className="py-5 text-sm text-muted-foreground">Loading workers…</p> : !unverified.length && <p className="py-5 text-sm text-muted-foreground">Everyone is verified.</p>}
         {unverified?.map(w => <div key={w.user_id} className="flex flex-wrap items-center justify-between gap-4 py-5 text-sm"><div className="min-w-0"><p className="break-words font-medium">{w.name}</p><p className="break-all text-muted-foreground">{w.email} · ★ {Number(w.rating_avg).toFixed(1)}</p></div><span className="text-muted-foreground">Whop verification required</span></div>)}
       </div></div> },
-      { id: 'deletions', label: 'Deletion requests', content: <DeletionRequests canDecide={teamRole === 'super_admin'} /> },
+      ...(teamRole === 'super_admin' ? [{ id: 'deletions', label: 'Deletion requests', content: <DeletionRequests canDecide /> }] : []),
     ]} />,
     founding: <Views views={[
       { id: 'overview', label: 'Overview & accounts', content: <FoundingSettings /> },
@@ -173,16 +175,18 @@ export default function Admin() {
     ]} />,
     activity: <ActivityLog />,
     revenue: <div className="space-y-8 pt-5">
-      <dl className="grid gap-4 sm:grid-cols-3">
+      {teamCan(teamRole, 'tasks') && <dl className="grid gap-4 sm:grid-cols-3">
         {[['Approved tasks', data?.approved_count], ['Open disputes', disputedCount], ['Unverified workers', unverified?.length]].map(([label, value]) => <div key={String(label)} className="rounded-lg border border-border bg-card p-5"><dt className="text-sm font-medium text-muted-foreground">{label}</dt><dd className="mt-2 text-3xl font-semibold tabular-nums">{value ?? '—'}</dd></div>)}
-      </dl>
+      </dl>}
       <RevenueOverview />
     </div>,
     tasks: <Views views={[
       { id: 'all', label: 'All tasks', content: <AdminTasks mode="all" refresh={refresh} onResolved={resolved} /> },
-      { id: 'payments', label: 'Payments & take-downs', content: <TaskPayments /> },
-      { id: 'pricing', label: 'Pricing review', content: <PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /> },
-      { id: 'connecting', label: 'Connecting', content: <ConnectingSettings /> },
+      ...(teamRole === 'super_admin' ? [
+        { id: 'payments', label: 'Payments & take-downs', content: <TaskPayments /> },
+        { id: 'pricing', label: 'Pricing review', content: <PricingReview onReviewed={() => { setRefresh(n => n + 1); void load(); }} /> },
+        { id: 'connecting', label: 'Connecting', content: <ConnectingSettings /> },
+      ] : []),
     ]} />,
     payouts: canReconcilePayouts(teamRole) ? <Views views={[
       { id: 'all', label: 'All withdrawals', content: <AdminPayouts /> },
@@ -192,7 +196,7 @@ export default function Admin() {
     support: <div><div className="flex justify-end"><Link to="/admin/suggestions" className="text-sm font-medium text-primary hover:underline">View Suggestion Box →</Link></div><SupportTickets /></div>,
   };
 
-  return <main className="workspace-theme min-h-screen bg-background text-foreground">{role ? <AppHeader /> : <div className="surface-dark flex justify-between p-4"><span>FrustFreeOps · Team</span><Button variant="outline" onClick={() => void supabase.auth.signOut()}>Sign out</Button></div>}<section className="container px-4 py-10 sm:px-6">
+  return <main className="workspace-theme min-h-screen bg-background text-foreground">{role ? <AppHeader /> : <div className="surface-dark flex justify-between p-4"><span>FrustFreeOps · Team</span><Button variant="outline" onClick={() => void supabase.auth.signOut({scope:'local'})}>Sign out</Button></div>}<section className="container px-4 py-10 sm:px-6">
     <div className="border-b border-border pb-6"><h1 className="text-3xl">Admin</h1><p className="mt-2 break-all text-sm text-muted-foreground">{user.email}</p></div>
     {error && <p role="alert" className="mt-4 text-sm text-destructive">{error} <Button variant="outline" size="sm" onClick={() => void load()}>Retry</Button></p>}
     <div className="mt-6 grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">

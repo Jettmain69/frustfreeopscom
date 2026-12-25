@@ -47,7 +47,7 @@ const ResetPassword = () => {
       <Card className="w-full max-w-md rounded-md border-border bg-card shadow-card">
         <CardHeader><CardTitle className="text-2xl">Set a new password</CardTitle><CardDescription>Choose a new password for your account.</CardDescription></CardHeader>
         <CardContent>
-          {!ready ? <div className="space-y-4"><p className="text-sm text-muted-foreground">This reset link is invalid or has expired. Request a new one from the sign-in page.</p><Button asChild className="w-full"><Link to="/auth">Back to sign in</Link></Button></div>
+          {!ready ? <div className="space-y-4"><p className="text-sm text-muted-foreground">This reset link is invalid or has expired. Request a new one from the sign-in page.</p><Button asChild className="w-full"><Link to="/auth">Back to sign in</Link></Button><Button asChild variant="outline" className="w-full"><Link to="/team-login">Team sign-in</Link></Button></div>
           : done ? <Alert className="border-primary/40"><AlertDescription>Password updated. Taking you to your dashboard…</AlertDescription></Alert>
           : <form onSubmit={submit} className="space-y-4">
               {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
