@@ -17,7 +17,7 @@ export function HomeProPromotion() {
           <p className="text-xs font-semibold uppercase text-primary">Limited-time beta offer · Client Pro</p>
           <h2 id="pro-promo-heading" className="mt-1 text-xl font-semibold">${PRO_PROMOTION.amountUsd}/month for your first {PRO_PROMOTION.discountedMonths} months</h2>
           <p className="mt-2 text-sm text-foreground">Redemption is paused for <code className="font-bold text-primary">{PRO_PROMOTION.code}</code>. Renewal price is ${PRO_PROMOTION.renewalAmountUsd}/month.</p>
-          <p className="mt-1 text-xs text-muted-foreground">Offer ends {PRO_PROMOTION.expiryLabel}. Regular price: $97/month. Redeem before the deadline to keep all three discounted billing cycles.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Offer ends {PRO_PROMOTION.expiryLabel}. Regular price: $97/month. Existing redemptions retain their three discounted billing cycles.</p>
         </div>
       </div>
       <Button asChild className="shrink-0"><Link to="/upgrade">View standard Pro ($97/month) <ArrowRight className="h-4 w-4" /></Link></Button>
