@@ -1,3 +1,16 @@
+# Current request — Whop production verification (26 Dec 2026)
+
+- [x] Save the verified production WHOP_PRO_PLAN_ID; reverify company/product/plan ownership and redeploy checkout/webhook without changing workflows.
+- [x] Audit both keys through read-only permission checks and the official permission-name catalogue.
+- [x] Exercise deployed unsigned, valid unsupported, stale and tampered signature checks without financial writes.
+- [x] Inspect actual delivery evidence, live ledger guards, fees, archives and marketplace/country guidance.
+- [x] Passed 146 existing regressions; saved the complete dated production verification, controlled-test and rollback report.
+- [ ] Billing key needs Charge payments, Read promo codes and Read disputes; Manage disputes is required only for provider dispute actions. Webhook audit needs Manage webhooks, not Full Access.
+- [ ] Actual FFO49 billing schedule and 37-event webhook configuration/deliveries remain unverified until read access or provider evidence is supplied.
+- [ ] Before transactions: review ignored dispute/identity events, post-approval dispute wallet holds, settlement/reserve eligibility and live worker ownership; confirm Whop account-specific marketplace/country approval.
+- [ ] Account-tagged Pro action wiring requires the owner's approval to replace the deliberately retained direct product-page destination.
+- [ ] Controlled live tests wait on the above checks and explicit founder approval. Keep money_enabled=false and historical unpaid work quarantined.
+
 # Current request — Whop production preparation (25 Dec 2026)
 
 - [x] Switch all environment settings to live and separate billing and payout credentials.
@@ -6,7 +19,8 @@
 - [x] Harden signed webhooks for account/environment verification, replay, duplicates and out-of-order events.
 - [x] Perform non-financial live API checks, deploy functions and exercise safety regressions.
 - [x] Produce the final configuration, verification, rollback and controlled-testing report.
-- [ ] Live plan ID, required API permissions, provider model approval, actual Whop delivery and controlled money test: waiting on founder/provider.
+- [x] Existing live Client Pro plan verified and configured on 26 Dec 2026.
+- [ ] Required API permissions, provider model approval, actual Whop delivery and controlled money test: waiting on founder/provider.
 - [ ] Historical unpaid projects remain quarantined pending financial review; no automatic relabelling based only on missing payment references.
 - [x] 138 focused/regression tests, Deno checks and lint passed; deployed synthetic signature/replay/money-lock checks and two simulated subscription actions passed. Independent review raised historical unpaid-work continuation; quarantining remains intentional under the founder's explicit uncertain-environment rule.
 - [x] Keep FFO49, as reconfirmed by the founder; $49 for three months then $97 remains unchanged.
@@ -19,7 +33,7 @@
 # Current request — Pro subscription link (25 Dec 2026)
 
 - [x] Point every Pro subscription action button at https://whop.com/frustfreeops/beta-launch-ffo-pro-subscription/.
-- [ ] Automatic account upgrade after payment needs the live Whop plan ID; a payment made through the plain link carries no account tag.
+- [ ] Live Plan ID is configured; automatic account upgrade still needs an approved account-tagged action instead of the plain link.
 
 # Current request — Hourly completion bonus
 
