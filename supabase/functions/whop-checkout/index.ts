@@ -5,7 +5,7 @@ import { WHOP_API_BASE } from '../_shared/whop-env.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { extraChargeCheckout } from '../_shared/extra-charge-checkout.ts'
-import { ffo49ProviderError } from '../_shared/pro-promotion.ts'
+import { matchesStandardPro, PRO_VARIANT } from '../_shared/pro-promotion.ts'
 import { whopRequest } from '../_shared/whop-refunds.ts'
 
 // Set only after the production variant and existing pricing have been verified.
@@ -14,7 +14,7 @@ const Body = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('task'), task_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('task_post'), post_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('extra_charge'), charge_id: z.string().uuid(), app_origin: z.string().url().optional() }),
-  z.object({ kind: z.literal('pro'), app_origin: z.string().url().optional() }),
+  z.object({ kind: z.literal('pro'), consent: z.literal('standard_usd_97_monthly'), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('payment_method'), app_origin: z.string().url().optional() }),
 ])
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -83,12 +83,9 @@ Deno.serve(async (req) => {
       const { data: profile, error: profileError } = await userClient.from('profiles').select('plan,whop_membership_id').eq('user_id', userId).single();
       if (profileError) return json({ error: 'Your subscription status could not be checked.' }, 503);
       if (profile.plan === 'pro' || profile.whop_membership_id) return json({ error: 'Manage your existing subscription in Settings instead of starting another.' }, 409);
-      if (!PRO_PLAN_ID || !/^plan_[A-Za-z0-9]+$/.test(PRO_PLAN_ID)) return json({ error: 'The live Client Pro plan ID has not been verified.' }, 503);
-      const codes = await whopRequest(key, `/promo_codes?account_id=${encodeURIComponent(companyId)}&first=100`);
-      if (!Array.isArray(codes.data) || codes.page_info?.has_next_page) return json({ error: 'The existing promotion must be verified before checkout.' }, 503);
-      const coupon = codes.data.find((c: Record<string, unknown>) => String(c.code).toUpperCase() === 'FFO49');
-      const promotionError = coupon ? ffo49ProviderError(coupon, companyId, 'prod_5MAjNkQY3PqfI') : 'The existing FFO49 coupon could not be verified.';
-      if (promotionError) return json({ error: promotionError }, 503);
+      if (PRO_PLAN_ID !== PRO_VARIANT) return json({ error: 'Unverified Pro plan.' }, 503);
+      const variant = await whopRequest(key, '/variants/' + PRO_VARIANT);
+      if (!matchesStandardPro(variant, companyId)) return json({ error: 'Standard Pro pricing could not be verified.' }, 503);
       payload = { account_id: companyId, variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
     }
     const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}), ...(extraChargeId ? { 'Idempotency-Key': `extra-charge:${extraChargeId}` } : {}) }, body: JSON.stringify(payload) })

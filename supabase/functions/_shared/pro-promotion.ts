@@ -8,3 +8,27 @@ export function ffo49ProviderError(coupon:Record<string,unknown>,company:string,
  if(now<Date.parse(FFO49_EXPIRY)&&coupon.status!=='active')return 'The FFO49 offer is not active in Whop.';
  return null;
 }
+
+export const PRO_PRODUCT = 'prod_5MAjNkQY3PqfI';
+export const PRO_VARIANT = 'plan_qDwTYc6bkczpv';
+
+export function matchesStandardPro(v: Record<string, unknown>, company: string) {
+  // Recurring checkout adds the one-time fee to the first renewal.
+  const due = v?.initial_price_due as { currency?: string; amount?: string } | null | undefined;
+  const metadata = v?.metadata as Record<string, unknown> | null;
+  return !metadata?.subscription_starts_at &&
+    (due === undefined || (due?.currency === 'usd' && typeof due.amount === 'string' && /^97(?:[.]0{1,2})?$/.test(due.amount))) &&
+    !!company && v?.id === PRO_VARIANT &&
+    (v.account as { id?: string } | null)?.id === company &&
+    (v.product as { id?: string } | null)?.id === PRO_PRODUCT &&
+    v.currency === 'usd' && v.billing_type === 'renewal' && v.billing_period === 30 &&
+    v.initial_price === 0 && v.renewal_price === 97 && (v.trial_period_days === null || v.trial_period_days === 0) &&
+    v.allow_multiple_quantity === false && v.adaptive_pricing_enabled === false;
+}
+
+export function matchesProPayment(payment: Record<string, unknown>, paymentId: unknown, membershipId: unknown) {
+  return payment.id === paymentId && payment.status === 'paid' &&
+    payment.variant_id === PRO_VARIANT && payment.product_id === PRO_PRODUCT &&
+    typeof membershipId === 'string' && /^mem_[A-Za-z0-9]+$/.test(membershipId) &&
+    payment.membership_id === membershipId;
+}

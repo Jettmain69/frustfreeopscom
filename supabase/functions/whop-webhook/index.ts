@@ -1,5 +1,7 @@
+import { matchesProPayment, PRO_PRODUCT, PRO_VARIANT } from '../_shared/pro-promotion.ts'
+import { membershipOwnershipError } from '../_shared/whop-clearance.ts'
 import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
-import { verifyWhopSignature } from '../_shared/whop-signature.ts'
+import { verifyWhopSignature, webhookRoute } from '../_shared/whop-signature.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
@@ -16,7 +18,10 @@ const Meta = z.object({ kind: z.enum(['task', 'task_post', 'pro', 'payment_metho
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
-  const secret = Deno.env.get('WHOP_WEBHOOK_SECRET')
+  const route = webhookRoute(req.url)
+  if (!route) return json({ error: 'Invalid delivery route' }, 400)
+  const secret = Deno.env.get(route === 'child' ? 'WHOP_CHILD_WEBHOOK_SECRET' : 'WHOP_WEBHOOK_SECRET')
+  if (route === 'child' && secret === Deno.env.get('WHOP_WEBHOOK_SECRET')) return json({ error: 'Separate signing key required' }, 503)
   if (!secret) return json({ error: 'Not configured' }, 503)
   const body = await req.text()
   if (!(await verifyWhopSignature(req, body, secret))) return json({ error: 'Invalid signature' }, 401)
@@ -29,6 +34,8 @@ Deno.serve(async (req) => {
   const companyId = Deno.env.get('WHOP_COMPANY_ID')
   if (!companyId) return json({ error: 'Not configured' }, 503)
   const scope = parsed.data.account_id ?? parsed.data.company_id
+  if (route === 'child' && (!scope || scope === companyId)) return json({ error: 'Child account required' }, 400)
+  if (parsed.data.account_id && parsed.data.company_id && parsed.data.account_id !== parsed.data.company_id) return json({ error: 'Conflicting account identity' }, 400)
   const payoutEvent = type.startsWith('payout.') || type.startsWith('transfer.')
   if (scope !== companyId) {
     if ((!payoutEvent && !ACCOUNT_EVENTS.includes(type)) || !scope) return json({ error: 'Unrecognised production account' }, 400)
@@ -129,6 +136,9 @@ Deno.serve(async (req) => {
       if (!authoritativeMeta.success || Object.entries(meta.data).some(([key,value]) => authoritativeMeta.data[key as keyof typeof authoritativeMeta.data] !== value)) return done({error:'Payment metadata mismatch'},400);
       if (payment.account_id !== companyId || payment.currency !== 'usd') return done({error:'Payment ownership or currency mismatch'},400)
       if (type==='payment.succeeded') {
+        if (meta.data.kind === 'pro' && !matchesProPayment(payment, data.id, data.membership_id ?? (data.membership as Record<string, unknown> | undefined)?.id)) {
+          return done({ error: 'Pro payment and membership do not match' }, 409)
+        }
         if (payment.status !== 'paid') return done({error:'Payment is not confirmed paid'},409)
         const received=moneyAmount(payment.total), eventAmount=moneyAmount(data.total ?? data.amount_charged ?? data.final_amount ?? data.amount)
         if (received===null || eventAmount===null || Math.round(received*100)!==Math.round(eventAmount*100)) return done({error:'Payment amount mismatch'},400)
@@ -192,12 +202,29 @@ Deno.serve(async (req) => {
       const key = Deno.env.get('WHOP_API_KEY'), planId = Deno.env.get('WHOP_PRO_PLAN_ID')
       if (!key || !planId || typeof membershipId!=='string' || !/^mem_[A-Za-z0-9]+$/.test(membershipId)) return done({error:'Live Pro membership configuration requires verification'},503)
       const current = await whop(`/memberships/${encodeURIComponent(membershipId)}`,key)
-      if ((current.account_id ?? current.account?.id)!==companyId || (current.variant_id ?? current.variant?.id ?? current.plan?.id)!==planId || current.metadata?.user_id!==meta.data.user_id || current.metadata?.kind!=='pro') return done({error:'Subscription ownership or plan mismatch'},400)
-      const active = ['active','trialing','canceling'].includes(current.status)
-      const inactive = ['canceled','expired','completed'].includes(current.status)
-      if (active && typeof membershipId === 'string' && /^mem_[A-Za-z0-9]+$/.test(membershipId)) {
-        const { error: memberError } = await admin.from('profiles').update({ whop_membership_id: membershipId }).eq('user_id', meta.data.user_id)
-        if (memberError) { console.error('pro membership', memberError.message); return done({ error: 'Could not update plan' }, 500) }
+      const userId = meta.data.user_id
+      if (planId !== PRO_VARIANT || current.id !== membershipId || current.product_id !== PRO_PRODUCT ||
+          membershipOwnershipError(current, companyId, planId, userId)) {
+        return done({ error: 'Subscription ownership or plan mismatch' }, 400)
+      }
+      const { data: profile, error: lookupError } = await admin.from('profiles')
+        .select('plan,whop_membership_id').eq('user_id', userId).single()
+      if (lookupError || !profile) return done({ error: 'Could not verify subscription owner' }, 503)
+      const active = current.status === 'active'
+      const inactive = ['canceled','expired'].includes(current.status)
+      if (profile.whop_membership_id && profile.whop_membership_id !== membershipId) {
+        return done({ error: 'Different subscription requires review' }, 409)
+      }
+      // Only an independently verified successful payment can establish a new binding.
+      if (!profile.whop_membership_id) {
+        if (type !== 'payment.succeeded' || inactive) return done({ ignored: true })
+        if (!active) return done({ error: 'Awaiting active membership confirmation' }, 503)
+        const { data: role, error: roleError } = await admin.rpc('active_role', { _user_id: userId })
+        if (roleError || role !== 'client' || profile.plan !== 'free') return done({ error: 'Client subscription requires review' }, 409)
+        const { data: linked, error: memberError } = await admin.from('profiles')
+          .update({ whop_membership_id: membershipId }).eq('user_id', userId)
+          .eq('plan', 'free').is('whop_membership_id', null).select('user_id').maybeSingle()
+        if (memberError || !linked) return done({ error: 'Could not link subscription' }, 409)
       }
       if (active || inactive) {
         const { error } = await admin.rpc('confirm_pro_payment_internal', { _user_id: meta.data.user_id, _active: active })

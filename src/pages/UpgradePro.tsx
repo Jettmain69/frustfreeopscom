@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { PRO_PRICE_LABEL } from "@/lib/plans";
-import { PRO_CHECKOUT_URL, proBenefits } from "@/lib/pro-upsell";
+import { proBenefits } from "@/lib/pro-upsell";
 
 /** The one place for the Free vs Pro comparison and the Go Pro button, opened from the profile menu. */
 const UpgradePro = () => {
@@ -21,7 +21,6 @@ const UpgradePro = () => {
         <div className="min-w-0">
           <h2 id="go-pro-heading" className="flex flex-wrap items-center gap-2 text-xl font-semibold">Client Pro<Badge variant={pro ? "default" : "outline"}>{pro ? "Your plan" : "You are on Free"}</Badge></h2>
           <p className="mt-1 text-sm text-muted-foreground">{pro ? "You already have Pro. Manage or cancel it in Settings." : offered ? `Client Pro is ${PRO_PRICE_LABEL}.` : "Everything workers can use today is included on the Free plan. Switch to your client account to upgrade."}</p>
-          {!pro && offered && !PRO_CHECKOUT_URL && <p className="mt-1 text-sm text-muted-foreground">Subscription checkout is not available yet.</p>}
         </div>
       </div>
       {pro ? <Button asChild variant="outline" className="shrink-0"><Link to="/settings#plan">Manage subscription</Link></Button> : offered && <div className="shrink-0"><ProUpgradeButton /></div>}

@@ -36,7 +36,7 @@ export function ClientPlanComparison({ className = "" }: { className?: string })
           <th scope="col" className="px-4 py-4 font-medium text-muted-foreground">Features</th>
           <th scope="col" className="w-40 px-4 py-4 text-center"><span className="block text-base font-semibold">Normal Client</span><span className="mt-1 block text-sm font-medium text-muted-foreground">Free</span></th>
           <th scope="col" className="w-48 bg-primary/5 px-4 py-4 text-center"><span className="block text-base font-semibold text-primary">Pro Client</span><span className="mt-1 block text-sm font-medium">{PRO_PRICE_LABEL}</span>
-            {promotionActive && <span className="mt-1 block text-xs font-normal text-muted-foreground">${PRO_PROMOTION.amountUsd}/mo for your first {PRO_PROMOTION.discountedMonths} billing cycles with code <strong className="text-primary">{PRO_PROMOTION.code}</strong>. Redeem before {PRO_PROMOTION.expiryLabel}; then ${PRO_PROMOTION.renewalAmountUsd}/mo.</span>}</th>
+            {promotionActive && <span className="mt-1 block text-xs font-normal text-muted-foreground">${PRO_PROMOTION.amountUsd}/mo for your first {PRO_PROMOTION.discountedMonths} billing cycles with code <strong className="text-primary">{PRO_PROMOTION.code}</strong>. New redemptions are paused. Renewal is ${PRO_PROMOTION.renewalAmountUsd}/mo.</span>}</th>
         </tr></thead>
         <tbody className="divide-y divide-border">{CLIENT_PLAN_COMPARISON.map(row => <tr key={row.feature}>
           <th scope="row" className="px-4 py-3 font-medium">{row.feature}{row.soon && <Badge variant="outline" className="soon-glow ml-2 px-1.5 py-0 text-[10px]">Soon</Badge>}</th>

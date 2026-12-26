@@ -12,10 +12,13 @@ it('sets regular Client Pro to $97 a month without an automatic introductory dis
   expect(PRO_SUBSCRIPTION.interval).toBe('month');
 });
 import { workerHasFullAccess } from './plans';
-import { proBenefits, PRO_CHECKOUT_URL } from './pro-upsell';
+import { proBenefits } from './pro-upsell';
 import { readFileSync } from 'node:fs';
-it('preserves the product page but starts account-linked checkout from every subscription action', () => {
-  expect(PRO_CHECKOUT_URL).toBe('https://whop.com/frustfreeops/beta-launch-ffo-pro-subscription/');
+it('starts account-linked checkout from every subscription action', () => {
+  for (const file of ['./pro-upsell.ts', '../components/ProUpsellPopup.tsx', '../pages/UpgradePro.tsx',
+    '../components/ProUpgradeButton.tsx', '../components/client-tools/ClientTools.tsx']) {
+    expect(readFileSync(new URL(file, import.meta.url), 'utf8')).not.toMatch(/PRO_CHECKOUT_URL|whop[.]com[/](checkout|frustfreeops)/i);
+  }
   for (const file of ['../components/ProUpgradeButton.tsx', '../components/client-tools/ClientTools.tsx']) {
     expect(readFileSync(new URL(file, import.meta.url), 'utf8')).toContain('startClientProCheckout');
   }
