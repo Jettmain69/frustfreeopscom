@@ -32,6 +32,14 @@ beforeAll(async()=>{
  await d.query("INSERT INTO earnings_ledger(worker_id,task_id,amount) VALUES($1,$2,8830)",[w,old]);
  await d.exec(readFileSync('drizzle/migrations/0173_whop_live_financial_isolation.sql','utf8'));
  await d.exec(readFileSync('drizzle/migrations/0174_whop_live_settlement_guards.sql','utf8'));
+ // Model explicit Postgres default grants independently of the PUBLIC role.
+ await d.exec(`GRANT EXECUTE ON FUNCTION public.claim_whop_event(text,text,timestamptz,text),
+   public.finish_whop_event(text,boolean), public.claim_whop_payment(text,text,uuid),
+   public.financial_record_is_live(text,uuid), public.require_live_money()
+   TO anon, authenticated;`);
+ const grants = readFileSync('drizzle/migrations/0184_whop_service_function_grants.sql','utf8');
+ await d.exec(grants);
+ await d.exec(grants);
 },30000);
 afterAll(async()=>d?.close());
 describe('Production isolation',()=>{
@@ -46,4 +54,17 @@ describe('Production isolation',()=>{
  it('does not reuse one payment for two destinations',async()=>{await enable(true);await d.query("SELECT claim_whop_payment('whop:pay_Unique','task',$1)",[old]);await d.query("SELECT claim_whop_payment('whop:pay_Unique','task',$1)",[old]);await expect(d.query("SELECT claim_whop_payment('whop:pay_Unique','task',$1)",[c])).rejects.toThrow('another transaction');await enable(false);});
  it('denies browser writes to approval, archives and delivery records',async()=>{for(const table of ['whop_production_control','whop_legacy_profiles','whop_event_receipts','whop_payment_references'])expect(await scalar("SELECT has_table_privilege('authenticated',$1,'UPDATE') v",[table])).toBe(false);});
  it('rejects sandbox KYC even if the old account was approved',async()=>{await d.query("INSERT INTO user_roles(user_id,role) VALUES($1,'worker')",[w]);expect(await scalar('SELECT worker_payout_verified($1) v',[w])).toBe(false);});
+});
+
+it.each(['anon', 'authenticated', 'service_role'])('limits financial helpers and preserves the status RPC for %s', async role => {
+  const { rows } = await d.query<{ allowed: boolean }>(
+    `SELECT has_function_privilege($1::name, signature::regprocedure, 'EXECUTE') AS allowed
+       FROM unnest(ARRAY['public.claim_whop_event(text,text,timestamptz,text)',
+         'public.finish_whop_event(text,boolean)', 'public.claim_whop_payment(text,text,uuid)',
+         'public.financial_record_is_live(text,uuid)', 'public.require_live_money()']) AS signature`,
+    [role],
+  );
+  expect(rows).toHaveLength(5);
+  expect(rows.every(row => row.allowed === (role === 'service_role'))).toBe(true);
+  expect(await scalar("SELECT has_function_privilege($1::name,'public.live_money_enabled()','EXECUTE') v", [role])).toBe(true);
 });

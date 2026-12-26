@@ -2,7 +2,7 @@
 
 ## Before release
 
-The founder reports that Lovable synchronizes GitHub main into the editor preview. The public frontend requires a separate manual Publish. The last published snapshot is 418cc9b, December 25, 2026 at 19:50 UTC, on frustfreeops.com, www.frustfreeops.com and frustfreeopscom.lovable.app. GitHub main and the reported Lovable internal origin/main are 2b446c3. Unpublished changes exist. Treat approving the branch, changing the backend and publishing the frontend as separate decisions. This PR adds no migration.
+The founder reports that Lovable synchronizes GitHub main into the editor preview. The public frontend requires a separate manual Publish. The last published snapshot is 418cc9b, December 25, 2026 at 19:50 UTC, on frustfreeops.com, www.frustfreeops.com and frustfreeopscom.lovable.app. GitHub main and the reported Lovable internal origin/main are 2b446c3. Unpublished changes exist. Treat approving the branch, changing the backend and publishing the frontend as separate decisions. PR #7 now contains a forward-only privilege migration, 0184. Do not apply it automatically.
 
 ## Which operations can affect production?
 
@@ -55,3 +55,13 @@ Finance compares each original provider reference, stored idempotency key, curre
 Never blindly restore 418cc9b. It opens a public checkout. Before rollout prepare a tested frontend fallback with purchase actions disabled and a known compatible backend revision. If a change fails, keep the provider-side block and financial lock, restore the affected component separately, then reconcile both revisions. A frontend revert does not undo secrets, jobs or database changes. Check cached clients and every domain before removing any containment. Keep any newly configured signed route working or coordinate a verified delivery transition first. Use a reviewed forward migration for database repair. Never restore sandbox balances or overwrite newer records.
 
 For suspected exposure, obtain rotation approval, scope replacement credentials to their functions, update only the secure manager, verify harmless signed delivery per endpoint and revoke superseded credentials after verification. Keep an audit trail without secret values. Require incident review, reconciled totals and separate written authorization before any money operation.
+
+## 0184 • separate approval before production
+
+This migration restores the intended role boundaries for five backend helpers. It changes only function execution grants. It does not change balances, control flags, policies, app roles or routine bodies. The browser-visible live_money_enabled() status function stays available. No frontend caller uses the five helpers directly.
+
+1. Under the existing lock, compare the applied migration hashes through 0183, capture current owners and effective grants privately and identify the single authorized migration runner. Review the change and obtain approval before any sync that may execute it. Do not replay earlier migrations.
+2. After approval apply only the pending journal entry. The single DO statement fails atomically if a signature is missing or client privileges remain inherited. Confirm all five functions deny client roles and retain service access via has_function_privilege. Check the status RPC and service-side control remain false, protected event intake is operational and ledger aggregates are unchanged. Do not call a financial routine to test authorization.
+3. On failure keep the lock closed, verify transaction and journal state, and resolve ownership or inherited privileges under separate review. For a client compatibility issue revert to a compatible locked application and preserve least privilege. Do not restore blanket grants. Use a forward correction for an identified backend role only.
+
+Release A covers the locked correction. Provider promotion and marketplace approval can remain open while purchases remain unavailable. Release B requires separate financial authorization. No approval for A authorizes B.

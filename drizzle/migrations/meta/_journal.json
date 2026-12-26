@@ -1289,6 +1289,13 @@
       "when": 1798271139026,
       "tag": "0183_production_project_funding_obligations",
       "breakpoints": true
+    },
+    {
+      "idx": 184,
+      "version": "7",
+      "when": 1798318200000,
+      "tag": "0184_whop_service_function_grants",
+      "breakpoints": true
     }
   ]
 }

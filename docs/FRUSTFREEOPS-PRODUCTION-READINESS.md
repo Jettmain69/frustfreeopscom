@@ -4,6 +4,10 @@
 
 PR #7 is ready for founder review. Keep it in draft and keep money disabled. No release is authorized.
 
+## Approval gates
+
+Release A remains on hold for technical sign-off, including 0184, rollback and backend provenance. Release B is separately blocked. External provider confirmations are pending. The coordinated operational evidence and dashboard selections are in the private founder report. Do not publish production credentials, operational logs or live account identifiers here.
+
 ## Immediate exposure and decision
 
 **Stop release until new public purchases are contained.** The public asset retrieved from https://frustfreeops.com/assets/index-CciiV8yL.js on December 26 contained the public Pro product path, a validated URL variable and a direct window.open of that variable. Its SHA-256 was a39b8f5382832a8794c900011417e1320b029c8e924a4ca558b0496d9e2c0a2f. Both www.frustfreeops.com and frustfreeopscom.lovable.app returned 301 to the apex. This confirms the navigation exposure. No provider checkout was opened. Whether the listing accepts new orders or any purchases occurred is unknown. Zero coupon uses cannot rule out full-price orders.
@@ -24,8 +28,10 @@ The founder identifies the published frontend as 418cc9b2a5dcbbd1b4c23f2433204e9
 |418cc9b → 2b446c3|76|Five commits already on main. Publishing now would omit the PR corrections.|
 |2b446c3 → ff980ef|21|Reviewed PR head before this follow-up.|
 |418cc9b → ff980ef|88|Prior combined diff, with overlap counted once.|
-|2b446c3 → current PR|25|Includes removal of obsolete public-link references and the new regression check.|
-|418cc9b → current PR|91|Unique changed paths including tests, SQL, migration metadata, documentation and lockfile. Only the frontend build is known to follow manual Publish.|
+|2b446c3 → 4e8aa20|25|Includes removal of obsolete public-link references and the new regression check.|
+|418cc9b → 4e8aa20|91|Unique changed paths including tests, SQL, migration metadata, documentation and lockfile. Only the frontend build is known to follow manual Publish.|
+
+**Current change set.** The 91-file comparison at 4e8aa20 has two additional paths for 0184, plus updates to existing test, journal and documentation paths. The result is 93 paths against the published source and 29 against main. The latest run passed all 900 tests in 126 files with no skips. Three additional tests verify effective privileges under explicit role grants. The migration ran twice in disposable PostgreSQL and PGlite. No production SQL was applied.
 
 **Published baseline.** ProUpgradeButton and ClientTools navigate directly to Whop. The source at 418cc9b has no live_money_enabled gate in the application, function or migration paths reviewed. Its Whop environment module selects sandbox. That does not restrict the separate public listing and does not prove what backend is deployed. Its promotional deadline was January 1, 2027 at 10:19:12 UTC. Never restore this UI as a financial fallback.
 
@@ -35,7 +41,7 @@ The founder identifies the published frontend as 418cc9b2a5dcbbd1b4c23f2433204e9
 
 **Backend scope.** Eleven edge entry points, eleven shared modules and one instruction file differ. The nine guarded entry points include whop-checkout, create-dynamic-checkout, charge-hourly-task, manage-subscription, refund-task, withdraw-funds, reconcile-withdrawal, reconcile-dispute and whop-webhook. The owner refund diagnostic is read-only before the gate. The webhook can still record safety events. create-whop-subaccount and payment-method are separate account and saved-method operations. They can change provider state independently of payment gating. Do not exercise them as harmless tests.
 
-**Database scope.** 0173 introduces the disabled control, historical quarantine, live environment and profile safeguards. 0174 strengthens settlement isolation. 0175–0177 cover clearance, private grants, hold scope and worker funding. 0178 adds the durable inbox, Finance step-up, settlement quote, approval and history. 0179–0183 cover refund claims, once-only accounting, final funding checks, lookup-only recovery, restricted grants and project liabilities. Verify these 11 SQL migrations, 11 snapshots, journal and six SQL reference files without replaying them. No additional migration in PR #7. No evidence that manual Publish applies them.
+**Database scope.** 0173 introduces the disabled control, historical quarantine, live environment and profile safeguards. 0174 strengthens settlement isolation. 0175–0177 cover clearance, private grants, hold scope and worker funding. 0178 adds the durable inbox, Finance step-up, settlement quote, approval and history. 0179–0183 cover refund claims, once-only accounting, final funding checks, lookup-only recovery, restricted grants and project liabilities. Verify these 11 SQL migrations, 11 snapshots, journal and six SQL reference files without replaying them. PR #7 now adds the separately reviewed 0184 grant migration and snapshot. No evidence that manual Publish applies them.
 
 **Safety checks.** Confirm live role and MFA requirements on Finance preview and approval. Require refund success and matched provider ownership before once-only settlement. Check signed raw payloads, account scope, claim IDs, body hashes and locked manual-only inbox rows. Verify duplicate delivery has no second effect. Never replay unresolved financial events. Verify whop_legacy_profiles and environment-specific ledger totals, live-only payment references and confirmed worker subaccounts. Local checks do not attest deployment.
 
@@ -43,7 +49,7 @@ Recheck aggregate-only counts for 14 profiles, 60 tasks, 66 pending posts, 14 ar
 
 ## Review and implementation
 
-1. Preserve database gates, account linkage, roles, MFA, holds, existing fees and historical isolation. Drizzle migration files through 0183 are present. No migration proposed.
+1. Preserve database gates, account linkage, roles, MFA, holds, existing fees and historical isolation. Review pending 0184 separately. Apply no migration without approval.
 2. Standard Pro requires a distinct affirmative confirmation and exact server consent value. A provider read verifies account, product, variant, price, renewal period, currency, quantity and trial conditions. Missing fields block. The checkout configuration schema exposes no enforced coupon parameter. Promotional checkout stays unavailable. Recheck price, tax and provider UI before launch. Consent from the browser is not a durable consent record.
 3. Validate nonempty quote token, method, gross USD and expiry with a five-second safety margin before payout. [Version history](https://docs.whop.com/developer/api/versioning) requires quotes from 2026-11-03, covering 2026-11-25. Preserve the existing withdrawal keys and uncertain outcome reconciliation. Still require pre-confirmation fee, FX, net, minimum and expiry presentation and proof of recovery after a transfer succeeds but a quote expires.
 4. Keep raw-body signature verification, five-minute freshness, confirmed account checks, event hash comparison and durable locked inbox. Added separate optional child routing and rejected conflicting account identifiers. The owner refund diagnostic now requires a dedicated credential and rejects ambiguous results. It cannot prove delivery. Review deployment compatibility with existing callers.
@@ -51,7 +57,7 @@ Recheck aggregate-only counts for 14 profiles, 60 tasks, 66 pending posts, 14 ar
 
 ## Pre-deployment correction pass
 
-The previous correction pass started at 577ee400956855b121ed14167df1f830f37300b1. The integration baseline remains main at 2b446c3. No change to migrations, account data, roles or credentials. No provider requests using credentials. Never run the historical reset or archive migrations against an existing release to reproduce local tests.
+The previous correction pass started at 577ee400956855b121ed14167df1f830f37300b1. The integration baseline remains main at 2b446c3. No production database, role or credential changes were made. No provider requests using credentials. Never run the historical reset or archive migrations against an existing release to reproduce local tests.
 
 ### Provider contract findings
 
@@ -65,13 +71,13 @@ The previous correction pass started at 577ee400956855b121ed14167df1f830f37300b1
 
 The earlier PR run recorded 862 passes and 27 skips. The original historical targeted baseline was 313 passes. The UTC run and final Asia/Kolkata run each passed 897 tests in 126 files with no skips, including all 27 previously gated tests. Three outdated assertions initially failed. Tests now check the minimum and equal prices without a retired upper cap, client-set fixed pricing in legacy admin review, and the state column together with explicit signup consent and server time. Recurring deadline checks validate local display format and the exact UTC instant.
 
-A disposable PostgreSQL 19 cluster listened on loopback only. Local schema preparation used placeholder auth, realtime and storage structures, synthetic owner data, normalized line endings, no pg_net extension and omitted the one-time 0171 revoked-membership reset. The repository journal lists 184 entries through 0183. This is partial migration evidence only. The 27 catalog and safeguard checks ran against this local schema. Both whop_production_control.money_enabled and live_money_enabled() returned false locally. Full hosted RLS, gateway behavior, deployed balances, real signatures and provider payloads remain unverified.
+A disposable PostgreSQL 19 cluster listened on loopback only. Local schema preparation used placeholder auth, realtime and storage structures, synthetic owner data, normalized line endings, no pg_net extension and omitted the one-time 0171 revoked-membership reset. The original journal listed 184 entries through 0183. Entry 0184 is a subsequent grant-only change. This is partial migration evidence only. The 27 catalog and safeguard checks ran against this local schema. Both whop_production_control.money_enabled and live_money_enabled() returned false locally. Full hosted RLS, gateway behavior, deployed balances, real signatures and provider payloads remain unverified.
 
 ### Reproduction and quality checks
 
 Use Node 22.24. Clean installs succeeded with npm 10.8.2 and 11.1. The older Node 20 runtime raised engine warnings. The lock now includes 17 previously inconsistent direct declarations. package.json is unchanged. Clean npm ci succeeded without legacy peer resolution or a manual SWC override. Never set SUPABASE_DB_URL to production. Provide only a disposable local database for the six catalog suites. Run npm test -- --maxWorkers=2 --minWorkers=1, npm run build, tsc --noEmit -p tsconfig.app.json, npm run lint and deno check on the five function entry points listed in the rollback guide.
 
-Application and Node TypeScript, Vite build, changed-file lint and five Deno entry points passed. Repository lint still fails. The two earlier test chaining errors were already corrected in the reviewed head. Remaining errors are two empty interfaces in command.tsx and textarea.tsx, seven explicit any uses in transactional-email-templates and a require import in tailwind.config.ts. Warnings comprise 35 Fast Refresh export warnings and one Connecting.tsx hook dependency warning. These files are outside the PR diff. No rule was disabled. Address separately if required by the release gate.
+Application and Node TypeScript, Vite build, changed-file lint and eleven Deno entry points passed. Repository lint still fails. The two earlier test chaining errors were already corrected in the reviewed head. Remaining errors are two empty interfaces in command.tsx and textarea.tsx, seven explicit any uses in transactional-email-templates and a require import in tailwind.config.ts. Warnings comprise 35 Fast Refresh export warnings and one Connecting.tsx hook dependency warning. These files are outside the PR diff. No rule was disabled. Address separately if required by the release gate.
 
 See [configuration](FRUSTFREEOPS-WHOP-FINAL-CONFIGURATION.md), [test plan](FRUSTFREEOPS-CONTROLLED-LIVE-TESTING.md) and [recovery](FRUSTFREEOPS-DEPLOYMENT-AND-ROLLBACK.md).
 
@@ -96,6 +102,7 @@ A means added, M modified and a dash unchanged in that range. Main compares publ
 |`drizzle/migrations/0181_production_dispute_lookup_resume.sql`|A|–|Database|
 |`drizzle/migrations/0182_production_private_financial_grants.sql`|A|–|Database|
 |`drizzle/migrations/0183_production_project_funding_obligations.sql`|A|–|Database|
+|`drizzle/migrations/0184_whop_service_function_grants.sql`|–|A|Database|
 |`drizzle/migrations/meta/0173_snapshot.json`|A|–|Migration metadata|
 |`drizzle/migrations/meta/0174_snapshot.json`|A|–|Migration metadata|
 |`drizzle/migrations/meta/0175_snapshot.json`|A|–|Migration metadata|
@@ -107,7 +114,8 @@ A means added, M modified and a dash unchanged in that range. Main compares publ
 |`drizzle/migrations/meta/0181_snapshot.json`|A|–|Migration metadata|
 |`drizzle/migrations/meta/0182_snapshot.json`|A|–|Migration metadata|
 |`drizzle/migrations/meta/0183_snapshot.json`|A|–|Migration metadata|
-|`drizzle/migrations/meta/_journal.json`|M|–|Migration metadata|
+|`drizzle/migrations/meta/0184_snapshot.json`|–|A|Migration metadata|
+|`drizzle/migrations/meta/_journal.json`|M|M|Migration metadata|
 |`package-lock.json`|–|M|Dependencies|
 |`roadmap.md`|M|–|Documentation|
 |`src/components/HomeProPromotion.tsx`|M|M|Frontend|
@@ -137,7 +145,7 @@ A means added, M modified and a dash unchanged in that range. Main compares publ
 |`src/lib/whop-clearance.test.ts`|A|–|Tests|
 |`src/lib/whop-contract.test.ts`|–|A|Tests|
 |`src/lib/whop-financial-clearance.database.test.ts`|A|–|Tests|
-|`src/lib/whop-isolation.database.test.ts`|A|–|Tests|
+|`src/lib/whop-isolation.database.test.ts`|A|M|Tests|
 |`src/lib/whop-live.test.ts`|A|–|Tests|
 |`src/lib/whop-safety-events.test.ts`|A|–|Tests|
 |`src/pages/Admin.tsx`|M|–|Frontend|
