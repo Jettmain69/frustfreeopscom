@@ -1,6 +1,6 @@
 # Whop configuration review • 26 December 2026
 
-**Hold all dashboard changes.** This is a candidate configuration. Actual grants, UI labels, endpoints and deliveries remain UNVERIFIED. KEEP SELECTED means the founder reported this grant and the feature uses it. Reconcile against the live dashboard before acting. No Full Access.
+**Prioritize containment.** The public frontend still navigates outside the money gate. Ask Whop to confirm a reversible block on new purchases without affecting existing memberships before changing settings. This is a candidate configuration. Actual grants, UI labels, endpoints and deliveries remain UNVERIFIED. KEEP SELECTED means the founder reported this grant and the feature uses it. Reconcile against the live dashboard before acting. No Full Access.
 
 ## Changes only
 
@@ -141,11 +141,26 @@ Candidate recognized names by route, pending actual ownership and delivery evide
 
 ## G • FFO49
 
-The founder reports promo_kzDpzLi5nmAT on prod_5MAjNkQY3PqfI, Beta Launch (FFO pro Subscription). Verify by GET /promo_codes/{id} with promo_code:basic:read. Require the same parent, product and plan eligibility, active code FFO49, USD flat discount 48 against 97 for three cycles, then 97. Require expires_at 2027-02-28T18:30:00Z (1 March 2027 midnight IST). The last reported null expiry fails this check. Expiry must affect new redemptions only.
+The founder reports promo_kzDpzLi5nmAT on prod_5MAjNkQY3PqfI, Beta Launch (FFO pro Subscription). Verify by GET /promo_codes/{id} with promo_code:basic:read. Require the same parent, product and plan eligibility, active code FFO49, USD flat discount 48 against 97 for three cycles, then 97. Require expires_at 2027-02-28T18:30:00Z (1 March 2027 midnight IST). Support escalation esc_pcpZDsX1uMcW4ZkL confirms the existing coupon is active with zero redemptions, USD 48 off for three months and no expiry. The expiry check therefore fails. Expiry must affect new redemptions only.
 
 [Creation guide](https://docs.whop.com/developer/payments/create-promo-codes) supports setting expiry at creation. [Dashboard instructions](https://docs.whop.com/manage-your-business/growth-marketing/promo-codes) cover manual expiry. OpenAPI provides retrieval, activation, deactivation and deletion but no general update for this ID. Do not delete, recreate, manually expire early or request update scope.
 
-Suggested unsent request to Whop — Please set the existing FFO49 coupon promo_kzDpzLi5nmAT expiry in place to 2027-02-28T18:30:00Z, preserving all eligible customers and remaining redeemed cycles. Confirm how to enforce the discounted total in an account-linked checkout with variant_id and no standard-price fallback. Provide a nonfinancial verification method.
+### Server-side recurring payment assessment
+
+Support reports that a direct promoCode can be omitted and an embedded code can be removed. Neither satisfies the advertised-price requirement. The [Create Payment operation](https://docs.whop.com/api-reference/payments/create-payment) and [OpenAPI](https://api.whop.com/api/v1/openapi.json) describe a possible server validation step. No payment was attempted and no alternate flow was implemented. Require confirmation for the production pin 2026-11-25 and this account.
+
+|Question|Evidence and decision|
+|---|---|
+|Can the code be mandatory?|PaymentInput accepts promo_code or promo_code_id, never both. Invalid or ineligible values return promo_invalid. Blank strings count as absent. Refuse missing values, never retry without the discount. Direct and embedded checkout remain disabled for this promotion.|
+|Does this create the recurring subscription?|[Subscription guidance](https://docs.whop.com/developer/payments/sell-a-subscription) establishes recurring variants and a checkout configuration path. Create Payment accepts variant_id, but the membership_id input adds a one-time item to an existing order. Do not use that input to create a subscription. Require written evidence that a saved-method purchase of this variant creates one managed renewable membership.|
+|How many charges are discounted?|[Promo duration](https://docs.whop.com/developer/payments/create-promo-codes) counts billing intervals. Require repeating duration 3, zero initial fee and USD 97 renewal. Obtain an example showing 49, 49, 49, then 97 before tax, including crossing the redemption cutoff. Verify no loss of redeemed cycles on expiry. Never create three independent charges.|
+|Who owns the membership?|[Saved-method guidance](https://docs.whop.com/developer/guides/save-payment-methods) requires matched member and method for the saved-card route. The latest schema also describes a confirmation token in other contexts. Do not assume that alternative is enabled. Create Payment promises payment metadata. Checkout documents membership propagation. Require proof of propagation for this route, including returned membership ID, variant, product and seller. Verify independently fetched paid payment and membership before entitlement.|
+|Consent and SCA|A stored method does not demonstrate subscription consent. Require explicit authorization for cadence, three discounted payments, future full price, taxes and cancellation. Model buyer-present authentication with off_session false, HTTPS return_url, provider next action and [payment status](https://docs.whop.com/api-reference/payments/retrieve-payment-status). A redirect or initial creation response cannot grant access. Verify the dated 3DS challenge and return behavior.|
+|Failures and retries|Collection is asynchronous. Preserve original references on timeout. Look up payment status and membership, reconcile signed events, and respect provider renewal retries and past_due. Never submit a new charge as a retry. Confirm the first-payment failure and abandoned challenge paths.|
+|Cancellation and refunds|The existing end-of-period cancellation and payment refund operations are separate. Confirm whether refund, dispute or failed renewal changes access, renewal scheduling and remaining discounts. No automatic refund or cancellation.|
+|Idempotency|Create Payment supports Idempotency-Key. The key alone cannot prevent duplicate subscriptions from distinct requests. A future implementation needs a durable single pending intent per account and variant, stable request key, atomic entitlement reconciliation and duplicate protection across tabs and delayed events. No new implementation here.|
+
+**Follow up on esc_pcpZDsX1uMcW4ZkL** — Please confirm safe containment of new public orders while retaining existing renewals. Set the existing coupon expiry in place to 2027-02-28T18:30:00Z. Confirm this account's dated saved-method Create Payment support for a recurring variant plus a mandatory promo, membership and payment metadata, three discounted cycles followed by automatic USD 97 renewals, consent, 3DS, failed or duplicate attempts, cancellation and refund behavior. Provide sanitized nonfinancial examples or an approved isolated validation procedure. If unsupported, identify a provider-enforced subscription checkout. No message sent.
 
 ## H • Geographic eligibility
 

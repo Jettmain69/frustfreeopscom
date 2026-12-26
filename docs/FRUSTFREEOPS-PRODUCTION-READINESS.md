@@ -4,11 +4,42 @@
 
 PR #7 is ready for founder review. Keep it in draft and keep money disabled. No release is authorized.
 
-## Baseline
+## Immediate exposure and decision
 
-GitHub main and Lovable latest_commit_sha matched 2b446c37c27a98bc0d59b434ad15b8bbadbbe39b. Lovable reported published. This match was observed during initial PR preparation. The serving commit, connected deployment branch, gateway, deployed function revisions, migration journal and credentials could not be verified. Fresh clone was clean. Open PRs #5 and #6 and the unmerged account-recurring and team-access-original-roles branches remain independent. Development uses feature/whop-production-finalization.
+**Stop release until new public purchases are contained.** The public asset retrieved from https://frustfreeops.com/assets/index-CciiV8yL.js on December 26 contained the public Pro product path, a validated URL variable and a direct window.open of that variable. Its SHA-256 was a39b8f5382832a8794c900011417e1320b029c8e924a4ca558b0496d9e2c0a2f. Both www.frustfreeops.com and frustfreeopscom.lovable.app returned 301 to the apex. This confirms the navigation exposure. No provider checkout was opened. Whether the listing accepts new orders or any purchases occurred is unknown. Zero coupon uses cannot rule out full-price orders.
 
-Only the pasted historical summary and repository roadmap were available. Recheck aggregate-only counts for 14 profiles, 60 tasks, 66 pending posts, 14 archived snapshots, USD 8,830 archived and zero live wallet balance. Investigate differences without altering records. Last recorded money_enabled=false. Require service-side confirmation before any release. No production writes.
+The founder identifies the published frontend as 418cc9b2a5dcbbd1b4c23f2433204e9a29222068, published December 25, 2026 at 19:50 UTC. The observed public behavior agrees. An immutable hosting manifest would independently attest the SHA. The founder reports Lovable tracks main at 2b446c37c27a98bc0d59b434ad15b8bbadbbe39b, which matches the fetched GitHub ref. Synchronization updates editor preview. Manual Publish releases pending frontend changes together. Two Netlify preview statuses provide no production provenance.
+
+### Founder actions in order
+
+1. Ask Whop under esc_pcpZDsX1uMcW4ZkL to confirm a reversible block on new purchases through the public listing and any existing purchase URLs, including cached links. Preserve existing memberships, renewals, redemptions and coupon identity. Verify the restriction without purchasing. Review aggregate orders and unmatched memberships since the reported publish. Escalate surprises to Finance without automatic activation or refund.
+2. Obtain read-only Cloud evidence using the [release checklist](FRUSTFREEOPS-DEPLOYMENT-AND-ROLLBACK.md). Require false for both live control and RPC, no unapproved jobs, signed delivery and preserved live and archived aggregates. Compare backend revisions, grants, applied migrations and job targets before authorizing a merge. Treat a missing control as an incident. An application lock cannot block external purchases or provider-managed renewals.
+3. Under separate approval, resolve missing backend prerequisites with the lock closed. Review the whole pending release, including main. Confirm the exact editor snapshot after any approved merge. Before manual Publish verify the matched backend, preview, cached-client rejection and safe fallback. Require distinct approvals for merge, backend changes, Publish and any financial test.
+4. Keep promotional purchases disabled until the [Whop checklist](FRUSTFREEOPS-WHOP-FINAL-CONFIGURATION.md) is satisfied. Require a dated standard-plan response, recurring consent, verified callback ownership and payout cost evidence before any unlock. An approved locked remediation release can leave FFO49 unavailable. No release or unlock was performed.
+
+## Complete unpublished change comparison
+
+|Range|Files|Release consequence|
+|---|---:|---|
+|418cc9b → 2b446c3|76|Five commits already on main. Publishing now would omit the PR corrections.|
+|2b446c3 → ff980ef|21|Reviewed PR head before this follow-up.|
+|418cc9b → ff980ef|88|Prior combined diff, with overlap counted once.|
+|2b446c3 → current PR|25|Includes removal of obsolete public-link references and the new regression check.|
+|418cc9b → current PR|91|Unique changed paths including tests, SQL, migration metadata, documentation and lockfile. Only the frontend build is known to follow manual Publish.|
+
+**Published baseline.** ProUpgradeButton and ClientTools navigate directly to Whop. The source at 418cc9b has no live_money_enabled gate in the application, function or migration paths reviewed. Its Whop environment module selects sandbox. That does not restrict the separate public listing and does not prove what backend is deployed. Its promotional deadline was January 1, 2027 at 10:19:12 UTC. Never restore this UI as a financial fallback.
+
+**Pending main.** Commits fa35ac2, 9326a0d, 749d75c, f3b9564 and 2b446c3 introduce the live cutover, provider clearance, updated promotion clock, account-tagged Pro checkout, wallet filtering, Finance holds and reconciliation. Main still checks the coupon before starting a plan checkout without a mandatory provider discount. Do not publish main alone as the corrected release. The commit title Deployed v4.1.11 financial changes and roadmap are historical leads, not Cloud receipts.
+
+**Frontend after this PR.** Sixteen application and type files cover the two upgrade actions, popup and upgrade page, promotion banner, plan table, promotion timer and constants, checkout helpers, wallet, live payout eligibility, Admin Finance panel, hold details and generated database types. The candidate bundle contains live_money_enabled and the standard consent marker. It contains neither the direct product path nor a literal Whop checkout URL. Public URLs already issued remain external to the bundle. The remaining 17 src paths are tests.
+
+**Backend scope.** Eleven edge entry points, eleven shared modules and one instruction file differ. The nine guarded entry points include whop-checkout, create-dynamic-checkout, charge-hourly-task, manage-subscription, refund-task, withdraw-funds, reconcile-withdrawal, reconcile-dispute and whop-webhook. The owner refund diagnostic is read-only before the gate. The webhook can still record safety events. create-whop-subaccount and payment-method are separate account and saved-method operations. They can change provider state independently of payment gating. Do not exercise them as harmless tests.
+
+**Database scope.** 0173 introduces the disabled control, historical quarantine, live environment and profile safeguards. 0174 strengthens settlement isolation. 0175–0177 cover clearance, private grants, hold scope and worker funding. 0178 adds the durable inbox, Finance step-up, settlement quote, approval and history. 0179–0183 cover refund claims, once-only accounting, final funding checks, lookup-only recovery, restricted grants and project liabilities. Verify these 11 SQL migrations, 11 snapshots, journal and six SQL reference files without replaying them. No additional migration in PR #7. No evidence that manual Publish applies them.
+
+**Safety checks.** Confirm live role and MFA requirements on Finance preview and approval. Require refund success and matched provider ownership before once-only settlement. Check signed raw payloads, account scope, claim IDs, body hashes and locked manual-only inbox rows. Verify duplicate delivery has no second effect. Never replay unresolved financial events. Verify whop_legacy_profiles and environment-specific ledger totals, live-only payment references and confirmed worker subaccounts. Local checks do not attest deployment.
+
+Recheck aggregate-only counts for 14 profiles, 60 tasks, 66 pending posts, 14 archived snapshots, USD 8,830 archived and zero live wallet balance. Investigate differences without altering records. Last recorded money_enabled=false. Require service-side confirmation before any release. No production writes.
 
 ## Review and implementation
 
@@ -20,7 +51,7 @@ Only the pasted historical summary and repository roadmap were available. Rechec
 
 ## Pre-deployment correction pass
 
-The reviewed head was 577ee400956855b121ed14167df1f830f37300b1. The operational baseline remains main at 2b446c3. No change to migrations, account data, roles or credentials. No provider requests using credentials. Never run the historical reset or archive migrations against an existing release to reproduce local tests.
+The previous correction pass started at 577ee400956855b121ed14167df1f830f37300b1. The integration baseline remains main at 2b446c3. No change to migrations, account data, roles or credentials. No provider requests using credentials. Never run the historical reset or archive migrations against an existing release to reproduce local tests.
 
 ### Provider contract findings
 
@@ -43,3 +74,101 @@ Use Node 22.24. Clean installs succeeded with npm 10.8.2 and 11.1. The older Nod
 Application and Node TypeScript, Vite build, changed-file lint and five Deno entry points passed. Repository lint still fails. The two earlier test chaining errors were already corrected in the reviewed head. Remaining errors are two empty interfaces in command.tsx and textarea.tsx, seven explicit any uses in transactional-email-templates and a require import in tailwind.config.ts. Warnings comprise 35 Fast Refresh export warnings and one Connecting.tsx hook dependency warning. These files are outside the PR diff. No rule was disabled. Address separately if required by the release gate.
 
 See [configuration](FRUSTFREEOPS-WHOP-FINAL-CONFIGURATION.md), [test plan](FRUSTFREEOPS-CONTROLLED-LIVE-TESTING.md) and [recovery](FRUSTFREEOPS-DEPLOYMENT-AND-ROLLBACK.md).
+
+## File inventory
+
+A means added, M modified and a dash unchanged in that range. Main compares published source with 2b446c3. PR compares main with the reviewed candidate. The inventory includes this document. Use GitHub's exact diff for code review. No row asserts a deployment.
+
+|Path|Main|PR|Release surface|
+|---|---|---|---|
+|`docs/FRUSTFREEOPS-CONTROLLED-LIVE-TESTING.md`|–|A|Documentation|
+|`docs/FRUSTFREEOPS-DEPLOYMENT-AND-ROLLBACK.md`|–|A|Documentation|
+|`docs/FRUSTFREEOPS-PRODUCTION-READINESS.md`|–|A|Documentation|
+|`docs/FRUSTFREEOPS-WHOP-FINAL-CONFIGURATION.md`|–|A|Documentation|
+|`drizzle/migrations/0173_whop_live_financial_isolation.sql`|A|–|Database|
+|`drizzle/migrations/0174_whop_live_settlement_guards.sql`|A|–|Database|
+|`drizzle/migrations/0175_whop_financial_clearance.sql`|A|–|Database|
+|`drizzle/migrations/0176_whop_private_financial_grants.sql`|A|–|Database|
+|`drizzle/migrations/0177_whop_hold_review_scope.sql`|A|–|Database|
+|`drizzle/migrations/0178_production_readiness_finance_inbox.sql`|A|–|Database|
+|`drizzle/migrations/0179_production_settlement_safety.sql`|A|–|Database|
+|`drizzle/migrations/0180_production_settlement_final_liability_check.sql`|A|–|Database|
+|`drizzle/migrations/0181_production_dispute_lookup_resume.sql`|A|–|Database|
+|`drizzle/migrations/0182_production_private_financial_grants.sql`|A|–|Database|
+|`drizzle/migrations/0183_production_project_funding_obligations.sql`|A|–|Database|
+|`drizzle/migrations/meta/0173_snapshot.json`|A|–|Migration metadata|
+|`drizzle/migrations/meta/0174_snapshot.json`|A|–|Migration metadata|
+|`drizzle/migrations/meta/0175_snapshot.json`|A|–|Migration metadata|
+|`drizzle/migrations/meta/0176_snapshot.json`|A|–|Migration metadata|
+|`drizzle/migrations/meta/0177_snapshot.json`|A|–|Migration metadata|
+|`drizzle/migrations/meta/0178_snapshot.json`|A|–|Migration metadata|
+|`drizzle/migrations/meta/0179_snapshot.json`|A|–|Migration metadata|
+|`drizzle/migrations/meta/0180_snapshot.json`|A|–|Migration metadata|
+|`drizzle/migrations/meta/0181_snapshot.json`|A|–|Migration metadata|
+|`drizzle/migrations/meta/0182_snapshot.json`|A|–|Migration metadata|
+|`drizzle/migrations/meta/0183_snapshot.json`|A|–|Migration metadata|
+|`drizzle/migrations/meta/_journal.json`|M|–|Migration metadata|
+|`package-lock.json`|–|M|Dependencies|
+|`roadmap.md`|M|–|Documentation|
+|`src/components/HomeProPromotion.tsx`|M|M|Frontend|
+|`src/components/PlansOutline.tsx`|M|M|Frontend|
+|`src/components/ProUpgradeButton.tsx`|M|–|Frontend|
+|`src/components/ProUpsellPopup.tsx`|–|M|Frontend|
+|`src/components/client-tools/ClientTools.tsx`|M|–|Frontend|
+|`src/components/wallet/FinancialHolds.tsx`|A|–|Frontend|
+|`src/hooks/use-pro-promotion.ts`|A|–|Frontend|
+|`src/integrations/supabase/types.ts`|M|–|Types|
+|`src/lib/account-settings.test.ts`|–|M|Tests|
+|`src/lib/checkout.ts`|–|M|Frontend|
+|`src/lib/dispute-settlement.test.ts`|A|–|Tests|
+|`src/lib/hourly-ceiling.database.test.ts`|–|M|Tests|
+|`src/lib/live-payments.test.ts`|A|M|Tests|
+|`src/lib/live-payments.ts`|A|M|Frontend|
+|`src/lib/payouts.test.ts`|M|–|Tests|
+|`src/lib/payouts.ts`|M|–|Frontend|
+|`src/lib/plans.test.ts`|M|M|Tests|
+|`src/lib/pricing.database.test.ts`|–|M|Tests|
+|`src/lib/pro-promotion.test.ts`|M|–|Tests|
+|`src/lib/pro-promotion.ts`|M|–|Frontend|
+|`src/lib/pro-upsell.ts`|–|M|Frontend|
+|`src/lib/production-readiness.database.test.ts`|A|–|Tests|
+|`src/lib/signup.database.test.ts`|–|M|Tests|
+|`src/lib/wallet.database.test.ts`|M|–|Tests|
+|`src/lib/whop-clearance.test.ts`|A|–|Tests|
+|`src/lib/whop-contract.test.ts`|–|A|Tests|
+|`src/lib/whop-financial-clearance.database.test.ts`|A|–|Tests|
+|`src/lib/whop-isolation.database.test.ts`|A|–|Tests|
+|`src/lib/whop-live.test.ts`|A|–|Tests|
+|`src/lib/whop-safety-events.test.ts`|A|–|Tests|
+|`src/pages/Admin.tsx`|M|–|Frontend|
+|`src/pages/UpgradePro.tsx`|–|M|Frontend|
+|`src/pages/Wallet.tsx`|M|–|Frontend|
+|`supabase/functions/AGENTS.md`|M|–|Documentation|
+|`supabase/functions/_shared/dispute-settlement.ts`|A|–|Edge|
+|`supabase/functions/_shared/payout-flow.ts`|–|M|Edge|
+|`supabase/functions/_shared/pro-promotion.ts`|A|M|Edge|
+|`supabase/functions/_shared/whop-clearance.ts`|A|–|Edge|
+|`supabase/functions/_shared/whop-env.ts`|M|–|Edge|
+|`supabase/functions/_shared/whop-live.ts`|A|–|Edge|
+|`supabase/functions/_shared/whop-payouts.ts`|M|–|Edge|
+|`supabase/functions/_shared/whop-refunds.ts`|M|–|Edge|
+|`supabase/functions/_shared/whop-safety-events.ts`|A|–|Edge|
+|`supabase/functions/_shared/whop-signature.ts`|A|M|Edge|
+|`supabase/functions/_shared/worker-funding.ts`|A|–|Edge|
+|`supabase/functions/charge-hourly-task/index.ts`|M|–|Edge|
+|`supabase/functions/create-dynamic-checkout/index.ts`|M|–|Edge|
+|`supabase/functions/create-whop-subaccount/index.ts`|M|–|Edge|
+|`supabase/functions/manage-subscription/index.ts`|M|–|Edge|
+|`supabase/functions/payment-method/index.ts`|M|–|Edge|
+|`supabase/functions/reconcile-dispute/index.ts`|A|–|Edge|
+|`supabase/functions/reconcile-withdrawal/index.ts`|M|–|Edge|
+|`supabase/functions/refund-task/index.ts`|M|M|Edge|
+|`supabase/functions/whop-checkout/index.ts`|M|M|Edge|
+|`supabase/functions/whop-webhook/index.ts`|M|M|Edge|
+|`supabase/functions/withdraw-funds/index.ts`|M|–|Edge|
+|`supabase/sql/production-funding-obligations.sql`|A|–|Database|
+|`supabase/sql/production-private-financial-grants.sql`|A|–|Database|
+|`supabase/sql/production-readiness.sql`|A|–|Database|
+|`supabase/sql/production-settlement-final-check.sql`|A|–|Database|
+|`supabase/sql/production-settlement-resume.sql`|A|–|Database|
+|`supabase/sql/production-settlement-safety.sql`|A|–|Database|

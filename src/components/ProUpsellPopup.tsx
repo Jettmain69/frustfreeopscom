@@ -7,7 +7,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ProUpgradeButton } from '@/components/ProUpgradeButton';
-import { isProUpsellVisit, proBenefits, PRO_CHECKOUT_URL } from '@/lib/pro-upsell';
+import { isProUpsellVisit, proBenefits } from '@/lib/pro-upsell';
 import { PRO_SUBSCRIPTION } from '@/lib/plans';
 
 export function ProUpsellPopup() {
@@ -59,7 +59,6 @@ export function ProUpsellPopup() {
       </DialogHeader>
       <ul className="space-y-3 py-3">{proBenefits(role).map(benefit => <li key={benefit} className="flex items-start gap-3 text-sm"><Check aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" /><span>{benefit}</span></li>)}</ul>
       <div className="flex flex-wrap items-center gap-3"><ProUpgradeButton onCheckout={() => void dismiss()} /><Button variant="ghost" disabled={busy} onClick={() => void dismiss()}>{busy ? 'Saving…' : 'Not now'}</Button></div>
-      {!PRO_CHECKOUT_URL && <p className="text-xs text-muted-foreground">Subscription checkout is not available yet.</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     </DialogContent>
   </Dialog>;
