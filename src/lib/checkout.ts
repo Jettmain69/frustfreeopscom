@@ -12,7 +12,7 @@ export async function startDynamicCheckout(taskId: string) {
 }
 
 /** Creates a Whop checkout tagged with the task or the user's Pro upgrade; returns the checkout URL. */
-export async function startWhopCheckout(input: { kind: 'task'; taskId: string } | { kind: 'task_post'; postId: string } | { kind: 'pro' } | { kind: 'payment_method' }) {
+export async function startWhopCheckout(input: { kind: 'task'; taskId: string } | { kind: 'task_post'; postId: string } | { kind: 'payment_method' }) {
   const body = input.kind === 'task'
     ? { kind: 'task', task_id: input.taskId, app_origin: window.location.origin }
     : input.kind === 'task_post'

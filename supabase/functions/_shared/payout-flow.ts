@@ -2,6 +2,17 @@
 // No Deno or network code lives here, so the app's tests run these exact rules against mocked Whop responses.
 // The permitted status changes themselves are enforced by payout_apply_internal in the database.
 
+export function validPayoutQuote(q: {
+  quote_token?: unknown; expires_at?: unknown; payout_method_id?: unknown;
+  amount?: { currency?: string; amount?: string }
+} | null, method: string, amount: number, now = Date.now()) {
+  return typeof q?.quote_token === 'string' && q.quote_token.trim().length > 0 &&
+    typeof q.expires_at === 'string' && Date.parse(q.expires_at) > now + 5000 &&
+    q.payout_method_id === method && q.amount?.currency === 'usd' &&
+    typeof q.amount.amount === 'string' && /^\d+(?:\.\d{1,2})?$/.test(q.amount.amount) &&
+    amount > 0 && Number(q.amount.amount) === amount;
+}
+
 export type Withdrawal = {
   id: string; status: string; amount: number | string; worker_id: string; requested_at: string
   whop_transfer_id: string | null; whop_payout_id: string | null; recovery_transfer_id: string | null; wallet_restored_at: string | null
@@ -91,8 +102,8 @@ export function whopProvider(call: WhopCall, companyId: string): PayoutProvider 
     findTransfer: async (w, accountId) => { const hit = await search('/transfers', { origin_id: companyId, destination_id: accountId, created_after: since(w) }, mine(w)); return hit ? parseTransfer(hit) : null },
     getTransfer: async id => parseTransfer(await call(`/transfers/${encodeURIComponent(id)}`)),
     createPayout: async (w, accountId, methodId) => {
-      const quote = await call('/payouts/quotes', post(`wdq-${w.id}`, { account_id: accountId, amount: Number(w.amount), currency: 'usd', payout_method_id: methodId })) as { quote_token?: unknown } | null
-      if (typeof quote?.quote_token !== 'string') throw new UnknownResponse('Whop returned no payout quote')
+      const quote = await call('/payouts/quotes', post(`wdq-${w.id}`, { account_id: accountId, amount: Number(w.amount), currency: 'usd', payout_method_id: methodId })) as Parameters<typeof validPayoutQuote>[0]
+      if (!quote || !validPayoutQuote(quote, methodId, Number(w.amount))) throw new UnknownResponse('Invalid or expiring payout quote')
       return parsePayout(await call('/payouts', post(`wdp-${w.id}`, { account_id: accountId, amount: Number(w.amount), currency: 'usd', payout_method_id: methodId, quote_token: quote.quote_token, metadata: { payout_request_id: w.id }, notes: 'FrustFreeOps withdrawal' })))
     },
     findPayout: async (w, accountId) => { const hit = await search('/payouts', { account_id: accountId, created_after: since(w) }, mine(w)); return hit ? parsePayout(hit) : null },

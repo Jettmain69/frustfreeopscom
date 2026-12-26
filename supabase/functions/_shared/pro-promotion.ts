@@ -8,3 +8,14 @@ export function ffo49ProviderError(coupon:Record<string,unknown>,company:string,
  if(now<Date.parse(FFO49_EXPIRY)&&coupon.status!=='active')return 'The FFO49 offer is not active in Whop.';
  return null;
 }
+
+export const PRO_VARIANT = 'plan_qDwTYc6bkczpv';
+
+export function matchesStandardPro(v: Record<string, unknown>, company: string) {
+  return !!company && v?.id === PRO_VARIANT &&
+    (v.account as { id?: string } | null)?.id === company &&
+    (v.product as { id?: string } | null)?.id === 'prod_5MAjNkQY3PqfI' &&
+    v.currency === 'usd' && v.billing_type === 'renewal' && v.billing_period === 30 &&
+    v.initial_price === 97 && v.renewal_price === 97 && (v.trial_period_days === null || v.trial_period_days === 0) &&
+    v.allow_multiple_quantity === false && v.adaptive_pricing_enabled === false;
+}

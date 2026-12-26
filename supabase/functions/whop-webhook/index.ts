@@ -1,5 +1,5 @@
 import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
-import { verifyWhopSignature } from '../_shared/whop-signature.ts'
+import { verifyWhopSignature, webhookRoute } from '../_shared/whop-signature.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
@@ -16,7 +16,10 @@ const Meta = z.object({ kind: z.enum(['task', 'task_post', 'pro', 'payment_metho
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
-  const secret = Deno.env.get('WHOP_WEBHOOK_SECRET')
+  const route = webhookRoute(req.url)
+  if (!route) return json({ error: 'Invalid delivery route' }, 400)
+  const secret = Deno.env.get(route === 'child' ? 'WHOP_CHILD_WEBHOOK_SECRET' : 'WHOP_WEBHOOK_SECRET')
+  if (route === 'child' && secret === Deno.env.get('WHOP_WEBHOOK_SECRET')) return json({ error: 'Separate signing key required' }, 503)
   if (!secret) return json({ error: 'Not configured' }, 503)
   const body = await req.text()
   if (!(await verifyWhopSignature(req, body, secret))) return json({ error: 'Invalid signature' }, 401)
@@ -29,6 +32,8 @@ Deno.serve(async (req) => {
   const companyId = Deno.env.get('WHOP_COMPANY_ID')
   if (!companyId) return json({ error: 'Not configured' }, 503)
   const scope = parsed.data.account_id ?? parsed.data.company_id
+  if (route === 'child' && (!scope || scope === companyId)) return json({ error: 'Child account required' }, 400)
+  if (parsed.data.account_id && parsed.data.company_id && parsed.data.account_id !== parsed.data.company_id) return json({ error: 'Conflicting account identity' }, 400)
   const payoutEvent = type.startsWith('payout.') || type.startsWith('transfer.')
   if (scope !== companyId) {
     if ((!payoutEvent && !ACCOUNT_EVENTS.includes(type)) || !scope) return json({ error: 'Unrecognised production account' }, 400)
