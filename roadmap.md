@@ -1,3 +1,12 @@
+# Current request — Final Whop continuity (26 Dec 2026)
+
+- [x] Audit the existing workflows and current deployed configuration without real transactions.
+- [x] Add durable financial holds, live-earned withdrawal limits, provider settlement/ownership checks, safety-event synchronisation and approved account-linked Pro checkout.
+- [x] Pass 184 tests across 22 financial test files, fix both independent review findings and pass four simulated Pro entry-point browser checks.
+- [x] Deploy six corrected handlers and verify deployed signature checks; produce consolidated continuity and rollback report.
+- [ ] Recorded fixed-task dispute allocations still require explicit financial reconciliation; automated release/refund execution and a Finance hold-review screen are not supplied. Keep these funds blocked, never claim records are transfers.
+- [ ] Provider coupon/webhook evidence, missing permissions, operating-country approval and controlled money testing remain external requirements.
+
 # Current request — Whop production verification (26 Dec 2026)
 
 - [x] Save the verified production WHOP_PRO_PLAN_ID; reverify company/product/plan ownership and redeploy checkout/webhook without changing workflows.
@@ -7,8 +16,9 @@
 - [x] Passed 146 existing regressions; saved the complete dated production verification, controlled-test and rollback report.
 - [ ] Billing key needs Charge payments, Read promo codes and Read disputes; Manage disputes is required only for provider dispute actions. Webhook audit needs Manage webhooks, not Full Access.
 - [ ] Actual FFO49 billing schedule and 37-event webhook configuration/deliveries remain unverified until read access or provider evidence is supplied.
-- [ ] Before transactions: review ignored dispute/identity events, post-approval dispute wallet holds, settlement/reserve eligibility and live worker ownership; confirm Whop account-specific marketplace/country approval.
-- [ ] Account-tagged Pro action wiring requires the owner's approval to replace the deliberately retained direct product-page destination.
+- [x] Correct ignored dispute/identity safety paths, durable post-decision holds and provider eligibility checks in the final continuity request.
+- [x] Owner approved account-tagged Pro actions; both entry points now use the verified live plan.
+- [ ] Real provider event payloads/onboarding and account-specific marketplace/country approval remain unverified.
 - [ ] Controlled live tests wait on the above checks and explicit founder approval. Keep money_enabled=false and historical unpaid work quarantined.
 
 # Current request — Whop production preparation (25 Dec 2026)
@@ -33,7 +43,7 @@
 # Current request — Pro subscription link (25 Dec 2026)
 
 - [x] Point every Pro subscription action button at https://whop.com/frustfreeops/beta-launch-ffo-pro-subscription/.
-- [ ] Live Plan ID is configured; automatic account upgrade still needs an approved account-tagged action instead of the plain link.
+- [x] Live Plan ID configured; owner approved account-tagged actions and both are wired. Actual payment activation waits for authorised live testing.
 
 # Current request — Hourly completion bonus
 

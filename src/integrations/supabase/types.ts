@@ -4612,6 +4612,97 @@ export type Database = {
         }
         Relationships: []
       }
+      whop_financial_hold_events: {
+        Row: {
+          active: boolean
+          id: string
+          reason: string
+          recorded_at: string
+          reference: string
+          reviewed_by: string | null
+          scope: string
+          task_id: string | null
+          worker_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active: boolean
+          id?: string
+          reason: string
+          recorded_at?: string
+          reference: string
+          reviewed_by?: string | null
+          scope?: string
+          task_id?: string | null
+          worker_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          id?: string
+          reason?: string
+          recorded_at?: string
+          reference?: string
+          reviewed_by?: string | null
+          scope?: string
+          task_id?: string | null
+          worker_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whop_financial_hold_events_reference_fkey"
+            columns: ["reference"]
+            isOneToOne: false
+            referencedRelation: "whop_financial_holds"
+            referencedColumns: ["reference"]
+          },
+        ]
+      }
+      whop_financial_holds: {
+        Row: {
+          active: boolean
+          reason: string
+          reference: string
+          scope: string
+          task_id: string | null
+          updated_at: string
+          worker_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          reason: string
+          reference: string
+          scope?: string
+          task_id?: string | null
+          updated_at?: string
+          worker_id?: string | null
+        }
+        Update: {
+          active?: boolean
+          reason?: string
+          reference?: string
+          scope?: string
+          task_id?: string | null
+          updated_at?: string
+          worker_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whop_financial_holds_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whop_financial_holds_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       whop_legacy_profiles: {
         Row: {
           archived_at: string
@@ -5560,6 +5651,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      assert_worker_financial_clearance: {
+        Args: { _worker_id: string }
+        Returns: undefined
       }
       assert_workspace_access: {
         Args: Record<PropertyKey, never>
@@ -7790,6 +7885,10 @@ export type Database = {
         Args: { _created_at: string; _status: string }
         Returns: boolean
       }
+      reconcile_whop_financial_hold: {
+        Args: { _note: string; _reference: string }
+        Returns: undefined
+      }
       record_task_receipt_internal: {
         Args: {
           _amount: number
@@ -7797,6 +7896,10 @@ export type Database = {
           _reference: string
           _task_id: string
         }
+        Returns: undefined
+      }
+      record_whop_company_review: {
+        Args: { _reason: string; _reference: string }
         Returns: undefined
       }
       recurring_occurrence: {
@@ -8811,6 +8914,16 @@ export type Database = {
         Args: { _running: boolean; _task_id: string }
         Returns: undefined
       }
+      set_whop_financial_hold: {
+        Args: {
+          _active: boolean
+          _reason: string
+          _reference: string
+          _task_id: string
+          _worker_id: string
+        }
+        Returns: undefined
+      }
       settle_extra_charge_internal: {
         Args: {
           _amount: number
@@ -9531,6 +9644,10 @@ export type Database = {
         Returns: boolean
       }
       whop_mode: { Args: Record<PropertyKey, never>; Returns: string }
+      worker_available_earned_balance: {
+        Args: { _worker_id: string }
+        Returns: number
+      }
       worker_badges: {
         Args: { _worker_ids: string[] }
         Returns: {
@@ -9619,6 +9736,10 @@ export type Database = {
         }
       }
       worker_directory: { Args: { _sort?: string }; Returns: Json }
+      worker_funding_references: {
+        Args: { _worker_id: string }
+        Returns: string[]
+      }
       worker_payout_verified: { Args: { _user_id: string }; Returns: boolean }
       worker_pro_required: {
         Args: Record<PropertyKey, never>

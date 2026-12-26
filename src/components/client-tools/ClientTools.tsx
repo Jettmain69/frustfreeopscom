@@ -1,5 +1,5 @@
-import { requireLivePayments } from '@/lib/live-payments';
-import { useState } from 'react';
+import { startClientProCheckout } from '@/lib/live-payments';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, BarChart3, CalendarClock, ClipboardList, FileText, History, Heart, Check, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -9,13 +9,14 @@ import { useAuth } from '@/contexts/auth-context';
 import { useClientToolsSummary, useSpending } from '@/hooks/use-client-tools';
 import { money } from '@/lib/currency';
 import { PRO_PRICE_LABEL } from '@/lib/plans';
-import { PRO_CHECKOUT_URL, proBenefits } from '@/lib/pro-upsell';
+import { proBenefits } from '@/lib/pro-upsell';
 
 export function TaskTemplatesButton() {
   const { profile, loading } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const upgrade = async () => { if (!await requireLivePayments()) return; if (PRO_CHECKOUT_URL) window.location.assign(PRO_CHECKOUT_URL); };
+  const pending = useRef(false); const [upgrading, setUpgrading] = useState(false);
+  const upgrade = async () => { if (pending.current) return; pending.current = true; setUpgrading(true); try { const url = await startClientProCheckout(); if (url) window.location.assign(url); } finally { pending.current = false; setUpgrading(false); } };
   return (
     <>
       <Button className="edge-glow" disabled={loading || !profile} onClick={() => {
@@ -35,7 +36,7 @@ export function TaskTemplatesButton() {
             <li key={benefit} className="flex items-start gap-3 text-sm"><Check aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" /><span>{benefit}</span></li>
           ))}</ul>
           <div className="flex flex-wrap gap-3">
-            <Button disabled={!PRO_CHECKOUT_URL} onClick={upgrade}>Upgrade to Pro<ArrowUpRight aria-hidden="true" /></Button>
+            <Button disabled={upgrading} onClick={upgrade}>{upgrading ? 'Opening checkout…' : 'Upgrade to Pro'}<ArrowUpRight aria-hidden="true" /></Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>Not now</Button>
           </div>
         </DialogContent>

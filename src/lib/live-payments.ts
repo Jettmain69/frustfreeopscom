@@ -6,3 +6,15 @@ export async function requireLivePayments(): Promise<boolean> {
   toast.error('Live payments are paused pending founder approval of a controlled production test.');
   return false;
 }
+
+/** Account-tagged checkout; never fall back to the untagged public product page. */
+export async function startClientProCheckout(): Promise<string | null> {
+  if (!await requireLivePayments()) return null;
+  try {
+    const { data, error } = await supabase.functions.invoke('whop-checkout', { body: { kind: 'pro', app_origin: window.location.origin } });
+    if (error || typeof data?.url !== 'string') throw new Error('Checkout unavailable');
+    const url = new URL(data.url);
+    if (url.protocol !== 'https:' || !(url.hostname === 'whop.com' || url.hostname.endsWith('.whop.com'))) throw new Error('Invalid checkout destination');
+    return url.href;
+  } catch { toast.error('Could not start your Client Pro checkout. Please try again.'); return null; }
+}

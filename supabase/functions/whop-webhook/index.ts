@@ -7,6 +7,7 @@ import { whop, whopKey } from '../_shared/whop-payouts.ts'
 import { handlePayoutEvent, payoutStore, whopProvider, StoreError, type Withdrawal } from '../_shared/payout-flow.ts'
 import { WHOP_MODE } from '../_shared/whop-env.ts'
 import { moneyAmount, refundMatches, type RefundRecord, type RefundRequest } from '../_shared/whop-refunds.ts'
+import { ACCOUNT_EVENTS, DISPUTE_EVENTS, isSafetyEvent, handleWhopSafetyEvent } from '../_shared/whop-safety-events.ts'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const Event = z.object({ type: z.string().min(1).max(120), account_id: z.string().optional(), company_id: z.string().optional(), api_version: z.literal('v1').optional(), timestamp: z.string().datetime().optional(), data: z.record(z.unknown()).default({}) })
@@ -30,12 +31,12 @@ Deno.serve(async (req) => {
   const scope = parsed.data.account_id ?? parsed.data.company_id
   const payoutEvent = type.startsWith('payout.') || type.startsWith('transfer.')
   if (scope !== companyId) {
-    if (!payoutEvent || !scope) return json({ error: 'Unrecognised production account' }, 400)
+    if ((!payoutEvent && !ACCOUNT_EVENTS.includes(type)) || !scope) return json({ error: 'Unrecognised production account' }, 400)
     const { data: worker, error } = await admin.from('profiles').select('user_id').eq('whop_account_id',scope).eq('whop_account_environment','live').eq('whop_live_account_confirmed',true).maybeSingle()
     if (error) return json({ error: 'Account lookup failed' }, 500)
     if (!worker) return json({ ignored: true, reason: 'Unknown child account' })
   }
-  const supported = ['payment.succeeded','payment.failed','payment.requires_action','setup_intent.succeeded','payment_method.created','membership.activated','membership.deactivated','membership.updated','membership.went_valid','membership.went_invalid','refund.created','refund.updated','payout.created','payout.updated','payout.reversed','transfer.failed','transfer.completed']
+  const supported = ['payment.succeeded','payment.failed','payment.requires_action','setup_intent.succeeded','payment_method.created','membership.activated','membership.deactivated','membership.updated','membership.cancel_at_period_end_changed','membership.went_valid','membership.went_invalid','refund.created','refund.updated','payout.created','payout.updated','payout.reversed','withdrawal.created','withdrawal.updated','withdrawal.reversed','transfer.failed','transfer.completed',...ACCOUNT_EVENTS,...DISPUTE_EVENTS]
   if (!supported.includes(type)) return json({ ignored: true })
   const eventId = req.headers.get('webhook-id')!
   const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body))), b=>b.toString(16).padStart(2,'0')).join('')
@@ -49,10 +50,17 @@ Deno.serve(async (req) => {
     const { error } = await admin.rpc('finish_whop_event',{_id:eventId,_ok:status>=200 && status<300})
     return error ? json({error:'Could not finish event'},500) : json(value,status)
   }
+  if (isSafetyEvent(type)) {
+    try { const result = await handleWhopSafetyEvent(type, data, scope!, companyId, admin as unknown as Parameters<typeof handleWhopSafetyEvent>[4], whop, Deno.env.get('WHOP_API_KEY'), whopKey()); return done(result.body, result.status); }
+    catch { return done({ error: 'Provider safety update requires retry or financial review' }, 503); }
+  }
   const locked = await liveMoneyError(admin)
   if (locked) return done({ error: locked },503)
   if (['refund.created', 'refund.updated'].includes(type)) {
-    const refund = data as unknown as RefundRecord
+    const billingKey = Deno.env.get('WHOP_API_KEY');
+    if (!billingKey || typeof data.id !== 'string' || !/^rf_[A-Za-z0-9]+$/.test(data.id)) return done({ error: 'Refund reference requires verification' }, 400);
+    let refund: RefundRecord;
+    try { refund = await whop(`/refunds/${encodeURIComponent(data.id)}`, billingKey) as RefundRecord; } catch { return done({ error: 'Authoritative refund lookup requires retry' }, 503); }
     const requestId = refund.metadata?.refund_request_id
     if (typeof requestId !== 'string') return done({ ignored: true })
     const { data: request, error } = await admin.from('task_refunds').select('id,payment_id,amount,status,financial_environment').eq('id', requestId).maybeSingle()
@@ -63,13 +71,13 @@ Deno.serve(async (req) => {
     const { error: confirmError } = await admin.rpc('finish_task_refund_internal', { _id: request.id, _payment_id: request.payment_id, _currency: 'usd', _refunded_amount: refund.status === 'succeeded' ? Number(request.amount) : 0, _error: failure })
     return confirmError ? done({ error: 'Could not confirm refund' }, 500) : done({ ok: true })
   }
-  if (['payout.created', 'payout.updated', 'payout.reversed', 'transfer.failed', 'transfer.completed'].includes(type)) {
+  if (['payout.created', 'payout.updated', 'payout.reversed', 'withdrawal.created', 'withdrawal.updated', 'withdrawal.reversed', 'transfer.failed', 'transfer.completed'].includes(type)) {
     // Every rule (permitted status changes, duplicates, late reversals, recovery before any wallet return) lives in payout-flow.ts.
     const key = whopKey(), companyId = Deno.env.get('WHOP_COMPANY_ID')
     if (!key || !companyId) return done({ error: 'Not configured' }, 503)
     const cols = 'id,status,amount,worker_id,requested_at,whop_transfer_id,whop_payout_id,recovery_transfer_id,wallet_restored_at,financial_environment'
     try {
-      const result = await handlePayoutEvent(type, data, {
+      const result = await handlePayoutEvent(type.replace(/^withdrawal\./, 'payout.'), data, {
         provider: whopProvider((path, init) => whop(path, key, init), companyId),
         store: payoutStore((fn, args) => admin.rpc(fn, args)),
         find: async by => {
@@ -92,6 +100,12 @@ Deno.serve(async (req) => {
       console.error('payout event', type, e instanceof Error ? e.message : 'failed')
       return done({ error: 'Could not update withdrawal' }, 500)
     }
+  }
+  if (type.startsWith('membership.')) {
+    const billingKey = Deno.env.get('WHOP_API_KEY');
+    if (!billingKey || typeof data.id !== 'string' || !/^mem_[A-Za-z0-9]+$/.test(data.id)) return done({ error: 'Membership reference requires verification' }, 400);
+    try { const current = await whop(`/memberships/${encodeURIComponent(data.id)}`, billingKey); data.metadata = current.metadata; }
+    catch { return done({ error: 'Authoritative membership lookup requires retry' }, 503); }
   }
   const meta = Meta.safeParse(data.metadata ?? (data.checkout_configuration as Record<string, unknown> | undefined)?.metadata ?? (data.membership as Record<string, unknown> | undefined)?.metadata)
   if (!meta.success) return done({ ignored: true })

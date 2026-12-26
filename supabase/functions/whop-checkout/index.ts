@@ -76,6 +76,11 @@ Deno.serve(async (req) => {
       // Setup-mode checkout saves the client's card without charging it.
       payload = { account_id: companyId, mode: 'setup', currency: 'usd', metadata: { kind: 'payment_method', user_id: userId }, redirect_url: `${origin}/dashboard?payment_method=1` }
     } else {
+      const { data: activeRole, error: roleError } = await safety.rpc('active_role', { _user_id: userId });
+      if (roleError || activeRole !== 'client') return json({ error: 'Client Pro subscriptions are for client accounts only.' }, 403);
+      const { data: profile, error: profileError } = await userClient.from('profiles').select('plan,whop_membership_id').eq('user_id', userId).single();
+      if (profileError) return json({ error: 'Your subscription status could not be checked.' }, 503);
+      if (profile.plan === 'pro' || profile.whop_membership_id) return json({ error: 'Manage your existing subscription in Settings instead of starting another.' }, 409);
       if (!PRO_PLAN_ID || !/^plan_[A-Za-z0-9]+$/.test(PRO_PLAN_ID)) return json({ error: 'The live Client Pro plan ID has not been verified.' }, 503);
       payload = { account_id: companyId, variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
     }

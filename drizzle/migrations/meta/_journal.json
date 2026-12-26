@@ -1226,6 +1226,27 @@
       "when": 1798229155054,
       "tag": "0174_whop_live_settlement_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1798266751399,
+      "tag": "0175_whop_financial_clearance",
+      "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1798267153874,
+      "tag": "0176_whop_private_financial_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1798267271911,
+      "tag": "0177_whop_hold_review_scope",
+      "breakpoints": true
     }
   ]
 }

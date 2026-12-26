@@ -3,6 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { WHOP_API_BASE, WHOP_MODE } from '../_shared/whop-env.ts'
+import { accountOwnershipError } from '../_shared/whop-clearance.ts'
 
 const WHOP = WHOP_API_BASE
 const Body = z.object({ user_id: z.string().uuid(), email: z.string().email().max(255), action: z.enum(['start', 'status']).default('start'), app_origin: z.string().url().optional() })
@@ -44,18 +45,20 @@ Deno.serve(async (req) => {
       const account = await whop('/accounts', key, { method: 'POST', headers: { 'Idempotency-Key': `${WHOP_MODE}-${role.role}-${user_id}` }, body: JSON.stringify({ email, external_id: user_id }) })
       if (typeof account.id !== "string" || !/^biz_[A-Za-z0-9]+$/.test(account.id)) throw new Error("Whop did not return a payout account.")
       accountId = account.id
-      const saved = await admin.from('profiles').update({ whop_account_id: accountId, whop_account_environment: WHOP_MODE, whop_live_account_confirmed: true, whop_verification_status: 'not_started', identity_verification_status: 'unverified' }).eq('user_id', user_id)
+      const saved = await admin.from('profiles').update({ whop_account_id: accountId, whop_account_environment: WHOP_MODE, whop_live_account_confirmed: false, whop_verification_status: 'not_started', identity_verification_status: 'unverified' }).eq('user_id', user_id)
       if (saved.error) throw saved.error
     }
     if (!accountId) return json({ error: "Payout account is unavailable." }, 502)
     const account = await whop(`/accounts/${encodeURIComponent(accountId)}`, key)
     const companyId = Deno.env.get('WHOP_COMPANY_ID')
-    if (!companyId || (account.parent_account?.id ?? account.parent_account_id) !== companyId || account.external_id !== user_id) return json({ error: 'Whop payout account ownership could not be verified.' }, 409)
+    if (!companyId || accountOwnershipError(account, accountId, companyId, user_id)) return json({ error: 'Whop payout account ownership could not be verified.' }, 409)
     const individual = account.verification?.individual
     const raw = typeof individual === 'string' ? individual : individual?.status ?? 'not_started'
     const status = STATUSES.includes(raw) ? raw : 'pending'
-    const { error: syncError } = await admin.from('profiles').update({ whop_verification_status: status, whop_verified_at: status === 'approved' ? new Date().toISOString() : null, identity_verification_status: status === 'approved' ? 'verified' : 'unverified' }).eq('user_id', user_id)
+    const { error: syncError } = await admin.from('profiles').update({ whop_live_account_confirmed: true, whop_verification_status: status, whop_verified_at: status === 'approved' ? new Date().toISOString() : null, identity_verification_status: status === 'approved' ? 'verified' : 'unverified' }).eq('user_id', user_id)
     if (syncError) throw syncError
+    const { error: holdError } = await admin.rpc('set_whop_financial_hold', { _reference: `account:${accountId}`, _worker_id: user_id, _task_id: null, _active: account.status !== 'active' || account.payouts_enabled !== true, _reason: 'Authoritative Whop account payout restrictions' });
+    if (holdError) throw holdError;
     if (action === 'status' || status === 'approved') return json({ status, verified: status === 'approved' })
     const allowed = ['https://frustfreeops.com', 'https://www.frustfreeops.com', 'https://frustfreeopscom.lovable.app']
     const origin = app_origin && (allowed.includes(app_origin) || /^https:\/\/[a-z0-9-]+\.lovable\.app$/.test(app_origin) || false) ? app_origin : allowed[0]

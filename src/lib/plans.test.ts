@@ -14,10 +14,10 @@ it('sets regular Client Pro to $97 a month without an automatic introductory dis
 import { workerHasFullAccess } from './plans';
 import { proBenefits, PRO_CHECKOUT_URL } from './pro-upsell';
 import { readFileSync } from 'node:fs';
-it('sends every Pro subscription button to the Whop Pro page', () => {
+it('preserves the product page but starts account-linked checkout from every subscription action', () => {
   expect(PRO_CHECKOUT_URL).toBe('https://whop.com/frustfreeops/beta-launch-ffo-pro-subscription/');
   for (const file of ['../components/ProUpgradeButton.tsx', '../components/client-tools/ClientTools.tsx']) {
-    expect(readFileSync(new URL(file, import.meta.url), 'utf8')).toContain('PRO_CHECKOUT_URL');
+    expect(readFileSync(new URL(file, import.meta.url), 'utf8')).toContain('startClientProCheckout');
   }
 });
 it('gives every worker the full task board while Worker Pro is paused', () => {

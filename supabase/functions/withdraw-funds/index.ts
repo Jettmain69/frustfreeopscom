@@ -6,6 +6,8 @@ import { z } from 'npm:zod@3'
 import { WHOP_MODE } from '../_shared/whop-env.ts'
 import { whop, whopKey, pickPayoutMethod, type PayoutMethod } from '../_shared/whop-payouts.ts'
 import { payoutStore, sendWithdrawal, whopProvider, type Withdrawal } from '../_shared/payout-flow.ts'
+import { accountOwnershipError, workerAccountError } from '../_shared/whop-clearance.ts'
+import { workerFundingError } from '../_shared/worker-funding.ts'
 
 const Body = z.object({ amount: z.number().min(10).max(1_000_000).multipleOf(0.01), app_origin: z.string().url().optional() })
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -32,12 +34,19 @@ Deno.serve(async (req) => {
   if (!key || !companyId) return json({ error: 'Withdrawals are not configured yet.' }, 503)
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
 
-  const { data: profile, error: profileError } = await admin.from('profiles').select('whop_account_id, whop_account_environment').eq('user_id', userId).maybeSingle()
+  const { data: profile, error: profileError } = await admin.from('profiles').select('whop_account_id, whop_account_environment,whop_live_account_confirmed').eq('user_id', userId).maybeSingle()
   if (profileError) return json({ error: 'Your payout details could not be read. Please try again.' }, 500)
-  const accountId = profile?.whop_account_environment === WHOP_MODE ? profile.whop_account_id : null
+  const accountId = profile?.whop_account_environment === WHOP_MODE && profile.whop_live_account_confirmed ? profile.whop_account_id : null
   if (!accountId) return json({ error: 'Complete payout verification before withdrawing.' }, 400)
 
   try {
+    const account = await whop(`/accounts/${encodeURIComponent(accountId)}`, key);
+    const accountError = accountOwnershipError(account, accountId, companyId, userId) ?? workerAccountError(account);
+    if (accountError) return json({ error: accountError }, 409);
+    const billingKey = Deno.env.get('WHOP_API_KEY');
+    if (!billingKey) return json({ error: 'Live funding checks are not configured.' }, 503);
+    const fundingError = await workerFundingError(admin, userId, companyId, amount, id => whop(`/payments/${encodeURIComponent(id)}`, billingKey), () => whop(`/accounts/${encodeURIComponent(companyId)}`, key));
+    if (fundingError) return json({ error: fundingError }, 409);
     // 1. A bank account / payout method must be linked on Whop first.
     const methods = await whop(`/payouts/methods?account_id=${encodeURIComponent(accountId)}&first=50`, key)
     const method = pickPayoutMethod((methods.data ?? []) as PayoutMethod[])
@@ -50,6 +59,9 @@ Deno.serve(async (req) => {
     // 2. Reserve the amount (checks $10 minimum, verification and balance).
     const { data: request, error: reserveError } = await userClient.rpc('request_withdrawal', { _amount: amount })
     if (reserveError || !request) return json({ error: reserveError?.message ?? 'Could not start withdrawal' }, 400)
+    // Recheck after reservation. A restriction discovered now keeps the reservation for finance review.
+    const recheck = await workerFundingError(admin, userId, companyId, amount, id => whop(`/payments/${encodeURIComponent(id)}`, billingKey), () => whop(`/accounts/${encodeURIComponent(companyId)}`, key));
+    if (recheck) { const { error } = await admin.rpc('payout_flag_internal', { _id: request.id, _reason: recheck, _provider_status: 'eligibility:restricted' }); return json({ error: error ? 'Withdrawal needs financial review.' : recheck }, 409); }
     // 3–4. Transfer to the worker's Whop account, then the bank payout. The reservation is released only when Whop
     // confirms nothing moved; an unknown outcome keeps it reserved and goes to finance review (see payout-flow.ts).
     const result = await sendWithdrawal(request as Withdrawal, accountId, method.id, whopProvider((path, init) => whop(path, key, init), companyId), payoutStore((fn, args) => admin.rpc(fn, args)), m => console.error(m))
