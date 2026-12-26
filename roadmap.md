@@ -1,3 +1,13 @@
+# Current request — Final production readiness (26 Dec 2026)
+
+- [ ] Extend FFO49 to 1 March 2027 00:00 IST; verify existing provider coupon without duplication.
+- [ ] Reverify updated permissions, webhook access and provider readiness.
+- [ ] Add durable authenticated locked-webhook inbox with manual-only processing.
+- [ ] Add Finance hold/dispute inspection and locked, step-up protected settlement with isolated tests.
+- [ ] Run targeted regressions, compilation, independent review and browser checks; deliver consolidated report.
+- [ ] Genuine webhook delivery, provider coupon expiry correction and account-specific approval wait on provider/founder.
+- [ ] Real money testing waits on explicit founder approval; money_enabled stays false.
+
 # Current request — Final Whop continuity (26 Dec 2026)
 
 - [x] Audit the existing workflows and current deployed configuration without real transactions.

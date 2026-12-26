@@ -27,16 +27,17 @@ describe.skipIf(!process.env.SUPABASE_DB_URL)('deployed wallet rules', () => {
  it('reserves withdrawals under a profile lock and rejects overdrafts', async () => read(async sql => {
   const [fn] = await sql`select pg_get_functiondef('public.request_withdrawal(numeric)'::regprocedure) as definition`;
   expect(fn.definition).toContain('FOR UPDATE');
-  expect(fn.definition).toContain('_amount > p.wallet_balance');
+  expect(fn.definition).toMatch(/_amount\s*>\s*p\.wallet_balance/);
   expect(fn.definition).toContain('wallet_balance=wallet_balance-_amount');
-  expect(fn.definition).toContain('_amount < 10');
-  expect(fn.definition).toContain('_amount <> round(_amount,2)');
+  expect(fn.definition).toMatch(/_amount\s*<\s*10/);
+  expect(fn.definition).toMatch(/_amount\s*<>\s*round\(_amount,2\)/);
  }));
  it('restricts wallet writes to checked functions', async () => read(async sql => {
   const rows = await sql`select c.relname,has_table_privilege('authenticated',c.oid,'SELECT') as can_read,has_table_privilege('authenticated',c.oid,'INSERT') as can_insert,has_table_privilege('authenticated',c.oid,'UPDATE') as can_update,has_table_privilege('authenticated',c.oid,'DELETE') as can_delete from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relname in ('earnings_ledger','payout_requests')`;
   expect(rows).toHaveLength(2);
   expect(rows.every(r => r.can_read && !r.can_insert && !r.can_update && !r.can_delete)).toBe(true);
-  const profilePolicies = await sql`select cmd from pg_policies where schemaname='public' and tablename='profiles'`;
+  // Restrictive session policies only narrow access; they cannot grant browser writes.
+  const profilePolicies = await sql`select cmd from pg_policies where schemaname='public' and tablename='profiles' and permissive='PERMISSIVE' and roles && ARRAY['authenticated','public']::name[]`;
   expect(profilePolicies.map(r => r.cmd)).toEqual(['SELECT']);
   const [gone] = await sql`select to_regprocedure('public.admin_mark_payout_paid(uuid)') as fn`;
   expect(gone.fn).toBeNull();

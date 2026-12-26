@@ -1247,6 +1247,48 @@
       "when": 1798267271911,
       "tag": "0177_whop_hold_review_scope",
       "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1798270538891,
+      "tag": "0178_production_readiness_finance_inbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 179,
+      "version": "7",
+      "when": 1798270644111,
+      "tag": "0179_production_settlement_safety",
+      "breakpoints": true
+    },
+    {
+      "idx": 180,
+      "version": "7",
+      "when": 1798270803469,
+      "tag": "0180_production_settlement_final_liability_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 181,
+      "version": "7",
+      "when": 1798270965009,
+      "tag": "0181_production_dispute_lookup_resume",
+      "breakpoints": true
+    },
+    {
+      "idx": 182,
+      "version": "7",
+      "when": 1798271057009,
+      "tag": "0182_production_private_financial_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 183,
+      "version": "7",
+      "when": 1798271139026,
+      "tag": "0183_production_project_funding_obligations",
+      "breakpoints": true
     }
   ]
 }

@@ -40,6 +40,14 @@ Deno.serve(async (req) => {
   if (!supported.includes(type)) return json({ ignored: true })
   const eventId = req.headers.get('webhook-id')!
   const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(body))), b=>b.toString(16).padStart(2,'0')).join('')
+  // Queued events are never replayed by a retry or by opening the money gate.
+  const { data: queued, error: inboxError } = await admin.from('whop_webhook_inbox').select('body_hash').eq('event_id', eventId).maybeSingle()
+  if (inboxError) return json({ error: 'Could not inspect durable inbox' }, 500)
+  if (queued) return queued.body_hash === digest ? json({ queued: true, manual_review: true, duplicate: true }) : json({ error: 'Event identity conflict' }, 409)
+  if (!isSafetyEvent(type) && await liveMoneyError(admin)) {
+    const { error } = await admin.rpc('queue_whop_event', { _id: eventId, _type: type, _hash: digest, _payload: parsed.data, _timestamp: parsed.data.timestamp ?? null })
+    return error ? json({ error: 'Could not preserve authenticated event' }, 500) : json({ queued: true, manual_review: true })
+  }
   const { data: claimed, error: claimError } = await admin.rpc('claim_whop_event',{ _id:eventId,_type:type,_timestamp:parsed.data.timestamp ?? null,_hash:digest })
   if (claimError) return json({ error: 'Could not claim event' }, 500)
   if (!claimed) {

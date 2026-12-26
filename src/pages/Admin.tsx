@@ -29,6 +29,7 @@ import { TASK_STATUSES, money, timestamp } from '@/lib/disputes';
 import type { AdminTask } from '@/lib/disputes';
 import { AdminPayouts } from '@/components/wallet/AdminPayouts';
 import { FinanceReconciliation } from '@/components/wallet/FinanceReconciliation';
+import { FinancialHolds } from '@/components/wallet/FinancialHolds';
 import { canReconcilePayouts } from '@/lib/payouts';
 import { FlaggedMessages } from '@/components/tasks/FlaggedMessages';
 import { AdminUsers } from '@/components/admin/AdminUsers';
@@ -183,6 +184,7 @@ export default function Admin() {
     payouts: canReconcilePayouts(teamRole) ? <Views views={[
       { id: 'all', label: 'All withdrawals', content: <AdminPayouts /> },
       { id: 'reconciliation', label: 'Reconciliation', content: <FinanceReconciliation /> },
+      { id: 'holds', label: 'Financial holds', content: <FinancialHolds /> },
     ]} /> : <AdminPayouts />,
     waitlist: <AdminWaitlist />,
     support: <div><div className="flex justify-end"><Link to="/admin/suggestions" className="text-sm font-medium text-primary hover:underline">View Suggestion Box →</Link></div><SupportTickets /></div>,

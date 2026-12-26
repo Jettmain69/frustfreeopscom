@@ -24,7 +24,7 @@ export async function whopRequest(key: string, path: string, init: RequestInit =
   }
   return await response.json();
 }
-async function findRefund(key: string, request: RefundRequest, fetcher: typeof fetch) {
+export async function findRefund(key: string, request: RefundRequest, fetcher: typeof fetch) {
   let cursor: string | undefined;
   for (let page = 0; page < 20; page++) {
     const query = new URLSearchParams({ payment_id: request.payment_id, first: '100' });

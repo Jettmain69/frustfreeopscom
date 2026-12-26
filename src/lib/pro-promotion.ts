@@ -4,7 +4,8 @@ export const PRO_PROMOTION = {
   discountedMonths: 3,
   renewalAmountUsd: 97,
   startsAt: '2026-12-02T10:19:12Z',
-  endsAt: '2027-01-01T10:19:12Z',
+  endsAt: '2027-02-28T18:30:00Z',
+  expiryLabel: '1 March 2027 at 00:00 IST',
 } as const;
 
 export function isProPromotionActive(now = Date.now()): boolean {

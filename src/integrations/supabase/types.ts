@@ -684,6 +684,145 @@ export type Database = {
           },
         ]
       }
+      dispute_settlement_events: {
+        Row: {
+          actor: string | null
+          created_at: string
+          id: string
+          note: string
+          provider_reference: string | null
+          settlement_id: string
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor?: string | null
+          created_at?: string
+          id?: string
+          note: string
+          provider_reference?: string | null
+          settlement_id: string
+          state: string
+        }
+        Update: {
+          actor?: string | null
+          created_at?: string
+          id?: string
+          note?: string
+          provider_reference?: string | null
+          settlement_id?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispute_settlement_events_settlement_id_fkey"
+            columns: ["settlement_id"]
+            isOneToOne: false
+            referencedRelation: "dispute_settlements"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      dispute_settlements: {
+        Row: {
+          approved_at: string
+          approved_by: string
+          client_refund: number
+          credit_delta: number
+          id: string
+          note: string
+          payment_id: string
+          provider_refund_id: string | null
+          refund_delta: number
+          refund_id: string | null
+          resolution_id: string
+          settled_at: string | null
+          state: string
+          task_id: string
+          worker_fee: number
+          worker_gross: number
+          worker_id: string
+          worker_net: number
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string
+          approved_by: string
+          client_refund: number
+          credit_delta: number
+          id?: string
+          note: string
+          payment_id: string
+          provider_refund_id?: string | null
+          refund_delta: number
+          refund_id?: string | null
+          resolution_id: string
+          settled_at?: string | null
+          state?: string
+          task_id: string
+          worker_fee: number
+          worker_gross: number
+          worker_id: string
+          worker_net: number
+        }
+        Update: {
+          approved_at?: string
+          approved_by?: string
+          client_refund?: number
+          credit_delta?: number
+          id?: string
+          note?: string
+          payment_id?: string
+          provider_refund_id?: string | null
+          refund_delta?: number
+          refund_id?: string | null
+          resolution_id?: string
+          settled_at?: string | null
+          state?: string
+          task_id?: string
+          worker_fee?: number
+          worker_gross?: number
+          worker_id?: string
+          worker_net?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dispute_settlements_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "dispute_settlements_refund_id_fkey"
+            columns: ["refund_id"]
+            isOneToOne: false
+            referencedRelation: "task_refunds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispute_settlements_resolution_id_fkey"
+            columns: ["resolution_id"]
+            isOneToOne: true
+            referencedRelation: "dispute_resolutions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispute_settlements_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "dispute_settlements_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       dto_waitlist: {
         Row: {
           can_work_on: string
@@ -4772,6 +4911,37 @@ export type Database = {
         }
         Relationships: []
       }
+      whop_webhook_inbox: {
+        Row: {
+          body_hash: string
+          event_id: string
+          event_timestamp: string | null
+          event_type: string
+          payload: NonNullable<Json>
+          received_at: string
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_hash: string
+          event_id: string
+          event_timestamp?: string | null
+          event_type: string
+          payload: NonNullable<Json>
+          received_at?: string
+          state?: string
+        }
+        Update: {
+          body_hash?: string
+          event_id?: string
+          event_timestamp?: string | null
+          event_type?: string
+          payload?: NonNullable<Json>
+          received_at?: string
+          state?: string
+        }
+        Relationships: []
+      }
       worker_monthly_task_access: {
         Row: {
           created_at: string
@@ -4993,6 +5163,7 @@ export type Database = {
       admin_direct_threads: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_dto_waitlist: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_feature_flags: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_financial_holds: { Args: { _page?: number }; Returns: Json }
       admin_flagged_messages: { Args: { _page?: number }; Returns: Json }
       admin_founding_audit: { Args: { _user: string }; Returns: Json }
       admin_founding_backfill_preview: {
@@ -5496,6 +5667,10 @@ export type Database = {
         Args: { _comment?: string; _task_id: string; _would_rehire: boolean }
         Returns: undefined
       }
+      approve_dispute_settlement: {
+        Args: { _note: string; _task_id: string }
+        Returns: string
+      }
       approve_hourly_hours: {
         Args: { _task_id: string }
         Returns: {
@@ -5652,6 +5827,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      assert_finance_step_up: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       assert_worker_financial_clearance: {
         Args: { _worker_id: string }
         Returns: undefined
@@ -5664,6 +5843,35 @@ export type Database = {
         Args: { _post_id: string; _task_id: string }
         Returns: string
       }
+      authorize_dispute_settlement_resume: {
+        Args: { _id: string; _note: string }
+        Returns: {
+          approved_at: string
+          approved_by: string
+          client_refund: number
+          credit_delta: number
+          id: string
+          note: string
+          payment_id: string
+          provider_refund_id: string | null
+          refund_delta: number
+          refund_id: string | null
+          resolution_id: string
+          settled_at: string | null
+          state: string
+          task_id: string
+          worker_fee: number
+          worker_gross: number
+          worker_id: string
+          worker_net: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dispute_settlements"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       auto_approve_overdue_submissions: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -5675,6 +5883,35 @@ export type Database = {
       award_founding_membership_if_eligible: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      begin_dispute_settlement_internal: {
+        Args: { _actor: string; _id: string }
+        Returns: {
+          approved_at: string
+          approved_by: string
+          client_refund: number
+          credit_delta: number
+          id: string
+          note: string
+          payment_id: string
+          provider_refund_id: string | null
+          refund_delta: number
+          refund_id: string | null
+          resolution_id: string
+          settled_at: string | null
+          state: string
+          task_id: string
+          worker_fee: number
+          worker_gross: number
+          worker_id: string
+          worker_net: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "dispute_settlements"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       begin_hourly_charge_internal: {
         Args: { _client_id: string; _task_id: string }
@@ -5723,6 +5960,10 @@ export type Database = {
       }
       check_request_access: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      claim_dispute_refund_attempt: {
+        Args: { _id: string }
         Returns: undefined
       }
       claim_pro_upsell: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -6134,6 +6375,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      confirm_dispute_refund_internal: {
+        Args: { _id: string; _reference: string }
+        Returns: undefined
       }
       confirm_payment_method_internal: {
         Args: { _on_file: boolean; _user_id: string }
@@ -6701,6 +6946,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      dispute_settlement_quote: { Args: { _task_id: string }; Returns: Json }
       dispute_window: { Args: Record<PropertyKey, never>; Returns: string }
       email_copy_recipient: {
         Args: { _new: Json; _old: Json; _op: string; _src: string }
@@ -6726,9 +6972,18 @@ export type Database = {
         Returns: boolean
       }
       feature_enabled: { Args: { _key: string }; Returns: boolean }
+      ffo49_config: { Args: Record<PropertyKey, never>; Returns: Json }
       financial_record_is_live: {
         Args: { _id: string; _table: string }
         Returns: boolean
+      }
+      finish_dispute_settlement_checked: {
+        Args: { _available_usd: number; _id: string; _refund_reference: string }
+        Returns: undefined
+      }
+      finish_dispute_settlement_internal: {
+        Args: { _id: string; _refund_reference?: string }
+        Returns: undefined
       }
       finish_task_refund_internal: {
         Args: {
@@ -6966,6 +7221,10 @@ export type Database = {
       link_client_task_draft: {
         Args: { _id: string; _post_id?: string; _task_id?: string }
         Returns: undefined
+      }
+      live_financial_liability: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       live_money_enabled: { Args: Record<PropertyKey, never>; Returns: boolean }
       lock_task: {
@@ -7879,6 +8138,16 @@ export type Database = {
       public_journey: { Args: { _id: string }; Returns: Json }
       public_text: { Args: { _max: number; _t: string }; Returns: string }
       public_worker_rating: { Args: { _worker_id: string }; Returns: number }
+      queue_whop_event: {
+        Args: {
+          _hash: string
+          _id: string
+          _payload: Json
+          _timestamp: string
+          _type: string
+        }
+        Returns: undefined
+      }
       quote_access: { Args: { _user_id: string }; Returns: boolean }
       quote_center: { Args: Record<PropertyKey, never>; Returns: Json }
       rating_is_visible: {
@@ -9015,6 +9284,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      settlement_funding_liability: {
+        Args: { _task_id: string }
+        Returns: number
       }
       start_client_draft_post: {
         Args: { _configuration: Json; _draft_id: string; _worker_id?: string }
