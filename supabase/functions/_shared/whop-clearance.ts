@@ -22,3 +22,22 @@ export function membershipOwnershipError(m: Record<string, unknown>, companyId: 
   const account = m.account as { id?: string } | undefined, variant = m.variant as { id?: string } | undefined, plan = m.plan as { id?: string } | undefined, metadata = m.metadata as Record<string, unknown> | undefined;
   return (m.account_id ?? account?.id) === companyId && (m.variant_id ?? variant?.id ?? plan?.id) === planId && metadata?.kind === 'pro' && metadata?.user_id === userId ? null : 'Subscription ownership or plan mismatch';
 }
+// A saved live reference is a recovery candidate, never proof of ownership.
+// A missing/failed GET must not be interpreted as permission to create a replacement.
+export async function recoverWorkerAccount(
+  profile: { whop_account_environment: string | null; whop_account_id: string | null; whop_sandbox_account_id: string | null },
+  company: string, worker: string, lookup: (id: string) => Promise<WhopAccount>,
+) {
+  const id = profile.whop_account_id;
+  if (!id) return null;
+  if (profile.whop_account_environment === 'sandbox' && profile.whop_sandbox_account_id === id) return null;
+  if (profile.whop_account_environment !== 'live' || profile.whop_sandbox_account_id === id ||
+      !/^biz_[A-Za-z0-9]+$/.test(id) || !company || id === company) {
+    throw new Error('Payout account reference requires verification');
+  }
+  const account = await lookup(id);
+  if (!account || accountOwnershipError(account, id, company, worker)) {
+    throw new Error('Payout account ownership mismatch');
+  }
+  return account;
+}

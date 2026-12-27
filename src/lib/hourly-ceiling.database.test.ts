@@ -4,7 +4,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 
 const client = '11111111-1111-4111-8111-111111111111';
 let db: PGlite;
-const read = (file: string) => readFileSync(`drizzle/migrations/${file}`, 'utf8');
+const read = (file: string) => readFileSync(`drizzle/migrations/${file}`, 'utf8').replace(/\r\n/g, '\n');
 const post = (hours: number, rate = 4) => db.query<{ t: { max_hours: number; price: number } }>(
   "SELECT to_jsonb(public.post_hourly_task('Research','Research project','Research',$1,$2,now()+interval '1 day')) AS t", [rate, hours]);
 

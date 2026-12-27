@@ -1,3 +1,4 @@
+import { refundHookReady } from '../_shared/whop-signature.ts'
 import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
@@ -27,17 +28,16 @@ Deno.serve(async (req) => {
     const { data: owner, error } = await admin.from('platform_owner').select('user_id').eq('singleton', true).maybeSingle();
     if (error || owner?.user_id !== claims.claims.sub) return json({ error: 'Only the primary owner can configure refunds.' }, 403);
     try {
-      // Verify access without moving money, then extend the existing webhook without replacing its signing secret.
+      // Listing hooks requires management rights. Keep those off the billing key.
+      const auditKey = Deno.env.get('WHOP_WEBHOOK_ADMIN_API_KEY');
+      if (!auditKey || auditKey === key) return json({ error: 'Verify webhook settings in Whop or configure a separate webhook audit key.' }, 503);
       await whopRequest(key, '/refunds?first=1');
       const query = new URLSearchParams({ account_id: company, first: '100' });
-      const result = await whopRequest(key, `/webhooks?${query}`);
+      const result = await whopRequest(auditKey, `/webhooks?${query}`);
       const endpoint = `${url.replace(/\/$/, '')}/functions/v1/whop-webhook`;
       const hooks = Array.isArray(result.data) ? result.data.filter((hook: { url: string }) => hook.url === endpoint) : [];
-      if (!hooks.length) return json({ error: 'The existing Whop webhook was not found. Enable refund.created and refund.updated on your Whop webhook.' }, 409);
-      for (const hook of hooks) {
-        if (!hook.enabled) throw new Error('The Whop webhook is disabled. Enable it in Whop before using automatic refunds.');
-        const events = [...new Set([...(Array.isArray(hook.events) ? hook.events : []), 'refund.created', 'refund.updated'])];
-        if (events.length !== hook.events?.length) return json({ error: 'Enable refund.created and refund.updated in your live Whop webhook. No webhook was changed.' }, 409);
+      if (result.page_info?.has_next_page || hooks.length !== 1 || !refundHookReady(hooks[0], company)) {
+        return json({ error: 'Verify one enabled parent webhook with the pinned version and both refund events. No settings changed.' }, 409);
       }
       return json({ ready: true, refund_events: ['refund.created', 'refund.updated'] });
     } catch (e) { return json({ error: e instanceof Error ? e.message : 'Whop refund setup could not be checked.' }, 502); }

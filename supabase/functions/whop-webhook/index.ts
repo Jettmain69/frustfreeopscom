@@ -1,5 +1,7 @@
+import { matchesProPayment, membershipPlan, proAccess } from '../_shared/pro-promotion.ts'
+import { membershipOwnershipError } from '../_shared/whop-clearance.ts'
 import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
-import { verifyWhopSignature } from '../_shared/whop-signature.ts'
+import { verifyWhopSignature, webhookRoute } from '../_shared/whop-signature.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
@@ -16,7 +18,10 @@ const Meta = z.object({ kind: z.enum(['task', 'task_post', 'pro', 'payment_metho
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
-  const secret = Deno.env.get('WHOP_WEBHOOK_SECRET')
+  const route = webhookRoute(req.url)
+  if (!route) return json({ error: 'Invalid delivery route' }, 400)
+  const secret = Deno.env.get(route === 'child' ? 'WHOP_CHILD_WEBHOOK_SECRET' : 'WHOP_WEBHOOK_SECRET')
+  if (route === 'child' && secret === Deno.env.get('WHOP_WEBHOOK_SECRET')) return json({ error: 'Separate signing key required' }, 503)
   if (!secret) return json({ error: 'Not configured' }, 503)
   const body = await req.text()
   if (!(await verifyWhopSignature(req, body, secret))) return json({ error: 'Invalid signature' }, 401)
@@ -29,6 +34,8 @@ Deno.serve(async (req) => {
   const companyId = Deno.env.get('WHOP_COMPANY_ID')
   if (!companyId) return json({ error: 'Not configured' }, 503)
   const scope = parsed.data.account_id ?? parsed.data.company_id
+  if (route === 'child' && (!scope || scope === companyId)) return json({ error: 'Child account required' }, 400)
+  if (parsed.data.account_id && parsed.data.company_id && parsed.data.account_id !== parsed.data.company_id) return json({ error: 'Conflicting account identity' }, 400)
   const payoutEvent = type.startsWith('payout.') || type.startsWith('transfer.')
   if (scope !== companyId) {
     if ((!payoutEvent && !ACCOUNT_EVENTS.includes(type)) || !scope) return json({ error: 'Unrecognised production account' }, 400)
@@ -70,7 +77,19 @@ Deno.serve(async (req) => {
     let refund: RefundRecord;
     try { refund = await whop(`/refunds/${encodeURIComponent(data.id)}`, billingKey) as RefundRecord; } catch { return done({ error: 'Authoritative refund lookup requires retry' }, 503); }
     const requestId = refund.metadata?.refund_request_id
-    if (typeof requestId !== 'string') return done({ ignored: true })
+    if (typeof requestId !== 'string') {
+      // Subscription refunds have no project refund request. Never change a worker ledger for these.
+      if (refund.id !== data.id || !/^pay_[A-Za-z0-9]+$/.test(refund.payment_id)) return done({ ignored: true })
+      try {
+        const original = await whop('/payments/' + refund.payment_id, billingKey)
+        if (original.id !== refund.payment_id || original.account_id !== companyId) return done({ error: 'Refund ownership mismatch' }, 409)
+        if (original.metadata?.kind !== 'pro') return done({ ignored: true })
+        const { error } = await admin.rpc('record_whop_company_review', {
+          _reference: 'provider:' + refund.id, _reason: 'Client Pro refund requires company review. Access follows provider membership status.'
+        })
+        return error ? done({ error: 'Refund review requires retry' }, 503) : done({ ok: true, company_review: true })
+      } catch { return done({ error: 'Refund payment lookup requires retry' }, 503) }
+    }
     const { data: request, error } = await admin.from('task_refunds').select('id,payment_id,amount,status,financial_environment').eq('id', requestId).maybeSingle()
     if (error) return done({ error: 'Could not read refund' }, 500)
     if (request?.financial_environment !== 'live') return done({ignored:true,reason:'Historical refund quarantined'});
@@ -121,6 +140,7 @@ Deno.serve(async (req) => {
     const target = meta.data.hourly_payment_id ?? meta.data.charge_id ?? meta.data.post_id ?? meta.data.task_id
     const table = meta.data.hourly_payment_id ? 'hourly_payments' : meta.data.charge_id ? 'task_extra_charge_payments' : meta.data.post_id ? 'pending_task_posts' : 'tasks'
     if (target && await liveRecordError(admin,table,target)) return done({ignored:true,reason:'Historical financial record quarantined'})
+    let paidPro: Record<string, unknown> | undefined
     if (type.startsWith('payment.')) {
       const key = Deno.env.get('WHOP_API_KEY')
       if (!key || typeof data.id !== 'string' || !/^pay_[A-Za-z0-9]+$/.test(data.id)) return done({error:'Invalid payment reference'},400)
@@ -129,11 +149,12 @@ Deno.serve(async (req) => {
       if (!authoritativeMeta.success || Object.entries(meta.data).some(([key,value]) => authoritativeMeta.data[key as keyof typeof authoritativeMeta.data] !== value)) return done({error:'Payment metadata mismatch'},400);
       if (payment.account_id !== companyId || payment.currency !== 'usd') return done({error:'Payment ownership or currency mismatch'},400)
       if (type==='payment.succeeded') {
+        if (meta.data.kind === 'pro') paidPro = payment
         if (payment.status !== 'paid') return done({error:'Payment is not confirmed paid'},409)
         const received=moneyAmount(payment.total), eventAmount=moneyAmount(data.total ?? data.amount_charged ?? data.final_amount ?? data.amount)
         if (received===null || eventAmount===null || Math.round(received*100)!==Math.round(eventAmount*100)) return done({error:'Payment amount mismatch'},400)
         if (target) { const {error} = await admin.rpc('claim_whop_payment',{_reference:`whop:${data.id}`,_kind:meta.data.kind,_id:target}); if(error) return done({error:'Payment reference needs reconciliation'},409) }
-      } else if (payment.status==='paid' || !['failed','canceled','requires_action'].includes(payment.status)) return done({ignored:true,reason:'Out-of-order payment failure'})
+      } else if (payment.status==='paid' || (meta.data.kind !== 'pro' && !['failed','canceled','requires_action'].includes(payment.status))) return done({ignored:true,reason:'Out-of-order payment failure'})
     }
     if (meta.data.kind === 'extra_charge' && type === 'payment.succeeded' && meta.data.charge_id) {
       const raw = data.total ?? data.amount_charged ?? data.final_amount ?? data.amount
@@ -188,18 +209,38 @@ Deno.serve(async (req) => {
       const { error } = meta.data.hourly_payment_id ? await admin.rpc('fail_hourly_payment', { _id: meta.data.hourly_payment_id }) : await admin.rpc('fail_hourly_charge_internal', { _task_id: meta.data.task_id })
       if (error) { console.error('hourly payment failure', error.message); return done({ error: 'Could not update' }, 500) }
     } else if (meta.data.kind === 'pro' && meta.data.user_id) {
-      const membershipId = type.startsWith('membership.') ? data.id : data.membership_id ?? (data.membership as Record<string, unknown> | undefined)?.id
-      const key = Deno.env.get('WHOP_API_KEY'), planId = Deno.env.get('WHOP_PRO_PLAN_ID')
-      if (!key || !planId || typeof membershipId!=='string' || !/^mem_[A-Za-z0-9]+$/.test(membershipId)) return done({error:'Live Pro membership configuration requires verification'},503)
+      const membershipId = type.startsWith('membership.') ? data.id : data.membership_id ?? (data.membership as Record<string, unknown> | undefined)?.id ?? paidPro?.membership_id
+      const key = Deno.env.get('WHOP_API_KEY')
+      if (!key || typeof membershipId!=='string' || !/^mem_[A-Za-z0-9]+$/.test(membershipId)) return done({error:'Live Pro membership configuration requires verification'},503)
       const current = await whop(`/memberships/${encodeURIComponent(membershipId)}`,key)
-      if ((current.account_id ?? current.account?.id)!==companyId || (current.variant_id ?? current.variant?.id ?? current.plan?.id)!==planId || current.metadata?.user_id!==meta.data.user_id || current.metadata?.kind!=='pro') return done({error:'Subscription ownership or plan mismatch'},400)
-      const active = ['active','trialing','canceling'].includes(current.status)
-      const inactive = ['canceled','expired','completed'].includes(current.status)
-      if (active && typeof membershipId === 'string' && /^mem_[A-Za-z0-9]+$/.test(membershipId)) {
-        const { error: memberError } = await admin.from('profiles').update({ whop_membership_id: membershipId }).eq('user_id', meta.data.user_id)
-        if (memberError) { console.error('pro membership', memberError.message); return done({ error: 'Could not update plan' }, 500) }
+      const userId = meta.data.user_id
+      const { data: profile, error: lookupError } = await admin.from('profiles')
+        .select('plan,whop_membership_id').eq('user_id', userId).single()
+      if (lookupError || !profile) return done({ error: 'Could not verify subscription owner' }, 503)
+      const planId = membershipPlan(current, profile.whop_membership_id, Deno.env.get('WHOP_PRO_PLAN_ID'))
+      if (!planId || current.id !== membershipId || membershipOwnershipError(current, companyId, planId, userId)) {
+        return done({ error: 'Subscription ownership or plan mismatch' }, 400)
       }
-      if (active || inactive) {
+      if (type === 'payment.succeeded' && (!paidPro || paidPro.variant_id !== planId ||
+          !matchesProPayment(paidPro, data.id, membershipId, profile.whop_membership_id))) {
+        return done({ error: 'Pro payment and membership do not match' }, 409)
+      }
+      const active = proAccess(current.status)
+      if (profile.whop_membership_id && profile.whop_membership_id !== membershipId) {
+        return done({ error: 'Different subscription requires review' }, 409)
+      }
+      // Only an independently verified successful payment can establish a new binding.
+      if (!profile.whop_membership_id) {
+        if (type !== 'payment.succeeded' || active === false) return done({ ignored: true })
+        if (!active) return done({ error: 'Awaiting active membership confirmation' }, 503)
+        const { data: role, error: roleError } = await admin.rpc('active_role', { _user_id: userId })
+        if (roleError || role !== 'client' || profile.plan !== 'free') return done({ error: 'Client subscription requires review' }, 409)
+        const { data: linked, error: memberError } = await admin.from('profiles')
+          .update({ whop_membership_id: membershipId }).eq('user_id', userId)
+          .eq('plan', 'free').is('whop_membership_id', null).select('user_id').maybeSingle()
+        if (memberError || !linked) return done({ error: 'Could not link subscription' }, 409)
+      }
+      if (active !== null && (active ? profile.plan !== 'pro' : profile.plan === 'pro')) {
         const { error } = await admin.rpc('confirm_pro_payment_internal', { _user_id: meta.data.user_id, _active: active })
         if (error) { console.error('pro', error); return done({ error: 'Could not update plan' }, 500) }
       }

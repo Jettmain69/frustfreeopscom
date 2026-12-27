@@ -46,7 +46,11 @@ describe('Settings validation and navigation', () => {
   });
 });
 describe('Recurring occurrence review', () => {
-  it('uses the occurrence deadline rather than a series end date', () => { expect(occurrenceDeadline('2027-01-01T09:00:00Z','2027-01-08T09:00:00Z', new Date('2027-01-01T08:00:00Z'))).toBe('2027-01-08T09:00'); });
-  it('gives a late posting the same working duration and never a past deadline', () => { expect(occurrenceDeadline('2027-01-01T09:00:00Z','2027-01-08T09:00:00Z', new Date('2027-01-09T09:00:00Z'))).toBe('2027-01-16T09:00'); });
+  it('uses the occurrence deadline rather than a series end date', () => { const local = occurrenceDeadline('2027-01-01T09:00:00Z','2027-01-08T09:00:00Z', new Date('2027-01-01T08:00:00Z'));
+    expect(local).toMatch(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$/);
+    expect(new Date(local).toISOString()).toBe('2027-01-08T09:00:00.000Z'); });
+  it('gives a late posting the same working duration and never a past deadline', () => { const local = occurrenceDeadline('2027-01-01T09:00:00Z','2027-01-08T09:00:00Z', new Date('2027-01-09T09:00:00Z'));
+    expect(local).toMatch(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$/);
+    expect(new Date(local).toISOString()).toBe('2027-01-16T09:00:00.000Z'); });
   it('describes daily, weekly, monthly and custom frequencies', () => { expect(recurrenceLabel('weekly',1)).toBe('Weekly'); expect(recurrenceLabel('custom',3)).toBe('Every 3 days'); });
 });

@@ -11,3 +11,17 @@ export async function verifyWhopSignature(req: Request, body: string, secret: st
     return sig.split(' ').some(s=>s.startsWith('v1,') && safeEqual(s.slice(3),expected))
   } catch { return false }
 }
+
+// Separate routing never falls back to a different endpoint's secret.
+export function webhookRoute(url: string) {
+  const values = new URL(url).searchParams.getAll('delivery')
+  if (!values.length) return 'existing'
+  if (values.length !== 1 || values[0] !== 'child') return null
+  return 'child'
+}
+
+export function refundHookReady(hook: Record<string, unknown>, company: string) {
+  return hook?.enabled === true && hook.resource_id === company &&
+    hook.child_resource_events === false && hook.api_version_date === '2026-11-25' &&
+    Array.isArray(hook.events) && hook.events.includes('refund.created') && hook.events.includes('refund.updated')
+}

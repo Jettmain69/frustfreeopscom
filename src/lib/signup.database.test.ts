@@ -20,8 +20,8 @@ describe.skipIf(!process.env.SUPABASE_DB_URL)("deployed signup consent", () => {
   it("requires explicit consent in the signup trigger and uses a server acceptance time", async () => read(async (sql) => {
     const [fn] = await sql`select pg_get_functiondef('public.create_account_profile_and_role()'::regprocedure) as definition`;
     expect(fn.definition).toContain("NEW.raw_user_meta_data -> 'agreed_to_terms' IS DISTINCT FROM 'true'::jsonb THEN RAISE EXCEPTION");
-    expect(fn.definition).toContain("country, agreed_to_terms, agreed_at)");
-    expect(fn.definition).toContain("selected_country, true, statement_timestamp()");
+    expect(fn.definition).toContain("country, state, agreed_to_terms, agreed_at)");
+    expect(fn.definition).toContain("selected_country, selected_state, true, statement_timestamp()");
     const triggers = await sql`select tgname from pg_trigger where tgfoid='public.create_account_profile_and_role()'::regprocedure and tgenabled <> 'D'`;
     expect(triggers).toHaveLength(1);
   }));
