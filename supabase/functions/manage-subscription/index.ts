@@ -4,6 +4,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { whop } from '../_shared/whop-payouts.ts'
+import { membershipPlan } from '../_shared/pro-promotion.ts'
 import { membershipOwnershipError } from '../_shared/whop-clearance.ts'
 
 // Shows the signed-in account's own Pro subscription and lets them cancel it at the end of the paid period.
@@ -52,10 +53,9 @@ Deno.serve(async (req) => {
     }
     // Pro without a Whop membership is complimentary access: nothing is billed, so there is nothing to cancel.
     if (!id) return json({ plan: 'pro', billed: false })
-    const planId = Deno.env.get('WHOP_PRO_PLAN_ID');
-    if (!planId) return json({ error: 'Live subscription verification is not configured.' }, 503);
     const current = await whop(`/memberships/${encodeURIComponent(id)}`, key) as Membership;
-    if (membershipOwnershipError(current, companyId, planId, userId)) return json({ error: 'Subscription ownership could not be verified.' }, 409);
+    const planId = membershipPlan(current, profile.whop_membership_id, Deno.env.get('WHOP_PRO_PLAN_ID'));
+    if (!planId || current.id !== id || membershipOwnershipError(current, companyId, planId, userId)) return json({ error: 'Subscription ownership could not be verified.' }, 409);
     if (parsed.data.action === 'cancel') {
       if (current.cancel_at_period_end || current.status === 'canceled') return json(view(current));
       const cancelled = await whop(`/memberships/${encodeURIComponent(id)}/cancel`, key, { method: 'POST', headers: { 'Idempotency-Key': `cancel-${id}` }, body: JSON.stringify({ cancel_at_period_end: true }) }) as Membership
