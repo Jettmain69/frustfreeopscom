@@ -205,7 +205,7 @@ function WorkerQuote({ request, startOpen }: { request: QuoteRequest; startOpen:
 }
 
 function QuoteDetail({ request, workerParam, interested, onBack, onPickWorker }: { request: QuoteRequest; workerParam: string | null; interested: boolean; onBack: () => void; onPickWorker: (workerId: string | null) => void }) {
-  const { user, role } = useAuth();
+  const { user, role, viewOnly } = useAuth();
   const queryClient = useQueryClient();
   const band = priceBandByKey(request.budget_band);
   const close = useMutation({
@@ -271,6 +271,7 @@ function QuoteDetail({ request, workerParam, interested, onBack, onPickWorker }:
             {activeThread && <div className="space-y-3"><h3 className="text-base font-semibold">Conversation with {activeThread.worker_name}</h3><QuoteConversation key={activeThread.worker_id} request={request} workerId={activeThread.worker_id} asWorker={false} /></div>}
           </>
         ) : canRespond ? <WorkerQuote request={request} startOpen={interested} />
+          : viewOnly ? <p className={emptyBox}>View only. Team accounts can read this brief but cannot send a quote.</p>
           : <p className={emptyBox}>Only workers can respond to a quotation request. Switch to your Worker role from the account menu to respond.</p>}
       </section>
     </div>
@@ -279,7 +280,7 @@ function QuoteDetail({ request, workerParam, interested, onBack, onPickWorker }:
 
 /** Quotations: all workers and Pro clients. Clients manage their requests and read responses; workers browse open requests and respond. */
 const Quotes = () => {
-  const { user, role, profile } = useAuth();
+  const { user, role, profile, viewOnly } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -303,7 +304,7 @@ const Quotes = () => {
   const groups = { open, sent, history };
   const labels = { open: "Open requests", sent: "Sent quotes", history: "History" } as const;
   const empty = { open: "No open requests available to quote on.", sent: "No quotes awaiting a client decision.", history: "Your quotation history will appear here." };
-  if (!canUseQuotations(profile?.plan, role)) return (
+  if (!canUseQuotations(profile?.plan, role) && !viewOnly) return (
     <AppLayout eyebrow="Quotations" title="Quotation Requests" description="Detailed briefs and workers' quotes, in one place.">
       <section aria-labelledby="quotes-locked-heading" className="mx-auto max-w-xl rounded-lg border border-primary/30 bg-primary/5 p-8 text-center">
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary"><Lock className="h-6 w-6" aria-hidden="true" /></span>
@@ -315,7 +316,7 @@ const Quotes = () => {
     </AppLayout>
   );
   return (
-    <AppLayout eyebrow="Quotations" title="Quotation Requests" description={isClient ? "Send a detailed brief, then read and answer workers' quotes in one place." : "Read clients' briefs and respond with your approach and your quote."} aside={isClient ? <RequestQuotationButton variant="default" /> : undefined}>
+    <AppLayout eyebrow="Quotations" title="Quotation Requests" description={isClient ? "Send a detailed brief, then read and answer workers' quotes in one place." : viewOnly ? "Clients' open briefs, as workers see them." : "Read clients' briefs and respond with your approach and your quote."} aside={isClient ? <RequestQuotationButton variant="default" /> : undefined}>
       {isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading quotation requests" />
         : error ? <p role="alert" className="text-sm text-destructive">Quotation requests could not be loaded. Please refresh.</p>
         : requestId ? (selected ? <QuoteDetail request={selected} workerParam={params.get("worker")} interested={params.get("interested") === "1"} onBack={() => location.state?.fromQuotationList ? navigate(-1) : update({ request: null, worker: null, interested: null })} onPickWorker={w => update({ worker: w })} />
@@ -341,8 +342,8 @@ const Quotes = () => {
                   <p className="mt-2 text-xs text-muted-foreground">{[r.client_name, r.category, band && priceBandLabel(band), timeline(r)].filter(Boolean).join(" · ")}</p>
                   {show !== "open" && <p className="mt-2 flex flex-wrap items-center gap-2 text-sm"><Badge variant="outline">{outcome}</Badge>{thread?.offer_amount != null && <strong>{money(thread.offer_amount)}</strong>}</p>}
                 </div>
-                <Button variant={show === "open" ? "default" : "outline"} onClick={() => update({ request: r.id, show, interested: show === "open" ? "1" : null })}>
-                  {show === "open" ? "View brief & quote" : thread?.offer_id ? "View my quote" : "View conversation"}
+                <Button variant={show === "open" ? "default" : "outline"} onClick={() => update({ request: r.id, show, interested: show === "open" && !viewOnly ? "1" : null })}>
+                  {show === "open" ? (viewOnly ? "View brief" : "View brief & quote") : thread?.offer_id ? "View my quote" : "View conversation"}
                 </Button>
               </li>;
             })}</ul>}

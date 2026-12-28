@@ -11,8 +11,9 @@ import { SessionEnded } from "@/components/app/SessionEnded";
 import { AccountDeactivated } from "@/components/app/AccountDeactivated";
 import { TermsGate, WelcomeDialog } from "@/components/app/TermsGate";
 import { needsTermsAcceptance } from "@/lib/terms";
-import { useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { LIVE_EVENT } from "@/hooks/use-live-updates";
+import { teamPathAllowed } from "@/lib/team-access";
 import { AuthContext } from "./auth-context";
 import type { AppRole, Profile, TeamRole } from "./auth-context";
 
@@ -89,7 +90,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || user.app_metadata.account_kind === "employee") return;
     const touch = () => { if (document.visibilityState === "visible") void supabase.rpc("touch_last_seen").then(() => undefined); };
     touch();
     const timer = window.setInterval(touch, APP_WIDE_REFRESH_MS);
@@ -105,11 +106,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   // Subscription webhooks ring the member's doorbell; a focus and slow safety net cover missed rings.
   useEffect(() => {
     if (!user) return;
-    const sync = () => { if (document.visibilityState === "visible") void refreshProfile(); };
+    let mounted = true;
+    const sync = () => {
+      if (document.visibilityState !== "visible") return;
+      void refreshProfile();
+      void supabase.rpc("current_team_role").then(({ data, error }) => {
+        if (mounted) setTeamRole(error ? null : data);
+      });
+    };
     window.addEventListener(LIVE_EVENT, sync);
     window.addEventListener("focus", sync);
     const timer = window.setInterval(sync, ACCOUNT_REFRESH_MS);
-    return () => { window.removeEventListener(LIVE_EVENT, sync); window.removeEventListener("focus", sync); window.clearInterval(timer); };
+    return () => { mounted = false; window.removeEventListener(LIVE_EVENT, sync); window.removeEventListener("focus", sync); window.clearInterval(timer); };
   }, [user, refreshProfile]);
   const payoutVerified = workerPayoutVerified(profile);
   useEffect(() => {
@@ -138,7 +146,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     window.location.assign("/dashboard");
   }, []);
   const effectiveProfile = useMemo(() => profile && role === "worker" ? { ...profile, plan: profile.worker_plan } : profile, [profile, role]);
-  const value = useMemo(() => ({ user, profile: effectiveProfile, role, roles, teamRole, loading, refreshProfile, switchRole }), [user, effectiveProfile, role, roles, teamRole, loading, refreshProfile, switchRole]);
+  const employeeOnly = user?.app_metadata.account_kind === "employee";
+  // The same accounts the server treats as team-only (an employee record with no marketplace profile).
+  const viewOnly = employeeOnly && !role;
+  const value = useMemo(() => ({ user, profile: effectiveProfile, role, roles, teamRole, viewOnly, loading, refreshProfile, switchRole }), [user, effectiveProfile, role, roles, teamRole, viewOnly, loading, refreshProfile, switchRole]);
 
   // Accounts with 2-step sign-in see only the code prompt until they pass it.
   // A revoked account sees only the notice; the database separately refuses its new tasks, interest, work, messages and withdrawals.
@@ -147,8 +158,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const acceptTerms = async () => { await refreshProfile(); setWelcome(true); };
   const screen = ready && sessionEnded ? <SessionEnded />
     : ready && profile?.access_revoked ? <AccessRevoked banned={Boolean(profile.banned_at)} />
-    : ready && secondStepPending ? <TwoFactorChallenge onVerified={() => setSecondStepPending(false)} />
+    : ready && secondStepPending ? <TwoFactorChallenge onVerified={() => window.location.reload()} />
     : ready && profile?.deactivated_at && pathname !== "/reset-password" ? <AccountDeactivated since={profile.deactivated_at} onReactivated={refreshProfile} />
+    : ready && user?.app_metadata.account_kind === "employee" && !["/reset-password", "/team-login"].includes(pathname) && (!teamRole || !teamPathAllowed(pathname))
+      ? <Navigate replace to={teamRole ? "/admin" : "/team-login"} />
     : ready && needsTermsAcceptance(profile) && pathname !== "/reset-password" ? <TermsGate onAccepted={acceptTerms} />
     : <>{children}{user && welcome && <WelcomeDialog role={role} onClose={() => setWelcome(false)} />}</>;
   return <AuthContext.Provider value={value}>{screen}</AuthContext.Provider>;

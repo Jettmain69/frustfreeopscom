@@ -13,6 +13,7 @@ import { CountryPrompt } from "@/components/app/CountryPrompt";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 const About = lazy(() => import("./pages/About"));
+const TeamLogin = lazy(() => import("./pages/TeamLogin"));
 const Auth = lazy(() => import("./pages/Auth"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -57,6 +58,8 @@ const App = () => (
               <Route path="/explore" element={<Explore />} />
               <Route path="/explore/task/:publicId" element={<Explore />} />
               <Route path="/explore/journey/:shareId" element={<Explore />} />
+              <Route path="/team-login" element={<TeamLogin />} />
+              <Route path="/team/login" element={<Navigate to="/team-login" replace />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route element={<WorkerOnboardingGate />}>

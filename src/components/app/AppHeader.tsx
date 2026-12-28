@@ -2,6 +2,8 @@ import { canUseQuotations } from "@/lib/quotes";
 import { ThemeToggle } from "@/components/app/ThemeToggle";
 import { disablePush } from "@/lib/push";
 import { ProfileDialog } from "@/components/app/ProfileDialog";
+import { TeamSecurityButton } from "@/components/admin/TeamSecurityButton";
+import { Button } from "@/components/ui/button";
 import { currentSection, sections } from "@/lib/connecting/navigation";
 import { useEffect, useState } from "react";
 import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
@@ -39,10 +41,18 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 const LABELS: Record<string, string> = { home: "Home", connecting: "Connecting", dashboard: "My Tasks", workers: "Workers", quotes: "Quotations", messages: "Messages", fast: "Dashtask", wallet: "Wallet", dto: "DTO", waitlist: "Waitlist", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", upgrade: "Upgrade to Pro", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
 
 function useLinks() {
-  const { role, teamRole, profile } = useAuth();
+  const { role, teamRole, profile, viewOnly } = useAuth();
   const { data: unreadMessages = 0 } = useDirectUnread();
   const { quoteNotifications } = useNotifications();
   const dashtaskNew = useDashtaskNew();
+  // Team-only accounts browse these sections view-only; Wallet is left out (owner, 28 Dec 2026) and Suggestions opens the Suggestion Box.
+  if (viewOnly) return [
+    { to: "/quotes", label: "Quotations", icon: FileText },
+    { to: "/fast", label: "Dashtask", icon: Zap, count: dashtaskNew },
+    { to: "/dto", label: "DTO", icon: DoorOpen },
+    { to: "/messages", label: "Customer support", icon: MessageSquare, count: unreadMessages },
+    ...(teamRole ? [{ to: "/admin", label: "Admin", icon: Shield }, { to: "/admin/suggestions", label: "Suggestions", icon: LightbulbIcon }] : []),
+  ];
   return [
     ...(role === "client" ? [{ to: "/client-tools", label: "Client Tools", icon: Briefcase }] : []),
     // No Workers entry in the menu for anyone (owner, 6 Dec 2026); the team opens the directory from Admin or /workers.
@@ -61,7 +71,7 @@ const GROW = "inline-block origin-left transition-transform duration-150 group-h
 
 function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {
   const links = useLinks();
-  const { role } = useAuth();
+  const { role, viewOnly } = useAuth();
   const { pathname, search } = useLocation();
   const active = currentSection(pathname, search);
   const [expanded, setExpanded] = useState(true);
@@ -70,7 +80,7 @@ function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onN
   const row = "nav-item group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors";
   return (
     <nav aria-label="Main" className="flex flex-col gap-1">
-      {role === "worker" && <NavLink to="/home" onClick={onNavigate} className={({ isActive }) => cn(row, isActive && "nav-active")}>
+      {(role === "worker" || viewOnly) && <NavLink to="/home" onClick={onNavigate} className={({ isActive }) => cn(row, isActive && "nav-active")}>
         <Home className="h-4 w-4" /><span className={GROW}>Home</span>
       </NavLink>}
       <button type="button" className={row} aria-expanded={open} aria-disabled={!!active}
@@ -85,7 +95,7 @@ function NavList({ onNavigate, onNotifications }: { onNavigate?: () => void; onN
         </Link>)}
       </div>}
       {links.map(l => (
-        <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn(row, isActive && "nav-active")}>
+        <NavLink key={l.to} to={l.to} onClick={onNavigate} className={({ isActive }) => cn(row, isActive && !(l.to === "/admin" && pathname === "/admin/suggestions") && "nav-active")}>
           <l.icon className="h-4 w-4 shrink-0" /><span className={GROW}>{l.label}</span>{"pro" in l && l.pro && <ProTag className="ml-auto" />}{"count" in l && l.count > 0 && <Badge className={cn("pro" in l && l.pro ? "" : "ml-auto")} aria-label={l.to === "/quotes" ? `${l.count} new quotation responses` : `${l.count} new`}>{l.count > 99 ? "99+" : l.count}</Badge>}
         </NavLink>
       ))}
@@ -131,17 +141,29 @@ function AccountMenu() {
   </>);
 }
 
+/** Team-only accounts have no marketplace profile or Settings page: their account box holds 2-step sign-in and sign-out. */
+function TeamAccount() {
+  const { user, teamRole } = useAuth();
+  const navigate = useNavigate();
+  const signOut = async () => { await disablePush().catch(() => undefined); await supabase.auth.signOut({ scope: "local" }); navigate("/team-login"); };
+  return <div className="space-y-2 p-2 [&_button]:w-full">
+    <div className="min-w-0"><p className="truncate text-sm font-medium">{user?.email}</p><p className="truncate text-xs capitalize text-muted-foreground">{teamRole ? `${teamRole.replace("_", " ")} · Team` : "Team"}</p></div>
+    <TeamSecurityButton />
+    <Button variant="outline" onClick={() => void signOut()}><LogOut aria-hidden="true" />Sign out</Button>
+  </div>;
+}
+
 function SidebarBody({ onNavigate, onNotifications }: { onNavigate?: () => void; onNotifications: () => void }) {
-  const { role, profile } = useAuth();
+  const { role, profile, viewOnly } = useAuth();
   const pro = profile?.plan === "pro";
   return (
     <div className="flex h-full flex-col gap-6 p-4">
-      <Link to={role === "worker" ? "/home" : "/dashboard"} onClick={onNavigate} aria-label="FrustFreeOps" className="px-2 pt-3"><span className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-7" /><SantaHat className="-left-[2px] -top-[10px] h-[18px] w-[21px]" /></span></Link>
+      <Link to={role === "worker" || viewOnly ? "/home" : "/dashboard"} onClick={onNavigate} aria-label="FrustFreeOps" className="px-2 pt-3"><span className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-7" /><SantaHat className="-left-[2px] -top-[10px] h-[18px] w-[21px]" /></span></Link>
       <FestiveBells />
       <div className="flex flex-1 flex-col overflow-y-auto"><div className="my-auto p-2"><NavList onNavigate={onNavigate} onNotifications={onNotifications} /></div></div>
       {role === "client" && !pro && <Link to="/upgrade" onClick={onNavigate} className="upgrade-pro-button"><Crown className="h-4 w-4 shrink-0" aria-hidden="true" />Upgrade to Pro</Link>}
       <ThemeToggle />
-      <div className="glass-panel rounded-xl p-1"><AccountMenu /></div>
+      <div className="glass-panel rounded-xl p-1">{viewOnly ? <TeamAccount /> : <AccountMenu />}</div>
     </div>
   );
 }
@@ -194,7 +216,8 @@ export function AppHeader({ immersive }: { immersive?: boolean } = {}) {
   usePushOpen();
   useDirectMessageAlerts();
   const navigate = useNavigate();
-  const { profile, role } = useAuth();
+  const { profile, role, viewOnly } = useAuth();
+  const home = role === "worker" || viewOnly ? "/home" : "/dashboard";
   const pro = profile?.plan === "pro";
   // Pro members get the frosted-glass workspace; the class sits on <html> so every signed-in screen shares it.
   useEffect(() => { document.documentElement.classList.toggle("pro-glass", pro); return () => document.documentElement.classList.remove("pro-glass"); }, [pro]);
@@ -212,7 +235,7 @@ export function AppHeader({ immersive }: { immersive?: boolean } = {}) {
       <FoundingCelebration />
       <div className="surface-dark sticky top-0 z-30 flex h-14 items-center gap-3 bg-background px-4 lg:hidden">
         <button type="button" onClick={() => setOpen(true)} aria-label="Open navigation" className="rounded-md p-2 hover:bg-muted"><Menu className="h-5 w-5" /></button>
-        <Link to={role === "worker" ? "/home" : "/dashboard"} aria-label="FrustFreeOps" className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-6" /><SantaHat className="-left-[2px] -top-[9px] h-[15px] w-[18px]" /></Link>
+        <Link to={home} aria-label="FrustFreeOps" className="relative inline-block"><img src={logoFull} alt="FrustFreeOps" className="h-6" /><SantaHat className="-left-[2px] -top-[9px] h-[15px] w-[18px]" /></Link>
         {immersive && <h1 className="ml-auto text-base min-[480px]:hidden">Connecting</h1>}
       </div>
       <Sheet open={open} onOpenChange={setOpen}>
@@ -221,12 +244,12 @@ export function AppHeader({ immersive }: { immersive?: boolean } = {}) {
       <Sheet open={notificationsOpen} onOpenChange={setNotificationsOpen}>
         <SheetContent side="right" className="flex w-full flex-col sm:max-w-md">
           <SheetHeader><SheetTitle>Notifications</SheetTitle><SheetDescription>Updates about your tasks, quotations, calls and payouts.</SheetDescription></SheetHeader>
-          <div className="-mr-2 flex-1 overflow-y-auto pr-2">{notificationsOpen && <NotificationsList onNavigate={() => setNotificationsOpen(false)} onGoToTasks={() => { setNotificationsOpen(false); navigate("/dashboard"); }} />}</div>
+          <div className="-mr-2 flex-1 overflow-y-auto pr-2">{notificationsOpen && <NotificationsList onNavigate={() => setNotificationsOpen(false)} onGoToTasks={() => { setNotificationsOpen(false); navigate(home); }} />}</div>
         </SheetContent>
       </Sheet>
       {!immersive && <nav aria-label="Breadcrumb" className="container px-6 pt-6 text-sm text-muted-foreground">
         <ol className="flex flex-wrap items-center gap-1.5">
-          <li><Link to={role === "worker" ? "/home" : "/dashboard"} className="hover:text-foreground">Workspace</Link></li>
+          <li><Link to={home} className="hover:text-foreground">Workspace</Link></li>
           {parts.map((p, i) => <li key={i} className="flex items-center gap-1.5"><span aria-hidden="true">/</span>{i === parts.length - 1 ? <span className="text-foreground">{p === 'client-tools' ? 'Client Tools' : LABELS[p] ?? "Details"}</span> : <Link to={`/${parts.slice(0, i + 1).join("/")}`} className="hover:text-foreground">{LABELS[p] ?? p}</Link>}</li>)}
         </ol>
       </nav>}

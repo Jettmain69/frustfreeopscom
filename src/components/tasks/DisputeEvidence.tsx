@@ -28,7 +28,9 @@ type Evidence = {
 };
 
 export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResolved: () => void }) {
-  const { user } = useAuth();
+  const { user, teamRole } = useAuth();
+  // The Admin team reads the conversation and records the decision; writing into it stays with the Super Admin.
+  const owner = teamRole === 'super_admin';
   const [data, setData] = useState<Evidence | null>(null);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -105,8 +107,8 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
         {!data.recordings?.length ? <p className="mt-2 text-sm text-muted-foreground">No recording links were added to this task.</p>
           : <ul className="mt-2 space-y-2 text-sm">{data.recordings.map(r => <li key={r.id}><span className="text-muted-foreground">{r.label || 'Meeting recording'} · added by the {r.party} · {timestamp(r.created_at)}</span>{/^https:\/\//i.test(r.url) && <a className="block break-all text-primary underline" href={r.url} target="_blank" rel="noopener noreferrer">{r.url}</a>}</li>)}</ul>}
       </section>
-      <section><h3 className="font-semibold">Task conversation ({data.messages.length})</h3><TaskChat taskId={task.id} canSend={task.status === 'disputed'} /></section>
-      {user && (task.status === 'resolved' || task.status === 'approved') && <ExtraCharges task={task} userId={user.id} canPropose />}
+      <section><h3 className="font-semibold">Task conversation ({data.messages.length})</h3><TaskChat taskId={task.id} canSend={owner && task.status === 'disputed'} /></section>
+      {user && owner && (task.status === 'resolved' || task.status === 'approved') && <ExtraCharges task={task} userId={user.id} canPropose />}
       {data.resolution && <section className="border-l-2 border-primary pl-3 text-sm">
         <h3 className="font-semibold">{actionLabels[data.resolution.action as ResolutionAction]}</h3>
         <p className="mt-2">Worker: {money(data.resolution.worker_amount)} · Client: {money(data.resolution.client_amount)}</p>
