@@ -5,7 +5,7 @@ import { WHOP_API_BASE } from '../_shared/whop-env.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { extraChargeCheckout } from '../_shared/extra-charge-checkout.ts'
-import { matchesStandardPro, currentProduct, hasOpenPro, PRO_PRODUCT, PRO_VARIANT } from '../_shared/pro-promotion.ts'
+import { proCheckoutError, proCheckoutKey, matchesStandardPro, currentProduct, hasOpenPro, PRO_PRODUCT, PRO_VARIANT } from '../_shared/pro-promotion.ts'
 import { whopRequest } from '../_shared/whop-refunds.ts'
 
 // Set only after the production variant and existing pricing have been verified.
@@ -32,7 +32,10 @@ Deno.serve(async (req) => {
     const sessionError = await sessionAccessError(userClient)
     if (sessionError) return json({ error: sessionError }, 401)
     const userId = claims.claims.sub as string
-    const parsed = Body.safeParse(await req.json())
+    const body = await req.json()
+    const offerError = proCheckoutError(body)
+    if (offerError) return json({ error: offerError }, 400)
+    const parsed = Body.safeParse(body)
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
     const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
     const locked = await liveMoneyError(safety); if (locked) return json({ error: locked }, 503);
@@ -94,7 +97,7 @@ Deno.serve(async (req) => {
       }
       payload = { account_id: companyId, variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
     }
-    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}), ...(parsed.data.kind === 'pro' ? { 'Idempotency-Key': `pro-${PRO_VARIANT}-${userId}` } : {}), ...(extraChargeId ? { 'Idempotency-Key': `extra-charge:${extraChargeId}` } : {}) }, body: JSON.stringify(payload) })
+    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}), ...(parsed.data.kind === 'pro' ? { 'Idempotency-Key': proCheckoutKey(userId) } : {}), ...(extraChargeId ? { 'Idempotency-Key': `extra-charge:${extraChargeId}` } : {}) }, body: JSON.stringify(payload) })
     const text = await res.text()
     if (!res.ok) { console.error(`Whop checkout [${res.status}]`); return json({ error: 'Could not start checkout.' }, 502) }
     const data = JSON.parse(text)

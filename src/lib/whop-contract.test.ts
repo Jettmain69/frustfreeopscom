@@ -6,7 +6,8 @@ import { matchesProPayment, matchesStandardPro, PRO_VARIANT, PRO_PRODUCT, curren
 const plan = {
   id: PRO_VARIANT, product: { id: PRO_PRODUCT }, visibility: 'visible', release_method: 'buy_now', unlimited_stock: true, account: { id: 'owner' },
   billing_period: 30, billing_type: 'renewal', initial_price: 0, renewal_price: 97,
-  currency: 'usd', trial_period_days: null, allow_multiple_quantity: false, adaptive_pricing_enabled: false,
+  currency: 'usd', trial_period_days: null, allow_multiple_quantity: false, adaptive_pricing_enabled: true,
+  initial_price_due: {currency:'usd', amount:'97'}, collect_tax: true, tax_type:'exclusive',
 };
 it('accepts the agreed client subscription only', () => {
   expect(matchesStandardPro(plan, 'owner')).toBe(true);
@@ -14,7 +15,9 @@ it('accepts the agreed client subscription only', () => {
   expect(matchesStandardPro(plan, 'other')).toBe(false);
 });
 it.each([{visibility:'archived'}, {release_method:'waitlist'}, {split_pay_required_payments:3}, {expiration_days:30}, {unlimited_stock:false, stock:0}, {id:'other'}, {product:null}, {billing_period:31}, {initial_price:49}, {initial_price:97}, {initial_price_due:{currency:'usd',amount:'194.00'}}, {metadata:{subscription_starts_at:'later'}}, {renewal_price:98},
-  {currency:'eur'}, {trial_period_days:7}, {allow_multiple_quantity:true}, {adaptive_pricing_enabled:true}])('rejects price or identity drift %j', change => {
+  {currency:'eur'}, {trial_period_days:7}, {allow_multiple_quantity:true}, {adaptive_pricing_enabled:false}, {adaptive_pricing_enabled:undefined},
+  {initial_price_due:undefined}, {tax_type:'inclusive'}, {collect_tax:false}, {billing_type:'one_time'},
+  {product:{id:'another'}}, {account:{id:'other'}}])('rejects price or identity drift %j', change => {
   expect(matchesStandardPro({...plan,...change}, 'owner')).toBe(false);
 });
 
@@ -49,7 +52,10 @@ it('does not mistake duplicate event names or a child endpoint for refund covera
 
 it('requires matching provider references and paid status before linking Pro', () => {
   const payment = {id:'pay_A', subtotal:{currency:'usd',amount:'97.00'}, membership_id:'mem_A', status:'paid', variant_id:PRO_VARIANT, product_id:plan.product.id};
-  expect(matchesProPayment(payment,'pay_A','mem_A')).toBe(true);
+  const localized = {...payment, presentment_total:{currency:'inr',amount:'9000'},
+    tax:{amount:'5'}, total:{currency:'usd',amount:'102'}};
+  expect(matchesProPayment(localized,'pay_A','mem_A')).toBe(true);
+  expect(matchesProPayment({...localized, subtotal:{currency:'usd',amount:'92'}, total:{currency:'usd',amount:'97'}},'pay_A','mem_A')).toBe(false);
   for (const change of [{promo_code_id:'unexpected'}, {subtotal:null}, {subtotal:{currency:'usd',amount:'49.00'}}, {subtotal:{currency:'eur',amount:'97'}}])
     expect(matchesProPayment({...payment,...change},'pay_A','mem_A')).toBe(false);
   expect(matchesProPayment(payment,'pay_B','mem_A')).toBe(false);
