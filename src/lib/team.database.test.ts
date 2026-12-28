@@ -68,13 +68,13 @@ beforeAll(async () => {
   await db.exec(sql("0146_require_registration_state"));
   const switching = sql("0062_role_switch_remove_free_limits_suggestion_authors");
   await db.exec(switching.slice(switching.indexOf("CREATE FUNCTION public.switch_active_role"),switching.indexOf("GRANT EXECUTE ON FUNCTION public.switch_active_role")));
-  const migration = sql("0173_team_and_membership");
+  const migration = sql("0184_team_and_membership");
   await db.exec(migration);
   await db.exec(migration);
-  await db.exec(sql("0174_verify_signup_trigger"));
-  await db.exec(sql("0174_verify_signup_trigger"));
-  await db.exec(sql("0175_employee_request_checks"));
-  await db.exec(sql("0175_employee_request_checks"));
+  await db.exec(sql("0185_verify_signup_trigger"));
+  await db.exec(sql("0185_verify_signup_trigger"));
+  await db.exec(sql("0186_employee_request_checks"));
+  await db.exec(sql("0186_employee_request_checks"));
 },30000);
 afterAll(async () => { await db.close(); });
 

@@ -1,3 +1,4 @@
+import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -36,11 +37,13 @@ Deno.serve(async (req) => {
       for (const hook of hooks) {
         if (!hook.enabled) throw new Error('The Whop webhook is disabled. Enable it in Whop before using automatic refunds.');
         const events = [...new Set([...(Array.isArray(hook.events) ? hook.events : []), 'refund.created', 'refund.updated'])];
-        if (events.length !== hook.events?.length) await whopRequest(key, `/webhooks/${encodeURIComponent(hook.id)}`, { method: 'PATCH', body: JSON.stringify({ events }) });
+        if (events.length !== hook.events?.length) return json({ error: 'Enable refund.created and refund.updated in your live Whop webhook. No webhook was changed.' }, 409);
       }
       return json({ ready: true, refund_events: ['refund.created', 'refund.updated'] });
     } catch (e) { return json({ error: e instanceof Error ? e.message : 'Whop refund setup could not be checked.' }, 502); }
   }
+  const locked = await liveMoneyError(admin); if (locked) return json({ error: locked }, 503);
+  const historical = await liveRecordError(admin, 'tasks', parsed.data.task_id); if (historical) return json({ error: historical }, 409);
   let request: RefundRequest | null = null;
   try {
     const result = await client.rpc('request_task_refund', { _task_id: parsed.data.task_id });

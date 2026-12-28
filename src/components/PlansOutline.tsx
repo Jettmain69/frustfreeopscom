@@ -2,7 +2,8 @@ import { Check, Lock, Minus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { CLIENT_PLAN_COMPARISON, PLAN_OUTLINE, PRO_PRICE_LABEL } from "@/lib/plans";
 import type { PlanOutlineItem } from "@/lib/plans";
-import { PRO_PROMOTION, isProPromotionActive } from "@/lib/pro-promotion";
+import { PRO_PROMOTION } from "@/lib/pro-promotion";
+import { useProPromotionActive } from "@/hooks/use-pro-promotion";
 
 /** Read-only outline of every plan. Locked plans are previews of upcoming features and cannot be bought. */
 export function PlansOutline({ className = "", current, exclude = [] }: { className?: string; current?: string; exclude?: PlanOutlineItem["key"][] }) {
@@ -22,6 +23,7 @@ export function PlansOutline({ className = "", current, exclude = [] }: { classN
 
 /** Client Free next to Client Pro, feature by feature, with what each Pro extra means underneath. */
 export function ClientPlanComparison({ className = "" }: { className?: string }) {
+  const promotionActive = useProPromotionActive();
   const extras = CLIENT_PLAN_COMPARISON.filter(row => !row.free);
   const mark = (included: boolean, label: string) => included
     ? <Check className="mx-auto h-5 w-5 text-primary" aria-label={`Included in ${label}`} />
@@ -34,7 +36,7 @@ export function ClientPlanComparison({ className = "" }: { className?: string })
           <th scope="col" className="px-4 py-4 font-medium text-muted-foreground">Features</th>
           <th scope="col" className="w-40 px-4 py-4 text-center"><span className="block text-base font-semibold">Normal Client</span><span className="mt-1 block text-sm font-medium text-muted-foreground">Free</span></th>
           <th scope="col" className="w-48 bg-primary/5 px-4 py-4 text-center"><span className="block text-base font-semibold text-primary">Pro Client</span><span className="mt-1 block text-sm font-medium">{PRO_PRICE_LABEL}</span>
-            {isProPromotionActive() && <span className="mt-1 block text-xs font-normal text-muted-foreground">${PRO_PROMOTION.amountUsd}/mo for your first {PRO_PROMOTION.discountedMonths} months with code <strong className="text-primary">{PRO_PROMOTION.code}</strong></span>}</th>
+            {promotionActive && <span className="mt-1 block text-xs font-normal text-muted-foreground">${PRO_PROMOTION.amountUsd}/mo for your first {PRO_PROMOTION.discountedMonths} billing cycles with code <strong className="text-primary">{PRO_PROMOTION.code}</strong>. Redeem before {PRO_PROMOTION.expiryLabel}; then ${PRO_PROMOTION.renewalAmountUsd}/mo.</span>}</th>
         </tr></thead>
         <tbody className="divide-y divide-border">{CLIENT_PLAN_COMPARISON.map(row => <tr key={row.feature}>
           <th scope="row" className="px-4 py-3 font-medium">{row.feature}{row.soon && <Badge variant="outline" className="soon-glow ml-2 px-1.5 py-0 text-[10px]">Soon</Badge>}</th>

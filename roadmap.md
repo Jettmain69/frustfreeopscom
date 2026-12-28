@@ -1,52 +1,17 @@
-# Current request — Hourly completion bonus
+# Current work — Final production readiness (26 Dec 2026)
 
-- [x] Server-confirmed voluntary bonus within the accepted assignment and shared allocation; preserve hours, ordinary approvals and disputes.
-- [x] Itemised confirmation, payment receipt and worker earnings; reuse Whop charge and signed settlement.
-- [x] All 85 focused hourly/task/fee/dispute tests passed. Independent review: no high or critical findings. Nine simulated browser scenarios passed: bonus desktop/phone, ordinary approval, partial payment, unresolved dispute, stale confirmation, failure/retry, double-click and itemised Worker Wallet. Replacement budgets and 48-hour timeout verified in isolated database tests; no real Whop charges or notification delivery exercised.
-- [ ] Real Whop sandbox card/checkout confirmation needs an authorised payment test; no real money moved by simulated checks.
-
-# Current request — Dashboard LCP (24 Dec 2026)
-
-- [x] Measure real visitor paint timings and identify task cards blocked by secondary reads.
-- [x] Render task lists before ratings, conversations, badges and submission details; preserve cleanup ordering and awaited action refreshes.
-- [x] Compilation and lint passed; 43 task regressions passed. Four simulated Client/Worker ongoing/submitted scenarios render cards while secondary reads remain blocked, then show arriving submission details.
-- [ ] Published before/after LCP needs new visitor readings after publication.
-
-# Current request — Free worker features (24 Dec 2026)
-
-- [x] Remove worker quotation paywalls in the screen, menu and server access rule; keep Client Pro and subscription records intact.
-- [x] Verified Free worker browsing, offers and conversations with regression tests and simulated browser states; Free clients remain locked.
-- [x] Independent review found a client-capacity loophole; protected client decisions, replies, payment preparation and own-request visibility, with regression coverage.
-
-# Current request — Immediate Public preview updates (24 Dec 2026)
-
-- [x] Add data-free visitor notifications for preview switches and task availability changes.
-- [x] Subscribe public Connecting and homepage globe; refresh after reconnect, with slow fallback for missed events.
-- [x] Passed 13 focused tests, including data-free bulk notifications and switch-off removal; independent review found no issues.
-- [x] Two anonymous browser pages joined the real notification channel; a simulated switch-off removed the list card and already-open details without refresh. No real client post was altered.
-
-# Current request — Hourly Dashtask workflow (24 Dec 2026)
-
-- [x] Backend rules: sessions, limits, independent extensions, claims, shared budget, reliability and payments.
-- [x] Passed 90 focused tests: the 9 scenarios, repeated queued actions, private handoffs, saved/missing/refused card states, protected accounts and final case closure. PGlite serialises its connection; this is not a production concurrency/load test.
-- [x] Deploy payment, signed confirmation and hourly sweep handlers; preserve legacy settlement.
-- [x] Posting, listings, worker controls, client review, end/reopen and final handoff evidence.
-- [x] Admin hourly claims, missed deadlines, partial/zero awards and attribution corrections.
-- [x] Stored notifications and draft wording; independent review finding fixed and regression-tested. FAQ remains retired.
-- [x] Simulated client/worker/admin desktop and phone checks, including an already-open worker completion refresh; latest compilation passed.
-- [ ] Launch check: ordinary signed-in accounts, real Whop saved-card/hosted checkout and signed confirmation, delivered email/push. Automatic tester sessions are untracked and refused; simulated checks did not move real money or verify delivery.
-- [ ] Full regression follow-up: four pre-existing stale assertions in pricing (2), signup (1), wallet policies (1) still fail. The enum expectation affected by this request was updated and passed; no unrelated business rules were changed to satisfy old assertions.
-
-# Current request — Account settings and recurring tasks
-
-- [x] Build the six persistent Settings sections in the main project, preserving sessions, membership and wallet entry points.
-- [x] Add privacy, blocking, notification choices, private export, deactivation and verified deletion requests with team review.
-- [x] Enforce tracked sessions and authenticator assurance on private data, storage and protected functions.
-- [x] Add Worker professional profile completion and remove redundant Client Pro tool markers.
-- [x] Add recurring publication controls, timezone deadlines and discovery filters; test without a real payment.
-- [x] Deploy updated functions; connect eligible card removal to Whop and enforce notification choices at dispatch.
-- [x] Pass 85 focused regression tests; fix the independent review's migration reliability finding with complete verified definitions.
-- [x] Check desktop/mobile login and the protected Settings refusal for an untrackable automatic session.
-- [ ] Final signed-in desktop/mobile Settings, saved preferences, export and profile check: blocked because automatic sign-in has no trackable device session; requires ordinary member sign-in, not weaker protection.
-- [ ] End-to-end SMS verification, real subscription/payment/refund/payout, delivered email/push and deletion review: not exercised on live accounts; requires configured providers and authorised real actions.
-- [x] Category wording: owner confirmed “Web Development / Software”; kept unchanged and saved the decision.
+- [x] Extend FFO49 in FFO to 1 March 2027 00:00 IST; preserve $49 for three cycles then $97 and existing eligibility.
+- [x] Verify stored live keys, company/product/plan ownership, billing and payout permissions; retrieve the existing coupon.
+- [x] Add durable private authenticated locked-webhook inbox with manual-only review, no automatic replay.
+- [x] Add Finance hold/dispute summaries, read-only provider checks, fresh authenticator approval, locked settlement, confirmed refunds, once-only credits and lookup-only delayed-refund recovery.
+- [x] Protect other project funding, wallet liabilities, unknown outcomes and historical quarantine; remove inherited browser financial-table privileges.
+- [x] Pass 313 tests in 29 files, four simulated browser checks, deployed authentication/signature checks, compilation and lint. Fix the independent review finding.
+- [x] Deploy checkout, webhook and dispute reconciliation; produce consolidated readiness and rollback report.
+- [ ] Owner, in Whop: give FFO49 the 1 March 2027 00:00 IST end date and limit it to FFO Pro. Until limited it can also be typed on project checkouts, where a $48 shortfall fails the exact-amount check. Pro checkout refuses to open after the deadline if the code is still active.
+- [x] Pro checkout reads the product from the configured plan, uses the active FFO49 and adds it to the link (28 Dec).
+- [ ] Publish: the live site still sends Pro buttons to the retired product page, which charges without activating Pro. Owner should also hide that product in Whop.
+- [ ] Both keys still lack developer:manage_webhook. Actual 37-event configuration, legacy overlap and genuine test delivery wait on this permission and provider evidence.
+- [ ] Account-specific marketplace, country, KYC, bank ownership, reserves and chargeback approval remain Whop-confirmation requirements.
+- [ ] Over-released/withdrawn dispute awards and unresolved provider holds remain blocked for explicit recovery review; no automatic debit or provider chargeback acceptance.
+- [ ] Real transactions remain NOT YET LIVE TESTED and wait on explicit founder approval. money_enabled=false; 14 accounts, 60 historical tasks, 66 pending posts and $8,830 archive stay preserved.
+- [ ] Published dashboard performance comparison needs new visitor readings after publication.

@@ -37,13 +37,13 @@ export default function Wallet() {
   setLoading(true); setError('');
   const [profile, history, credits, extras] = await Promise.all([
    supabase.from('profiles').select('wallet_balance,payout_preference').eq('user_id', user.id).single(),
-   supabase.from('payout_requests').select('*', { count: 'exact' }).eq('worker_id', user.id).order('requested_at', { ascending: false }).order('id').range(page * 25, page * 25 + 24),
-   supabase.from('earnings_ledger').select('*').eq('worker_id', user.id).order('created_at', { ascending: false }).limit(10),
-   supabase.from('task_extra_charge_payments').select('*').eq('worker_id', user.id).not('credited_at', 'is', null).order('credited_at', { ascending: false }).limit(10),
+   supabase.from('payout_requests').select('*', { count: 'exact' }).eq('financial_environment', 'live').eq('worker_id', user.id).order('requested_at', { ascending: false }).order('id').range(page * 25, page * 25 + 24),
+   supabase.from('earnings_ledger').select('*').eq('financial_environment', 'live').eq('worker_id', user.id).order('created_at', { ascending: false }).limit(10),
+   supabase.from('task_extra_charge_payments').select('*').eq('financial_environment', 'live').eq('worker_id', user.id).not('credited_at', 'is', null).order('credited_at', { ascending: false }).limit(10),
   ]);
   if (profile.error || history.error || credits.error || extras.error) setError('Your wallet could not be loaded. Please try again.');
   else { setBalance(Number(profile.data.wallet_balance)); setPreference(profile.data.payout_preference); setSavedPreference(profile.data.payout_preference); setRequests(history.data ?? []); setTotal(history.count ?? 0);
-   const merged = [...(credits.data ?? []), ...(extras.data ?? []).map(p => ({ id: p.charge_id, task_id: p.task_id, worker_id: p.worker_id, amount: Number(p.gross_amount) - Number(p.worker_fee), type: 'credit', created_at: p.credited_at!, gross_amount: p.gross_amount, commission_amount: p.worker_fee, client_fee_amount: p.client_fee, client_total_amount: p.total_amount, extraCharge: true }))].sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0,10);
+   const merged = [...(credits.data ?? []), ...(extras.data ?? []).map(p => ({ id: p.charge_id, task_id: p.task_id, worker_id: p.worker_id, amount: Number(p.gross_amount) - Number(p.worker_fee), type: 'credit', created_at: p.credited_at!, financial_environment: p.financial_environment, gross_amount: p.gross_amount, commission_amount: p.worker_fee, client_fee_amount: p.client_fee, client_total_amount: p.total_amount, extraCharge: true }))].sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0,10);
    setEarnings(merged);
    // Earnings show the task's name; the worker can read the tasks they completed.
    const ids = [...new Set(merged.map(e => e.task_id))];

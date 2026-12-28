@@ -41,19 +41,19 @@ beforeAll(async () => {
     INSERT INTO platform_owner VALUES('${owner}');
     INSERT INTO employees(id,email,full_name,assignment,status) VALUES('${employee}','new.hire@private.test','New hire','support','pending');
   `);
-  const original = sql('0173_team_and_membership');
+  const original = sql('0184_team_and_membership');
   for (const fn of ['current_team_role','is_super_admin','employee_sync','manage_employee']) await db.exec(definition(original, fn));
   await db.exec(`CREATE TRIGGER employee_sync AFTER INSERT OR UPDATE ON employees FOR EACH ROW EXECUTE FUNCTION employee_sync();
     REVOKE ALL ON FUNCTION manage_employee(text,jsonb) FROM PUBLIC,anon;
     GRANT EXECUTE ON FUNCTION manage_employee(text,jsonb) TO authenticated;`);
-  const capabilities = sql('0176_team_capabilities_and_personal_messages');
+  const capabilities = sql('0187_team_capabilities_and_personal_messages');
   await db.exec(definition(capabilities, 'team_can'));
-  const access = sql('0182_team_section_access');
+  const access = sql('0193_team_section_access');
   await db.exec(access.slice(access.indexOf('CREATE OR REPLACE FUNCTION public.team_can('), access.indexOf('$function$;') + 11));
   await db.exec(capabilities.slice(capabilities.indexOf('DO $invite$'),capabilities.indexOf("NOTIFY pgrst,'reload schema';",capabilities.indexOf('DO $invite$'))));
-  await db.exec(sql('0178_employee_invitation_retry_guards'));
-  await db.exec(sql('0179_employee_activity_lookup'));
-  await db.exec(sql('0180_restore_revoked_employee_invitation'));
+  await db.exec(sql('0189_employee_invitation_retry_guards'));
+  await db.exec(sql('0190_employee_activity_lookup'));
+  await db.exec(sql('0191_restore_revoked_employee_invitation'));
   await db.exec('CREATE TRIGGER employee_password AFTER UPDATE OF encrypted_password ON auth.users FOR EACH ROW EXECUTE FUNCTION finish_employee_setup();');
 }, 30_000);
 afterAll(async () => { await db?.close(); });
@@ -165,12 +165,12 @@ it('keeps the UI capability matrix equal to the real server function for every d
   }
 });
 it('binds an invited employee account whose app metadata arrives after the insert, and still refuses a sign-up without Terms', async () => {
-  const source = sql('0173_team_and_membership');
+  const source = sql('0184_team_and_membership');
   const start = source.indexOf('CREATE OR REPLACE FUNCTION public.create_account_profile_and_role()');
   const end = source.indexOf('$function$;', start);
   expect(start).toBeGreaterThanOrEqual(0); expect(end).toBeGreaterThan(start);
   await db.exec(`ALTER TABLE auth.users ADD COLUMN raw_user_meta_data jsonb;${source.slice(start, end + 11)}`);
-  await db.exec(sql('0181_employee_account_bound_at_commit'));
+  await db.exec(sql('0192_employee_account_bound_at_commit'));
   const hire = uid(8), account = uid(9);
   await db.exec(`INSERT INTO employees(id,email,full_name,assignment,status) VALUES('${hire}','second.hire@private.test','New hire','admin','pending');`);
   // The provider inserts the row with provider-only metadata, then writes app metadata before committing.

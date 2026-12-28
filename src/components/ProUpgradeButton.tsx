@@ -1,18 +1,15 @@
-import { useState } from 'react';
+import { startClientProCheckout } from '@/lib/live-payments';
+import { useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PRO_CHECKOUT_URL } from '@/lib/pro-upsell';
-import { startWhopCheckout } from '@/lib/checkout';
 
+/** Uses the existing live plan with the signed-in buyer's account tag. */
 export function ProUpgradeButton({ onCheckout }: { onCheckout?: () => void }) {
-  const [busy, setBusy] = useState(false);
-  if (!PRO_CHECKOUT_URL) return <Button disabled>Go Pro<ArrowUpRight className="h-4 w-4" /></Button>;
+  const pending = useRef(false); const [busy, setBusy] = useState(false);
   const go = async () => {
-    setBusy(true); onCheckout?.();
-    // Tagged checkout lets the payment webhook upgrade this account automatically; fall back to the plain link.
-    const url = await startWhopCheckout({ kind: 'pro' }).catch(() => PRO_CHECKOUT_URL as string);
-    setBusy(false);
-    window.open(url, '_blank', 'noopener,noreferrer');
+    if (pending.current) return; pending.current = true; setBusy(true);
+    try { const url = await startClientProCheckout(); if (url) { onCheckout?.(); window.location.assign(url); } }
+    finally { pending.current = false; setBusy(false); }
   };
-  return <Button disabled={busy} onClick={() => void go()}>{busy ? 'Opening…' : 'Go Pro'}<ArrowUpRight className="h-4 w-4" /></Button>;
+  return <Button disabled={busy} onClick={go}>{busy ? 'Opening checkout…' : 'Go Pro'}<ArrowUpRight className="h-4 w-4" /></Button>;
 }

@@ -1,3 +1,4 @@
+import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { WHOP_API_BASE } from '../_shared/whop-env.ts'
@@ -25,6 +26,9 @@ Deno.serve(async (req) => {
     const userId = claims.claims.sub as string
     const parsed = Body.safeParse(await req.json())
     if (!parsed.success) return json({ error: 'Invalid request' }, 400)
+    const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
+    const locked = await liveMoneyError(safety); if (locked) return json({ error: locked }, 503);
+    const historical = await liveRecordError(safety, 'tasks', parsed.data.task_id); if (historical) return json({ error: historical }, 409);
     const key = Deno.env.get('WHOP_API_KEY'); const companyId = Deno.env.get('WHOP_COMPANY_ID')
     if (!key || !companyId) return json({ error: 'Payments are not configured yet.' }, 503)
     const taskId = parsed.data.task_id
@@ -52,6 +56,8 @@ Deno.serve(async (req) => {
       const res = await fetch(`${WHOP_API_BASE}/payments`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': `hourly-${paymentId ?? taskId}-${s.attempt}` },
         body: JSON.stringify({ account_id: companyId, member_id: s.member_id, payment_method_id: s.payment_method_id, off_session: true, variant, metadata }) })
       if (res.ok) return json({ state: 'processing' })
+      // A 5xx, timeout or conflict is an unknown charge outcome. Keep it processing; never create a second checkout.
+      if (![400,401,402,403,404,405,410,413,415,422,429].includes(res.status)) { await res.body?.cancel(); return json({ state: 'processing' }); }
       // Never log the response body: it can hold buyer details.
       console.error(`Whop saved-card charge failed [${res.status}]`)
       await res.body?.cancel()
