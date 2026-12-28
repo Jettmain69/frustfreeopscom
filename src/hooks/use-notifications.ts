@@ -10,7 +10,7 @@ const lastReminderSync = new Map<string, number>();
 
 /** One shared, polled notification feed for the sidebar badge, the slide-out panel and the dashboard list. */
 export function useNotifications() {
-  const { user, role, profile } = useAuth();
+  const { user, role, profile, viewOnly } = useAuth();
   const queryClient = useQueryClient();
   const key = ["notifications", user?.id, role];
   const query = useQuery({
@@ -21,7 +21,7 @@ export function useNotifications() {
     queryFn: async () => {
       // Reminders depend on the clock, not on a change, so they are regenerated on a slow timer rather than on every read.
       const now = Date.now();
-      if (reminderSyncDue(lastReminderSync.get(user!.id), now)) {
+      if (!viewOnly && reminderSyncDue(lastReminderSync.get(user!.id), now)) {
         lastReminderSync.set(user!.id, now);
         await Promise.all([supabase.rpc("sync_deadline_reminders"), supabase.rpc("sync_phase_reminders"), supabase.rpc("sync_verification_reminder")]);
       }

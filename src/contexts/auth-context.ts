@@ -15,6 +15,8 @@ type AuthContextValue = {
   roles: AppRole[];
   switchRole: (next: AppRole) => Promise<void>;
   teamRole: TeamRole | null;
+  /** A team-only account (no Client or Worker role): it browses marketplace sections but cannot change them. */
+  viewOnly: boolean;
   loading: boolean;
   refreshProfile: () => Promise<void>;
 };

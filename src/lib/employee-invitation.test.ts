@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { runEmployeeInvitation, safeInvitationFailure, type EmployeeInvitation, type InvitationDependencies } from '../../supabase/functions/invite-employee/lifecycle';
-import { adminSectionAllowed, invitationFailureDetail, teamCan } from './team-access';
+import { adminSectionAllowed, invitationFailureDetail, teamCan, teamPathAllowed } from './team-access';
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { functions: { invoke: vi.fn() } } }));
 
 const seed = (): EmployeeInvitation => ({ id: 'employee-1', email: 'new.hire@private.test', user_id: null, status: 'pending', linked: false, invitation_attempt: 'attempt-1', invitation_attempt_at: new Date().toISOString() });
@@ -99,7 +99,7 @@ describe('staff dashboard capabilities', () => {
   it.each([
     ['super_admin', ['team','users','founding','disputes','reports','activity','revenue','tasks','payouts','support','waitlist']],
     ['admin', ['users','founding','disputes','reports','activity','tasks','payouts','support','waitlist']],
-    ['support', ['support']], ['moderator', ['reports']], ['finance', ['revenue','payouts']], ['verifier', []], [null, []],
+    ['support', ['support']], ['moderator', ['reports','support']], ['finance', ['revenue','payouts','support']], ['verifier', []], [null, []],
   ] as const)('only exposes authorised sections for %s', (role, expected) => {
     const all = ['team','users','founding','disputes','reports','activity','revenue','tasks','payouts','support','waitlist'];
     expect(all.filter(s => adminSectionAllowed(role, s))).toEqual(expected);
@@ -113,5 +113,19 @@ describe('staff dashboard capabilities', () => {
     expect(adminSectionAllowed('admin', 'team')).toBe(false);
     expect(adminSectionAllowed('finance', 'team')).toBe(false);
     expect(teamCan('verifier', 'messages')).toBe(false);
+  });
+  it('lets every team role read Support and member conversations, while replying stays with the teams that hold it', () => {
+    for (const role of ['admin', 'support', 'moderator', 'finance'] as const) {
+      expect(teamCan(role, 'support_read')).toBe(true);
+      expect(teamCan(role, 'messages_read')).toBe(true);
+    }
+    expect(teamCan('finance', 'support')).toBe(false);
+    expect(teamCan('moderator', 'support')).toBe(false);
+    expect(teamCan('finance', 'messages')).toBe(false);
+    expect(teamCan('verifier', 'support_read')).toBe(false);
+  });
+  it('opens only the browse sections and Admin to a team-only account, never Wallet or account pages', () => {
+    for (const path of ['/home', '/connecting', '/quotes', '/fast', '/dto', '/messages', '/admin', '/admin/support', '/admin/suggestions']) expect(teamPathAllowed(path)).toBe(true);
+    for (const path of ['/wallet', '/dashboard', '/client-tools', '/settings', '/payout-setup', '/suggestions', '/support', '/upgrade', '/administrator']) expect(teamPathAllowed(path)).toBe(false);
   });
 });

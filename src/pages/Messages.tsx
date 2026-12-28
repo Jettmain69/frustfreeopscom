@@ -15,13 +15,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { directUnreadKey } from "@/hooks/use-direct-messages";
+import { teamCan } from "@/lib/team-access";
 import { DIRECT_MESSAGE_MAX, canStartMemberChat, directMessageError, unreadForViewer, type DirectThread, type DirectThreadSummary } from "@/lib/direct-messages";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (v: string) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(v));
 
 /** One conversation. `memberId` is set when a team member reads a member's conversation; without it the signed-in person reads their own conversation with the team. */
-function Conversation({ memberId }: { memberId: string | null }) {
+function Conversation({ memberId, readOnly }: { memberId: string | null; readOnly?: boolean }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const asStaff = memberId !== null;
@@ -41,12 +42,13 @@ function Conversation({ memberId }: { memberId: string | null }) {
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [count]);
   // Opening the conversation marks the other side's messages as read.
   useEffect(() => {
-    if (!unread) return;
+    // A team role that only reads members' conversations leaves their messages unread for the teams that answer them.
+    if (!unread || (readOnly && asStaff)) return;
     void supabase.rpc("mark_direct_messages_read", memberId ? { _member_id: memberId } : {}).then(() => {
       void qc.invalidateQueries({ queryKey: directUnreadKey(user?.id) });
       void qc.invalidateQueries({ queryKey: ["direct-threads"] });
     });
-  }, [unread, memberId, qc, user?.id]);
+  }, [unread, readOnly, asStaff, memberId, qc, user?.id]);
 
   const send = async (e: FormEvent) => {
     e.preventDefault();
@@ -69,7 +71,7 @@ function Conversation({ memberId }: { memberId: string | null }) {
       <p className="text-xs text-muted-foreground">{asStaff ? [data.member.email, data.member.role && `${data.member.role[0].toUpperCase()}${data.member.role.slice(1)}`].filter(Boolean).join(" · ") : "Only you and the FrustFreeOps team can see this conversation."}</p>
     </header>
     <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4" style={{ maxHeight: "55vh" }}>
-      {!data.messages.length && <p className="py-10 text-center text-sm text-muted-foreground">{asStaff ? "No messages yet. Write the first one below." : "No messages yet. Notices and warnings from the team will show here, and you can write to the team below."}</p>}
+      {!data.messages.length && <p className="py-10 text-center text-sm text-muted-foreground">{asStaff ? readOnly ? "No messages yet." : "No messages yet. Write the first one below." : "No messages yet. Notices and warnings from the team will show here, and you can write to the team below."}</p>}
       {data.messages.map(m => {
         const mine = m.from_staff === asStaff;
         return <article key={m.id} className={cn("max-w-[85%] rounded-lg px-4 py-3 text-sm", mine ? "ml-auto bg-primary/10" : "bg-muted", m.kind === "warning" && "border-2 border-destructive/60 bg-destructive/10")}>
@@ -84,14 +86,14 @@ function Conversation({ memberId }: { memberId: string | null }) {
       })}
       <div ref={end} />
     </div>
-    <form onSubmit={send} className="space-y-3 border-t border-border px-5 py-4">
+    {readOnly ? <p className="border-t border-border px-5 py-4 text-sm text-muted-foreground">View only. Your team role can read this conversation but not reply.</p> : <form onSubmit={send} className="space-y-3 border-t border-border px-5 py-4">
       <Label htmlFor="direct-message" className="sr-only">Your message</Label>
       <Textarea id="direct-message" rows={3} maxLength={DIRECT_MESSAGE_MAX} placeholder={asStaff ? "Write to this member…" : "Write to the FrustFreeOps team…"} value={body} onChange={e => setBody(e.target.value)} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         {asStaff ? <div className="flex items-center gap-2"><Checkbox id="direct-warning" checked={warning} onCheckedChange={v => setWarning(v === true)} /><Label htmlFor="direct-warning" className="font-normal">Send as a warning</Label></div> : <span />}
         <Button type="submit" disabled={busy || !body.trim()}><Send aria-hidden="true" />{busy ? "Sending…" : "Send"}</Button>
       </div>
-    </form>
+    </form>}
   </section>;
 }
 
@@ -116,7 +118,7 @@ function ThreadList({ selected, onSelect }: { selected: string | null; onSelect:
 }
 
 const Messages = () => {
-  const { teamRole } = useAuth();
+  const { teamRole, viewOnly } = useAuth();
   const [params, setParams] = useSearchParams();
   const staff = canStartMemberChat(teamRole);
   const raw = params.get("member") ?? "";
@@ -128,7 +130,7 @@ const Messages = () => {
   return <AppLayout eyebrow="Messages" title="Member messages" description="Private conversations between the team and individual clients or workers. Members can only write to the team, never to each other.">
     <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
       <ThreadList selected={selected} onSelect={select} />
-      {selected ? <Conversation key={selected} memberId={selected === "me" ? null : selected} /> : <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Choose a conversation, or start one from a report or the Users list in Admin.</p>}
+      {selected ? <Conversation key={selected} memberId={selected === "me" ? null : selected} readOnly={selected === "me" ? viewOnly : !teamCan(teamRole, "messages")} /> : <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Choose a conversation, or start one from a report or the Users list in Admin.</p>}
     </div>
   </AppLayout>;
 };

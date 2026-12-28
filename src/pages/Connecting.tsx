@@ -46,7 +46,7 @@ export default function Connecting() {
 }
 
 function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; maintenance: boolean }) {
-  const { user, role, profile, teamRole } = useAuth();
+  const { user, role, profile, teamRole, viewOnly } = useAuth();
   const [params, setParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useConnectingOverview(!maintenance);
@@ -63,7 +63,8 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   const [minimised, setMinimised] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const stage = useRef<HTMLElement>(null), api = useRef<GlobeApi | null>(null), restTimer = useRef<number>();
-  const isWorker = role === "worker";
+  // A team-only account browses the open tasks as a worker would, without any way to send interest.
+  const isWorker = role === "worker" || viewOnly;
 
   const view = parseView(params.get("view"));
   const patch = useCallback((changes: Record<string, string | null>) => setParams(prev => { const next = new URLSearchParams(prev); for (const [k, v] of Object.entries(changes)) { if (v) next.set(k, v); else next.delete(k); } return next; }, { replace: true }), [setParams]);
@@ -237,7 +238,7 @@ function Workspace({ effectsAllowed, maintenance }: { effectsAllowed: boolean; m
   else if (view === "earnings") panel = minimised ? null : <EarningCard earning={earning.data} loading={Boolean(transaction) && earning.isLoading} onExplore={() => goView("explore")} onClose={() => setMinimised(true)} />;
   else if (publicId && !isWorker) panel = <Panel title="Switch to your Worker role" onClose={() => patch({ public: null })}><p className="text-muted-foreground">Expressing interest in a project is done from a Worker account.</p></Panel>;
   else if (publicId && resolvedDone && !resolvedTask) panel = <Panel title="This project is no longer available" onClose={() => patch({ public: null })}><p className="text-muted-foreground">It may have been assigned, cancelled or removed since you chose it.</p><Button size="sm" onClick={() => patch({ public: null, list: "1" })}>See other open projects</Button></Panel>;
-  else if (selectedTask) panel = <TaskCard key={selectedTask.id} task={selectedTask} payoutReady={payoutReady} onInterest={sendInterest} onClose={() => select(null)} />;
+  else if (selectedTask) panel = <TaskCard key={selectedTask.id} task={selectedTask} payoutReady={payoutReady} viewOnly={viewOnly} onInterest={sendInterest} onClose={() => select(null)} />;
   else if (myTask) panel = <MyTaskCard task={myTask} live={live} interests={connections.filter(c => c.kind === "interest" && c.task_id === myTask.id)} selectedConnection={connectionId} onSelectConnection={id => patch({ connection: id })} onClose={() => select(null)} />;
   else if (selectedConnection) panel = <ConnectionCard c={selectedConnection} historical={!isOpenState(selectedConnection.state)} onReplay={!isOpenState(selectedConnection.state) ? startReplay : undefined} canReplay={canReplay} replaying={replay.playing && replay.id === selectedConnection.id} onClose={() => select(null)} />;
   else if (taskId && data) panel = <Panel title="Task not available" onClose={() => select(null)}><p className="text-muted-foreground">This task is no longer open, or it is not available to your account.</p></Panel>;

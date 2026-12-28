@@ -1,6 +1,5 @@
 import { HourlyItems, HourlyMisses } from "@/components/tasks/HourlyWorkspace";
 import { useCallback, useEffect, useState } from 'react';
-import { TeamSecurityButton } from "@/components/admin/TeamSecurityButton";
 import { DeletionRequests } from "@/components/admin/DeletionRequests";
 import { ConnectingSettings } from '@/components/admin/ConnectingSettings';
 import { FoundingSettings } from '@/components/admin/FoundingSettings';
@@ -119,7 +118,7 @@ function Views({ views }: { views: { id: string; label: string; content: ReactNo
 }
 
 export default function Admin() {
-  const { user, loading, teamRole, role } = useAuth();
+  const { user, loading, teamRole } = useAuth();
   const { section } = useParams();
   const [, setParams] = useSearchParams();
   const [data, setData] = useState<Overview | null>(null);
@@ -196,10 +195,10 @@ export default function Admin() {
       { id: 'holds', label: 'Financial holds', content: <FinancialHolds /> },
     ]} /> : <AdminPayouts />,
     waitlist: <AdminWaitlist />,
-    support: <div><div className="flex justify-end"><Link to="/admin/suggestions" className="text-sm font-medium text-primary hover:underline">View Suggestion Box →</Link></div><SupportTickets /></div>,
+    support: <div><div className="flex justify-end"><Link to="/admin/suggestions" className="text-sm font-medium text-primary hover:underline">View Suggestion Box →</Link></div><SupportTickets readOnly={!teamCan(teamRole, 'support')} /></div>,
   };
 
-  return <main className="workspace-theme min-h-screen bg-background text-foreground">{role ? <AppHeader /> : <div className="surface-dark flex justify-between p-4"><span>FrustFreeOps · Team</span><span className="flex gap-2"><TeamSecurityButton /><Button variant="outline" onClick={() => void supabase.auth.signOut({scope:'local'})}>Sign out</Button></span></div>}<section className="container px-4 py-10 sm:px-6">
+  return <main className="workspace-theme min-h-screen bg-background text-foreground"><AppHeader /><section className="container px-4 py-10 sm:px-6">
     <div className="border-b border-border pb-6"><h1 className="text-3xl">Admin</h1><p className="mt-2 break-all text-sm text-muted-foreground">{user.email}</p></div>
     {error && <p role="alert" className="mt-4 text-sm text-destructive">{error} <Button variant="outline" size="sm" onClick={() => void load()}>Retry</Button></p>}
     <div className="mt-6 grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">

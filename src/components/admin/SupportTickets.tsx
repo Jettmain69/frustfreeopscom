@@ -14,7 +14,8 @@ import { openSupportAttachment } from "@/pages/Support";
 type Reply = { id: string; author_name: string; body: string; created_at: string };
 type Ticket = { id: string; ticket_code: string; subject: string; category: string; description: string; attachment_path: string | null; status: string; created_at: string; user_name: string | null; user_email: string | null; replies: Reply[] };
 
-export function SupportTickets() {
+/** `readOnly` (team roles without the support capability) shows tickets and replies without the reply box or status control. */
+export function SupportTickets({ readOnly }: { readOnly?: boolean } = {}) {
   const qc = useQueryClient();
   const [filter, setFilter] = useState("all");
   const [drafts, setDrafts] = useState<Record<string, { status?: string; reply?: string }>>({});
@@ -47,11 +48,11 @@ export function SupportTickets() {
           <p className="mt-1 whitespace-pre-wrap break-words">{t.description}</p>
           {t.attachment_path && <Button className="mt-2" size="sm" variant="outline" onClick={() => void openSupportAttachment(t.attachment_path!)}><Paperclip aria-hidden="true" />View attachment</Button>}
           {t.replies.length > 0 && <div className="mt-3 space-y-2 border-t border-border pt-3">{t.replies.map(r => <div key={r.id} className="rounded-md bg-primary/5 p-3"><p className="text-xs text-muted-foreground">{r.author_name} · {new Date(r.created_at).toLocaleString()}</p><p className="mt-1 whitespace-pre-wrap break-words">{r.body}</p></div>)}</div>}
-          <div className="mt-4 grid gap-3 border-t border-border pt-4 md:grid-cols-[1fr_11rem]">
+          {readOnly ? <p className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">View only. Replies and status changes are made by the Support and Admin teams.</p> : <div className="mt-4 grid gap-3 border-t border-border pt-4 md:grid-cols-[1fr_11rem]">
             <div className="space-y-1"><Label htmlFor={`reply-${t.id}`}>Reply to the member</Label><Textarea id={`reply-${t.id}`} rows={3} maxLength={5000} value={draft.reply ?? ""} onChange={e => setDrafts({ ...drafts, [t.id]: { ...draft, reply: e.target.value } })} placeholder="Explain the resolution or ask for more detail" /></div>
             <div className="space-y-3"><div className="space-y-1"><Label htmlFor={`status-${t.id}`}>Status</Label><Select value={status} onValueChange={v => setDrafts({ ...drafts, [t.id]: { ...draft, status: v } })}><SelectTrigger id={`status-${t.id}`} aria-label={`Status of ${t.ticket_code}`}><SelectValue /></SelectTrigger><SelectContent>{SUPPORT_STATUSES.map(s => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}</SelectContent></Select></div>
               <Button className="w-full" disabled={!changed || busy !== null} onClick={() => void save(t)}>{busy === t.id ? "Saving…" : "Save"}</Button></div>
-          </div>
+          </div>}
         </article>); })}</div>}
   </section>;
 }

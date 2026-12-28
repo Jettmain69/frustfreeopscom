@@ -18,7 +18,7 @@ import { DIAL_CODES, DTO_POINTS, DTO_TITLE, DTO_WAITLIST_CONFIRMATION, dtoFormEr
 
 /** Door to Opportunities: workers only. The waitlist stays locked until platform_config.dto_waitlist_open is switched on. */
 const Dto = () => {
-  const { user, role } = useAuth();
+  const { user, role, viewOnly } = useAuth();
   const queryClient = useQueryClient();
   const open = usePlatformFlag("dto_waitlist_open");
   const [formOpen, setFormOpen] = useState(false);
@@ -58,7 +58,8 @@ const Dto = () => {
           <p>Want to know more? Join our waitlist to book a call with our team, and we'll talk through how we can help you.</p>
         </section>
         <div className="flex flex-wrap items-center gap-3">
-          {joined.data ? <p role="status" className="text-sm font-medium text-primary">You're on the waitlist. We'll email you when it's your turn.</p>
+          {viewOnly ? <Button disabled aria-disabled="true"><Lock aria-hidden="true" />Join our waitlist</Button>
+            : joined.data ? <p role="status" className="text-sm font-medium text-primary">You're on the waitlist. We'll email you when it's your turn.</p>
             : open ? <Button onClick={() => { setError(""); setFormOpen(true); }}>Join our waitlist</Button>
             : <><Button disabled aria-disabled="true"><Lock aria-hidden="true" />Join our waitlist</Button><span className="soon-glow rounded-full border border-primary/50 bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">Coming soon</span></>}
         </div>

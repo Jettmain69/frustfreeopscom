@@ -140,7 +140,7 @@ export function TeamManagement() {
           <label>Company email<Input name="email" type="email" required readOnly={!!person} defaultValue={person?.email}/></label>
           <label>Department<Input name="department" maxLength={120} defaultValue={person?.department ?? ""}/></label>
           <label>Employee role<select className={field} name="role" defaultValue={person?.assignment ?? "support"}>{roles}</select></label>
-          <p className="text-xs text-muted-foreground">Permissions follow the chosen role and are enforced by the server. {person && `Current access: ${['directory','reports','support','messages','tasks','waitlist','activity','disputes','founding','payouts','finance'].filter(operation => teamCan(person.assignment, operation)).join(', ') || 'No administrative operations'}.`}</p>
+          <p className="text-xs text-muted-foreground">Permissions follow the chosen role and are enforced by the server. {person && `Current access: ${['directory','reports','support','messages','tasks','waitlist','activity','disputes','founding','payouts','finance'].filter(operation => teamCan(person.assignment, operation)).join(', ') || 'No administrative operations'}.${teamCan(person.assignment, 'support_read') ? ' Every team role can also read Support, the Suggestion Box and member conversations, and browse the marketplace sections view-only.' : ''}`}</p>
           {!person && <label>Account status and invitation<select className={field} name="action">
             <option value="send">Pending · Send invitation email</option><option value="add">Pending · Invite later</option>
             <option value="link">Active · Link existing marketplace account</option></select></label>}

@@ -7336,6 +7336,7 @@ export type Database = {
       is_push_endpoint: { Args: { _url: string }; Returns: boolean }
       is_secure_link: { Args: { _url: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_team_viewer: { Args: Record<PropertyKey, never>; Returns: boolean }
       join_dto_waitlist: {
         Args: {
           _can_work_on: string

@@ -59,10 +59,10 @@ const Empty = ({ children }: { children: ReactNode }) => <p className="rounded-l
 const itemClass = "w-full rounded-lg border border-white/10 bg-white/[0.03] p-3 text-left transition-colors hover:border-primary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary";
 
 /** A worker's view of one open task, with the same interest action as Home. */
-export function TaskCard({ task, payoutReady, onInterest, onClose }: { task: GlobeTask; payoutReady: boolean; onInterest: (task: GlobeTask) => Promise<string | null>; onClose: () => void }) {
+export function TaskCard({ task, payoutReady, viewOnly, onInterest, onClose }: { task: GlobeTask; payoutReady: boolean; viewOnly?: boolean; onInterest: (task: GlobeTask) => Promise<string | null>; onClose: () => void }) {
   const [full, setFull] = useState(false), [confirming, setConfirming] = useState(false), [busy, setBusy] = useState(false), [problem, setProblem] = useState("");
   const check = !isHourly(task) && requiresSelection(task.price);
-  const hiring = useBoardHiring(check ? [task.id] : []);
+  const hiring = useBoardHiring(check && !viewOnly ? [task.id] : []);
   const send = async () => { setBusy(true); const failed = await onInterest(task); setBusy(false); setConfirming(false); setProblem(failed ?? ""); };
   return (
     <Panel title={task.title} eyebrow={task.category} onClose={onClose}>
@@ -77,7 +77,8 @@ export function TaskCard({ task, payoutReady, onInterest, onClose }: { task: Glo
       {full && !!task.tags?.length && <p className="flex flex-wrap gap-1.5">{task.tags.map(tag => <span key={tag} className="connect-chip">{tag}</span>)}</p>}
       <button type="button" onClick={() => setFull(f => !f)} className="text-sm font-medium text-primary underline-offset-4 hover:underline">{full ? "Show less" : "View full task"}</button>
       <div className="space-y-2 border-t border-white/10 pt-4" aria-live="polite">
-        {check && !hiring.data ? <p>{hiring.isError ? "Refresh to load application details." : "Loading…"}</p>
+        {viewOnly ? <p className="text-muted-foreground">View only. Team accounts cannot send interest.</p>
+          : check && !hiring.data ? <p>{hiring.isError ? "Refresh to load application details." : "Loading…"}</p>
           : hiring.data?.[task.id] ? <><HiringBadges call={hiring.data[task.id].call} /><ApplyAtPrice task={task} hiring={hiring.data[task.id]} /></>
           : task.awaiting_decision ? <><p className="flex items-center gap-2 font-medium text-primary"><CheckCircle2 className="h-4 w-4" aria-hidden="true" />Connection requested successfully.</p><p className="text-muted-foreground">You can now see this task in My Tasks. The client will review your profile and accept or decline.</p></>
           : task.declined ? <p className="text-muted-foreground">The client declined your interest in this task.</p>

@@ -50,6 +50,8 @@ beforeAll(async () => {
   await db.exec(definition(capabilities, 'team_can'));
   const access = sql('0193_team_section_access');
   await db.exec(access.slice(access.indexOf('CREATE OR REPLACE FUNCTION public.team_can('), access.indexOf('$function$;') + 11));
+  const browse = sql('0194_team_view_only_browse');
+  await db.exec(browse.slice(browse.indexOf('CREATE OR REPLACE FUNCTION public.team_can('), browse.indexOf('$function$;') + 11));
   await db.exec(capabilities.slice(capabilities.indexOf('DO $invite$'),capabilities.indexOf("NOTIFY pgrst,'reload schema';",capabilities.indexOf('DO $invite$'))));
   await db.exec(sql('0189_employee_invitation_retry_guards'));
   await db.exec(sql('0190_employee_activity_lookup'));
@@ -156,7 +158,7 @@ it('restricts audit reads and outcome writes to their authorised roles', async (
   await db.exec(`SELECT set_config('test.session','',false);`);
 });
 it('keeps the UI capability matrix equal to the real server function for every designation', async () => {
-  const operations = ['directory','reports','support','messages','tasks','waitlist','activity','finance','disputes','founding','payouts','unknown'];
+  const operations = ['directory','reports','support','messages','tasks','waitlist','activity','finance','disputes','founding','payouts','support_read','messages_read','unknown'];
   for (const designation of ['super_admin','admin','support','moderator','finance','verifier'] as TeamRole[]) {
     const id = uid(100 + ['super_admin','admin','support','moderator','finance','verifier'].indexOf(designation));
     await db.exec(`INSERT INTO user_team_roles(user_id,team_role) VALUES('${id}','${designation}');`);
@@ -185,4 +187,25 @@ it('binds an invited employee account whose app metadata arrives after the inser
   await expect(db.exec(`INSERT INTO auth.users(id,email,raw_app_meta_data,raw_user_meta_data) VALUES('${uid(10)}','member@private.test','{"provider":"email"}','{"account_kind":"employee","employee_id":"${hire}"}');`)).rejects.toThrow('You must agree');
   await expect(db.exec(`INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('${uid(11)}','second.hire@private.test',jsonb_build_object('account_kind','employee','employee_id','${hire}'));`)).rejects.toThrow('Invalid employee reservation');
   expect(await one(`SELECT count(*)::integer value FROM auth.users WHERE id IN ('${uid(10)}','${uid(11)}')`)).toBe(0);
+});
+it('keeps a team-only account view-only outside the Admin panel while leaving marketplace members untouched', async () => {
+  const browse = sql('0194_team_view_only_browse');
+  const start = browse.indexOf('CREATE OR REPLACE FUNCTION public.check_request_access(');
+  await db.exec(`
+    CREATE OR REPLACE FUNCTION auth.role() RETURNS text LANGUAGE sql STABLE AS $$SELECT 'authenticated'$$;
+    CREATE OR REPLACE FUNCTION public.session_is_active() RETURNS boolean LANGUAGE sql STABLE AS $$SELECT true$$;
+    CREATE OR REPLACE FUNCTION public.session_is_assured() RETURNS boolean LANGUAGE sql STABLE AS $$SELECT true$$;
+  `);
+  await db.exec(browse.slice(start, browse.indexOf('$function$;', start) + 11));
+  const viewer = uid(300), member = uid(301);
+  await db.exec(`INSERT INTO employees(id,user_id,email,full_name,assignment,status,linked) VALUES('${uid(302)}','${viewer}','finance.viewer@private.test','Finance viewer','finance','active',false);
+    INSERT INTO user_team_roles(user_id,team_role) VALUES('${viewer}','finance') ON CONFLICT (user_id) DO NOTHING;`);
+  const request = (method: string, path: string) => db.exec(`SELECT set_config('request.method','${method}',false), set_config('request.path','${path}',false); SELECT public.check_request_access();`);
+  await as(viewer);
+  expect(await one(`SELECT current_team_role()::text value`)).toBe('finance');
+  for (const [method, path] of [['GET', '/hidden_tasks'], ['HEAD', '/hidden_tasks'], ['POST', '/rpc/open_task_board'], ['POST', '/rpc/quote_center'], ['POST', '/rpc/connecting_overview'], ['POST', '/rpc/admin_support_tickets'], ['PATCH', '/reports']]) await request(method, path);
+  for (const [method, path] of [['POST', '/hidden_tasks'], ['DELETE', '/hidden_tasks'], ['POST', '/suggestions'], ['POST', '/support_tickets'], ['PATCH', '/profiles'], ['POST', '/reports'], ['DELETE', '/reports']]) await expect(request(method, path)).rejects.toThrow('cannot change it');
+  for (const path of ['/rpc/start_task_negotiation', '/rpc/send_quote_message', '/rpc/join_dto_waitlist', '/rpc/request_withdrawal']) await expect(request('POST', path)).rejects.toThrow('Activate a personal marketplace profile');
+  await as(member);
+  for (const [method, path] of [['POST', '/hidden_tasks'], ['POST', '/suggestions'], ['POST', '/rpc/start_task_negotiation']]) await request(method, path);
 });

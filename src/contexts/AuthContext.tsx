@@ -13,6 +13,7 @@ import { TermsGate, WelcomeDialog } from "@/components/app/TermsGate";
 import { needsTermsAcceptance } from "@/lib/terms";
 import { Navigate, useLocation } from "react-router-dom";
 import { LIVE_EVENT } from "@/hooks/use-live-updates";
+import { teamPathAllowed } from "@/lib/team-access";
 import { AuthContext } from "./auth-context";
 import type { AppRole, Profile, TeamRole } from "./auth-context";
 
@@ -145,7 +146,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     window.location.assign("/dashboard");
   }, []);
   const effectiveProfile = useMemo(() => profile && role === "worker" ? { ...profile, plan: profile.worker_plan } : profile, [profile, role]);
-  const value = useMemo(() => ({ user, profile: effectiveProfile, role, roles, teamRole, loading, refreshProfile, switchRole }), [user, effectiveProfile, role, roles, teamRole, loading, refreshProfile, switchRole]);
+  const employeeOnly = user?.app_metadata.account_kind === "employee";
+  // The same accounts the server treats as team-only (an employee record with no marketplace profile).
+  const viewOnly = employeeOnly && !role;
+  const value = useMemo(() => ({ user, profile: effectiveProfile, role, roles, teamRole, viewOnly, loading, refreshProfile, switchRole }), [user, effectiveProfile, role, roles, teamRole, viewOnly, loading, refreshProfile, switchRole]);
 
   // Accounts with 2-step sign-in see only the code prompt until they pass it.
   // A revoked account sees only the notice; the database separately refuses its new tasks, interest, work, messages and withdrawals.
@@ -156,7 +160,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     : ready && profile?.access_revoked ? <AccessRevoked banned={Boolean(profile.banned_at)} />
     : ready && secondStepPending ? <TwoFactorChallenge onVerified={() => window.location.reload()} />
     : ready && profile?.deactivated_at && pathname !== "/reset-password" ? <AccountDeactivated since={profile.deactivated_at} onReactivated={refreshProfile} />
-    : ready && user?.app_metadata.account_kind === "employee" && !["/reset-password", "/team-login"].includes(pathname) && (!teamRole || !pathname.startsWith("/admin"))
+    : ready && user?.app_metadata.account_kind === "employee" && !["/reset-password", "/team-login"].includes(pathname) && (!teamRole || !teamPathAllowed(pathname))
       ? <Navigate replace to={teamRole ? "/admin" : "/team-login"} />
     : ready && needsTermsAcceptance(profile) && pathname !== "/reset-password" ? <TermsGate onAccepted={acceptTerms} />
     : <>{children}{user && welcome && <WelcomeDialog role={role} onClose={() => setWelcome(false)} />}</>;

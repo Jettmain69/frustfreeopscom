@@ -1,18 +1,25 @@
 import type { TeamRole } from '@/lib/admin-users';
 
+// Every team role reads support tickets, the Suggestion Box and member conversations; replying needs 'support' or 'messages'.
+const READ_ONLY = ['support_read', 'messages_read'] as const;
+/** Marketplace sections a team-only account may open, view-only (check_request_access refuses its writes). Wallet is deliberately absent. */
+export const TEAM_BROWSE_PATHS: readonly string[] = ['/home', '/connecting', '/quotes', '/fast', '/dto', '/messages'];
+export function teamPathAllowed(pathname: string) {
+  return pathname === '/admin' || pathname.startsWith('/admin/') || TEAM_BROWSE_PATHS.includes(pathname);
+}
 // Mirror public.team_can; every operation is independently checked by the server.
 export function teamCan(role: TeamRole | null, operation: string) {
   if (role === 'super_admin') return true;
   const permissions: Partial<Record<TeamRole, readonly string[]>> = {
-    admin: ['directory', 'reports', 'support', 'messages', 'tasks', 'waitlist', 'activity', 'disputes', 'founding', 'payouts'],
-    moderator: ['reports', 'messages'], support: ['support', 'messages'], finance: ['finance', 'payouts'],
+    admin: ['directory', 'reports', 'support', 'messages', 'tasks', 'waitlist', 'activity', 'disputes', 'founding', 'payouts', ...READ_ONLY],
+    moderator: ['reports', 'messages', ...READ_ONLY], support: ['support', 'messages', ...READ_ONLY], finance: ['finance', 'payouts', ...READ_ONLY],
   };
   return Boolean(role && permissions[role]?.includes(operation));
 }
 export function adminSectionAllowed(role: TeamRole | null, section: string) {
   const operations: Record<string, string> = {
     users: 'directory', reports: 'reports', activity: 'activity', revenue: 'finance',
-    tasks: 'tasks', payouts: 'payouts', support: 'support', waitlist: 'waitlist',
+    tasks: 'tasks', payouts: 'payouts', support: 'support_read', waitlist: 'waitlist',
     disputes: 'disputes', founding: 'founding',
   };
   // Team Management is the one section no capability grants.
