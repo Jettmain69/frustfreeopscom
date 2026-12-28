@@ -7,6 +7,7 @@ import { z } from 'npm:zod@3'
 import { extraChargeCheckout } from '../_shared/extra-charge-checkout.ts'
 import { activeFfo49, ffo49ProviderError, proPlanError, withFfo49 } from '../_shared/pro-promotion.ts'
 import { whopRequest } from '../_shared/whop-refunds.ts'
+import { proTestOpen, readProTest } from '../_shared/pro-test.ts'
 
 // Set only after the production variant and existing pricing have been verified.
 const PRO_PLAN_ID = Deno.env.get('WHOP_PRO_PLAN_ID')
@@ -35,7 +36,8 @@ Deno.serve(async (req) => {
     const parsed = Body.safeParse(await req.json())
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
     const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-    const locked = await liveMoneyError(safety); if (locked) return json({ error: locked }, 503);
+    const locked = await liveMoneyError(safety);
+    if (locked && !(parsed.data.kind === 'pro' && proTestOpen(readProTest(Deno.env.get('WHOP_PRO_TEST')), userId))) return json({ error: locked }, 503);
     const key = Deno.env.get('WHOP_API_KEY'); const companyId = Deno.env.get('WHOP_COMPANY_ID')
     if (!key || !companyId) return json({ error: 'Payments are not configured yet.' }, 503)
     if ('task_id' in parsed.data || 'post_id' in parsed.data || 'charge_id' in parsed.data) {

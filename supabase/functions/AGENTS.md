@@ -13,3 +13,4 @@
 
 - Whop production uses live-only whop-env.ts, billing WHOP_API_KEY and payouts WHOP_LIVE_ACCOUNT_API_KEY (no fallback). Immutable financial environments quarantine pre-cutover records; service-only whop_production_control gates real money. Signed receipts and unique payment references protect settlement, and onboarding confirms the account parent and external owner before KYC eligibility.
 - invite-employee relies on the auth.users account trigger being a deferred constraint trigger that reads app metadata at commit: the admin API writes app metadata after the insert, so an insert-time check treats an invited employee as a marketplace sign-up.
+- WHOP_PRO_TEST ("<user id>|<ISO end>", _shared/pro-test.ts) lets one approved account buy, settle and cancel Client Pro while money_enabled is false; it is a server secret so no screen can widen it, and it never covers tasks, cards, refunds or payouts. Delete it once money_enabled is on.

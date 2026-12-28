@@ -1366,6 +1366,13 @@
       "when": 1798271799026,
       "tag": "0194_team_view_only_browse",
       "breakpoints": true
+    },
+    {
+      "idx": 195,
+      "version": "7",
+      "when": 1798488370701,
+      "tag": "0195_apply_team_access_reload",
+      "breakpoints": true
     }
   ]
 }
