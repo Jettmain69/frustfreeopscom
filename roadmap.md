@@ -7,7 +7,9 @@
 - [x] Protect other project funding, wallet liabilities, unknown outcomes and historical quarantine; remove inherited browser financial-table privileges.
 - [x] Pass 313 tests in 29 files, four simulated browser checks, deployed authentication/signature checks, compilation and lint. Fix the independent review finding.
 - [x] Deploy checkout, webhook and dispute reconciliation; produce consolidated readiness and rollback report.
-- [ ] Existing Whop FFO49 has no expiry. Current API offers no edit endpoint and key lacks promo_code:update. Founder/Whop must correct the existing coupon without duplication; Pro checkout stays blocked until synchronised.
+- [ ] Owner, in Whop: give FFO49 the 1 March 2027 00:00 IST end date and limit it to FFO Pro. Until limited it can also be typed on project checkouts, where a $48 shortfall fails the exact-amount check. Pro checkout refuses to open after the deadline if the code is still active.
+- [x] Pro checkout reads the product from the configured plan, uses the active FFO49 and adds it to the link (28 Dec).
+- [ ] Publish: the live site still sends Pro buttons to the retired product page, which charges without activating Pro. Owner should also hide that product in Whop.
 - [ ] Both keys still lack developer:manage_webhook. Actual 37-event configuration, legacy overlap and genuine test delivery wait on this permission and provider evidence.
 - [ ] Account-specific marketplace, country, KYC, bank ownership, reserves and chargeback approval remain Whop-confirmation requirements.
 - [ ] Over-released/withdrawn dispute awards and unresolved provider holds remain blocked for explicit recovery review; no automatic debit or provider chargeback acceptance.

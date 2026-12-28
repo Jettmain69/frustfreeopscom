@@ -16,7 +16,7 @@ export function HomeProPromotion() {
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase text-primary">Limited-time beta offer · Client Pro</p>
           <h2 id="pro-promo-heading" className="mt-1 text-xl font-semibold">${PRO_PROMOTION.amountUsd}/month for your first {PRO_PROMOTION.discountedMonths} months</h2>
-          <p className="mt-2 text-sm text-foreground">Enter <code className="font-bold text-primary">{PRO_PROMOTION.code}</code> at checkout. Then ${PRO_PROMOTION.renewalAmountUsd}/month.</p>
+          <p className="mt-2 text-sm text-foreground">Code <code className="font-bold text-primary">{PRO_PROMOTION.code}</code> is added for you at checkout. Then ${PRO_PROMOTION.renewalAmountUsd}/month.</p>
           <p className="mt-1 text-xs text-muted-foreground">Offer ends {PRO_PROMOTION.expiryLabel}. Regular price: $97/month. Redeem before the deadline to keep all three discounted billing cycles.</p>
         </div>
       </div>

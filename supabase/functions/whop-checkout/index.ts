@@ -5,7 +5,7 @@ import { WHOP_API_BASE } from '../_shared/whop-env.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { extraChargeCheckout } from '../_shared/extra-charge-checkout.ts'
-import { ffo49ProviderError } from '../_shared/pro-promotion.ts'
+import { activeFfo49, ffo49ProviderError, proPlanError, withFfo49 } from '../_shared/pro-promotion.ts'
 import { whopRequest } from '../_shared/whop-refunds.ts'
 
 // Set only after the production variant and existing pricing have been verified.
@@ -84,10 +84,16 @@ Deno.serve(async (req) => {
       if (profileError) return json({ error: 'Your subscription status could not be checked.' }, 503);
       if (profile.plan === 'pro' || profile.whop_membership_id) return json({ error: 'Manage your existing subscription in Settings instead of starting another.' }, 409);
       if (!PRO_PLAN_ID || !/^plan_[A-Za-z0-9]+$/.test(PRO_PLAN_ID)) return json({ error: 'The live Client Pro plan ID has not been verified.' }, 503);
-      const codes = await whopRequest(key, `/promo_codes?account_id=${encodeURIComponent(companyId)}&first=100`);
+      const [plan, codes] = await Promise.all([
+        whopRequest(key, `/plans/${PRO_PLAN_ID}`),
+        whopRequest(key, `/promo_codes?account_id=${encodeURIComponent(companyId)}&first=100`),
+      ]);
+      const planError = proPlanError(plan, companyId, PRO_PLAN_ID);
+      if (planError) return json({ error: planError }, 503);
       if (!Array.isArray(codes.data) || codes.page_info?.has_next_page) return json({ error: 'The existing promotion must be verified before checkout.' }, 503);
-      const coupon = codes.data.find((c: Record<string, unknown>) => String(c.code).toUpperCase() === 'FFO49');
-      const promotionError = coupon ? ffo49ProviderError(coupon, companyId, 'prod_5MAjNkQY3PqfI') : 'The existing FFO49 coupon could not be verified.';
+      const listed = activeFfo49(codes.data);
+      const coupon = listed ? await whopRequest(key, `/promo_codes/${encodeURIComponent(String(listed.id))}`) : null;
+      const promotionError = ffo49ProviderError(coupon, companyId, plan.product.id);
       if (promotionError) return json({ error: promotionError }, 503);
       payload = { account_id: companyId, variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
     }
@@ -102,7 +108,7 @@ Deno.serve(async (req) => {
       const { error } = await admin.from('task_extra_charge_payments').update({ checkout_id: data.id, checkout_url: data.purchase_url }).eq('charge_id', extraChargeId).is('paid_at', null)
       if (error) return json({ error: 'Could not save checkout. Try again to resume it safely.' }, 500)
     }
-    return json({ url: data.purchase_url })
+    return json({ url: parsed.data.kind === 'pro' ? withFfo49(data.purchase_url) : data.purchase_url })
   } catch (e) {
     console.error(e)
     return json({ error: 'Could not start checkout.' }, 500)

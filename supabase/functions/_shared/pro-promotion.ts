@@ -1,10 +1,32 @@
+export const FFO49_CODE='FFO49';
 export const FFO49_EXPIRY='2027-02-28T18:30:00Z';
-/** Eligibility is a new-redemption rule, never a renewal rule. Provider expiry must match before checkout. */
-export function ffo49ProviderError(coupon:Record<string,unknown>,company:string,product:string,now=Date.now()):string|null {
- const account=coupon.account as {id?:string}|undefined;const target=coupon.product as {id?:string}|undefined;
- if(account?.id!==company||target?.id!==product||String(coupon.code).toUpperCase()!=='FFO49'||coupon.currency!=='usd'||coupon.promo_type!=='flat_amount'||Number(coupon.amount_off)!==48||Number(coupon.promo_duration_months)!==3)return 'The existing FFO49 coupon does not match the verified Client Pro offer.';
- const expiry=typeof coupon.expires_at==='string'?Date.parse(coupon.expires_at):NaN;
- if(expiry!==Date.parse(FFO49_EXPIRY))return 'FFO49 expiry must be synchronised in Whop before subscription checkout opens.';
- if(now<Date.parse(FFO49_EXPIRY)&&coupon.status!=='active')return 'The FFO49 offer is not active in Whop.';
+type Row=Record<string,unknown>;
+const id=(value:unknown)=>(value as {id?:string}|null|undefined)?.id;
+
+/** The configured plan must be the owner's own $97/month Client Pro plan, whichever product it sits under. */
+export function proPlanError(plan:Row,company:string,planId:string):string|null {
+ const ok=plan.id===planId&&id(plan.account)===company&&Boolean(id(plan.product))&&plan.currency==='usd'&&plan.billing_type==='renewal'&&Number(plan.billing_period)===30&&Number(plan.renewal_price)===97&&Number(plan.initial_price)===0;
+ return ok?null:'The Client Pro plan in Whop does not match $97 per month.';
+}
+
+/** Whop keeps archived codes with the same name, so only the active one counts. */
+export const activeFfo49=(codes:Row[])=>codes.find(c=>String(c.code).toUpperCase()===FFO49_CODE&&c.status==='active');
+
+/**
+ * New redemptions only, never renewals. Before the deadline the active code must give the advertised terms;
+ * after it, a code still active in Whop would keep discounting, so checkout stays shut until it is ended there.
+ * `coupon` is the single-code response: Whop leaves `account` out of the list.
+ */
+export function ffo49ProviderError(coupon:Row|null|undefined,company:string,product:string,now=Date.now()):string|null {
+ if(now>=Date.parse(FFO49_EXPIRY))return coupon?.status==='active'?'FFO49 has ended but is still active in Whop.':null;
+ if(!coupon||coupon.status!=='active')return 'The FFO49 offer is not active in Whop.';
+ const restricted=id(coupon.product);
+ if(id(coupon.account)!==company||(restricted&&restricted!==product)||String(coupon.code).toUpperCase()!==FFO49_CODE||coupon.currency!=='usd'||coupon.promo_type!=='flat_amount'||Number(coupon.amount_off)!==48||Number(coupon.promo_duration_months)!==3)return 'The active FFO49 coupon does not match the Client Pro offer.';
  return null;
+}
+
+/** Checkout links have no coupon field; Whop reads the code from the address and shows it to the buyer. */
+export function withFfo49(purchaseUrl:string,now=Date.now()):string {
+ if(now>=Date.parse(FFO49_EXPIRY))return purchaseUrl;
+ const url=new URL(purchaseUrl);url.searchParams.set('promoCode',FFO49_CODE);return url.href;
 }
