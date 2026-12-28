@@ -1,12 +1,42 @@
 export const FFO49_EXPIRY='2027-02-28T18:30:00Z';
-/** Eligibility is a new-redemption rule, never a renewal rule. Provider expiry must match before checkout. */
-export function ffo49ProviderError(coupon:Record<string,unknown>,company:string,product:string,now=Date.now()):string|null {
- const account=coupon.account as {id?:string}|undefined;const target=coupon.product as {id?:string}|undefined;
- if(account?.id!==company||target?.id!==product||String(coupon.code).toUpperCase()!=='FFO49'||coupon.currency!=='usd'||coupon.promo_type!=='flat_amount'||Number(coupon.amount_off)!==48||Number(coupon.promo_duration_months)!==3)return 'The existing FFO49 coupon does not match the verified Client Pro offer.';
- const expiry=typeof coupon.expires_at==='string'?Date.parse(coupon.expires_at):NaN;
- if(expiry!==Date.parse(FFO49_EXPIRY))return 'FFO49 expiry must be synchronised in Whop before subscription checkout opens.';
- if(now<Date.parse(FFO49_EXPIRY)&&coupon.status!=='active')return 'The FFO49 offer is not active in Whop.';
- return null;
+export const FFO49_ID = 'promo_kzDpzLi5nmAT';
+
+// A product-scoped coupon and matching catalog are necessary but do not prove
+// buyer eligibility or guarantee that Whop will apply the discount at checkout.
+export function ffo49ProviderError(
+  coupon: Record<string, unknown>, company: string, variant: Record<string, unknown>, now = Date.now(),
+): string | null {
+  if (!Number.isFinite(now) || now >= Date.parse(FFO49_EXPIRY)) return 'FFO49 has expired.';
+  if (!matchesStandardPro(variant, company) ||
+      coupon.id !== FFO49_ID || (coupon.account as {id?: string} | null)?.id !== company ||
+      (coupon.product as {id?: string} | null)?.id !== PRO_PRODUCT ||
+      String(coupon.code).toUpperCase() !== 'FFO49' || coupon.currency !== 'usd' ||
+      coupon.promo_type !== 'flat_amount' || coupon.amount_off !== 48 ||
+      coupon.duration !== 'repeating' || coupon.promo_duration_months !== 3 ||
+      coupon.existing_memberships_only !== false || coupon.churned_users_only !== false) {
+    return 'FFO49 does not match the current FFO Pro monthly offer.';
+  }
+  if (typeof coupon.expires_at !== 'string' || !/(Z|[+-]\d{2}:\d{2})$/.test(coupon.expires_at) ||
+      Date.parse(coupon.expires_at) !== Date.parse(FFO49_EXPIRY)) {
+    return 'FFO49 expiry must be synchronised in Whop before checkout.';
+  }
+  if (coupon.status !== 'active' || !(coupon.unlimited_stock === true ||
+      (typeof coupon.stock === 'number' && typeof coupon.uses === 'number' && coupon.stock > coupon.uses))) {
+    return 'FFO49 is unavailable.';
+  }
+  return null;
+}
+
+export function proCheckoutError(body: Record<string, unknown>) {
+  if (body?.kind === 'pro' && (body.consent !== 'standard_usd_97_monthly' ||
+      Object.keys(body).some(key => !['kind', 'consent', 'app_origin'].includes(key)))) {
+    return 'FFO49 is unavailable. No checkout was created. Standard Pro requires separate consent.';
+  }
+  return null;
+}
+
+export function proCheckoutKey(userId: string) {
+  return `pro-${PRO_VARIANT}-${userId}`;
 }
 
 // Pinned public catalog identities. The deployment must also opt in via WHOP_PRO_PLAN_ID.
@@ -53,7 +83,7 @@ export function matchesStandardPro(v: Record<string, unknown>, company: string) 
   const due = v?.initial_price_due as { currency?: string; amount?: string } | null | undefined;
   const metadata = v?.metadata as Record<string, unknown> | null;
   return !metadata?.subscription_starts_at &&
-    (due === undefined || (due?.currency === 'usd' && typeof due.amount === 'string' && /^97(?:[.]0{1,2})?$/.test(due.amount))) &&
+    (due?.currency === 'usd' && typeof due.amount === 'string' && /^97(?:[.]0{1,2})?$/.test(due.amount)) &&
     !!company && v?.id === PRO_VARIANT && v.visibility === 'visible' && v.release_method === 'buy_now' &&
     v.split_pay_required_payments == null && v.expiration_days == null &&
     (v.unlimited_stock === true || (typeof v.stock === 'number' && v.stock > 0)) &&
@@ -61,10 +91,12 @@ export function matchesStandardPro(v: Record<string, unknown>, company: string) 
     (v.product as { id?: string } | null)?.id === PRO_PRODUCT &&
     v.currency === 'usd' && v.billing_type === 'renewal' && v.billing_period === 30 &&
     v.initial_price === 0 && v.renewal_price === 97 && (v.trial_period_days === null || v.trial_period_days === 0) &&
-    v.allow_multiple_quantity === false && v.adaptive_pricing_enabled === false;
+    v.allow_multiple_quantity === false && v.adaptive_pricing_enabled === true &&
+    v.collect_tax === true && v.tax_type === 'exclusive';
 }
 
 export function matchesProPayment(payment: Record<string, unknown>, paymentId: unknown, membershipId: unknown, linkedId?: string | null) {
+  // Settlement subtotal precedes tax and discounts. Buyer presentment and final totals can differ.
   const subtotal = payment.subtotal as {amount?: string; currency?: string} | null;
   if (payment.variant_id === PRO_VARIANT && (payment.promo_code_id != null || subtotal?.currency !== 'usd' ||
       typeof subtotal.amount !== 'string' || !/^97(?:[.]0{1,2})?$/.test(subtotal.amount))) return false;

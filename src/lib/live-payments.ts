@@ -10,7 +10,7 @@ export async function requireLivePayments(): Promise<boolean> {
 /** Account-tagged checkout; never fall back to the untagged public product page. */
 export async function startClientProCheckout(): Promise<string | null> {
   if (!await requireLivePayments()) return null;
-  if (!window.confirm('Standard Client Pro costs $97 USD per month and renews monthly until cancelled. FFO49 is unavailable. Continue at the standard price?')) return null;
+  if (!window.confirm('FFO49 is unavailable. Standard Client Pro renews monthly at a base price of $97 USD until cancelled. Whop may localize the price and add applicable taxes. Review the final amount and renewal terms on Whop before paying. Continue to standard checkout?')) return null;
   try {
     const { data, error } = await supabase.functions.invoke('whop-checkout', { body: { kind: 'pro', consent: 'standard_usd_97_monthly', app_origin: window.location.origin } });
     if (error || typeof data?.url !== 'string') throw new Error('Checkout unavailable');
