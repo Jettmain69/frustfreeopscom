@@ -98,7 +98,7 @@ describe('employee invitation lifecycle', () => {
 describe('staff dashboard capabilities', () => {
   it.each([
     ['super_admin', ['team','users','founding','disputes','reports','activity','revenue','tasks','payouts','support','waitlist']],
-    ['admin', ['users','reports','activity','tasks','support','waitlist']],
+    ['admin', ['users','founding','disputes','reports','activity','tasks','payouts','support','waitlist']],
     ['support', ['support']], ['moderator', ['reports']], ['finance', ['revenue','payouts']], ['verifier', []], [null, []],
   ] as const)('only exposes authorised sections for %s', (role, expected) => {
     const all = ['team','users','founding','disputes','reports','activity','revenue','tasks','payouts','support','waitlist'];
@@ -109,6 +109,9 @@ describe('staff dashboard capabilities', () => {
     expect(teamCan('support', 'messages')).toBe(true);
     expect(teamCan('support', 'directory')).toBe(false);
     expect(teamCan('admin', 'finance')).toBe(false);
+    expect(teamCan('admin', 'payouts')).toBe(true);
+    expect(adminSectionAllowed('admin', 'team')).toBe(false);
+    expect(adminSectionAllowed('finance', 'team')).toBe(false);
     expect(teamCan('verifier', 'messages')).toBe(false);
   });
 });

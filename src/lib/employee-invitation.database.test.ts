@@ -48,6 +48,8 @@ beforeAll(async () => {
     GRANT EXECUTE ON FUNCTION manage_employee(text,jsonb) TO authenticated;`);
   const capabilities = sql('0176_team_capabilities_and_personal_messages');
   await db.exec(definition(capabilities, 'team_can'));
+  const access = sql('0182_team_section_access');
+  await db.exec(access.slice(access.indexOf('CREATE OR REPLACE FUNCTION public.team_can('), access.indexOf('$function$;') + 11));
   await db.exec(capabilities.slice(capabilities.indexOf('DO $invite$'),capabilities.indexOf("NOTIFY pgrst,'reload schema';",capabilities.indexOf('DO $invite$'))));
   await db.exec(sql('0178_employee_invitation_retry_guards'));
   await db.exec(sql('0179_employee_activity_lookup'));
@@ -154,11 +156,33 @@ it('restricts audit reads and outcome writes to their authorised roles', async (
   await db.exec(`SELECT set_config('test.session','',false);`);
 });
 it('keeps the UI capability matrix equal to the real server function for every designation', async () => {
-  const operations = ['directory','reports','support','messages','tasks','waitlist','activity','finance','unknown'];
+  const operations = ['directory','reports','support','messages','tasks','waitlist','activity','finance','disputes','founding','payouts','unknown'];
   for (const designation of ['super_admin','admin','support','moderator','finance','verifier'] as TeamRole[]) {
     const id = uid(100 + ['super_admin','admin','support','moderator','finance','verifier'].indexOf(designation));
     await db.exec(`INSERT INTO user_team_roles(user_id,team_role) VALUES('${id}','${designation}');`);
     await as(id);
     for (const operation of operations) expect(await one(`SELECT team_can('${operation}') value`)).toBe(teamCan(designation, operation));
   }
+});
+it('binds an invited employee account whose app metadata arrives after the insert, and still refuses a sign-up without Terms', async () => {
+  const source = sql('0173_team_and_membership');
+  const start = source.indexOf('CREATE OR REPLACE FUNCTION public.create_account_profile_and_role()');
+  const end = source.indexOf('$function$;', start);
+  expect(start).toBeGreaterThanOrEqual(0); expect(end).toBeGreaterThan(start);
+  await db.exec(`ALTER TABLE auth.users ADD COLUMN raw_user_meta_data jsonb;${source.slice(start, end + 11)}`);
+  await db.exec(sql('0181_employee_account_bound_at_commit'));
+  const hire = uid(8), account = uid(9);
+  await db.exec(`INSERT INTO employees(id,email,full_name,assignment,status) VALUES('${hire}','second.hire@private.test','New hire','admin','pending');`);
+  // The provider inserts the row with provider-only metadata, then writes app metadata before committing.
+  await db.exec(`BEGIN;
+    INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('${account}','second.hire@private.test','{"provider":"email"}');
+    UPDATE auth.users SET raw_app_meta_data=raw_app_meta_data||jsonb_build_object('account_kind','employee','employee_id','${hire}') WHERE id='${account}';
+    COMMIT;`);
+  expect(await one(`SELECT user_id::text value FROM employees WHERE id='${hire}'`)).toBe(account);
+  expect(await one(`SELECT status value FROM employees WHERE id='${hire}'`)).toBe('pending');
+  expect(await one(`SELECT count(*)::integer value FROM profiles WHERE user_id='${account}'`)).toBe(0);
+  expect(await one(`SELECT count(*)::integer value FROM user_roles WHERE user_id='${account}'`)).toBe(0);
+  await expect(db.exec(`INSERT INTO auth.users(id,email,raw_app_meta_data,raw_user_meta_data) VALUES('${uid(10)}','member@private.test','{"provider":"email"}','{"account_kind":"employee","employee_id":"${hire}"}');`)).rejects.toThrow('You must agree');
+  await expect(db.exec(`INSERT INTO auth.users(id,email,raw_app_meta_data) VALUES('${uid(11)}','second.hire@private.test',jsonb_build_object('account_kind','employee','employee_id','${hire}'));`)).rejects.toThrow('Invalid employee reservation');
+  expect(await one(`SELECT count(*)::integer value FROM auth.users WHERE id IN ('${uid(10)}','${uid(11)}')`)).toBe(0);
 });

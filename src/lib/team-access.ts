@@ -4,17 +4,19 @@ import type { TeamRole } from '@/lib/admin-users';
 export function teamCan(role: TeamRole | null, operation: string) {
   if (role === 'super_admin') return true;
   const permissions: Partial<Record<TeamRole, readonly string[]>> = {
-    admin: ['directory', 'reports', 'support', 'messages', 'tasks', 'waitlist', 'activity'],
-    moderator: ['reports', 'messages'], support: ['support', 'messages'], finance: ['finance'],
+    admin: ['directory', 'reports', 'support', 'messages', 'tasks', 'waitlist', 'activity', 'disputes', 'founding', 'payouts'],
+    moderator: ['reports', 'messages'], support: ['support', 'messages'], finance: ['finance', 'payouts'],
   };
   return Boolean(role && permissions[role]?.includes(operation));
 }
 export function adminSectionAllowed(role: TeamRole | null, section: string) {
   const operations: Record<string, string> = {
     users: 'directory', reports: 'reports', activity: 'activity', revenue: 'finance',
-    tasks: 'tasks', payouts: 'finance', support: 'support', waitlist: 'waitlist',
+    tasks: 'tasks', payouts: 'payouts', support: 'support', waitlist: 'waitlist',
+    disputes: 'disputes', founding: 'founding',
   };
-  if (['team', 'founding', 'disputes'].includes(section)) return role === 'super_admin';
+  // Team Management is the one section no capability grants.
+  if (section === 'team') return role === 'super_admin';
   return Boolean(operations[section] && teamCan(role, operations[section]));
 }
 export function invitationLabel(result: string | null | undefined, hasIdentity: boolean) {

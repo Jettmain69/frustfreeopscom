@@ -1,3 +1,4 @@
+import { teamCan } from "@/lib/team-access";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,7 +30,7 @@ const country = (code: string | null) => { try { return code ? new Intl.DisplayN
 export function FoundingMemberships() {
   const { teamRole } = useAuth();
   const queryClient = useQueryClient();
-  const allowed = teamRole === "super_admin";
+  const allowed = teamCan(teamRole, "founding");
   const [role, setRole] = useState("all"), [status, setStatus] = useState("all"), [from, setFrom] = useState(""), [to, setTo] = useState(""), [page, setPage] = useState(0);
   const [search, setSearch] = useState(""), [term, setTerm] = useState("");
   useEffect(() => { const id = window.setTimeout(() => { setTerm(search.trim()); setPage(0); }, 300); return () => window.clearTimeout(id); }, [search]);
@@ -44,7 +45,7 @@ export function FoundingMemberships() {
   const [action, setAction] = useState<{ row: Row; kind: Kind } | null>(null);
   const [reason, setReason] = useState(""), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false);
   const [history, setHistory] = useState<{ row: Row; entries: Entry[] | null } | null>(null);
-  if (!allowed) return <p className="pt-5 text-sm text-muted-foreground">Only super-admins can manage founding memberships.</p>;
+  if (!allowed) return <p className="pt-5 text-sm text-muted-foreground">Your team role cannot manage founding memberships.</p>;
 
   const refresh = async () => { await refetch(); for (const key of ["admin-founding", "community-stats", "founding-member"]) void queryClient.invalidateQueries({ queryKey: [key] }); };
   const confirm = async () => {
@@ -130,13 +131,13 @@ type Preview = { campaign_active: boolean; eligible: { user_id: string; name: st
 export function FoundingBackfill() {
   const { teamRole } = useAuth();
   const queryClient = useQueryClient();
-  const allowed = teamRole === "super_admin";
+  const allowed = teamCan(teamRole, "founding");
   const [confirming, setConfirming] = useState(false), [busy, setBusy] = useState(false);
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ["admin-founding-backfill"], enabled: allowed,
     queryFn: async () => { const { data: result, error: failed } = await supabase.rpc("admin_founding_backfill_preview"); if (failed) throw failed; return result as unknown as Preview; },
   });
-  if (!allowed) return <p className="pt-5 text-sm text-muted-foreground">Only super-admins can manage founding memberships.</p>;
+  if (!allowed) return <p className="pt-5 text-sm text-muted-foreground">Your team role cannot manage founding memberships.</p>;
   if (error) return <p role="alert" className="pt-5 text-sm text-destructive">The preview could not be loaded.</p>;
   if (isLoading || !data) return <p className="pt-5 text-sm text-muted-foreground">Loading…</p>;
   const run = async () => {

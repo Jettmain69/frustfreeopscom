@@ -10,3 +10,4 @@
 
 - Auth emails use the managed SDK handler scaffold and retain its versioned imports; brand templates without replacing verification or delivery logic.
 - send-notification-email is called only by the database with the push_config token; it reads the row and the member's address itself (emailFor in message.ts), never quotes chat or reply text, and returns EmailAPIError codes instead of retrying. App email templates share layout.tsx; redeploy it with preview-transactional-email after any template change.
+- invite-employee relies on the auth.users account trigger being a deferred constraint trigger that reads app metadata at commit: the admin API writes app metadata after the insert, so an insert-time check treats an invited employee as a marketplace sign-up.

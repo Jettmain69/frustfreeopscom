@@ -1,3 +1,4 @@
+import { teamCan } from "@/lib/team-access";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,7 +35,7 @@ function standing(a: Account) {
 export function FoundingSettings() {
   const { teamRole } = useAuth();
   const queryClient = useQueryClient();
-  const canEdit = teamRole === "super_admin";
+  const canEdit = teamCan(teamRole, "founding");
   const [search, setSearch] = useState("");
   const [term, setTerm] = useState("");
   useEffect(() => { const id = window.setTimeout(() => setTerm(search.trim()), 300); return () => window.clearTimeout(id); }, [search]);
@@ -49,7 +50,7 @@ export function FoundingSettings() {
   const [problem, setProblem] = useState("");
   const refresh = async () => { await refetch(); void queryClient.invalidateQueries({ queryKey: ["community-stats"] }); void queryClient.invalidateQueries({ queryKey: ["founding-member"] }); };
 
-  if (!canEdit) return <p className="pt-5 text-sm text-muted-foreground">Only super-admins can manage the founding-member campaign.</p>;
+  if (!canEdit) return <p className="pt-5 text-sm text-muted-foreground">Your team role cannot manage the founding-member campaign.</p>;
   if (error) return <p role="alert" className="pt-5 text-sm text-destructive">The founding-member campaign could not be loaded.</p>;
   if (isLoading || !data) return <p className="pt-5 text-sm text-muted-foreground">Loading…</p>;
 
