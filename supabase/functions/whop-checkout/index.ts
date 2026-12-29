@@ -1,4 +1,4 @@
-import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
+import { liveRecordError, moneyStartError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { WHOP_API_BASE } from '../_shared/whop-env.ts'
@@ -8,6 +8,7 @@ import { extraChargeCheckout } from '../_shared/extra-charge-checkout.ts'
 import { activeFfo49, ffo49ProviderError, proPlanError, withFfo49 } from '../_shared/pro-promotion.ts'
 import { whopRequest } from '../_shared/whop-refunds.ts'
 import { proTestOpen, readProTest } from '../_shared/pro-test.ts'
+import { findProMembership } from '../_shared/pro-membership.ts'
 
 // Set only after the production variant and existing pricing have been verified.
 const PRO_PLAN_ID = Deno.env.get('WHOP_PRO_PLAN_ID')
@@ -36,7 +37,7 @@ Deno.serve(async (req) => {
     const parsed = Body.safeParse(await req.json())
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
     const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-    const locked = await liveMoneyError(safety);
+    const locked = await moneyStartError(safety, userId);
     if (locked && !(parsed.data.kind === 'pro' && proTestOpen(readProTest(Deno.env.get('WHOP_PRO_TEST')), userId))) return json({ error: locked }, 503);
     const key = Deno.env.get('WHOP_API_KEY'); const companyId = Deno.env.get('WHOP_COMPANY_ID')
     if (!key || !companyId) return json({ error: 'Payments are not configured yet.' }, 503)
@@ -49,12 +50,14 @@ Deno.serve(async (req) => {
     let payload: Record<string, unknown>
     const apiVersion = '2026-11-25'
     let extraChargeId: string | undefined
+    let idempotencyKey: string | undefined
     if (parsed.data.kind === 'extra_charge') {
       const safeOrigin = origin.startsWith('https://') ? origin : 'https://frustfreeops.com'
       const { data: payment, error } = await userClient.rpc('prepare_extra_charge_checkout', { _charge_id: parsed.data.charge_id, _origin: safeOrigin })
       if (error || !payment) return json({ error: error?.message ?? 'Extra charge not found.' }, 409)
       if (payment.checkout_url) return json({ url: payment.checkout_url })
       extraChargeId = payment.charge_id
+      idempotencyKey = `extra-charge:${extraChargeId}`
       payload = extraChargeCheckout(payment, companyId)
     } else if (parsed.data.kind === 'task') {
       const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
@@ -86,6 +89,8 @@ Deno.serve(async (req) => {
       if (profileError) return json({ error: 'Your subscription status could not be checked.' }, 503);
       if (profile.plan === 'pro' || profile.whop_membership_id) return json({ error: 'Manage your existing subscription in Settings instead of starting another.' }, 409);
       if (!PRO_PLAN_ID || !/^plan_[A-Za-z0-9]+$/.test(PRO_PLAN_ID)) return json({ error: 'The live Client Pro plan ID has not been verified.' }, 503);
+      // A payment confirmed in Whop but not yet here must not lead to a second subscription.
+      if (await findProMembership(path => whopRequest(key, path), companyId, userId)) return json({ error: 'You already have a Client Pro subscription. It can take a few minutes to appear here.' }, 409);
       const [plan, codes] = await Promise.all([
         whopRequest(key, `/plans/${PRO_PLAN_ID}`),
         whopRequest(key, `/promo_codes?account_id=${encodeURIComponent(companyId)}&first=100`),
@@ -98,8 +103,12 @@ Deno.serve(async (req) => {
       const promotionError = ffo49ProviderError(coupon, companyId, plan.product.id);
       if (promotionError) return json({ error: promotionError }, 503);
       payload = { account_id: companyId, variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
+      // Repeated or simultaneous clicks reopen the same checkout instead of creating several.
+      idempotencyKey = `pro:${userId}:${PRO_PLAN_ID}:${new URL(origin).host}:${new Date().toISOString().slice(0, 10)}`
     }
-    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}), ...(extraChargeId ? { 'Idempotency-Key': `extra-charge:${extraChargeId}` } : {}) }, body: JSON.stringify(payload) })
+    const total = (payload.variant as { initial_price?: number } | undefined)?.initial_price
+    if (typeof total === 'number') { const overLimit = await moneyStartError(safety, userId, total); if (overLimit) return json({ error: overLimit }, 503) }
+    const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}), ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}) }, body: JSON.stringify(payload) })
     const text = await res.text()
     if (!res.ok) { console.error(`Whop checkout [${res.status}]`); return json({ error: 'Could not start checkout.' }, 502) }
     const data = JSON.parse(text)

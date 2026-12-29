@@ -48,3 +48,9 @@ it('puts FFO49 on the checkout link until the deadline', () => {
   expect(withFfo49('https://whop.com/checkout/ch_x/', beforeEnd)).toBe('https://whop.com/checkout/ch_x/?promoCode=FFO49');
   expect(withFfo49('https://whop.com/checkout/ch_x/', afterEnd)).toBe('https://whop.com/checkout/ch_x/');
 });
+it('lets a code with its own end date stop the discount without closing standard checkout', () => {
+  const dated = { ...coupon, expires_at: '2027-02-28T18:30:00Z' };
+  expect(ffo49ProviderError(dated, 'biz_company', 'prod_pro', beforeEnd)).toBeNull();
+  expect(ffo49ProviderError(dated, 'biz_company', 'prod_pro', afterEnd)).toBeNull();
+  expect(ffo49ProviderError({ ...coupon, expires_at: '2026-12-31T00:00:00Z' }, 'biz_company', 'prod_pro', beforeEnd)).not.toBeNull();
+});

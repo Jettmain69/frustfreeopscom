@@ -1,4 +1,4 @@
-import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
+import { liveRecordError, moneyStartError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
       return json({ ready: true, refund_events: ['refund.created', 'refund.updated'] });
     } catch (e) { return json({ error: e instanceof Error ? e.message : 'Whop refund setup could not be checked.' }, 502); }
   }
-  const locked = await liveMoneyError(admin); if (locked) return json({ error: locked }, 503);
+  const locked = await moneyStartError(admin, claims.claims.sub as string); if (locked) return json({ error: locked }, 503);
   const historical = await liveRecordError(admin, 'tasks', parsed.data.task_id); if (historical) return json({ error: historical }, 409);
   let request: RefundRequest | null = null;
   try {

@@ -1373,6 +1373,20 @@
       "when": 1798488370701,
       "tag": "0195_apply_team_access_reload",
       "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1798522062573,
+      "tag": "0196_whop_service_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 197,
+      "version": "7",
+      "when": 1798522105264,
+      "tag": "0197_controlled_launch_and_history_guard",
+      "breakpoints": true
     }
   ]
 }

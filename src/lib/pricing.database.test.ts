@@ -13,16 +13,16 @@ describe.skipIf(!process.env.SUPABASE_DB_URL)('deployed task pricing safeguards'
     expect(fn.definition).toContain("public.task_marketplace_fee(_min_price),0,'payment_due',_deadline");
     expect(fn.definition).not.toContain('pending_price_review');
     expect(fn.definition).toContain("client_id=(select auth.uid()) AND status='needs_client_revision'");
-    expect(fn.definition).toContain('_min_price <> _max_price OR _min_price >= 400');
+    expect(fn.definition).toContain('_min_price < 5 OR _min_price <> _max_price');
   }));
-  it('requires admin review and an approved price inside the range before opening a task', async () => read(async sql => {
+  it('keeps the fixed price set by the client in an admin review and opens the task only for payment', async () => read(async sql => {
     const [fn] = await sql`select pg_get_functiondef('public.admin_review_task_pricing(uuid,text,numeric,text)'::regprocedure) as definition`;
     expect(fn.definition).toContain('public.is_admin()');
     expect(fn.definition).toContain('FOR UPDATE');
     expect(fn.definition).toContain("t.status<>'pending_price_review'");
-    expect(fn.definition).toContain('_approved_price<t.min_price OR _approved_price>t.max_price');
+    expect(fn.definition).toContain("_action='approve' AND (fixed IS NULL OR t.max_price IS DISTINCT FROM fixed)");
     expect(fn.definition).toContain("WHEN 'approve' THEN 'payment_due'");
-    expect(fn.definition).toContain("price=CASE WHEN _action='approve' THEN _approved_price ELSE price END");
+    expect(fn.definition).toContain("price=CASE WHEN _action='approve' THEN fixed ELSE price END");
   }));
   it('requires a reason for changes or decline and records the reviewing admin', async () => read(async sql => {
     const [fn] = await sql`select pg_get_functiondef('public.admin_review_task_pricing(uuid,text,numeric,text)'::regprocedure) as definition`;

@@ -94,5 +94,6 @@ export default {
       },
     },
   },
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- the form this config already loads the plugin in
   plugins: [require("tailwindcss-animate")],
 } satisfies Config;

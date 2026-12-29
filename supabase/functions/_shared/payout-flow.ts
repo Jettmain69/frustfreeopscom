@@ -64,6 +64,18 @@ export function parsePayout(raw: unknown): Payout {
   return { id: p.id, status: p.status, amount: cents(p.amount), fundsReturned: Boolean(failure?.funds_returned_at), metadata: (p.metadata ?? {}) as Record<string, unknown> }
 }
 
+/** A quote may be submitted only while it is valid and only if it is for exactly this withdrawal; otherwise null. */
+export function payoutQuoteToken(raw: unknown, amount: number | string, methodId: string, now = Date.now()): string | null {
+  const q = raw as Record<string, unknown> | null
+  const usd = (v: unknown) => typeof v !== 'object' || v === null || !('currency' in v) || String((v as { currency: unknown }).currency).toLowerCase() === 'usd'
+  if (!q || typeof q.quote_token !== 'string' || !q.quote_token || typeof q.expires_at !== 'string') return null
+  const gross = cents(q.amount), fee = cents(q.fee), net = cents(q.net_amount), destination = cents(q.destination_amount)
+  if (gross === null || fee === null || net === null || destination === null || ![q.amount, q.fee, q.net_amount].every(usd)) return null
+  const right = gross === cents(amount) && fee >= 0 && net > 0 && destination > 0 && Math.abs(gross - fee - net) <= 1
+    && (q.payout_method_id === undefined || q.payout_method_id === methodId) && Date.parse(q.expires_at) > now
+  return right ? q.quote_token : null
+}
+
 export type WhopCall = (path: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<unknown>
 /** The Whop endpoints the settlement rules use. `call` must throw an error carrying the HTTP `status` when Whop refuses. */
 export function whopProvider(call: WhopCall, companyId: string): PayoutProvider {
@@ -91,9 +103,10 @@ export function whopProvider(call: WhopCall, companyId: string): PayoutProvider 
     findTransfer: async (w, accountId) => { const hit = await search('/transfers', { origin_id: companyId, destination_id: accountId, created_after: since(w) }, mine(w)); return hit ? parseTransfer(hit) : null },
     getTransfer: async id => parseTransfer(await call(`/transfers/${encodeURIComponent(id)}`)),
     createPayout: async (w, accountId, methodId) => {
-      const quote = await call('/payouts/quotes', post(`wdq-${w.id}`, { account_id: accountId, amount: Number(w.amount), currency: 'usd', payout_method_id: methodId })) as { quote_token?: unknown } | null
-      if (typeof quote?.quote_token !== 'string') throw new UnknownResponse('Whop returned no payout quote')
-      return parsePayout(await call('/payouts', post(`wdp-${w.id}`, { account_id: accountId, amount: Number(w.amount), currency: 'usd', payout_method_id: methodId, quote_token: quote.quote_token, metadata: { payout_request_id: w.id }, notes: 'FrustFreeOps withdrawal' })))
+      const quote = await call('/payouts/quotes', post(`wdq-${w.id}`, { account_id: accountId, amount: Number(w.amount), currency: 'usd', payout_method_id: methodId }))
+      const token = payoutQuoteToken(quote, w.amount, methodId)
+      if (!token) throw new UnknownResponse('Whop returned no usable payout quote')
+      return parsePayout(await call('/payouts', post(`wdp-${w.id}`, { account_id: accountId, amount: Number(w.amount), currency: 'usd', payout_method_id: methodId, quote_token: token, metadata: { payout_request_id: w.id }, notes: 'FrustFreeOps withdrawal' })))
     },
     findPayout: async (w, accountId) => { const hit = await search('/payouts', { account_id: accountId, created_after: since(w) }, mine(w)); return hit ? parsePayout(hit) : null },
     getPayout: async (id, accountId) => parsePayout(await call(`/payouts/${encodeURIComponent(id)}?account_id=${encodeURIComponent(accountId)}`)),

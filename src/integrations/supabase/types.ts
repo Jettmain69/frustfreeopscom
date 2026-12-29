@@ -5007,21 +5007,33 @@ export type Database = {
         Row: {
           approval_note: string | null
           approved_at: string | null
+          launch_mode: string
           money_enabled: boolean
           singleton: boolean
+          test_accounts: string[]
+          test_max_payment: number | null
+          test_until: string | null
         }
         ComputedFields: never
         Insert: {
           approval_note?: string | null
           approved_at?: string | null
+          launch_mode?: string
           money_enabled?: boolean
           singleton?: boolean
+          test_accounts?: string[]
+          test_max_payment?: number | null
+          test_until?: string | null
         }
         Update: {
           approval_note?: string | null
           approved_at?: string | null
+          launch_mode?: string
           money_enabled?: boolean
           singleton?: boolean
+          test_accounts?: string[]
+          test_max_payment?: number | null
+          test_until?: string | null
         }
         Relationships: []
       }
@@ -7673,6 +7685,10 @@ export type Database = {
       }
       milestone_task_worker: { Args: { _task_id: string }; Returns: string }
       milestone_valuation: { Args: { _task_id: string }; Returns: Json }
+      money_start_allowed: {
+        Args: { _amount?: number; _user: string }
+        Returns: boolean
+      }
       my_fixed_projects: { Args: Record<PropertyKey, never>; Returns: Json }
       my_journey_share: { Args: { _task_id: string }; Returns: string }
       my_login_sessions: { Args: Record<PropertyKey, never>; Returns: Json }

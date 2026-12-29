@@ -2,13 +2,14 @@
 // No third-party push account: messages go straight to the browser vendor's push service.
 import { p256 } from 'npm:@noble/curves@1.8.1/p256'
 
+type Bytes = Uint8Array<ArrayBuffer>
 const enc = new TextEncoder()
 export const b64u = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-export const fromB64u = (s: string) => {
+export const fromB64u = (s: string): Bytes => {
   const p = s.replace(/-/g, '+').replace(/_/g, '/')
   return Uint8Array.from(atob(p + '='.repeat((4 - (p.length % 4)) % 4)), c => c.charCodeAt(0))
 }
-const concat = (...parts: Uint8Array[]) => {
+const concat = (...parts: Uint8Array[]): Bytes => {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0))
   let at = 0
   for (const p of parts) { out.set(p, at); at += p.length }
@@ -40,13 +41,13 @@ async function vapidAuthorization(endpoint: string, keys: VapidKeys, subject: st
   return `vapid t=${unsigned}.${b64u(sig)}, k=${keys.publicKey}`
 }
 
-const hkdf = async (salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, bytes: number) => {
+const hkdf = async (salt: Bytes, ikm: Bytes, info: Bytes, bytes: number) => {
   const key = await crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveBits'])
   return new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt, info }, key, bytes * 8))
 }
 
 /** Encrypts a message so only the member's browser can read it. */
-export async function encryptPayload(plaintext: string, p256dh: string, auth: string): Promise<Uint8Array> {
+export async function encryptPayload(plaintext: string, p256dh: string, auth: string): Promise<Bytes> {
   const uaPublic = fromB64u(p256dh)
   const authSecret = fromB64u(auth)
   const local = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']) as CryptoKeyPair

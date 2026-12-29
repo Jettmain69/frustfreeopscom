@@ -1,6 +1,6 @@
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { sendPush, vapidKeys, type VapidKeys } from './webpush.ts'
 
@@ -25,7 +25,7 @@ const same = (a: string, b: string) => {
 }
 const cut = (s: unknown, n: number) => String(s ?? '').slice(0, n)
 
-type Admin = ReturnType<typeof createClient>
+type Admin = SupabaseClient
 type Message = { title: string; body: string; url: string; tag: string }
 
 async function deliver(admin: Admin, userId: string, message: Message) {
@@ -34,9 +34,9 @@ async function deliver(admin: Admin, userId: string, message: Message) {
   const k = await keys()
   let sent = 0
   const gone: string[] = []
-  await Promise.all((devices ?? []).map(async (d) => {
+  await Promise.all((devices ?? []).map(async (d: Record<string, unknown>) => {
     try {
-      const status = await sendPush(d as { endpoint: string; p256dh: string; auth: string }, message, k, SUBJECT)
+      const status = await sendPush(d as unknown as { endpoint: string; p256dh: string; auth: string }, message, k, SUBJECT)
       if (status >= 200 && status < 300) sent++
       else if (status === 404 || status === 410 || status === 400) gone.push(d.id as string)
       else console.error('push service refused', status)

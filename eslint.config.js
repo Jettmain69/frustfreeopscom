@@ -23,4 +23,9 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
     },
   },
+  {
+    // Managed email scaffold: its registry holds templates with different props.
+    files: ["supabase/functions/_shared/transactional-email-templates/**"],
+    rules: { "@typescript-eslint/no-explicit-any": "off" },
+  },
 );

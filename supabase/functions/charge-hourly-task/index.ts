@@ -1,4 +1,4 @@
-import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
+import { liveRecordError, moneyStartError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { WHOP_API_BASE } from '../_shared/whop-env.ts'
@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
     const parsed = Body.safeParse(await req.json())
     if (!parsed.success) return json({ error: 'Invalid request' }, 400)
     const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-    const locked = await liveMoneyError(safety); if (locked) return json({ error: locked }, 503);
+    const locked = await moneyStartError(safety, userId); if (locked) return json({ error: locked }, 503);
     const historical = await liveRecordError(safety, 'tasks', parsed.data.task_id); if (historical) return json({ error: historical }, 409);
     const key = Deno.env.get('WHOP_API_KEY'); const companyId = Deno.env.get('WHOP_COMPANY_ID')
     if (!key || !companyId) return json({ error: 'Payments are not configured yet.' }, 503)
@@ -40,6 +40,12 @@ Deno.serve(async (req) => {
       const { data: rows, error: findError } = await admin.from('hourly_payments').select('id').eq('task_id',taskId).neq('state','paid').order('created_at').limit(1)
       if (findError) return json({ error: 'Could not find the approved payment.' }, 500)
       paymentId = rows?.[0]?.id
+    }
+    if (paymentId) {
+      const { data: due, error: dueError } = await admin.from('hourly_payments').select('amount,client_fee').eq('id', paymentId).maybeSingle()
+      if (dueError || !due) return json({ error: 'Could not find the approved payment.' }, 500)
+      const overLimit = await moneyStartError(safety, userId, Math.round((Number(due.amount) + Number(due.client_fee ?? 0)) * 100) / 100)
+      if (overLimit) return json({ error: overLimit }, 503)
     }
     const { data: step, error: stepError } = paymentId
       ? await admin.rpc('begin_hourly_payment', { _id: paymentId, _user: userId })

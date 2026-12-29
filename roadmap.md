@@ -3,6 +3,12 @@
 - [x] Set sign-in emails' reply address to reach@frustfreeops.com and redeploy (29 Dec).
 - [x] Run the skipped admin-users (9), payout-reconciliation (32) and production-readiness (11) database tests: all 52 passed (29 Dec, isolated fixtures; no live writes).
 
+- [x] Launch red flags (29 Dec): server-only payment functions and closed defaults; controlled-launch gate; pre-launch projects cannot reactivate; second-subscription, old-cancellation and re-subscribe fixes; payout quote checks; payout account recovery; push and code-quality errors; stale npm lock.
+- [ ] FFO49 in Whop: waits on the owner's answer (replace it with one limited to FFO Pro, ending 28 Feb 2027 18:30 UTC, new-users-only off; uses are 0). The billing key has no promo_code:create permission.
+- [ ] Kavi and Dhruva need to set up two-step sign-in (owner to ask them).
+- [ ] Publish, then test one real employee invitation, password setup and suspension on /team-login.
+- [ ] Controlled real-money tests, one approval each: Pro $49, fixed task $6, hourly $8, withdrawal $10, refund $6. Waits on the owner's go-ahead and the test accounts to use.
+
 - [x] Extend FFO49 in FFO to 1 March 2027 00:00 IST; preserve $49 for three cycles then $97 and existing eligibility.
 - [x] Verify stored live keys, company/product/plan ownership, billing and payout permissions; retrieve the existing coupon.
 - [x] Add durable private authenticated locked-webhook inbox with manual-only review, no automatic replay.

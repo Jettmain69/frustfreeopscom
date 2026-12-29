@@ -1,4 +1,4 @@
-import { liveMoneyError, liveRecordError } from '../_shared/whop-live.ts'
+import { liveRecordError, moneyStartError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { WHOP_API_BASE } from '../_shared/whop-env.ts'
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     const parsed = Body.safeParse(await req.json())
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
     const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-    const locked = await liveMoneyError(safety); if (locked) return json({ error: locked }, 503);
+    const locked = await moneyStartError(safety, userId); if (locked) return json({ error: locked }, 503);
     const historical = await liveRecordError(safety, 'tasks', parsed.data.task_id); if (historical) return json({ error: historical }, 409);
     const key = Deno.env.get('WHOP_API_KEY'); const companyId = Deno.env.get('WHOP_COMPANY_ID')
     if (!key || !companyId) return json({ error: 'Payments are not configured yet.' }, 503)
@@ -40,6 +40,7 @@ Deno.serve(async (req) => {
     const { count } = await admin.from('task_budget_proposals').select('id', { count: 'exact', head: true }).eq('task_id', task.id).eq('status', 'confirmed')
     if (!count) return json({ error: 'The budget has not been confirmed by both parties.' }, 409)
     const total = Math.round((Number(task.approved_price) + Number(task.platform_fee ?? 0) + Number(task.protection_fee ?? 0)) * 100) / 100
+    const overLimit = await moneyStartError(safety, userId, total); if (overLimit) return json({ error: overLimit }, 503);
     const apiVersion = '2026-11-25'
     const payload = {
       account_id: companyId, mode: 'payment', variant: { account_id: companyId, currency: 'usd', initial_price: total, billing_type: 'one_time', title: `Task: ${String(task.title).slice(0, 24)}`, force_create_new_plan: true },

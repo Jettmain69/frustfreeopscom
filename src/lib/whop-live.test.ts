@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { webcrypto } from 'node:crypto';
 import { verifyWhopSignature } from '../../supabase/functions/_shared/whop-signature';
-import { liveMoneyError, liveRecordError } from '../../supabase/functions/_shared/whop-live';
+import { liveMoneyError, liveRecordError, moneyStartError } from '../../supabase/functions/_shared/whop-live';
 import { WHOP_API_BASE, WHOP_MODE } from '../../supabase/functions/_shared/whop-env';
 const cryptoImpl = webcrypto as unknown as Crypto;
 vi.stubGlobal('crypto', cryptoImpl);
@@ -22,4 +22,10 @@ describe('Live Whop safety',()=>{
  it('fails closed when the switch is off or unreadable',async()=>{for(const result of [{data:false,error:null},{data:true,error:{}},{data:null,error:null}]) expect(await liveMoneyError({rpc:async()=>result})).not.toBeNull();});
  it('allows only an explicitly approved switch',async()=>expect(await liveMoneyError({rpc:async()=>({data:true,error:null})})).toBeNull());
  it('rejects historical or unreadable financial records',async()=>{expect(await liveRecordError({rpc:async()=>({data:false,error:null})},'tasks','id')).not.toBeNull();expect(await liveRecordError({rpc:async()=>({data:true,error:null})},'tasks','id')).toBeNull();});
+});
+
+describe('Controlled launch',()=>{
+ const store=(money:unknown,allowed:unknown,calls:unknown[]=[])=>({rpc:async(fn:string,args?:Record<string,unknown>)=>{calls.push([fn,args]);return {data:fn==='live_money_enabled'?money:allowed,error:null};}});
+ it('needs both the money switch and an open account',async()=>{expect(await moneyStartError(store(false,true),'user')).toContain('paused');expect(await moneyStartError(store(true,false),'user')).toContain('not open');expect(await moneyStartError(store(true,null),'user')).toContain('not open');expect(await moneyStartError(store(true,true),'user')).toBeNull();});
+ it('checks the exact account and amount',async()=>{const calls:unknown[]=[];await moneyStartError(store(true,true,calls),'user',12.5);expect(calls[1]).toEqual(['money_start_allowed',{_user:'user',_amount:12.5}]);});
 });

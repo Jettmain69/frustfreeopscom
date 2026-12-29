@@ -3,7 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { WHOP_API_BASE, WHOP_MODE } from '../_shared/whop-env.ts'
-import { accountOwnershipError } from '../_shared/whop-clearance.ts'
+import { accountOwnershipError, type WhopAccount } from '../_shared/whop-clearance.ts'
 
 const WHOP = WHOP_API_BASE
 const Body = z.object({ user_id: z.string().uuid(), email: z.string().email().max(255), action: z.enum(['start', 'status']).default('start'), app_origin: z.string().url().optional() })
@@ -39,24 +39,37 @@ Deno.serve(async (req) => {
     if (role?.role !== 'worker') return json({ error: 'Payout onboarding is for workers only.' }, 403)
     const { data: profile, error } = await admin.from('profiles').select('whop_account_id, whop_account_environment,whop_live_account_confirmed').eq('user_id', user_id).single()
     if (error) throw error
-    let accountId = profile.whop_account_environment === WHOP_MODE && profile.whop_live_account_confirmed ? profile.whop_account_id : null
+    const companyId = Deno.env.get('WHOP_COMPANY_ID')
+    if (!companyId) return json({ error: 'Payout setup is not configured.' }, 500)
+    const mine = (account: WhopAccount) => typeof account.id === 'string' && !accountOwnershipError(account, account.id, companyId, user_id)
+    let accountId: string | null = profile.whop_account_environment === WHOP_MODE && profile.whop_live_account_confirmed ? profile.whop_account_id : null
+    const save = async (id: string) => {
+      const saved = await admin.from('profiles').update({ whop_account_id: id, whop_account_environment: WHOP_MODE, whop_live_account_confirmed: false, whop_verification_status: 'not_started', identity_verification_status: 'unverified' }).eq('user_id', user_id)
+      if (saved.error) throw saved.error
+      return id
+    }
+    if (!accountId) {
+      // An earlier attempt may have created the account without finishing: use that one, never a second account.
+      const list = await whop(`/accounts?external_id=${encodeURIComponent(user_id)}&first=10`, key)
+      const found = ((list.data ?? []) as WhopAccount[]).filter(mine)
+      if (found.length > 1) return json({ error: 'More than one payout account was found for you. Contact support so we can settle it.' }, 409)
+      if (found[0]?.id) accountId = await save(found[0].id)
+    }
     if (!accountId && action === 'status') return json({ status: 'not_started', verified: false })
     if (!accountId) {
       const account = await whop('/accounts', key, { method: 'POST', headers: { 'Idempotency-Key': `${WHOP_MODE}-${role.role}-${user_id}` }, body: JSON.stringify({ email, external_id: user_id }) })
       if (typeof account.id !== "string" || !/^biz_[A-Za-z0-9]+$/.test(account.id)) throw new Error("Whop did not return a payout account.")
-      accountId = account.id
-      const saved = await admin.from('profiles').update({ whop_account_id: accountId, whop_account_environment: WHOP_MODE, whop_live_account_confirmed: false, whop_verification_status: 'not_started', identity_verification_status: 'unverified' }).eq('user_id', user_id)
-      if (saved.error) throw saved.error
+      accountId = await save(account.id)
     }
     if (!accountId) return json({ error: "Payout account is unavailable." }, 502)
     const account = await whop(`/accounts/${encodeURIComponent(accountId)}`, key)
-    const companyId = Deno.env.get('WHOP_COMPANY_ID')
-    if (!companyId || accountOwnershipError(account, accountId, companyId, user_id)) return json({ error: 'Whop payout account ownership could not be verified.' }, 409)
+    if (accountOwnershipError(account, accountId, companyId, user_id)) return json({ error: 'Whop payout account ownership could not be verified.' }, 409)
     const individual = account.verification?.individual
     const raw = typeof individual === 'string' ? individual : individual?.status ?? 'not_started'
     const status = STATUSES.includes(raw) ? raw : 'pending'
-    const { error: syncError } = await admin.from('profiles').update({ whop_live_account_confirmed: true, whop_verification_status: status, whop_verified_at: status === 'approved' ? new Date().toISOString() : null, identity_verification_status: status === 'approved' ? 'verified' : 'unverified' }).eq('user_id', user_id)
+    const { data: synced, error: syncError } = await admin.from('profiles').update({ whop_live_account_confirmed: true, whop_verification_status: status, whop_verified_at: status === 'approved' ? new Date().toISOString() : null, identity_verification_status: status === 'approved' ? 'verified' : 'unverified' }).eq('user_id', user_id).eq('whop_account_id', accountId).select('user_id')
     if (syncError) throw syncError
+    if (!synced?.length) return json({ error: 'Your payout account changed while we were checking it. Please try again.' }, 409)
     const { error: holdError } = await admin.rpc('set_whop_financial_hold', { _reference: `account:${accountId}`, _worker_id: user_id, _task_id: null, _active: account.status !== 'active' || account.payouts_enabled !== true, _reason: 'Authoritative Whop account payout restrictions' });
     if (holdError) throw holdError;
     if (action === 'status' || status === 'approved') return json({ status, verified: status === 'approved' })

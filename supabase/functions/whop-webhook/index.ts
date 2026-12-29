@@ -8,6 +8,7 @@ import { handlePayoutEvent, payoutStore, whopProvider, StoreError, type Withdraw
 import { WHOP_MODE } from '../_shared/whop-env.ts'
 import { moneyAmount, refundMatches, type RefundRecord, type RefundRequest } from '../_shared/whop-refunds.ts'
 import { isProTestEvent, readProTest } from '../_shared/pro-test.ts'
+import { proMembershipChange } from '../_shared/pro-membership.ts'
 import { ACCOUNT_EVENTS, DISPUTE_EVENTS, isSafetyEvent, handleWhopSafetyEvent } from '../_shared/whop-safety-events.ts'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -201,19 +202,31 @@ Deno.serve(async (req) => {
       if (!key || !planId || typeof membershipId!=='string' || !/^mem_[A-Za-z0-9]+$/.test(membershipId)) return done({error:'Live Pro membership configuration requires verification'},503)
       const current = await whop(`/memberships/${encodeURIComponent(membershipId)}`,key)
       if ((current.account_id ?? current.account?.id)!==companyId || (current.variant_id ?? current.variant?.id ?? current.plan?.id)!==planId || current.metadata?.user_id!==meta.data.user_id || current.metadata?.kind!=='pro') return done({error:'Subscription ownership or plan mismatch'},400)
-      const active = ['active','trialing','canceling'].includes(current.status)
-      const inactive = ['canceled','expired','completed'].includes(current.status)
-      if (active && typeof membershipId === 'string' && /^mem_[A-Za-z0-9]+$/.test(membershipId)) {
-        const { error: memberError } = await admin.from('profiles').update({ whop_membership_id: membershipId }).eq('user_id', meta.data.user_id)
-        if (memberError) { console.error('pro membership', memberError.message); return done({ error: 'Could not update plan' }, 500) }
+      const { data: account, error: accountError } = await admin.from('profiles').select('whop_membership_id').eq('user_id', meta.data.user_id).maybeSingle()
+      if (accountError || !account) return done({ error: 'Could not read plan' }, 500)
+      const linked = account.whop_membership_id as string | null
+      const linkedStatus = linked && linked !== membershipId ? (await whop(`/memberships/${encodeURIComponent(linked)}`, key)).status : undefined
+      const change = proMembershipChange({ id: membershipId, status: current.status }, linked, linkedStatus)
+      if (change === 'review') {
+        // The client may be paying twice: keep the access they have and leave the event for staff.
+        const { error } = await admin.rpc('queue_whop_event', { _id: eventId, _type: type, _hash: digest, _payload: parsed.data, _timestamp: parsed.data.timestamp ?? null })
+        return error ? done({ error: 'Could not preserve authenticated event' }, 500) : done({ ok: true, manual_review: true })
       }
-      if (active || inactive) {
-        // confirm_pro_payment_internal refuses while money is locked; the approved test buyer's plan is the one exception.
-        const { error } = proTest && locked
-          ? await admin.from('profiles').update({ plan: active ? 'pro' : 'free' }).eq('user_id', meta.data.user_id)
-          : await admin.rpc('confirm_pro_payment_internal', { _user_id: meta.data.user_id, _active: active })
-        if (error) { console.error('pro', error); return done({ error: 'Could not update plan' }, 500) }
+      if (change === 'ignore') return done({ ignored: true })
+      const link = async (id: string | null) => {
+        const { error } = await admin.from('profiles').update({ whop_membership_id: id }).eq('user_id', meta.data.user_id)
+        if (error) console.error('pro membership', error.message)
+        return !error
       }
+      const active = change === 'activate'
+      if (active && !(await link(membershipId))) return done({ error: 'Could not update plan' }, 500)
+      // confirm_pro_payment_internal refuses while money is locked; the approved test buyer's plan is the one exception.
+      const { error } = proTest && locked
+        ? await admin.from('profiles').update({ plan: active ? 'pro' : 'free' }).eq('user_id', meta.data.user_id)
+        : await admin.rpc('confirm_pro_payment_internal', { _user_id: meta.data.user_id, _active: active })
+      if (error) { console.error('pro', error); return done({ error: 'Could not update plan' }, 500) }
+      // Unlinked last, so a retry after a failure still recognises the ended subscription; the client can then subscribe again.
+      if (!active && !(await link(null))) return done({ error: 'Could not update plan' }, 500)
     }
     return done({ ok: true })
   } catch (e) { console.error('Whop event processing failed'); return done({ error: 'Failed' }, 500) }

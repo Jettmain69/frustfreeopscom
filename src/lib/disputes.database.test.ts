@@ -7,7 +7,7 @@ it.skipIf(!process.env.SUPABASE_DB_URL)('keeps audit evidence protected and reso
   try {
     const [resolver] = await sql`select pg_get_functiondef(p.oid) as definition,p.prosecdef as privileged from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='admin_resolve_dispute'`;
     expect(resolver.privileged).toBe(true);
-    expect(resolver.definition).toContain('public.is_admin()');
+    expect(resolver.definition).toContain("public.team_can('disputes')");
     expect(resolver.definition).toContain('FOR UPDATE');
     expect(resolver.definition).toContain('w+c <> t.price');
     expect(resolver.definition).toContain("status='resolved'");
