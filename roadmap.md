@@ -1,5 +1,8 @@
 # Current work — Final production readiness (26 Dec 2026)
 
+- [ ] Set sign-in emails' reply address to reach@frustfreeops.com and redeploy.
+- [ ] Run the skipped admin-users, payout-reconciliation and production-readiness database tests.
+
 - [x] Extend FFO49 in FFO to 1 March 2027 00:00 IST; preserve $49 for three cycles then $97 and existing eligibility.
 - [x] Verify stored live keys, company/product/plan ownership, billing and payout permissions; retrieve the existing coupon.
 - [x] Add durable private authenticated locked-webhook inbox with manual-only review, no automatic replay.

@@ -125,6 +125,7 @@ async function handlePreview(req: Request): Promise<Response> {
 const handler = createAuthEmailHandler({
   apiKey: Deno.env.get('LOVABLE_API_KEY')!,
   from: `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
+  replyTo: 'reach@frustfreeops.com',
   senderDomain: SENDER_DOMAIN,
   sendUrl: Deno.env.get('LOVABLE_SEND_URL'),
   emails: {
