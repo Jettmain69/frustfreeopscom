@@ -4,7 +4,7 @@
 - [x] Run the skipped admin-users (9), payout-reconciliation (32) and production-readiness (11) database tests: all 52 passed (29 Dec, isolated fixtures; no live writes).
 
 - [x] Launch red flags (29 Dec): server-only payment functions and closed defaults; controlled-launch gate; pre-launch projects cannot reactivate; second-subscription, old-cancellation and re-subscribe fixes; payout quote checks; payout account recovery; push and code-quality errors; stale npm lock.
-- [ ] FFO49 in Whop: waits on the owner's answer (replace it with one limited to FFO Pro, ending 28 Feb 2027 18:30 UTC, new-users-only off; uses are 0). The billing key has no promo_code:create permission.
+- [ ] FFO49 replacement authorised by the owner (29 Dec): FFO Pro only, $48 off for three cycles, ends 28 Feb 2027 18:30 UTC, new-users-only off, one per customer. Creation attempt returned Whop 403: missing promo_code:create. Current unused code left active; waits on coupon creation/archive permissions on the existing billing key, or owner replacement in Whop.
 - [ ] Kavi and Dhruva need to set up two-step sign-in (owner to ask them).
 - [ ] Publish, then test one real employee invitation, password setup and suspension on /team-login.
 - [ ] Controlled real-money tests, one approval each: Pro $49, fixed task $6, hourly $8, withdrawal $10, refund $6. Waits on the owner's go-ahead and the test accounts to use.
@@ -16,7 +16,7 @@
 - [x] Protect other project funding, wallet liabilities, unknown outcomes and historical quarantine; remove inherited browser financial-table privileges.
 - [x] Pass 313 tests in 29 files, four simulated browser checks, deployed authentication/signature checks, compilation and lint. Fix the independent review finding.
 - [x] Deploy checkout, webhook and dispute reconciliation; produce consolidated readiness and rollback report.
-- [ ] Owner archives FFO49 in Whop at 1 March 2027 00:00 IST (his choice, no expiry set in Whop). It is not limited to FFO Pro, so it can also be typed on project checkouts, where a $48 shortfall fails the exact-amount check. Pro checkout refuses to open after the deadline if the code is still active.
+- [ ] Safer FFO49 replacement above supersedes manual archiving at expiry. Until replaced, the current code has no expiry or product restriction; Pro checkout refuses to open after the in-app deadline if it remains active.
 - [x] Pro checkout reads the product from the configured plan, uses the active FFO49 and adds it to the link (28 Dec).
 - [x] Publish the Pro checkout link and hide the retired Whop product (28 Dec).
 - [ ] Both keys still lack developer:manage_webhook. Actual 37-event configuration, legacy overlap and genuine test delivery wait on this permission and provider evidence.
