@@ -6,7 +6,7 @@
 - [x] Apply the previously pending 0199 worker safeguards and 0200 financial-gate comment; verify journal hashes, function bodies and permissions; regenerate profile types.
 - [x] Run 435 distinct targeted tests in 24 files, compilation and independent review; fix the review finding so existing subscribers can cancel after their purchase window while money remains enabled.
 - [x] Deploy ten matching server functions and record submitted source fingerprints; signed-out requests all return 401. Exact live source-revision enumeration is unavailable.
-- [ ] Publish and check the final frontend.
+- [x] Publish release e405ebc at 30 Dec 2026 16:23:42 UTC and verify public home, worker country notice, India exception, employee login and blocked admin access in the published browser.
 - [x] Verify unchanged tasks, posts, earnings, payout requests, refunds and archive fingerprints; financial lock stays off. Owner profile refresh metadata changed during normal preview activity, not financial fields.
 - [x] Prepare smallest full-lifecycle test: $11.11 task, $1.11 client fee, $12.22 checkout before taxes, $10 worker wallet; India indicative payout fee $1.50, exact saved-destination quote still required.
 
