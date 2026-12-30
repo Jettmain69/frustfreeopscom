@@ -48,10 +48,10 @@ export default function PayoutSetup() {
   if (role !== "worker") return <Navigate to="/dashboard" replace />;
 
   const eligibility = result?.eligibility ?? profileEligibility(profile);
-  const verified = eligibility === "eligible" && (result?.verified ?? workerPayoutVerified(profile));
-  const status = result?.status ?? profile?.whop_verification_status ?? "not_started";
-  const needsMethod = status === "approved" && !(result?.method_saved ?? profile?.payout_method_saved_at);
-  const methodUnknown = needsMethod && result?.method_check === "unavailable";
+  const verified = eligibility === "eligible" && !error && workerPayoutVerified(profile) && result?.verified !== false;
+  const status = profile?.whop_verification_status ?? result?.status ?? "not_started";
+  const needsMethod = status === "approved" && !profile?.payout_method_status;
+  const methodUnknown = needsMethod && (result?.method_check === "unavailable" || profile?.payout_account_state === "checking" || Boolean(error));
   const country = COUNTRIES.find(c => c.code === profile?.country)?.name ?? "your country";
   const documents = acceptedDocuments(profile?.country);
   const message = eligibility && ELIGIBILITY_MESSAGES[eligibility];
@@ -63,7 +63,9 @@ export default function PayoutSetup() {
     <ShieldCheck className="h-9 w-9 text-primary" aria-hidden="true" />
     <h1 className="mt-5 text-3xl">Payout details</h1>
     <div className="mt-6 space-y-4" aria-live="polite">
-      {!message ? <>{checking && <p role="status" className="flex items-center gap-2 text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Checking payouts in {country}…</p>}{!checking && again("Try again", true)}</>
+      {profile?.payout_account_state === "deleted" ? <p>Whop deleted this account. Contact support for a review before reconnecting.</p>
+        : profile?.payout_account_state === "restricted" && status === "approved" && !needsMethod ? <><p>Whop has not enabled payouts on this account. Contact support or check again.</p>{again("Check status", false)}</>
+        : !message ? <>{checking && <p role="status" className="flex items-center gap-2 text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Checking payouts in {country}…</p>}{!checking && again("Try again", true)}</>
         : stopped || eligibility === "verification_unavailable" ? <>
           <div className="flex items-start gap-3 rounded-lg border border-border bg-card p-5">
             {stopped ? <CircleAlert className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" /> : <CloudOff className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />}
@@ -78,7 +80,7 @@ export default function PayoutSetup() {
         </>
         : verified ? <><Badge className="gap-1 text-sm"><CheckCircle2 className="h-4 w-4" />Verified</Badge><p className="text-muted-foreground">Your payout method is saved. You can now take tasks and receive funds.</p><Button asChild><Link to="/home">Browse tasks</Link></Button></>
         : <>
-          <p className="text-muted-foreground">{needsMethod ? "Whop approved your identity. Add a payout method so you can receive funds. You need this before you can send interest in a task." : "Complete your profile with your payout details: verify your identity and add a payout method so you can receive funds. You need this before you can send interest in a task."}</p>
+          <p className="text-muted-foreground">{methodUnknown ? "Wait for Whop to confirm the saved destination." : needsMethod ? "Whop approved your identity. Add a payout method so you can receive funds. You need this before you can send interest in a task." : "Complete your profile with your payout details: verify your identity and add a payout method so you can receive funds. You need this before you can send interest in a task."}</p>
           {(methodUnknown || STATUS_TEXT[status]) && <p role="status" className="rounded-lg border border-primary/40 bg-primary/5 p-4 text-sm">{methodUnknown ? "We could not check your saved payout method just now. This is temporary. Please try again in a few minutes." : STATUS_TEXT[status]}</p>}
           <dl className="space-y-4 rounded-lg border border-border bg-card p-5 text-sm">
             {result?.methods && <div><dt className="font-semibold">How you can be paid</dt><dd className="mt-1 text-muted-foreground">{payoutWays(result.methods)}{result.methods.has_bank && result.methods.required_fields.length > 0 && ` For a bank transfer, Whop usually asks for: ${result.methods.required_fields.join(", ")}.`}</dd></div>}

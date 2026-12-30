@@ -2486,6 +2486,10 @@ export type Database = {
           payout_eligibility_checked_at: string | null
           payout_eligibility_reasons: string[]
           payout_eligibility_status: string | null
+          payout_account_state: string
+          payout_check_started_at: string | null
+          payout_check_version: number
+          payout_method_status: string | null
           payout_method_saved_at: string | null
           payout_preference: string
           phone: string | null
@@ -2551,6 +2555,10 @@ export type Database = {
           payout_eligibility_checked_at?: string | null
           payout_eligibility_reasons?: string[]
           payout_eligibility_status?: string | null
+          payout_account_state?: string
+          payout_check_started_at?: string | null
+          payout_check_version?: number
+          payout_method_status?: string | null
           payout_method_saved_at?: string | null
           payout_preference?: string
           phone?: string | null
@@ -2615,6 +2623,10 @@ export type Database = {
           payout_eligibility_checked_at?: string | null
           payout_eligibility_reasons?: string[]
           payout_eligibility_status?: string | null
+          payout_account_state?: string
+          payout_check_started_at?: string | null
+          payout_check_version?: number
+          payout_method_status?: string | null
           payout_method_saved_at?: string | null
           payout_preference?: string
           phone?: string | null
@@ -10253,6 +10265,10 @@ export type Database = {
       worker_funding_references: {
         Args: { _worker_id: string }
         Returns: string[]
+      }
+      worker_payout_check: {
+        Args: { _worker: string; _account: string | null; _operation: string; _version: number; _fields: Json }
+        Returns: number | null
       }
       worker_payout_verified: { Args: { _user_id: string }; Returns: boolean }
       worker_pro_required: {

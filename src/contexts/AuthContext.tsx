@@ -132,12 +132,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       try {
         await whopPayoutSetup(user.id, user.email ?? "", "status");
         if (active) await refreshProfile();
-      } catch { /* Keep the last server-confirmed status; onboarding exposes retry errors. */ }
+      } catch { if (active) await refreshProfile().catch(() => undefined); }
       finally { inFlight = false; }
     };
     void sync();
     // While payout setup is pending the status is checked every minute; once confirmed it rarely changes.
-    const timer = window.setInterval(() => void sync(), payoutSettled ? ACCOUNT_REFRESH_MS : FALLBACK_REFRESH_MS);
+    const timer = window.setInterval(() => void sync(), payoutSettled ? ACCOUNT_REFRESH_MS - FALLBACK_REFRESH_MS : FALLBACK_REFRESH_MS);
     window.addEventListener("focus", sync);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", sync); };
   }, [role, user, profile?.whop_account_id, payoutSettled, refreshProfile]);

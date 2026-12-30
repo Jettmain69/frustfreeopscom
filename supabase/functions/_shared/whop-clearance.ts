@@ -1,10 +1,16 @@
+import { verificationStatus } from './whop-country-eligibility.ts';
+export function identityStatus(account: WhopAccount) {
+  const value = account.verification?.individual;
+  return verificationStatus(typeof value === 'string' ? value : value?.status);
+}
+export const payoutsEnabled = (account: WhopAccount) => account.status === 'active' && account.payouts_enabled === true;
 // Read-only provider checks. Approval/ledger credit alone never proves funds can be sent.
-export type WhopAccount = { id?: string; external_id?: string; parent_account?: { id?: string }; parent_account_id?: string; status?: string; payouts_enabled?: boolean; verification?: { individual?: { status?: string } }; capabilities?: { transfer?: string }; balances?: { symbol?: string; breakdown?: { available?: string } }[] };
+export type WhopAccount = { id?: string; external_id?: string; parent_account?: { id?: string }; parent_account_id?: string; status?: string; payouts_enabled?: boolean; verification?: { individual?: string | { status?: string } }; capabilities?: { transfer?: string }; balances?: { symbol?: string; breakdown?: { available?: string } }[] };
 export function accountOwnershipError(account: WhopAccount, accountId: string, companyId: string, workerId: string): string | null {
-  return account.id === accountId && (account.parent_account?.id ?? account.parent_account_id) === companyId && account.external_id === workerId ? null : 'Whop payout account ownership could not be verified.';
+  return account.id === accountId && (account.parent_account?.id ?? account.parent_account_id) === companyId && (account.parent_account_id === undefined || account.parent_account_id === companyId) && account.external_id === workerId ? null : 'Whop payout account ownership could not be verified.';
 }
 export function workerAccountError(account: WhopAccount): string | null {
-  return account.status === 'active' && account.payouts_enabled === true && account.verification?.individual?.status === 'approved' ? null : 'Whop has not cleared this worker account for payouts.';
+  return payoutsEnabled(account) && identityStatus(account) === 'approved' ? null : 'Whop has not cleared this worker account for payouts.';
 }
 export function platformBalanceError(account: WhopAccount, companyId: string, amount: number): string | null {
   const available = account.balances?.find(b => b.symbol?.toUpperCase() === 'USD')?.breakdown?.available;

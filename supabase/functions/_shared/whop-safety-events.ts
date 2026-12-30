@@ -1,6 +1,4 @@
-import { accountOwnershipError, type WhopAccount } from './whop-clearance.ts';
-import { readSavedMethod, verificationStatus } from './whop-country-eligibility.ts';
-import { evaluateWorker, identityFields, onboardingStore } from './payout-onboarding.ts';
+import { runPayoutOnboarding, onboardingStore } from './payout-onboarding.ts';
 type LookupResult = { data: Record<string, string> | null; error: unknown };
 type Query = PromiseLike<{ error: unknown }> & { eq: (column: string, value: unknown) => Query; maybeSingle: () => PromiseLike<LookupResult>; single: () => PromiseLike<LookupResult> };
 type SafetyStore = { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ error: unknown }>; from: (table: string) => { select: (columns: string) => Query; update: (fields: Record<string, unknown>) => Query } };
@@ -21,28 +19,23 @@ export async function handleWhopSafetyEvent(type: string, data: Record<string, u
     if (typeof candidate !== 'string' || !/^biz_[A-Za-z0-9]+$/.test(candidate)) return { status: 503, body: { error: 'Account event requires authoritative account identification' } };
     if (scope !== companyId && scope !== candidate) return { status: 400, body: { error: 'Account event scope mismatch' } };
     if (candidate === companyId) return { status: 200, body: { ignored: true, reason: 'Platform eligibility is rechecked before every withdrawal' } };
-    const { data: profile, error } = await admin.from('profiles').select('user_id,country,state').eq('whop_account_id', candidate).eq('whop_account_environment', 'live').eq('whop_live_account_confirmed', true).maybeSingle();
+    const query = admin.from('profiles').select('user_id').eq('whop_account_id', candidate).eq('whop_account_environment', 'live');
+    const { data: profile, error } = await (type === 'account.deleted' ? query : query.eq('whop_live_account_confirmed', true)).maybeSingle();
     if (error) throw new Error('Worker account could not be checked');
     if (!profile) return { status: 200, body: { ignored: true, reason: 'Unknown or unconfirmed live worker account' } };
-    if (!payoutKey) throw new Error('Live payout checks are not configured');
-    // Restrict first, then lift only on an authoritative account lookup; a failed lookup stays restricted.
-    await hold(`account:${candidate}`, profile.user_id, null, true, 'Whop account update awaits authoritative eligibility verification');
+    const store = onboardingStore(admin);
     if (type === 'account.deleted') {
-      const { error } = await admin.from('profiles').update({ whop_live_account_confirmed: false, whop_verification_status: 'rejected', identity_verification_status: 'unverified', whop_verified_at: null, payout_method_saved_at: null }).eq('user_id', profile.user_id);
-      if (error) throw new Error('Worker restriction could not be saved');
+      if (await store.check(profile.user_id, candidate, 'delete') === null) throw new Error('Account changed during deletion');
       return { status: 200, body: { ok: true, restricted: true } };
     }
-    const account = await read(`/accounts/${encodeURIComponent(candidate)}`, payoutKey) as WhopAccount;
-    if (accountOwnershipError(account, candidate, companyId, profile.user_id)) return { status: 409, body: { error: 'Worker account ownership mismatch' } };
-    const status = verificationStatus(account.verification?.individual?.status);
-    const { error: saveError } = await admin.from('profiles').update(identityFields(status)).eq('user_id', profile.user_id);
-    if (saveError) throw new Error('Worker verification could not be synchronised');
-    await hold(`account:${candidate}`, profile.user_id, null, account.status !== 'active' || account.payouts_enabled !== true || status !== 'approved', 'Authoritative Whop account eligibility restriction');
-    // A failed method lookup throws here: the saved method stays as it was and Whop delivers the event again.
-    const store = onboardingStore(admin), get = (path: string) => read(path, payoutKey);
-    const saved = await readSavedMethod(get, candidate);
-    await store.saveWorker(profile.user_id, { payout_method_saved_at: saved ? new Date().toISOString() : null }, candidate);
-    await evaluateWorker(store, get, companyId, profile.user_id, { country: profile.country ?? null, state: profile.state ?? null });
+    const result = await runPayoutOnboarding({
+      store, companyId, mode: 'live', userId: profile.user_id, eventAccount: candidate,
+      email: '', origin: '', action: 'status', whop: path => {
+        if (!payoutKey) throw new Error('Live payout checks are not configured');
+        return read(path, payoutKey);
+      },
+    });
+    if (result.http !== 200) return { status: result.http, body: result.body };
     return { status: 200, body: { ok: true } };
   }
   if (scope !== companyId || typeof data.id !== 'string' || !/^(dspt|dspa)_[A-Za-z0-9]+$/.test(data.id)) return { status: 400, body: { error: 'Invalid production dispute reference' } };

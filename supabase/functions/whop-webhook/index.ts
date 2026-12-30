@@ -34,7 +34,8 @@ Deno.serve(async (req) => {
   const payoutEvent = type.startsWith('payout.') || type.startsWith('transfer.')
   if (scope !== companyId) {
     if ((!payoutEvent && !ACCOUNT_EVENTS.includes(type)) || !scope) return json({ error: 'Unrecognised production account' }, 400)
-    const { data: worker, error } = await admin.from('profiles').select('user_id').eq('whop_account_id',scope).eq('whop_account_environment','live').eq('whop_live_account_confirmed',true).maybeSingle()
+    const child = admin.from('profiles').select('user_id').eq('whop_account_id',scope).eq('whop_account_environment','live')
+    const { data: worker, error } = await (type === 'account.deleted' ? child : child.eq('whop_live_account_confirmed',true)).maybeSingle()
     if (error) return json({ error: 'Account lookup failed' }, 500)
     if (!worker) return json({ ignored: true, reason: 'Unknown child account' })
   }

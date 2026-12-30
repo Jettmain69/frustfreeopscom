@@ -1,10 +1,11 @@
+import { readPayoutDestination } from '../_shared/whop-country-eligibility.ts'
 import { moneyStartError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { WHOP_MODE } from '../_shared/whop-env.ts'
-import { whop, whopKey, pickPayoutMethod, type PayoutMethod } from '../_shared/whop-payouts.ts'
+import { whop, whopKey } from '../_shared/whop-payouts.ts'
 import { payoutStore, sendWithdrawal, whopProvider, type Withdrawal } from '../_shared/payout-flow.ts'
 import { accountOwnershipError, workerAccountError } from '../_shared/whop-clearance.ts'
 import { workerFundingError } from '../_shared/worker-funding.ts'
@@ -48,8 +49,7 @@ Deno.serve(async (req) => {
     const fundingError = await workerFundingError(admin, userId, companyId, amount, id => whop(`/payments/${encodeURIComponent(id)}`, billingKey), () => whop(`/accounts/${encodeURIComponent(companyId)}`, key));
     if (fundingError) return json({ error: fundingError }, 409);
     // 1. A bank account / payout method must be linked on Whop first.
-    const methods = await whop(`/payouts/methods?account_id=${encodeURIComponent(accountId)}&first=50`, key)
-    const method = pickPayoutMethod((methods.data ?? []) as PayoutMethod[])
+    const method = await readPayoutDestination(path => whop(path, key), accountId)
     if (!method) {
       const origin = app_origin && (ALLOWED.includes(app_origin) || /^https:\/\/[a-z0-9-]+\.lovable\.app$/.test(app_origin)) ? app_origin : ALLOWED[0]
       const link = await whop('/account_links', key, { method: 'POST', body: JSON.stringify({ account_id: accountId, refresh_url: `${origin}/wallet`, return_url: `${origin}/wallet`, use_case: 'payouts_portal' }) })
