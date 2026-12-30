@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
@@ -99,48 +99,94 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", touch); };
   }, [user]);
 
+  const reads = useRef(0);
+  const invalidate = useCallback(() => {
+    reads.current++;
+    setProfile(p => p?.paid_work_confirmed_until ? { ...p, paid_work_confirmed_until: 0 } : p);
+  }, []);
   const refreshProfile = useCallback(async () => {
     if (!user) return;
+    const request = ++reads.current;
+    const started = Date.now();
     const { data, error } = await supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle();
-    if (!error) setProfile(data);
-  }, [user]);
-  // Subscription webhooks ring the member's doorbell; a focus and slow safety net cover missed rings.
+    if (request !== reads.current) return;
+    if (error) { invalidate(); return; }
+    const confirmed = role === "worker" && data?.payout_account_state === "active" && navigator.onLine &&
+      document.visibilityState === "visible" && (await supabase.rpc("worker_payout_verified", { _user_id: user.id })).data === true;
+    if (request === reads.current) setProfile(data && { ...data, paid_work_confirmed_until: confirmed ? started + FALLBACK_REFRESH_MS : 0 });
+  }, [user, role, invalidate]);
+
+  // Private restriction rings and visibility changes invalidate the display before rechecking.
   useEffect(() => {
     if (!user) return;
     let mounted = true;
     const sync = () => {
-      if (document.visibilityState !== "visible") return;
-      void refreshProfile();
+      invalidate();
+      if (!navigator.onLine || document.visibilityState !== "visible") return;
+      void refreshProfile().catch(invalidate);
       void supabase.rpc("current_team_role").then(({ data, error }) => {
         if (mounted) setTeamRole(error ? null : data);
       });
     };
-    window.addEventListener(LIVE_EVENT, sync);
-    window.addEventListener("focus", sync);
-    const timer = window.setInterval(sync, ACCOUNT_REFRESH_MS);
-    return () => { mounted = false; window.removeEventListener(LIVE_EVENT, sync); window.removeEventListener("focus", sync); window.clearInterval(timer); };
-  }, [user, refreshProfile]);
-  // Nothing more is expected to change soon: ready for paid work, or stopped by the country rule.
-  const payoutSettled = workerPayoutVerified(profile) || isRestricted(profileEligibility(profile));
+    const events = [LIVE_EVENT, "focus", "online", "offline", "pageshow"];
+    events.forEach(name => window.addEventListener(name, sync));
+    document.addEventListener("visibilitychange", sync);
+    const timer = window.setInterval(() => {
+      if (navigator.onLine && document.visibilityState === "visible") void refreshProfile().catch(invalidate);
+    }, role === "worker" ? FALLBACK_REFRESH_MS / 2 : ACCOUNT_REFRESH_MS);
+    return () => {
+      mounted = false;
+      reads.current++;
+      events.forEach(name => window.removeEventListener(name, sync));
+      document.removeEventListener("visibilitychange", sync);
+      window.clearInterval(timer);
+    };
+  }, [user, role, refreshProfile, invalidate]);
+
   useEffect(() => {
-    if (role !== "worker" || !user?.email || !profile?.whop_account_id) return;
+    if (!profile?.paid_work_confirmed_until) return;
+    const expires = Math.min(profile.paid_work_confirmed_until, Date.parse(profile.payout_check_started_at ?? "") + ACCOUNT_REFRESH_MS);
+    const timer = window.setTimeout(invalidate, Math.max(0, expires - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [profile?.paid_work_confirmed_until, profile?.payout_check_started_at, invalidate]);
+
+  // A database refresh must never start another provider check through a render loop.
+  const settled = useRef(false);
+  useEffect(() => { settled.current = workerPayoutVerified(profile) || isRestricted(profileEligibility(profile)); }, [profile]);
+  const deleted = profile?.payout_account_state === "deleted";
+  useEffect(() => {
+    if (role !== "worker" || !user?.email || !profile?.whop_account_id || deleted) return;
     let active = true;
     let inFlight = false;
-    const sync = async () => {
-      if (inFlight || document.visibilityState !== "visible") return;
+    let next = 0;
+    const sync = async (force = true) => {
+      if (inFlight || !navigator.onLine || document.visibilityState !== "visible" || (!force && Date.now() < next && settled.current)) return;
       inFlight = true;
+      const started = Date.now();
+      invalidate();
       try {
-        await whopPayoutSetup(user.id, user.email ?? "", "status");
-        if (active) await refreshProfile();
-      } catch { if (active) await refreshProfile().catch(() => undefined); }
-      finally { inFlight = false; }
+        const result = await whopPayoutSetup(user.id, user.email ?? "", "status");
+        next = started + (result.verified || isRestricted(result.eligibility) ? ACCOUNT_REFRESH_MS - FALLBACK_REFRESH_MS : FALLBACK_REFRESH_MS);
+      } catch { next = 0; }
+      finally {
+        if (active) await refreshProfile().catch(invalidate);
+        inFlight = false;
+      }
     };
-    void sync();
-    // While payout setup is pending the status is checked every minute; once confirmed it rarely changes.
-    const timer = window.setInterval(() => void sync(), payoutSettled ? ACCOUNT_REFRESH_MS - FALLBACK_REFRESH_MS : FALLBACK_REFRESH_MS);
-    window.addEventListener("focus", sync);
-    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", sync); };
-  }, [role, user, profile?.whop_account_id, payoutSettled, refreshProfile]);
+    const resume = () => void sync();
+    resume();
+    const timer = window.setInterval(() => void sync(false), FALLBACK_REFRESH_MS);
+    window.addEventListener("focus", resume);
+    window.addEventListener("online", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("online", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [role, user, profile?.whop_account_id, deleted, refreshProfile, invalidate]);
   // The server adds the role and remembers the choice; a full reload then rebuilds every screen for the new role.
   const switchRole = useCallback(async (next: AppRole) => {
     const { error } = await supabase.rpc("switch_active_role", { _role: next });

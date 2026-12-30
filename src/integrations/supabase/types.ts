@@ -4888,6 +4888,8 @@ export type Database = {
       }
       whop_event_receipts: {
         Row: {
+          safety_account: string | null
+          safety_scope: string | null
           attempts: number
           body_hash: string
           created_at: string
@@ -4900,6 +4902,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          safety_account?: string | null
+          safety_scope?: string | null
           attempts?: number
           body_hash: string
           created_at?: string
@@ -4911,6 +4915,8 @@ export type Database = {
           state: string
         }
         Update: {
+          safety_account?: string | null
+          safety_scope?: string | null
           attempts?: number
           body_hash?: string
           created_at?: string
@@ -4970,6 +4976,7 @@ export type Database = {
       }
       whop_financial_holds: {
         Row: {
+          hold_revision: string
           active: boolean
           reason: string
           reference: string
@@ -4980,6 +4987,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          hold_revision?: string
           active?: boolean
           reason: string
           reference: string
@@ -4989,6 +4997,7 @@ export type Database = {
           worker_id?: string | null
         }
         Update: {
+          hold_revision?: string
           active?: boolean
           reason?: string
           reference?: string
@@ -6177,6 +6186,14 @@ export type Database = {
         Returns: undefined
       }
       claim_pro_upsell: { Args: Record<PropertyKey, never>; Returns: boolean }
+      claim_worker_safety_event: {
+        Args: { _hash: string; _id: string; _timestamp: string | null; _type: string; _scope: string; _account: string | null }
+        Returns: boolean
+      }
+      transition_whop_dispute: {
+        Args: { _reference: string; _worker_id: string | null; _task_id: string | null; _active: boolean; _reason: string; _expected: string | null }
+        Returns: string
+      }
       claim_whop_event: {
         Args: { _hash: string; _id: string; _timestamp: string; _type: string }
         Returns: boolean

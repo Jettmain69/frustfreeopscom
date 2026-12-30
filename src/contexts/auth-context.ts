@@ -3,7 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import type { Enums, Tables } from "@/integrations/supabase/types";
 
 export type AppRole = Enums<"app_role">;
-export type Profile = Tables<"profiles">;
+export type Profile = Tables<"profiles"> & { paid_work_confirmed_until?: number };
 export type TeamRole = Enums<"team_role">;
 
 type AuthContextValue = {

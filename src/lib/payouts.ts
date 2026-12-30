@@ -15,6 +15,7 @@ export async function whopPayoutSetup(userId: string, email: string, action: "st
     const details = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
     throw new Error(details?.error ?? "Payout verification could not be started. Please try again.");
   }
+  if (data?.pending) throw new Error(data.error);
   return data as PayoutSetupResult;
 }
 
@@ -22,7 +23,7 @@ export async function whopPayoutSetup(userId: string, email: string, action: "st
 export const WHOP_MODE: "sandbox" | "live" = "live";
 
 type ApprovalFields = { whop_account_id: string | null; whop_verification_status: string; identity_verification_status: string; whop_account_environment: string; whop_live_account_confirmed?: boolean };
-type PayoutFields = ApprovalFields & { payout_account_state: string; payout_method_status: string | null; payout_check_started_at: string | null; country: string | null; state: string | null; payout_eligibility_status: string | null; payout_method_saved_at: string | null };
+type PayoutFields = ApprovalFields & { paid_work_confirmed_until?: number; payout_account_state: string; payout_method_status: string | null; payout_check_started_at: string | null; country: string | null; state: string | null; payout_eligibility_status: string | null; payout_method_saved_at: string | null };
 
 /** Whop approved this worker's account (public.worker_whop_approved). Enough to withdraw an existing balance. */
 export function workerWhopApproved(profile: ApprovalFields | null) {
@@ -31,7 +32,7 @@ export function workerWhopApproved(profile: ApprovalFields | null) {
 
 /** May take new paid work: Whop approval, a supported country and a saved payout method. Mirrors public.worker_payout_verified, which decides. */
 export function workerPayoutVerified(profile: PayoutFields | null) {
-  if (!profile || profile.payout_account_state !== "active" || !["created", "active"].includes(profile.payout_method_status ?? "")) return false;
+  if (!profile || !(Number(profile.paid_work_confirmed_until) > Date.now()) || profile.payout_account_state !== "active" || !["created", "active"].includes(profile.payout_method_status ?? "")) return false;
   const start = Date.parse(profile.payout_check_started_at ?? ""), saved = Date.parse(profile.payout_method_saved_at ?? ""), now = Date.now();
   return saved >= start && saved <= now && now - start < ACCOUNT_REFRESH_MS && workerWhopApproved(profile) && !countryRule(profile.country, profile.state).length && profile.payout_eligibility_status === "eligible" && Boolean(profile.payout_method_saved_at);
 }

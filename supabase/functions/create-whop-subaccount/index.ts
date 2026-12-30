@@ -3,7 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { WHOP_MODE } from '../_shared/whop-env.ts'
-import { whop } from '../_shared/whop-payouts.ts'
+import { whop, WhopError } from '../_shared/whop-payouts.ts'
 import { onboardingStore, runPayoutOnboarding } from '../_shared/payout-onboarding.ts'
 
 // The country and region are never accepted here: they are read from the worker's own account.
@@ -37,6 +37,12 @@ Deno.serve(async (req) => {
     const result = await runPayoutOnboarding({ store: onboardingStore(admin), whop: (path, init) => whop(path, key, init), companyId, mode: WHOP_MODE, userId: user_id, email, action, recheck, origin })
     return json(result.body, result.http)
   } catch (e) {
+    if (e instanceof WhopError && [409, 429].includes(e.status)) {
+      return json({ error: 'Whop is busy. Your saved details are unchanged. Try again in two minutes.' }, e.status)
+    }
+    if (e instanceof Error && ['TimeoutError', 'AbortError'].includes(e.name)) {
+      return json({ error: 'Whop did not respond in time. Try again in two minutes.' }, 504)
+    }
     console.error('Payout setup failed', e instanceof Error ? e.message : 'unknown error')
     return json({ error: 'Payout setup could not be completed just now. Please try again in a few minutes.' }, 502)
   }

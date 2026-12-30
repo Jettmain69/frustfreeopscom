@@ -48,7 +48,7 @@ export default function PayoutSetup() {
   if (role !== "worker") return <Navigate to="/dashboard" replace />;
 
   const eligibility = result?.eligibility ?? profileEligibility(profile);
-  const verified = eligibility === "eligible" && !error && workerPayoutVerified(profile) && result?.verified !== false;
+  const verified = eligibility === "eligible" && workerPayoutVerified(profile);
   const status = profile?.whop_verification_status ?? result?.status ?? "not_started";
   const needsMethod = status === "approved" && !profile?.payout_method_status;
   const methodUnknown = needsMethod && (result?.method_check === "unavailable" || profile?.payout_account_state === "checking" || Boolean(error));
@@ -78,6 +78,7 @@ export default function PayoutSetup() {
             <Button asChild variant={stopped ? "default" : "outline"}><Link to="/home">Browse tasks</Link></Button>
           </div>
         </>
+        : status === "approved" && !verified && (profile?.payout_method_status || profile?.payout_account_state === "unknown") ? <><p>Paid work is awaiting clearance. Check again or contact support. You do not need to re-enter your bank details.</p>{again("Check status", false)}</>
         : verified ? <><Badge className="gap-1 text-sm"><CheckCircle2 className="h-4 w-4" />Verified</Badge><p className="text-muted-foreground">Your payout method is saved. You can now take tasks and receive funds.</p><Button asChild><Link to="/home">Browse tasks</Link></Button></>
         : <>
           <p className="text-muted-foreground">{methodUnknown ? "Wait for Whop to confirm the saved destination." : needsMethod ? "Whop approved your identity. Add a payout method so you can receive funds. You need this before you can send interest in a task." : "Complete your profile with your payout details: verify your identity and add a payout method so you can receive funds. You need this before you can send interest in a task."}</p>
@@ -90,6 +91,6 @@ export default function PayoutSetup() {
           <p className="text-sm text-muted-foreground"><Link to="/home" className="text-primary underline">Keep browsing tasks</Link> and finish this later.</p>
         </>}
     </div>
-    {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
+    {error && !verified && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
   </section></main>;
 }

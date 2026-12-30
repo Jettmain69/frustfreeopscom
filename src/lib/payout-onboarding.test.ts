@@ -10,6 +10,7 @@ let worker: WorkerRow & Record<string, unknown>, countries: Map<string, CountryA
 let supported: unknown[] | Error, methods: unknown[] | Error, identity: string, exists: boolean;
 
 const store: OnboardingStore = {
+  verified: async () => !worker.deleted && worker.identity_verification_status === 'verified' && Boolean(worker.payout_method_status),
   worker: async () => ({ ...worker }),
   saveWorker: async (_id, fields, version) => { if (worker.version !== version) return false; Object.assign(worker, fields); return true; },
   country: async code => countries.get(code) ?? null,
@@ -163,4 +164,35 @@ describe('Authoritative provider evidence', () => {
     methods = [{ id: 'potk_1', status: 'broken' }];
     expect((await run('status')).verified).toBe(false);
   });
+});
+
+it('joins a completed leader across sessions without reading Whop again', async () => {
+  identity = 'approved'; linked(); methods = [{ id: 'potk_1', status: 'active' }];
+  expect((await run('status')).verified).toBe(true);
+  calls = [];
+  const follower = { ...store, check: async () => -1 };
+  const result = await runPayoutOnboarding({ store: follower, whop, companyId: COMPANY, mode: 'live', userId: USER, email: '', action: 'status', origin: '' });
+  expect(result.body.verified).toBe(true);
+  expect(calls).toEqual([]);
+});
+it('does not advertise an otherwise approved worker when the database denies clearance', async () => {
+  identity = 'approved'; linked(); methods = [{ id: 'potk_1', status: 'active' }];
+  const result = await runPayoutOnboarding({ store: { ...store, verified: async () => false }, whop, companyId: COMPANY, mode: 'live', userId: USER, email: '', action: 'start', origin: '' });
+  expect(result.body).toMatchObject({ verified: false, method_saved: true });
+  expect(posts()).toEqual([]);
+});
+
+it('returns temporary status without starting another provider request during a slow check', async () => {
+  linked();
+  const result = await runPayoutOnboarding({ store: { ...store, check: async () => -1, verified: async () => false },
+    whop, companyId: COMPANY, mode: 'live', userId: USER, email: '', action: 'status', origin: '' });
+  expect(result).toMatchObject({ http: 202, body: { pending: true, verified: false } });
+  expect(calls).toEqual([]);
+});
+it.each([409, 429])('keeps the method unavailable after HTTP %i and reuses it after recovery', async code => {
+  identity = 'approved'; linked(); methods = new Error('HTTP ' + code);
+  expect(await run('start')).toMatchObject({ verified: false, method_check: 'unavailable' });
+  methods = [{ id: 'potk_1', status: 'created' }];
+  expect(await run('start')).toMatchObject({ verified: true, method_saved: true });
+  expect(posts()).toEqual([]);
 });

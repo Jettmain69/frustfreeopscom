@@ -12,13 +12,14 @@ export type WorkerRow = {
 }
 type CountryWrite = Pick<CountryAnswer, 'country' | 'last_outcome' | 'attempted_at'> & Partial<CountryAnswer>
 export type OnboardingStore = {
+  verified: (userId: string) => Promise<boolean>
   worker: (userId: string) => Promise<WorkerRow | null>
-  saveWorker: (userId: string, fields: Record<string, unknown>, version: number) => Promise<boolean>
+  saveWorker: (userId: string, fields: Record<string, unknown>, version: number, account: string | null) => Promise<boolean>
   country: (code: string) => Promise<CountryAnswer | null>
   /** Writes only the given fields, so a failed check keeps the last complete answer. */
   saveCountry: (row: CountryWrite) => Promise<void>
   staleCountries: (limit: number) => Promise<string[]>
-  check: (user: string, account: string | null, operation: 'begin' | 'event' | 'delete' | 'adopt' | 'finish',
+  check: (user: string, account: string | null, operation: 'begin' | 'event' | 'delete' | 'adopt' | 'finish' | 'empty',
     version?: number, fields?: Record<string, unknown>) => Promise<number | null>
 }
 
@@ -31,10 +32,16 @@ export function onboardingStore(db: Db): OnboardingStore {
   const run = async (query: DbResult, message: string) => { const { data, error } = await query; if (error) throw new Error(message); return data }
   return {
     worker: async id => await run(db.from('profiles').select(WORKER_COLUMNS).eq('user_id', id).maybeSingle(), 'Your account could not be read') as WorkerRow | null,
-    saveWorker: async (id, fields, version) => {
-      const query = db.from('profiles').update(fields).eq('user_id', id)
-      const rows = await run(query.eq('payout_check_version', version).select('user_id'), 'Your payout details could not be saved')
-      return Array.isArray(rows) && rows.length > 0
+    verified: async id => {
+      const { data, error } = await db.rpc('worker_payout_verified', { _user_id: id })
+      return !error && data === true
+    },
+    saveWorker: async (id, fields, version, account) => {
+      const { data, error } = await db.rpc('worker_payout_check', {
+        _worker: id, _account: account, _version: version, _operation: 'country', _fields: fields,
+      })
+      if (error) throw new Error('Country verification could not be recorded')
+      return data === version
     },
     country: async code => await run(db.from('payout_country_checks').select('*').eq('country', code).maybeSingle(), 'The country check could not be read') as CountryAnswer | null,
     saveCountry: async row => { await run(db.from('payout_country_checks').upsert(row), 'The country check could not be saved') },
@@ -69,11 +76,11 @@ export async function countryAnswer(store: OnboardingStore, get: WhopGet, compan
 }
 
 /** Checks the country and region saved on the worker's own account and records the result on it. */
-export async function evaluateWorker(store: OnboardingStore, get: WhopGet, companyId: string, userId: string, worker: Pick<WorkerRow, 'country' | 'state'>, version: number, recheck = false): Promise<Decision & { answer: CountryAnswer | null }> {
+export async function evaluateWorker(store: OnboardingStore, get: WhopGet, companyId: string, userId: string, worker: Pick<WorkerRow, 'country' | 'state' | 'whop_account_id'>, version: number, recheck = false): Promise<Decision & { answer: CountryAnswer | null }> {
   // The fixed rules need no question to Whop.
   const answer = countryRule(worker.country, worker.state).length ? null : await countryAnswer(store, get, companyId, worker.country!, recheck)
   const decision = decideEligibility(worker.country, worker.state, answer)
-  const current = await store.saveWorker(userId, { payout_eligibility_status: decision.eligibility, payout_eligibility_reasons: decision.reasons, payout_eligibility_checked_at: new Date().toISOString() }, version)
+  const current = await store.saveWorker(userId, { payout_eligibility_status: decision.eligibility, payout_eligibility_reasons: decision.reasons, payout_eligibility_checked_at: new Date().toISOString() }, version, worker.whop_account_id)
   if (!current) throw new Error('Payout check superseded')
   return { ...decision, answer: usableAnswer(answer) }
 }
@@ -93,10 +100,25 @@ export async function runPayoutOnboarding({ eventAccount, store, whop, companyId
   const get: WhopGet = path => whop(path)
   const worker = await store.worker(userId)
   if (!worker) return { http: 404, body: { error: 'Your account could not be found.' } }
-  const changed = { http: 409, body: { error: 'Payout account deleted or changed. Refresh your profile or contact support.' } }
+  const changed = { http: 409, body: { error: 'Your payout status changed. Check again in a moment or contact support if this persists.' } }
   if (eventAccount && (worker.whop_account_id !== eventAccount || worker.whop_account_environment !== mode || !worker.whop_live_account_confirmed)) return changed
-  const version = await store.check(userId, worker.whop_account_id, eventAccount ? 'event' : 'begin', 0, { country: worker.country, state: worker.state })
+  const version = await store.check(userId, worker.whop_account_id, eventAccount ? 'event' : 'begin', 0, {
+    country: worker.country, state: worker.state, coordinate: true, reuse: action === 'status' && !recheck,
+  })
   if (version === null) return changed
+  if (version < 0) {
+    // Join the leader through committed evidence. Never perform a second provider lookup.
+    for (const delay of [0, 250, 750]) {
+      if (delay) await new Promise(resolve => setTimeout(resolve, delay))
+      if (await store.verified(userId)) {
+        const answer = worker.country ? usableAnswer(await store.country(worker.country)) : null
+        return { http: 200, body: { eligibility: 'eligible', reasons: [], message: ELIGIBILITY_MESSAGES.eligible,
+          documents: acceptedDocuments(worker.country), methods: answer?.methods ?? null, checked_at: answer?.answered_at ?? null,
+          status: 'approved', verified: true, method_saved: true, method_check: 'ok' } }
+      }
+    }
+    return { http: 202, body: { pending: true, verified: false, error: 'A payout check is already in progress. Please check again shortly.' } }
+  }
   const { eligibility, reasons, answer } = await evaluateWorker(store, get, companyId, userId, worker, version, recheck)
   const allowed = eligibility === 'eligible'
   const reply = (extra: { status: string; verified: boolean; method_saved: boolean; method_check?: 'ok' | 'unavailable'; url?: string }): Result => ({ http: 200, body: {
@@ -118,7 +140,10 @@ export async function runPayoutOnboarding({ eventAccount, store, whop, companyId
   }
   if (!accountId) {
     // Nothing is created on Whop for a worker whose country is restricted or could not be checked.
-    if (action === 'status' || !allowed) return reply({ status: 'not_started', verified: false, method_saved: false })
+    if (action === 'status' || !allowed) {
+      if (!worker.whop_account_id) await store.check(userId, null, 'empty', version)
+      return reply({ status: 'not_started', verified: false, method_saved: false })
+    }
     const account = await whop('/accounts', { method: 'POST', headers: { 'Idempotency-Key': `${mode}-worker-${userId}` }, body: JSON.stringify({ email, external_id: userId }) })
     if (typeof account.id !== 'string' || !/^biz_[A-Za-z0-9]+$/.test(account.id)) throw new Error('Whop did not return a payout account.')
     accountId = await adopt(account.id)
@@ -134,11 +159,11 @@ export async function runPayoutOnboarding({ eventAccount, store, whop, companyId
     if (!(e instanceof IncompleteAnswer)) throw e
     method_check = 'unavailable'
   }
-  if (await store.check(userId, accountId, 'finish', version, { identity: status, enabled, method, mode }) !== version) return changed
+  if (await store.check(userId, accountId, 'finish', version, { identity: status, enabled, method, method_check, mode }) !== version) return changed
   if (eventAccount && method_check === 'unavailable') throw new IncompleteAnswer('Retry method synchronisation')
 
   const approved = status === 'approved'
-  const current = { status, verified: enabled && approved && allowed && Boolean(method), method_saved: Boolean(method), method_check }
+  const current = { status, verified: enabled && approved && allowed && Boolean(method) && await store.verified(userId), method_saved: Boolean(method), method_check }
   if (action === 'status' || !allowed || current.verified || (approved && (method_check === 'unavailable' || Boolean(method)))) return reply(current)
   const link = await whop('/account_links', { method: 'POST', body: JSON.stringify({ account_id: accountId, refresh_url: `${origin}/payout-setup`, return_url: `${origin}/payout-setup/complete`, use_case: approved ? 'payouts_portal' : 'account_onboarding' }) })
   if (typeof link.url !== 'string' || !link.url.startsWith('https://')) throw new Error('Whop did not return an onboarding link.')

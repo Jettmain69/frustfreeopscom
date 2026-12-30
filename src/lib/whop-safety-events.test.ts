@@ -2,7 +2,9 @@ import { expect, it, vi } from 'vitest';
 import { ACCOUNT_EVENTS, DISPUTE_EVENTS, handleWhopSafetyEvent, isSafetyEvent } from '../../supabase/functions/_shared/whop-safety-events';
 function fixture(confirmed = true, attributed = true) {
   const updates: Record<string, unknown>[] = [], holds: Record<string, unknown>[] = [];
-  const store = { rpc: vi.fn(async (_name: string, args: Record<string, unknown>) => { if (_name !== 'worker_payout_check') holds.push(args);
+  const store = { rpc: vi.fn(async (_name: string, args: Record<string, unknown>) => { if (_name === 'worker_payout_verified') return { data: true, error: null };
+    if (_name !== 'worker_payout_check') holds.push(args);
+    if (args._operation === 'country') updates.push(args._fields as Record<string, unknown>);
     if (args._operation === 'event' || args._operation === 'delete') holds.push({ _active: true });
     if (args._operation === 'finish') {
       const fields = args._fields as Record<string, unknown>;

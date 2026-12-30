@@ -1,7 +1,7 @@
 import { runPayoutOnboarding, onboardingStore } from './payout-onboarding.ts';
 type LookupResult = { data: Record<string, string> | null; error: unknown };
 type Query = PromiseLike<{ error: unknown }> & { eq: (column: string, value: unknown) => Query; maybeSingle: () => PromiseLike<LookupResult>; single: () => PromiseLike<LookupResult> };
-type SafetyStore = { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ error: unknown }>; from: (table: string) => { select: (columns: string) => Query; update: (fields: Record<string, unknown>) => Query } };
+type SafetyStore = { rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data?: unknown; error: unknown }>; from: (table: string) => { select: (columns: string) => Query; update: (fields: Record<string, unknown>) => Query } };
 export const ACCOUNT_EVENTS = ['account.updated', 'account.deleted', 'verification.succeeded', 'identity_profile.approved', 'identity_profile.rejected', 'identity_profile.needs_action', 'identity_profile.updated', 'payout_account.status_updated', 'payout_method.created'];
 export const DISPUTE_EVENTS = ['dispute.created', 'dispute.updated', 'dispute_alert.created'];
 export const isSafetyEvent = (type: string) => ACCOUNT_EVENTS.includes(type) || DISPUTE_EVENTS.includes(type);
@@ -9,9 +9,11 @@ type Reader = (path: string, key: string) => Promise<Record<string, unknown>>;
 type Result = { status: number; body: Record<string, unknown> };
 // Non-monetary safety events must still apply restrictions while the founder's money switch is off.
 export async function handleWhopSafetyEvent(type: string, data: Record<string, unknown>, scope: string, companyId: string, admin: SafetyStore, read: Reader, billingKey?: string, payoutKey?: string): Promise<Result> {
+  let revision: unknown = null;
   const hold = async (reference: string, worker: string | null, task: string | null, active: boolean, reason: string) => {
-    const { error } = await admin.rpc('set_whop_financial_hold', { _reference: reference, _worker_id: worker, _task_id: task, _active: active, _reason: reason });
-    if (error) throw new Error('Financial restriction could not be recorded');
+    const { data: next, error } = await admin.rpc('transition_whop_dispute', { _expected: revision, _reference: reference, _worker_id: worker, _task_id: task, _active: active, _reason: reason });
+    if (error || !next) throw new Error('Financial restriction could not be recorded');
+    revision = next;
   };
   if (ACCOUNT_EVENTS.includes(type)) {
     // payout_method.created: data.id is the method, so only the account id identifies the worker.
