@@ -31,3 +31,11 @@ export function withFfo49(purchaseUrl:string,now=Date.now()):string {
  if(now>=Date.parse(FFO49_EXPIRY))return purchaseUrl;
  const url=new URL(purchaseUrl);url.searchParams.set('promoCode',FFO49_CODE);return url.href;
 }
+
+/** The standalone checkout must never substitute a different product or a trial. */
+export function standardProError(plan:Row,company:string,planId:string):string|null {
+ if(planId!=='plan_q9ODomuHBHh3Y'||id(plan.product)!=='prod_v3Ity8E1aPbUe'||plan.initial_price==null||
+    (plan.trial_period_days!=null&&plan.trial_period_days!==0)||plan.adaptive_pricing_enabled!==true||
+    plan.tax_type!=='exclusive'||plan.collect_tax!==true)return 'The standard Client Pro checkout terms could not be verified.';
+ return proPlanError(plan,company,planId);
+}

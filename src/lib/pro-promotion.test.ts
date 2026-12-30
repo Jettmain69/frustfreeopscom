@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { PRO_PROMOTION, isProPromotionActive } from './pro-promotion';
-import { activeFfo49, ffo49ProviderError, proPlanError, withFfo49 } from '../../supabase/functions/_shared/pro-promotion';
+import { activeFfo49, ffo49ProviderError, proPlanError, standardProError, withFfo49 } from '../../supabase/functions/_shared/pro-promotion';
 
 it('offers FFO49 at $49/month for 3 months followed by $97/month', () => {
   expect(PRO_PROMOTION.code).toBe('FFO49');
@@ -53,4 +53,12 @@ it('lets a code with its own end date stop the discount without closing standard
   expect(ffo49ProviderError(dated, 'biz_company', 'prod_pro', beforeEnd)).toBeNull();
   expect(ffo49ProviderError(dated, 'biz_company', 'prod_pro', afterEnd)).toBeNull();
   expect(ffo49ProviderError({ ...coupon, expires_at: '2026-12-31T00:00:00Z' }, 'biz_company', 'prod_pro', beforeEnd)).not.toBeNull();
+});
+
+it('binds standard consent to the live product, variant and tax terms', () => {
+  const variant = { ...plan, id: 'plan_q9ODomuHBHh3Y', product: { id: 'prod_v3Ity8E1aPbUe' }, adaptive_pricing_enabled: true, tax_type: 'exclusive', collect_tax: true };
+  expect(standardProError(variant, 'biz_company', variant.id)).toBeNull();
+  for (const diff of [{ id: 'plan_other' }, { product: { id: 'prod_beta' } }, { trial_period_days: 7 }, { initial_price: null }, { collect_tax: false }, { adaptive_pricing_enabled: false }, { tax_type: 'inclusive' }]) {
+    expect(standardProError({ ...variant, ...diff }, 'biz_company', variant.id)).not.toBeNull();
+  }
 });

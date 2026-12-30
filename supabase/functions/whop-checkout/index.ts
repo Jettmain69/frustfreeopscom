@@ -5,9 +5,8 @@ import { WHOP_API_BASE } from '../_shared/whop-env.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { extraChargeCheckout } from '../_shared/extra-charge-checkout.ts'
-import { activeFfo49, ffo49ProviderError, proPlanError, withFfo49 } from '../_shared/pro-promotion.ts'
+import { standardProError } from '../_shared/pro-promotion.ts'
 import { whopRequest } from '../_shared/whop-refunds.ts'
-import { proTestOpen, readProTest } from '../_shared/pro-test.ts'
 import { findProMembership } from '../_shared/pro-membership.ts'
 
 // Set only after the production variant and existing pricing have been verified.
@@ -16,7 +15,7 @@ const Body = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('task'), task_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('task_post'), post_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('extra_charge'), charge_id: z.string().uuid(), app_origin: z.string().url().optional() }),
-  z.object({ kind: z.literal('pro'), app_origin: z.string().url().optional() }),
+  z.object({ kind: z.literal('pro'), consent: z.literal('standard_97_usd_monthly'), app_origin: z.string().url().optional() }).strict(),
   z.object({ kind: z.literal('payment_method'), app_origin: z.string().url().optional() }),
 ])
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -37,8 +36,8 @@ Deno.serve(async (req) => {
     const parsed = Body.safeParse(await req.json())
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400)
     const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-    const locked = await moneyStartError(safety, userId);
-    if (locked && !(parsed.data.kind === 'pro' && proTestOpen(readProTest(Deno.env.get('WHOP_PRO_TEST')), userId))) return json({ error: locked }, 503);
+    const locked = await moneyStartError(safety, userId, parsed.data.kind === 'pro' ? 97 : null);
+    if (locked) return json({ error: locked }, 503);
     const key = Deno.env.get('WHOP_API_KEY'); const companyId = Deno.env.get('WHOP_COMPANY_ID')
     if (!key || !companyId) return json({ error: 'Payments are not configured yet.' }, 503)
     if ('task_id' in parsed.data || 'post_id' in parsed.data || 'charge_id' in parsed.data) {
@@ -91,20 +90,12 @@ Deno.serve(async (req) => {
       if (!PRO_PLAN_ID || !/^plan_[A-Za-z0-9]+$/.test(PRO_PLAN_ID)) return json({ error: 'The live Client Pro plan ID has not been verified.' }, 503);
       // A payment confirmed in Whop but not yet here must not lead to a second subscription.
       if (await findProMembership(path => whopRequest(key, path), companyId, userId)) return json({ error: 'You already have a Client Pro subscription. It can take a few minutes to appear here.' }, 409);
-      const [plan, codes] = await Promise.all([
-        whopRequest(key, `/plans/${PRO_PLAN_ID}`),
-        whopRequest(key, `/promo_codes?account_id=${encodeURIComponent(companyId)}&first=100`),
-      ]);
-      const planError = proPlanError(plan, companyId, PRO_PLAN_ID);
+      const plan = await whopRequest(key, `/plans/${PRO_PLAN_ID}`);
+      const planError = standardProError(plan, companyId, PRO_PLAN_ID);
       if (planError) return json({ error: planError }, 503);
-      if (!Array.isArray(codes.data) || codes.page_info?.has_next_page) return json({ error: 'The existing promotion must be verified before checkout.' }, 503);
-      const listed = activeFfo49(codes.data);
-      const coupon = listed ? await whopRequest(key, `/promo_codes/${encodeURIComponent(String(listed.id))}`) : null;
-      const promotionError = ffo49ProviderError(coupon, companyId, plan.product.id);
-      if (promotionError) return json({ error: promotionError }, 503);
       payload = { account_id: companyId, variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
       // Repeated or simultaneous clicks reopen the same checkout instead of creating several.
-      idempotencyKey = `pro:${userId}:${PRO_PLAN_ID}:${new URL(origin).host}:${new Date().toISOString().slice(0, 10)}`
+      idempotencyKey = `pro-standard-97:${userId}:${PRO_PLAN_ID}:${new URL(origin).host}:${new Date().toISOString().slice(0, 10)}`
     }
     const total = (payload.variant as { initial_price?: number } | undefined)?.initial_price
     if (typeof total === 'number') { const overLimit = await moneyStartError(safety, userId, total); if (overLimit) return json({ error: overLimit }, 503) }
@@ -119,7 +110,7 @@ Deno.serve(async (req) => {
       const { error } = await admin.from('task_extra_charge_payments').update({ checkout_id: data.id, checkout_url: data.purchase_url }).eq('charge_id', extraChargeId).is('paid_at', null)
       if (error) return json({ error: 'Could not save checkout. Try again to resume it safely.' }, 500)
     }
-    return json({ url: parsed.data.kind === 'pro' ? withFfo49(data.purchase_url) : data.purchase_url })
+    return json({ url: data.purchase_url })
   } catch (e) {
     console.error(e)
     return json({ error: 'Could not start checkout.' }, 500)
