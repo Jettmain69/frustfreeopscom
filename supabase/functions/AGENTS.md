@@ -4,7 +4,7 @@
 - manage-subscription shows/cancels the caller's own Pro membership (profiles.whop_membership_id, cancel at period end); the plan changes only via whop-webhook, and Pro without a membership is complimentary.
 
 - Whop rejects dynamic plan titles over 30 characters and non-https redirect URLs, so checkout titles are cut to fit and a localhost origin cannot start a task checkout.
-- Pro buttons use whop-checkout kind `pro` (account-tagged, variant_id from WHOP_PRO_PLAN_ID). It reads the product from that plan and the active FFO49 by ID (Whop's list omits `account`), then adds `promoCode` to the link, so replacing the plan or coupon in Whop needs no code change.
+- Require explicit standard_97_usd_monthly consent for account-tagged Client Pro. Reject legacy or promotional requests. Keep discounted checkout paused until Whop guarantees all advertised recurring prices.
 - send-push accepts push endpoints only on the browser vendors' hosts (isPushEndpoint mirrors is_push_endpoint()); it reads the notification row itself, so callers pass only source + id and message text is never taken from the request.
 - reminder-sweep is called only by the managed hourly schedule (authenticateCronRequest) ; it creates due reminders and drafts, renews old payout country answers (read-only) and sends nothing itself.
 
@@ -13,7 +13,7 @@
 
 - Whop production uses live-only whop-env.ts, billing WHOP_API_KEY and payouts WHOP_LIVE_ACCOUNT_API_KEY (no fallback). Immutable financial environments quarantine pre-cutover records; service-only whop_production_control gates real money. Signed receipts and unique payment references protect settlement, and onboarding confirms the account parent and external owner before KYC eligibility.
 - invite-employee relies on the auth.users account trigger being a deferred constraint trigger that reads app metadata at commit: the admin API writes app metadata after the insert, so an insert-time check treats an invited employee as a marketplace sign-up.
-- WHOP_PRO_TEST ("<user id>|<ISO end>", _shared/pro-test.ts) lets one approved account buy, settle and cancel Client Pro while money_enabled is false; it is a server secret so no screen can widen it, and it never covers tasks, cards, refunds or payouts. Delete it once money_enabled is on.
+- WHOP_PRO_TEST remains relevant to historical reconciliation and cancellation only. Every new purchase requires the live lock and account/amount checks.
 - Real money opens in two steps: money_enabled (settlement) and launch_mode. Every function that starts a payment, charge, refund or withdrawal calls moneyStartError(user, amount), which during a `controlled` launch allows only test_accounts until test_until and up to test_max_payment; the webhook keeps liveMoneyError so allowed payments always settle. Going public is launch_mode='public', set only on the founder's word.
 - Pro membership changes go through proMembershipChange (_shared/pro-membership.ts): only the linked membership can end Pro, and a second live one is queued for staff instead of replacing it.
 - The database no longer grants new public functions to anon/authenticated by default (0196): revoke from PUBLIC and grant explicitly in the migration that creates one.
