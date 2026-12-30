@@ -17,10 +17,10 @@ export function usePayoutGate() {
   /** The pop-up shown when a worker is sent to payout setup. */
   const payoutPopup = useCallback(() => { toast(payoutPopupText(eligibility)); }, [eligibility]);
   const requirePayout = useCallback(() => {
-    if (verified) return true;
+    if (workerPayoutVerified(profile)) return true;
     payoutPopup();
     navigate("/payout-setup");
     return false;
-  }, [verified, navigate, payoutPopup]);
+  }, [profile, navigate, payoutPopup]);
   return { verified, eligibility, payoutPopup, requirePayout };
 }

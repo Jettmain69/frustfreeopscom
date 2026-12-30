@@ -32,9 +32,14 @@ Deno.serve(async (req) => {
   if (!companyId) return json({ error: 'Not configured' }, 503)
   const scope = parsed.data.account_id ?? parsed.data.company_id
   const payoutEvent = type.startsWith('payout.') || type.startsWith('transfer.')
-  if (scope !== companyId) {
-    if ((!payoutEvent && !ACCOUNT_EVENTS.includes(type)) || !scope) return json({ error: 'Unrecognised production account' }, 400)
-    const { data: worker, error } = await admin.from('profiles').select('user_id').eq('whop_account_id',scope).eq('whop_account_environment','live').eq('whop_live_account_confirmed',true).maybeSingle()
+  const accountEvent = ACCOUNT_EVENTS.includes(type)
+  // Signed account events are claimed before the worker lookup. The safety handler
+  // validates the candidate against scope and the exact live link before any write.
+  if (!scope) return json({ error: 'Missing production account' }, 400)
+  if (scope !== companyId && !accountEvent) {
+    if (!payoutEvent) return json({ error: 'Unrecognised production account' }, 400)
+    const child = admin.from('profiles').select('user_id').eq('whop_account_id',scope).eq('whop_account_environment','live')
+    const { data: worker, error } = await child.eq('whop_live_account_confirmed',true).maybeSingle()
     if (error) return json({ error: 'Account lookup failed' }, 500)
     if (!worker) return json({ ignored: true, reason: 'Unknown child account' })
   }
@@ -57,7 +62,11 @@ Deno.serve(async (req) => {
     const { error } = await admin.rpc('queue_whop_event', { _id: eventId, _type: type, _hash: digest, _payload: parsed.data, _timestamp: parsed.data.timestamp ?? null })
     return error ? json({ error: 'Could not preserve authenticated event' }, 500) : json({ queued: true, manual_review: true })
   }
-  const { data: claimed, error: claimError } = await admin.rpc('claim_whop_event',{ _id:eventId,_type:type,_timestamp:parsed.data.timestamp ?? null,_hash:digest })
+  const receipt = { _id:eventId,_type:type,_timestamp:parsed.data.timestamp ?? null,_hash:digest }
+  const candidate = type.startsWith('account.') ? data.id : data.account_id ?? data.company_id ?? scope
+  const { data: claimed, error: claimError } = accountEvent
+    ? await admin.rpc('claim_worker_safety_event', { ...receipt, _scope: scope, _account: typeof candidate === 'string' && /^biz_[A-Za-z0-9]+$/.test(candidate) ? candidate : null })
+    : await admin.rpc('claim_whop_event', receipt)
   if (claimError) return json({ error: 'Could not claim event' }, 500)
   if (!claimed) {
     const { data: receipt } = await admin.from('whop_event_receipts').select('state').eq('event_id',eventId).maybeSingle()

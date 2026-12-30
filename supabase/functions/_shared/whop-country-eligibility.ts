@@ -54,7 +54,7 @@ export function acceptedDocuments(country: unknown): DocumentType[] {
 export const VERIFICATION_STATUSES = ['not_started', 'pending', 'processing', 'manual_review', 'action_required', 'approved', 'rejected']
 export function verificationStatus(raw: unknown): string {
   if (raw === undefined || raw === null || raw === '') return 'not_started'
-  return VERIFICATION_STATUSES.includes(String(raw)) ? String(raw) : 'pending'
+  return typeof raw === 'string' && VERIFICATION_STATUSES.includes(raw) ? raw : 'pending'
 }
 
 // ---- Reading Whop's lists -------------------------------------------------------------------------------------
@@ -154,15 +154,34 @@ export async function readCountryMethods(get: WhopGet, accountId: string, countr
 
 /** The only saved-method states that count. Any other, missing or new state is refused, for paid work and withdrawals alike. */
 export const USABLE_METHOD_STATUSES = ['created', 'active']
-export const usableMethod = (method: { id?: unknown; status?: unknown }) => typeof method.id === 'string' && method.id !== '' && typeof method.status === 'string' && USABLE_METHOD_STATUSES.includes(method.status)
+export const usableMethod = (method: { id?: unknown; status?: unknown; bank_verification_state?: unknown; unavailable_reason?: unknown; needs_plaid_reconnect?: unknown }) =>
+  method.bank_verification_state !== 'broken' && method.unavailable_reason == null && method.needs_plaid_reconnect !== true &&
+  typeof method.id === 'string' && method.id.trim() !== '' && typeof method.status === 'string' && USABLE_METHOD_STATUSES.includes(method.status)
 /** The method a withdrawal is sent to: the worker's default when it is usable. */
 export type PayoutMethod = { id: string; is_default?: boolean; status?: string }
 export const pickPayoutMethod = (methods: PayoutMethod[]) => {
   const usable = methods.filter(usableMethod)
-  return usable.find(m => m.is_default) ?? usable[0] ?? null
+  return usable.find(m => m.is_default === true) ?? usable[0] ?? null
 }
 /** Whether the worker has a usable saved method. Throws IncompleteAnswer when Whop could not say. */
-export const readSavedMethod = async (get: WhopGet, accountId: string) => (await readAllPages(get, `/payouts/methods?account_id=${encodeURIComponent(accountId)}`)).some(usableMethod)
+export const readSavedMethod = async (get: WhopGet, accountId: string) => Boolean(await readPayoutDestination(get, accountId))
+
+// Whop scopes the list by account_id. A method normally has no owner field.
+export async function readPayoutDestination(get: WhopGet, accountId: string) {
+  if (!/^biz_[A-Za-z0-9]+$/.test(accountId)) throw new IncompleteAnswer('invalid account')
+  const rows = await readAllPages(get, `/payouts/methods?account_id=${encodeURIComponent(accountId)}&include_recipients=false`)
+  const seen = new Set<string>()
+  for (const row of rows) {
+    if (row.recipient != null || ('account_id' in row && row.account_id !== accountId) ||
+        ('account' in row && (!isRow(row.account) || row.account.id !== accountId))) throw new IncompleteAnswer('wrong account')
+    if (typeof row.id !== 'string') continue
+    if (seen.has(row.id)) throw new IncompleteAnswer('duplicate destination')
+    seen.add(row.id)
+  }
+  const valid = rows.filter(usableMethod) as PayoutMethod[]
+  if (valid.filter(m => m.is_default === true).length > 1) throw new IncompleteAnswer('ambiguous default')
+  return pickPayoutMethod(valid)
+}
 
 // ---- Remembered answers and the decision ----------------------------------------------------------------------
 

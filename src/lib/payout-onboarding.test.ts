@@ -10,12 +10,25 @@ let worker: WorkerRow & Record<string, unknown>, countries: Map<string, CountryA
 let supported: unknown[] | Error, methods: unknown[] | Error, identity: string, exists: boolean;
 
 const store: OnboardingStore = {
+  verified: async () => !worker.deleted && worker.identity_verification_status === 'verified' && Boolean(worker.payout_method_status),
   worker: async () => ({ ...worker }),
-  saveWorker: async (_id, fields, accountId) => { if (accountId && worker.whop_account_id !== accountId) return false; Object.assign(worker, fields); return true; },
+  saveWorker: async (_id, fields, version) => { if (worker.version !== version) return false; Object.assign(worker, fields); return true; },
   country: async code => countries.get(code) ?? null,
   saveCountry: async row => { countries.set(row.country, { methods: null, has_any: null, has_bank: null, answered_at: null, expires_at: null, ...countries.get(row.country), ...row }); },
   staleCountries: async limit => [...countries.values()].filter(c => c.expires_at && Date.parse(c.expires_at) < Date.now()).map(c => c.country).slice(0, limit),
-  hold: async (_account, _user, active) => { holds.push(active); },
+  check: async (_, account, op, version, fields = {}) => {
+    if (worker.whop_account_id !== account || worker.deleted) return null;
+    if (op === 'begin') return worker.version = Number(worker.version ?? 0) + 1;
+    if (version !== worker.version) return null;
+    if (op === 'adopt') Object.assign(worker, { whop_account_id: fields.id, whop_account_environment: fields.mode });
+    if (op === 'finish') {
+      holds.push(!fields.enabled || fields.identity !== 'approved');
+      Object.assign(worker, { whop_live_account_confirmed: true, whop_verification_status: fields.identity,
+        identity_verification_status: fields.identity === 'approved' ? 'verified' : 'unverified',
+        payout_method_status: fields.method, payout_method_saved_at: fields.method ? new Date().toISOString() : null });
+    }
+    return version ?? null;
+  },
 };
 const whop = async (path: string, init?: { method?: string; body?: string }): Promise<Record<string, unknown>> => {
   calls.push({ path, method: init?.method ?? 'GET', body: init?.body });
@@ -77,10 +90,10 @@ describe('Checking status', () => {
     expect(await run('status')).toMatchObject({ status, verified: false });
     expect(worker).toMatchObject({ whop_verification_status: status, identity_verification_status: 'unverified' });
   });
-  it('keeps the saved method when Whop cannot say, and clears it only on a complete answer', async () => {
+  it('invalidates evidence on a timeout and on a broken destination', async () => {
     identity = 'approved'; linked({ payout_method_saved_at: '2026-12-01T00:00:00Z' }); methods = new Error('timeout');
-    expect(await run('status')).toMatchObject({ verified: true, method_saved: true, method_check: 'unavailable' });
-    expect(worker.payout_method_saved_at).toBe('2026-12-01T00:00:00Z');
+    expect(await run('status')).toMatchObject({ verified: false, method_saved: false, method_check: 'unavailable' });
+    expect(worker.payout_method_saved_at).toBeNull();
     methods = [{ id: 'potk_1', status: 'broken' }];
     expect(await run('status')).toMatchObject({ verified: false, method_saved: false });
     expect(worker.payout_method_saved_at).toBeNull();
@@ -107,5 +120,79 @@ it('the hourly upkeep renews old answers with read-only calls', async () => {
   await run('status'); countries.set('IN', { ...countries.get('IN')!, expires_at: '2020-01-01T00:00:00Z' }); calls = [];
   expect(await refreshStaleCountries(store, path => whop(path), COMPANY)).toBe(1);
   expect(Date.parse(countries.get('IN')!.expires_at!)).toBeGreaterThan(Date.now());
+  expect(posts()).toEqual([]);
+});
+
+describe('Authoritative provider evidence', () => {
+  const refresh = (read: typeof whop) => runPayoutOnboarding({ store, whop: read, companyId: COMPANY, mode: 'live',
+    userId: USER, email: 'worker@example.test', action: 'status', origin: 'https://site.example' });
+  beforeEach(() => {
+    identity = 'approved'; linked(); methods = [{ id: 'potk_1', status: 'active' }];
+  });
+  it.each([{ payouts_enabled: false }, { payouts_enabled: undefined }, { status: 'suspended' }, { status: 'disabled' }])('refuses %j', async change => {
+    const result = await refresh(async path => path.startsWith('/accounts/') ? { ...await whop(path), ...change } : whop(path));
+    expect(result.body).toMatchObject({ verified: false, method_saved: true });
+    expect(holds).toEqual([true]);
+    expect(worker).toMatchObject({ wallet_balance: 25, whop_live_account_confirmed: true });
+  });
+  it('does not finish a request overtaken by deletion or auto-recover on start', async () => {
+    const result = await refresh(async path => {
+      if (path.startsWith('/payouts/methods')) Object.assign(worker, { deleted: true, whop_live_account_confirmed: false });
+      return whop(path);
+    });
+    expect(result.http).toBe(409);
+    expect(worker.whop_live_account_confirmed).toBe(false);
+    expect(await run('start')).toHaveProperty('error');
+    expect(posts()).toEqual([]);
+    expect(holds).toEqual([]);
+  });
+  it('a newer check wins even when the old account lookup completes last', async () => {
+    const first = await refresh(async path => {
+      if (path.startsWith('/accounts/')) {
+        const next = await refresh(async p => p.startsWith('/accounts/') ? { ...await whop(p), payouts_enabled: false } : whop(p));
+        expect(next.body.verified).toBe(false);
+      }
+      return whop(path);
+    });
+    expect(first.http).toBe(409);
+    expect(holds).toEqual([true]);
+  });
+  it('invalidates a previous success on an HTTP error and then a broken method', async () => {
+    expect((await run('status')).verified).toBe(true);
+    methods = new Error('HTTP 503');
+    expect((await run('status')).verified).toBe(false);
+    methods = [{ id: 'potk_1', status: 'broken' }];
+    expect((await run('status')).verified).toBe(false);
+  });
+});
+
+it('joins a completed leader across sessions without reading Whop again', async () => {
+  identity = 'approved'; linked(); methods = [{ id: 'potk_1', status: 'active' }];
+  expect((await run('status')).verified).toBe(true);
+  calls = [];
+  const follower = { ...store, check: async () => -1 };
+  const result = await runPayoutOnboarding({ store: follower, whop, companyId: COMPANY, mode: 'live', userId: USER, email: '', action: 'status', origin: '' });
+  expect(result.body.verified).toBe(true);
+  expect(calls).toEqual([]);
+});
+it('does not advertise an otherwise approved worker when the database denies clearance', async () => {
+  identity = 'approved'; linked(); methods = [{ id: 'potk_1', status: 'active' }];
+  const result = await runPayoutOnboarding({ store: { ...store, verified: async () => false }, whop, companyId: COMPANY, mode: 'live', userId: USER, email: '', action: 'start', origin: '' });
+  expect(result.body).toMatchObject({ verified: false, method_saved: true });
+  expect(posts()).toEqual([]);
+});
+
+it('returns temporary status without starting another provider request during a slow check', async () => {
+  linked();
+  const result = await runPayoutOnboarding({ store: { ...store, check: async () => -1, verified: async () => false },
+    whop, companyId: COMPANY, mode: 'live', userId: USER, email: '', action: 'status', origin: '' });
+  expect(result).toMatchObject({ http: 202, body: { pending: true, verified: false } });
+  expect(calls).toEqual([]);
+});
+it.each([409, 429])('keeps the method unavailable after HTTP %i and reuses it after recovery', async code => {
+  identity = 'approved'; linked(); methods = new Error('HTTP ' + code);
+  expect(await run('start')).toMatchObject({ verified: false, method_check: 'unavailable' });
+  methods = [{ id: 'potk_1', status: 'created' }];
+  expect(await run('start')).toMatchObject({ verified: true, method_saved: true });
   expect(posts()).toEqual([]);
 });
