@@ -65,7 +65,7 @@ import { BrowseRatedWorkers } from '@/components/tasks/BrowseRatedWorkers';
 import { PaymentDue } from "@/components/tasks/PaymentDue";
 import { HourlyReview, HourlyTimer, useTaskTimer } from "@/components/tasks/HourlyWork";
 import { formatHours, hourlyAmount, hourlyLabel, hourlyOfferError, isHourly, reportedHoursError, secondsToHours, trackedSeconds } from "@/lib/hourly";
-import { workerPayoutVerified } from "@/lib/payouts";
+import { workerPayoutVerified, workerWhopApproved } from "@/lib/payouts";
 import { usePayoutGate } from "@/hooks/use-payout-gate";
 import { PayoutSetupNotice } from "@/components/app/PayoutSetupNotice";
 import { AppHeader } from "@/components/app/AppHeader";
@@ -322,7 +322,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
   const [badges, setBadges] = useState<Record<string, { name: string; rating_avg: number; verified: boolean }>>({});
   const isAdmin = teamRole !== null;
   const [chatTask, setChatTask] = useState<Pick<Task, "id" | "title" | "status" | "client_id" | "locked_by"> | null>(null);
-  const workerQualified = workerPayoutVerified(profile);
+  const canTakeWork = workerPayoutVerified(profile);
   const { requirePayout } = usePayoutGate();
   // Workers see when the client behind each task was last active.
   // Timeline opens the task workspace without the conversation; Messages opens it with it.
@@ -890,7 +890,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
           <div>
             <p className="mb-3 text-xs font-semibold uppercase text-primary">{isClient ? "Client workspace" : "Worker workspace"}</p>
             {!toolsOnly && <PayoutSetupNotice />}
-            <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl sm:text-4xl">{toolsOnly ? 'Client Tools' : 'My Tasks'}</h1><FoundingBadge userId={user?.id} />{!isClient && workerQualified && <Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge>}{isClient && <span className="flex flex-wrap items-center gap-2"><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>{!toolsOnly && <span className="text-sm text-muted-foreground">Unlimited task posts</span>}{!isPro && <Button asChild variant="outline" size="sm"><Link to="/upgrade">View Pro options</Link></Button>}</span>}</div>
+            <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl sm:text-4xl">{toolsOnly ? 'Client Tools' : 'My Tasks'}</h1><FoundingBadge userId={user?.id} />{!isClient && workerWhopApproved(profile) && <Badge className="gap-1"><CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />Whop verified</Badge>}{isClient && <span className="flex flex-wrap items-center gap-2"><Badge variant={isPro ? 'default' : 'outline'}>{isPro ? 'Pro plan' : 'Free plan'}</Badge>{!toolsOnly && <span className="text-sm text-muted-foreground">Unlimited task posts</span>}{!isPro && <Button asChild variant="outline" size="sm"><Link to="/upgrade">View Pro options</Link></Button>}</span>}</div>
             {!toolsOnly && <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
               {isClient ? "Keep your posted work and deadlines together." : "The tasks you chose and the tasks you are working on. Find new tasks on Home and in Dashtask."}
             </p>}
@@ -1102,7 +1102,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
         )}
         <ProjectAgreements agreements={agreements} onChanged={() => void loadTasks()} />
         <ScheduledCallsPanel userId={user.id} role={role} refreshKey={tasks.length} onChanged={() => void loadTasks()} />
-        {!isClient && <WorkerScheduledBoard canBook={workerQualified} isPro={proPlan} onBooked={() => void loadTasks()} />}
+        {!isClient && <WorkerScheduledBoard canBook={canTakeWork} isPro={proPlan} onBooked={() => void loadTasks()} />}
 
         {(negotiations.length > 0 || negotiationError) && <section className="mt-8" aria-labelledby="worker-interest-title">
           <div className="flex flex-wrap items-baseline gap-3"><h2 id="worker-interest-title" className="text-xl font-semibold">Worker interest</h2><p className="text-sm tabular-nums text-muted-foreground">{negotiations.length}</p></div>

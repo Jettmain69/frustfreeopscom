@@ -6,7 +6,7 @@
 - Whop rejects dynamic plan titles over 30 characters and non-https redirect URLs, so checkout titles are cut to fit and a localhost origin cannot start a task checkout.
 - Pro buttons use whop-checkout kind `pro` (account-tagged, variant_id from WHOP_PRO_PLAN_ID). It reads the product from that plan and the active FFO49 by ID (Whop's list omits `account`), then adds `promoCode` to the link, so replacing the plan or coupon in Whop needs no code change.
 - send-push accepts push endpoints only on the browser vendors' hosts (isPushEndpoint mirrors is_push_endpoint()); it reads the notification row itself, so callers pass only source + id and message text is never taken from the request.
-- reminder-sweep is called only by the managed hourly schedule (authenticateCronRequest) and only runs sync_all_reminders(); it sends nothing itself.
+- reminder-sweep is called only by the managed hourly schedule (authenticateCronRequest) ; it creates due reminders and drafts, renews old payout country answers (read-only) and sends nothing itself.
 
 - Auth emails use the managed SDK handler scaffold and retain its versioned imports; brand templates without replacing verification or delivery logic.
 - send-notification-email is called only by the database with the push_config token; it reads the row and the member's address itself (emailFor in message.ts), never quotes chat or reply text, and returns EmailAPIError codes instead of retrying. App email templates share layout.tsx; redeploy it with preview-transactional-email after any template change.

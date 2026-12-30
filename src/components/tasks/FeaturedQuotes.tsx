@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, EyeOff, Sparkles } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { useHiddenQuotes, useQuoteCenter } from "@/hooks/use-quotes";
 import { toast } from "@/hooks/use-toast";
-import { payoutPopup, usePayoutGate } from "@/hooks/use-payout-gate";
+import { usePayoutGate } from "@/hooks/use-payout-gate";
 import { ToastAction } from "@/components/ui/toast";
 import { featuredForHome, quoteStatusLabel } from "@/lib/quotes";
 import { postedAgo } from "@/lib/explorer";
@@ -15,7 +15,7 @@ import { UserAvatar } from "@/components/app/UserAvatar";
 /** Home: Pro clients' open quotation requests, highlighted above the task rows. Workers get "I am interested" to send a quote. Shows nothing when there are none. */
 export function FeaturedQuotes() {
   const { role } = useAuth();
-  const { verified } = usePayoutGate();
+  const { verified, payoutPopup } = usePayoutGate();
   const { data } = useQuoteCenter();
   const { hiddenIds, hide, restore } = useHiddenQuotes();
   const featured = featuredForHome(data ?? []).filter(r => !hiddenIds.has(r.id)).slice(0, 6);

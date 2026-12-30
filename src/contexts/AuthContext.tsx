@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { isRestricted, profileEligibility } from "@/lib/payout-country";
 import { whopPayoutSetup, workerPayoutVerified } from "@/lib/payouts";
 import { ACCOUNT_REFRESH_MS, APP_WIDE_REFRESH_MS, FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { needsSecondStep } from "@/lib/two-factor";
@@ -119,7 +120,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const timer = window.setInterval(sync, ACCOUNT_REFRESH_MS);
     return () => { mounted = false; window.removeEventListener(LIVE_EVENT, sync); window.removeEventListener("focus", sync); window.clearInterval(timer); };
   }, [user, refreshProfile]);
-  const payoutVerified = workerPayoutVerified(profile);
+  // Nothing more is expected to change soon: ready for paid work, or stopped by the country rule.
+  const payoutSettled = workerPayoutVerified(profile) || isRestricted(profileEligibility(profile));
   useEffect(() => {
     if (role !== "worker" || !user?.email || !profile?.whop_account_id) return;
     let active = true;
@@ -135,10 +137,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
     void sync();
     // While payout setup is pending the status is checked every minute; once confirmed it rarely changes.
-    const timer = window.setInterval(() => void sync(), payoutVerified ? ACCOUNT_REFRESH_MS : FALLBACK_REFRESH_MS);
+    const timer = window.setInterval(() => void sync(), payoutSettled ? ACCOUNT_REFRESH_MS : FALLBACK_REFRESH_MS);
     window.addEventListener("focus", sync);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", sync); };
-  }, [role, user, profile?.whop_account_id, payoutVerified, refreshProfile]);
+  }, [role, user, profile?.whop_account_id, payoutSettled, refreshProfile]);
   // The server adds the role and remembers the choice; a full reload then rebuilds every screen for the new role.
   const switchRole = useCallback(async (next: AppRole) => {
     const { error } = await supabase.rpc("switch_active_role", { _role: next });

@@ -15,7 +15,7 @@ import { toast } from "@/hooks/use-toast";
 import { AuthorizePaymentMethodButton } from "@/components/app/AuthorizePaymentMethod";
 import { SubscriptionSettings } from "@/components/app/SubscriptionSettings";
 import { money } from "@/lib/currency";
-import { payoutStatusLabel, workerPayoutVerified, WHOP_MODE } from "@/lib/payouts";
+import { payoutStatusLabel, workerWhopApproved, WHOP_MODE } from "@/lib/payouts";
 import { TAX_ID_TYPES, billingError, formatAddress, type AccountSettingsData } from "@/lib/account-settings";
 import type { RunSettings } from "@/hooks/use-account-settings";
 import { FormActions, FormError, Row, SettingsCard, errorMessage } from "./SettingsShared";
@@ -101,7 +101,7 @@ function BillingDetailsCard({ data, run }: Props) {
 
 function PayoutCard() {
   const { user, profile } = useAuth();
-  const verified = workerPayoutVerified(profile);
+  const verified = workerWhopApproved(profile);
   const history = useQuery({
     queryKey: ["settings-withdrawals", user?.id], enabled: Boolean(user),
     queryFn: async () => {

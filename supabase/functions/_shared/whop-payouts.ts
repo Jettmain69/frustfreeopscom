@@ -1,4 +1,5 @@
 import { WHOP_API_BASE } from './whop-env.ts'
+import { usableMethod } from './whop-country-eligibility.ts'
 export { payoutOutcome } from './payout-flow.ts'
 
 export const whopKey = () => Deno.env.get('WHOP_LIVE_ACCOUNT_API_KEY')
@@ -23,6 +24,6 @@ export async function whop(path: string, key: string, init: RequestInit = {}) {
 
 export type PayoutMethod = { id: string; is_default?: boolean; status?: string }
 export const pickPayoutMethod = (methods: PayoutMethod[]) => {
-  const usable = methods.filter(m => typeof m.id === 'string' && !['disabled', 'deleted', 'failed', 'inactive'].includes(String(m.status ?? '')))
+  const usable = methods.filter(usableMethod)
   return usable.find(m => m.is_default) ?? usable[0] ?? null
 }

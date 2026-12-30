@@ -17,6 +17,7 @@ import logoFull from "@/assets/logo-full.svg";
 import { SignupPreferences } from "@/components/tasks/SignupPreferences";
 import { intentDestination, loadIntent } from "@/lib/intent";
 import { retryAfterSeconds } from "@/lib/auth-wait";
+import { signupPayoutNotice } from "@/lib/payout-country";
 import { addSkill, COUNTRIES, DUPLICATE_EMAIL_MESSAGE, isDuplicateSignup, signupBasicsSchema, signupConsentSchema, signupCountry, signupPreferences, statesForCountry } from "@/lib/signup";
 
 type AuthMode = "sign-in" | "sign-up";
@@ -38,6 +39,7 @@ const Auth = () => {
   const [country, setCountry] = useState("");
   const [state, setState] = useState("");
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const payoutNotice = signupPayoutNotice(signupRole, country, state);
   const reducedMotion = useReducedMotion();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -306,6 +308,7 @@ const Auth = () => {
                       <option value="" disabled>Select your country</option>
                       {COUNTRIES.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
                     </select>
+                    {payoutNotice && <p role="status" className="rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm text-muted-foreground">{payoutNotice}</p>}
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="state">State / Region</Label>

@@ -1,5 +1,10 @@
 # Current work — Final production readiness (26 Dec 2026)
 
+- [x] Payout country rules built and tested in the draft "Payout country rules" (30 Dec): server rule, Whop country checks, payout page, sign-up notice, finance list, report.
+- [ ] Owner to approve accepting that draft, then publishing. Both wait on his word.
+- [ ] Owner to confirm the live Whop webhook includes payout_method.created and identity_profile.updated (his Whop setting).
+- [ ] First real worker to finish identity checks and save a payout method: until then these steps are proven only against simulated Whop answers.
+
 - [x] Set sign-in emails' reply address to reach@frustfreeops.com and redeploy (29 Dec).
 - [x] Run the skipped admin-users (9), payout-reconciliation (32) and production-readiness (11) database tests: all 52 passed (29 Dec, isolated fixtures; no live writes).
 
