@@ -1,0 +1,1 @@
+COMMENT ON FUNCTION public.money_start_allowed(uuid,numeric) IS 'Production financial starts require the database money lock and controlled account, expiry and amount limits; legacy test secrets grant no authority.';

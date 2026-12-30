@@ -1401,6 +1401,13 @@
       "when": 1798610047423,
       "tag": "0199_worker_payout_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 200,
+      "version": "7",
+      "when": 1798646193707,
+      "tag": "0200_document_database_financial_gate",
+      "breakpoints": true
     }
   ]
 }

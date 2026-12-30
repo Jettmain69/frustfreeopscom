@@ -2483,10 +2483,14 @@ export type Database = {
           notification_preferences: NonNullable<Json>
           other_tasks: string | null
           payment_method_on_file: boolean
+          payout_account_state: string
+          payout_check_started_at: string | null
+          payout_check_version: number
           payout_eligibility_checked_at: string | null
           payout_eligibility_reasons: string[]
           payout_eligibility_status: string | null
           payout_method_saved_at: string | null
+          payout_method_status: string | null
           payout_preference: string
           phone: string | null
           phone_verified_at: string | null
@@ -2548,10 +2552,14 @@ export type Database = {
           notification_preferences?: NonNullable<Json>
           other_tasks?: string | null
           payment_method_on_file?: boolean
+          payout_account_state?: string
+          payout_check_started_at?: string | null
+          payout_check_version?: number
           payout_eligibility_checked_at?: string | null
           payout_eligibility_reasons?: string[]
           payout_eligibility_status?: string | null
           payout_method_saved_at?: string | null
+          payout_method_status?: string | null
           payout_preference?: string
           phone?: string | null
           phone_verified_at?: string | null
@@ -2612,10 +2620,14 @@ export type Database = {
           notification_preferences?: NonNullable<Json>
           other_tasks?: string | null
           payment_method_on_file?: boolean
+          payout_account_state?: string
+          payout_check_started_at?: string | null
+          payout_check_version?: number
           payout_eligibility_checked_at?: string | null
           payout_eligibility_reasons?: string[]
           payout_eligibility_status?: string | null
           payout_method_saved_at?: string | null
+          payout_method_status?: string | null
           payout_preference?: string
           phone?: string | null
           phone_verified_at?: string | null
@@ -4884,6 +4896,8 @@ export type Database = {
           event_type: string
           lease_until: string
           processed_at: string | null
+          safety_account: string | null
+          safety_scope: string | null
           state: string
         }
         ComputedFields: never
@@ -4896,6 +4910,8 @@ export type Database = {
           event_type: string
           lease_until: string
           processed_at?: string | null
+          safety_account?: string | null
+          safety_scope?: string | null
           state: string
         }
         Update: {
@@ -4907,6 +4923,8 @@ export type Database = {
           event_type?: string
           lease_until?: string
           processed_at?: string | null
+          safety_account?: string | null
+          safety_scope?: string | null
           state?: string
         }
         Relationships: []
@@ -4959,6 +4977,7 @@ export type Database = {
       whop_financial_holds: {
         Row: {
           active: boolean
+          hold_revision: string
           reason: string
           reference: string
           scope: string
@@ -4969,6 +4988,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           active?: boolean
+          hold_revision?: string
           reason: string
           reference: string
           scope?: string
@@ -4978,6 +4998,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          hold_revision?: string
           reason?: string
           reference?: string
           scope?: string
@@ -6171,6 +6192,17 @@ export type Database = {
       }
       claim_whop_payment: {
         Args: { _id: string; _kind: string; _reference: string }
+        Returns: boolean
+      }
+      claim_worker_safety_event: {
+        Args: {
+          _account: string
+          _hash: string
+          _id: string
+          _scope: string
+          _timestamp: string
+          _type: string
+        }
         Returns: boolean
       }
       clean_task_configuration: { Args: { _config: Json }; Returns: Json }
@@ -8397,6 +8429,10 @@ export type Database = {
         Args: { _note: string; _reference: string }
         Returns: undefined
       }
+      record_company_internal: {
+        Args: { _reason: string; _reference: string }
+        Returns: undefined
+      }
       record_task_receipt_internal: {
         Args: {
           _amount: number
@@ -8474,6 +8510,10 @@ export type Database = {
       release_expired_locks: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      release_reviewed_account_hold: {
+        Args: { _expected: string; _reason: string; _reference: string }
+        Returns: undefined
       }
       remove_push_subscription: {
         Args: { _endpoint: string }
@@ -10152,6 +10192,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      transition_whop_dispute: {
+        Args: {
+          _active: boolean
+          _expected: string
+          _reason: string
+          _reference: string
+          _task_id: string
+          _worker_id: string
+        }
+        Returns: string
+      }
       try_award_founding: { Args: { _user: string }; Returns: boolean }
       valid_registration_state: {
         Args: { country_code: string; state_name: string }
@@ -10254,6 +10305,16 @@ export type Database = {
         Args: { _worker_id: string }
         Returns: string[]
       }
+      worker_payout_check: {
+        Args: {
+          _account: string
+          _fields: Json
+          _operation: string
+          _version: number
+          _worker: string
+        }
+        Returns: number
+      }
       worker_payout_verified: { Args: { _user_id: string }; Returns: boolean }
       worker_pro_required: {
         Args: Record<PropertyKey, never>
@@ -10341,6 +10402,16 @@ export type Database = {
       worker_rating_summary: { Args: { _worker_id: string }; Returns: Json }
       worker_task_feed: { Args: Record<PropertyKey, never>; Returns: Json }
       worker_whop_approved: { Args: { _user_id: string }; Returns: boolean }
+      write_hold_internal: {
+        Args: {
+          _active: boolean
+          _reason: string
+          _reference: string
+          _task_id: string
+          _worker_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "client" | "worker"

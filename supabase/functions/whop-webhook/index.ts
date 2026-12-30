@@ -7,7 +7,6 @@ import { whop, whopKey } from '../_shared/whop-payouts.ts'
 import { handlePayoutEvent, payoutStore, whopProvider, StoreError, type Withdrawal } from '../_shared/payout-flow.ts'
 import { WHOP_MODE } from '../_shared/whop-env.ts'
 import { moneyAmount, refundMatches, type RefundRecord, type RefundRequest } from '../_shared/whop-refunds.ts'
-import { isProTestEvent, readProTest } from '../_shared/pro-test.ts'
 import { proMembershipChange } from '../_shared/pro-membership.ts'
 import { ACCOUNT_EVENTS, DISPUTE_EVENTS, isSafetyEvent, handleWhopSafetyEvent } from '../_shared/whop-safety-events.ts'
 
@@ -51,14 +50,8 @@ Deno.serve(async (req) => {
   const { data: queued, error: inboxError } = await admin.from('whop_webhook_inbox').select('body_hash').eq('event_id', eventId).maybeSingle()
   if (inboxError) return json({ error: 'Could not inspect durable inbox' }, 500)
   if (queued) return queued.body_hash === digest ? json({ queued: true, manual_review: true, duplicate: true }) : json({ error: 'Event identity conflict' }, 409)
-  let proTest = false
   if (!isSafetyEvent(type) && await liveMoneyError(admin)) {
-    const billingKey = Deno.env.get('WHOP_API_KEY')
-    try { proTest = Boolean(billingKey) && await isProTestEvent(readProTest(Deno.env.get('WHOP_PRO_TEST')), type, data, path => whop(path, billingKey!)) }
-    catch { return json({ error: 'Authoritative purchase lookup requires retry' }, 503) }
-  }
-  if (!proTest && !isSafetyEvent(type) && await liveMoneyError(admin)) {
-    console.log(`Queued while locked: ${type}; Pro test account ${readProTest(Deno.env.get('WHOP_PRO_TEST')) ? 'set' : 'not set'}`)
+    console.log(`Queued while locked: ${type}`)
     const { error } = await admin.rpc('queue_whop_event', { _id: eventId, _type: type, _hash: digest, _payload: parsed.data, _timestamp: parsed.data.timestamp ?? null })
     return error ? json({ error: 'Could not preserve authenticated event' }, 500) : json({ queued: true, manual_review: true })
   }
@@ -81,7 +74,7 @@ Deno.serve(async (req) => {
     catch { return done({ error: 'Provider safety update requires retry or financial review' }, 503); }
   }
   const locked = await liveMoneyError(admin)
-  if (locked && !proTest) return done({ error: locked },503)
+  if (locked) return done({ error: locked },503)
   if (['refund.created', 'refund.updated'].includes(type)) {
     const billingKey = Deno.env.get('WHOP_API_KEY');
     if (!billingKey || typeof data.id !== 'string' || !/^rf_[A-Za-z0-9]+$/.test(data.id)) return done({ error: 'Refund reference requires verification' }, 400);
@@ -229,10 +222,7 @@ Deno.serve(async (req) => {
       }
       const active = change === 'activate'
       if (active && !(await link(membershipId))) return done({ error: 'Could not update plan' }, 500)
-      // confirm_pro_payment_internal refuses while money is locked; the approved test buyer's plan is the one exception.
-      const { error } = proTest && locked
-        ? await admin.from('profiles').update({ plan: active ? 'pro' : 'free' }).eq('user_id', meta.data.user_id)
-        : await admin.rpc('confirm_pro_payment_internal', { _user_id: meta.data.user_id, _active: active })
+      const { error } = await admin.rpc('confirm_pro_payment_internal', { _user_id: meta.data.user_id, _active: active })
       if (error) { console.error('pro', error); return done({ error: 'Could not update plan' }, 500) }
       // Unlinked last, so a retry after a failure still recognises the ended subscription; the client can then subscribe again.
       if (!active && !(await link(null))) return done({ error: 'Could not update plan' }, 500)

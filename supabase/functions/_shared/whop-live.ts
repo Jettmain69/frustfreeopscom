@@ -12,6 +12,10 @@ export async function moneyStartError(store: Store, userId: string, amount: numb
   const { data, error } = await store.rpc('money_start_allowed', { _user: userId, _amount: amount })
   return !error && data === true ? null : 'Live payments are not open for this account or amount yet.'
 }
+/** Cancellation stops renewal; it needs the money lock, not a new-purchase account/window permission. */
+export async function subscriptionActionError(store: Store, action: 'status' | 'cancel'): Promise<string | null> {
+  return action === 'status' ? null : liveMoneyError(store);
+}
 export async function liveRecordError(store: Store, table: string, id: string): Promise<string | null> {
   const { data, error } = await store.rpc('financial_record_is_live', { _table: table, _id: id })
   return !error && data === true ? null : 'This historical financial record is quarantined and cannot use live payments.'
