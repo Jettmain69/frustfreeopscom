@@ -18,7 +18,8 @@
 
 - FFO49 stays off. Hosted checkout lets buyers remove the code. Supported route: card form in the app (Whop Checkout element confirmation token), server payment quote with promo_code_id, then a server payment with that quote_id; Whop refuses rather than charging full price. Build only on the owner's word.
 - Whop must accept the test card: all eight earlier live attempts were blocked as high risk (score 92).
-- Owner names the real test client and test worker; the worker finishes live identity checks and saves a bank account; then exact payout quote.
+- Test worker (owner's answer, 30 Dec): a new person, not Dhruva; signs up with their own details, finishes live identity checks and saves a bank account; then exact payout quote.
+- Test client (owner's answer, 30 Dec): the owner, on a new client account with his own credit card. Whop's go-live guide (docs.whop.com/developer/payments/go-live-with-payments, step 8) tells owners to make one low-price purchase of their own product with a real card. One attempt only, honest name and real billing address; sellers report bans after repeated self-purchases, and eight earlier live attempts were blocked, so Whop should clear the card first.
 - Owner confirms `account.deleted` is saved in the Whop webhook, sends a Whop test event, and deletes the unused checkout link ch_GxfuTcpwuBJGFmW (the app key cannot delete it).
 - Owner publishes the Payout details fix and separately authorises the $12.22 test.
 - Staff two-step sign-in needs the staff members themselves. Automated signed-in checks stay blocked: temporary sessions carry no device ID, by design.
