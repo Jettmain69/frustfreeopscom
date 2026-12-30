@@ -82,6 +82,8 @@ export async function handleWhopSafetyEvent(type: string, data: Record<string, u
   const current = await read(`/disputes/${encodeURIComponent(data.id)}`, billingKey);
   if (current.account_id !== companyId || current.id !== data.id) return { status: 409, body: { error: 'Dispute ownership mismatch' } };
   // Lost/closed inquiries and recorded FFO decisions are never interpreted as recovered funds.
-  if (current.status === 'won' && (current.payment as { id?: string } | undefined)?.id === paymentId) await hold(`provider:${data.id}`, workerId, taskId, false, 'Whop authoritatively confirmed that this dispute was won');
-  return { status: 200, body: { ok: true, restricted: current.status !== 'won' } };
+  const resolved = current.status === 'won' && typeof paymentId === 'string' && /^pay_[A-Za-z0-9]+$/.test(paymentId)
+    && (current.payment as { id?: string } | undefined)?.id === paymentId;
+  if (resolved) await hold(`provider:${data.id}`, workerId, taskId, false, 'Whop authoritatively confirmed that this dispute was won');
+  return { status: 200, body: { ok: true, restricted: !resolved } };
 }

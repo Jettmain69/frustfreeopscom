@@ -100,10 +100,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [user]);
 
   const reads = useRef(0);
+  const cancelReads = useCallback(() => { reads.current++; }, []);
   const invalidate = useCallback(() => {
-    reads.current++;
+    cancelReads();
     setProfile(p => p?.paid_work_confirmed_until ? { ...p, paid_work_confirmed_until: 0 } : p);
-  }, []);
+  }, [cancelReads]);
   const refreshProfile = useCallback(async () => {
     if (!user) return;
     const request = ++reads.current;
@@ -136,12 +137,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }, role === "worker" ? FALLBACK_REFRESH_MS / 2 : ACCOUNT_REFRESH_MS);
     return () => {
       mounted = false;
-      reads.current++;
+      cancelReads();
       events.forEach(name => window.removeEventListener(name, sync));
       document.removeEventListener("visibilitychange", sync);
       window.clearInterval(timer);
     };
-  }, [user, role, refreshProfile, invalidate]);
+  }, [user, role, refreshProfile, invalidate, cancelReads]);
 
   useEffect(() => {
     if (!profile?.paid_work_confirmed_until) return;

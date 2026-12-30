@@ -52,3 +52,11 @@ it('records deletion without relying on a provider lookup or a payout key', asyn
   expect(f.store.rpc).toHaveBeenCalledWith('worker_payout_check', expect.objectContaining({ _operation: 'delete', _worker: 'worker', _account: 'biz_worker' }));
   expect(read).not.toHaveBeenCalled();
 });
+
+it('never releases a hold when both the event and a won dispute omit payment identity', async () => {
+  const f = fixture();
+  const result = await handleWhopSafetyEvent('dispute.updated', { id: 'dspt_one' }, 'biz_platform', 'biz_platform',
+    f.store, async () => ({ id: 'dspt_one', account_id: 'biz_platform', status: 'won' }), 'test-key');
+  expect(result.body.restricted).toBe(true);
+  expect(f.holds.map(h => h._active)).toEqual([true]);
+});
