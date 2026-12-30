@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { LoaderCircle, PartyPopper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { TermsText } from "@/components/TermsText";
-import { TERMS_DECLINED_MESSAGE, WELCOME } from "@/lib/terms";
+import { TERMS_DECLINED_MESSAGE, TERMS_HEADING, WELCOME } from "@/lib/terms";
 
 /** Shown instead of the app until the member accepts; nothing behind it loads. */
 export function TermsGate({ onAccepted }: { onAccepted: () => Promise<void> }) {
@@ -28,8 +28,8 @@ export function TermsGate({ onAccepted }: { onAccepted: () => Promise<void> }) {
   return <main className="workspace-theme flex min-h-screen items-center justify-center bg-background px-4 py-8 text-foreground">
     <div role="dialog" aria-modal="true" aria-labelledby="terms-title" className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-lg border border-border bg-card shadow-lg">
       <div className="border-b border-border p-6">
-        <h1 id="terms-title" className="text-2xl font-semibold">Terms of Service <span className="text-base font-normal text-muted-foreground">(Draft)</span></h1>
-        <p className="mt-2 text-sm text-muted-foreground">Please read and accept these terms to continue to FrustFreeOps.</p>
+        <h1 id="terms-title" className="text-2xl font-semibold">{TERMS_HEADING}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Please read and accept these terms to continue to FrustFreeOps. You can also read our <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-4">Privacy Policy</Link>.</p>
       </div>
       <div tabIndex={0} aria-label="Terms of Service text" className="min-h-0 flex-1 overflow-y-auto p-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"><TermsText /></div>
       <div className="border-t border-border p-6">

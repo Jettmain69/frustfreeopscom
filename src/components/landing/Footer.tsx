@@ -12,6 +12,7 @@ export const Footer = () => (
           <Link to="/auth?mode=signup&role=client" className="hover:text-foreground">Post a Task</Link>
           <Link to="/auth?mode=signup&role=worker" className="hover:text-foreground">Find Work</Link>
           <Link to="/team-login" className="hover:text-foreground">Team sign-in</Link>
+          <Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link>
         </nav>
       </div>
       <p className="mt-8 border-t border-border pt-5 text-xs text-muted-foreground">© {new Date().getFullYear()} FrustFreeOps. All rights reserved.</p>
