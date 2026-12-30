@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  acceptedDocuments, countryRule, decideEligibility, FRESH_MS, IncompleteAnswer, MAX_PAGES, readAllPages, readCountryMethods, readSavedMethod, shouldAskWhop, STALE_LIMIT_MS,
-  summariseMethods, verificationStatus, type CountryAnswer,
+  acceptedDocuments, countryRule, decideEligibility, FRESH_MS, IncompleteAnswer, MAX_PAGES, pickPayoutMethod, readAllPages, readCountryMethods, readSavedMethod, shouldAskWhop, STALE_LIMIT_MS,
+  summariseMethods, verificationStatus, type CountryAnswer, type PayoutMethod,
 } from '../../supabase/functions/_shared/whop-country-eligibility';
 import { payoutPopupText, payoutWays, profileEligibility, signupPayoutNotice } from './payout-country';
 import { COUNTRIES, signupBasicsSchema, statesForCountry } from './signup';
@@ -99,10 +99,20 @@ describe('Reading every page', () => {
   it('times out instead of waiting for ever', async () => await expect(readAllPages(() => new Promise(() => {}), '/x?a=1', 20)).rejects.toThrow('timeout'));
   it.each([[null], ['<html>'], [{}], [{ data: {} }], [{ data: [] }], [{ data: [1], page_info: { has_next_page: false } }], [{ data: [], page_info: {} }]])('refuses a malformed answer %j', async body => await expect(readAllPages(async () => body, '/x?a=1')).rejects.toThrow('malformed'));
   it('refuses a method without a kind', () => expect(() => summariseMethods([{ id: 'podst_x' }])).toThrow(IncompleteAnswer));
-  it('counts a saved method only when it can be used', async () => {
-    const has = (status: string) => readSavedMethod(async () => page([{ id: 'potk_1', status }]), 'biz_w');
-    expect([await has('created'), await has('active'), await has('broken')]).toEqual([true, true, false]);
+  it.each(['created', 'active'])('a saved method that is %s counts, for paid work and for a withdrawal', async status => {
+    const saved = { id: 'potk_1', status };
+    expect(await readSavedMethod(async () => page([saved]), 'biz_w')).toBe(true);
+    expect(pickPayoutMethod([saved])).toEqual(saved);
+  });
+  it.each(['rejected', 'expired', 'broken', 'deleted', 'disabled', 'failed', 'inactive', 'some_new_state', 'Active', '', null, undefined])('a saved method with the state %s never counts, even as the default', async status => {
+    const saved = { id: 'potk_1', is_default: true, status } as PayoutMethod;
+    expect(await readSavedMethod(async () => page([saved]), 'biz_w')).toBe(false);
+    expect(pickPayoutMethod([saved])).toBeNull();
+    expect(pickPayoutMethod([saved, { id: 'potk_2', status: 'active' }])?.id).toBe('potk_2');
+  });
+  it('no saved method, or one without an ID, does not count', async () => {
     expect(await readSavedMethod(async () => page([]), 'biz_w')).toBe(false);
+    expect(await readSavedMethod(async () => page([{ status: 'active' }]), 'biz_w')).toBe(false);
   });
 });
 

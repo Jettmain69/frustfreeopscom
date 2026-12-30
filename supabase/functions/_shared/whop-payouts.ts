@@ -1,6 +1,6 @@
 import { WHOP_API_BASE } from './whop-env.ts'
-import { usableMethod } from './whop-country-eligibility.ts'
 export { payoutOutcome } from './payout-flow.ts'
+export { pickPayoutMethod, type PayoutMethod } from './whop-country-eligibility.ts'
 
 export const whopKey = () => Deno.env.get('WHOP_LIVE_ACCOUNT_API_KEY')
 
@@ -20,10 +20,4 @@ export async function whop(path: string, key: string, init: RequestInit = {}) {
   }
   // An answer that cannot be read leaves the outcome unknown (status 0), never assumed.
   try { return text ? JSON.parse(text) : {} } catch { throw new WhopError(0, 'Whop returned an unreadable answer') }
-}
-
-export type PayoutMethod = { id: string; is_default?: boolean; status?: string }
-export const pickPayoutMethod = (methods: PayoutMethod[]) => {
-  const usable = methods.filter(usableMethod)
-  return usable.find(m => m.is_default) ?? usable[0] ?? null
 }

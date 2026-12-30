@@ -2,7 +2,8 @@
 
 - [x] Payout country rules built and tested in the draft "Payout country rules" (30 Dec): server rule, Whop country checks, payout page, sign-up notice, finance list, report.
 - [ ] Owner to approve accepting that draft, then publishing. Both wait on his word.
-- [ ] Owner to confirm the live Whop webhook includes payout_method.created and identity_profile.updated (his Whop setting).
+- [x] Owner confirmed in Whop that the live webhook includes payout_method.created and identity_profile.updated (30 Dec).
+- [x] Saved payout methods count only when Whop reports them as created or active (30 Dec).
 - [ ] First real worker to finish identity checks and save a payout method: until then these steps are proven only against simulated Whop answers.
 
 - [x] Set sign-in emails' reply address to reach@frustfreeops.com and redeploy (29 Dec).

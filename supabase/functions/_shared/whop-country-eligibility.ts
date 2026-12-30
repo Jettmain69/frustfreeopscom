@@ -152,9 +152,15 @@ export async function readCountryMethods(get: WhopGet, accountId: string, countr
   return summariseMethods(rows, quoted, fields)
 }
 
-/** Saved methods Whop will not pay to. 'broken' needs fixing on Whop first. */
-export const UNUSABLE_METHOD_STATUSES = ['disabled', 'deleted', 'failed', 'inactive', 'broken']
-export const usableMethod = (method: { id?: unknown; status?: unknown }) => typeof method.id === 'string' && !UNUSABLE_METHOD_STATUSES.includes(String(method.status ?? ''))
+/** The only saved-method states that count. Any other, missing or new state is refused, for paid work and withdrawals alike. */
+export const USABLE_METHOD_STATUSES = ['created', 'active']
+export const usableMethod = (method: { id?: unknown; status?: unknown }) => typeof method.id === 'string' && method.id !== '' && typeof method.status === 'string' && USABLE_METHOD_STATUSES.includes(method.status)
+/** The method a withdrawal is sent to: the worker's default when it is usable. */
+export type PayoutMethod = { id: string; is_default?: boolean; status?: string }
+export const pickPayoutMethod = (methods: PayoutMethod[]) => {
+  const usable = methods.filter(usableMethod)
+  return usable.find(m => m.is_default) ?? usable[0] ?? null
+}
 /** Whether the worker has a usable saved method. Throws IncompleteAnswer when Whop could not say. */
 export const readSavedMethod = async (get: WhopGet, accountId: string) => (await readAllPages(get, `/payouts/methods?account_id=${encodeURIComponent(accountId)}`)).some(usableMethod)
 
