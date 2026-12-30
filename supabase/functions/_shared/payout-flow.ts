@@ -64,6 +64,24 @@ export function parsePayout(raw: unknown): Payout {
   return { id: p.id, status: p.status, amount: cents(p.amount), fundsReturned: Boolean(failure?.funds_returned_at), metadata: (p.metadata ?? {}) as Record<string, unknown> }
 }
 
+/** The owner's minimum withdrawal; src/lib/wallet.ts and request_withdrawal() use the same amount. */
+export const MIN_WITHDRAWAL = 5
+/** Whop's bank minimums are mostly $10, so a smaller amount goes ahead only when Whop confirms the saved bank takes it. */
+const NEEDS_CONFIRMED_LIMIT_BELOW = 10
+/**
+ * Checked before anything is reserved or sent: a payout Whop refuses later would leave the money in the worker's Whop balance.
+ * `method` is the saved payout method as Whop lists it for this amount, with its quote.
+ */
+export function payoutAmountError(method: unknown, amount: number): string | null {
+  const quote = (method as { quote?: Record<string, unknown> | null } | null | undefined)?.quote
+  const limit = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : null
+  const min = limit(quote?.min_limit), max = limit(quote?.max_limit)
+  if (min !== null && amount < min) return `Your saved bank or payout method accepts $${min.toFixed(2)} or more per withdrawal. Nothing was taken from your wallet.`
+  if (max !== null && amount > max) return `Your saved bank or payout method accepts up to $${max.toFixed(2)} per withdrawal. Nothing was taken from your wallet.`
+  if (amount < NEEDS_CONFIRMED_LIMIT_BELOW && (min === null || !quote?.standard)) return `Whop could not confirm that your saved bank accepts a withdrawal this small. Try $${NEEDS_CONFIRMED_LIMIT_BELOW.toFixed(2)} or more. Nothing was taken from your wallet.`
+  return null
+}
+
 /** A quote may be submitted only while it is valid and only if it is for exactly this withdrawal; otherwise null. */
 export function payoutQuoteToken(raw: unknown, amount: number | string, methodId: string, now = Date.now()): string | null {
   const q = raw as Record<string, unknown> | null

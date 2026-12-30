@@ -1,5 +1,5 @@
 import { PGlite } from '@electric-sql/pglite';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { beforeAll, afterAll, it, expect } from 'vitest';
 let db: PGlite;
@@ -32,3 +32,14 @@ it('preserves the founder money lock even for otherwise eligible withdrawals', a
 it('does not grant identity eligibility from unconfirmed or sandbox approval', async () => { const { u } = await worker(); await db.query('UPDATE profiles SET whop_live_account_confirmed=false WHERE user_id=$1', [u]); expect(await scalar('SELECT identity_verification_status v FROM profiles WHERE user_id=$1', [u])).toBe('unverified'); await db.query("UPDATE profiles SET whop_live_account_confirmed=true,whop_account_environment='sandbox' WHERE user_id=$1", [u]); expect(await scalar('SELECT identity_verification_status v FROM profiles WHERE user_id=$1', [u])).toBe('unverified'); });
 it('does not treat company subscription review items as worker earnings holds', async () => { const { u } = await worker(); await db.query("SELECT record_whop_company_review('provider:pro','Company Pro charge requires review')"); await as(u); await expect(db.query('SELECT request_withdrawal(10)')).resolves.toBeTruthy(); await service(); });
 it('only Finance can reconcile an unknown hold and every release is audited', async () => { const { u } = await worker(); const ref = 'provider:'+randomUUID(); await db.query("SELECT set_whop_financial_hold($1,$2,NULL,true,'Unknown outcome requires review')", [ref,u]); await as(u); await expect(db.query("SELECT reconcile_whop_financial_hold($1,'Provider references and bank evidence reconciled')", [ref])).rejects.toThrow('Financial administrators'); await service(); const finance = randomUUID(); await db.query("INSERT INTO profiles(user_id,name,email) VALUES($1,'Finance','finance@example.test')", [finance]); await db.query("INSERT INTO user_team_roles(user_id,team_role) VALUES($1,'finance')", [finance]); await as(finance); await db.query("SELECT reconcile_whop_financial_hold($1,'Provider references and bank evidence reconciled')", [ref]); await service(); expect(await scalar('SELECT active v FROM whop_financial_holds WHERE reference=$1', [ref])).toBe(false); expect(await scalar('SELECT reviewed_by::text v FROM whop_financial_hold_events WHERE reference=$1 AND NOT active', [ref])).toBe(finance); });
+it('lets a worker withdraw $5.00 but not less, under the current database rule', async () => {
+  await service();
+  await db.exec("ALTER TABLE profiles ADD COLUMN IF NOT EXISTS deactivated_at timestamptz; CREATE OR REPLACE FUNCTION worker_whop_approved(u uuid) RETURNS boolean LANGUAGE sql AS $$ SELECT public.worker_payout_verified(u) $$;");
+  const latest = readdirSync('drizzle/migrations').filter(f => f.endsWith('.sql') && readFileSync(`drizzle/migrations/${f}`, 'utf8').includes('FUNCTION public.request_withdrawal(')).sort().at(-1);
+  const sql = readFileSync(`drizzle/migrations/${latest}`, 'utf8'), start = sql.indexOf('CREATE OR REPLACE FUNCTION public.request_withdrawal('), end = '$function$;';
+  await db.exec(sql.slice(start, sql.indexOf(end, start) + end.length));
+  const { u } = await worker(); await as(u);
+  await expect(db.query('SELECT request_withdrawal(4.99)')).rejects.toThrow('minimum withdrawal is $5.00');
+  await db.query('SELECT request_withdrawal(5)'); await service();
+  expect(Number(await scalar('SELECT wallet_balance v FROM profiles WHERE user_id=$1', [u]))).toBe(95);
+});

@@ -1,4 +1,4 @@
-import { readPayoutDestination } from '../_shared/whop-country-eligibility.ts'
+import { readAllPages, readPayoutDestination } from '../_shared/whop-country-eligibility.ts'
 import { moneyStartError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
@@ -6,11 +6,11 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { WHOP_MODE } from '../_shared/whop-env.ts'
 import { whop, whopKey } from '../_shared/whop-payouts.ts'
-import { payoutStore, sendWithdrawal, whopProvider, type Withdrawal } from '../_shared/payout-flow.ts'
+import { MIN_WITHDRAWAL, payoutAmountError, payoutStore, sendWithdrawal, whopProvider, type Withdrawal } from '../_shared/payout-flow.ts'
 import { accountOwnershipError, workerAccountError } from '../_shared/whop-clearance.ts'
 import { workerFundingError } from '../_shared/worker-funding.ts'
 
-const Body = z.object({ amount: z.number().min(10).max(1_000_000).multipleOf(0.01), app_origin: z.string().url().optional() })
+const Body = z.object({ amount: z.number().min(MIN_WITHDRAWAL).max(1_000_000).multipleOf(0.01), app_origin: z.string().url().optional() })
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const ALLOWED = ['https://frustfreeops.com', 'https://www.frustfreeops.com', 'https://frustfreeopscom.lovable.app']
 
@@ -26,7 +26,7 @@ Deno.serve(async (req) => {
   const sessionError = await sessionAccessError(userClient)
   if (sessionError) return json({ error: sessionError }, 401)
   const parsed = Body.safeParse(await req.json().catch(() => null))
-  if (!parsed.success) return json({ error: 'The minimum withdrawal is $10.00, in whole cents.' }, 400)
+  if (!parsed.success) return json({ error: `The minimum withdrawal is $${MIN_WITHDRAWAL.toFixed(2)}, in whole cents.` }, 400)
   const { amount, app_origin } = parsed.data
   const userId = claims.claims.sub as string
   const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
@@ -56,7 +56,11 @@ Deno.serve(async (req) => {
       if (typeof link.url !== 'string' || !link.url.startsWith('https://')) throw new Error('Whop did not return a payout setup link.')
       return json({ needs_payout_method: true, url: link.url })
     }
-    // 2. Reserve the amount (checks $10 minimum, verification and balance).
+    // The saved bank has its own minimum on Whop. It is read before the wallet is touched; an unreadable answer counts as unconfirmed.
+    const priced = await readAllPages(path => whop(path, key), `/payouts/methods?account_id=${encodeURIComponent(accountId)}&include_recipients=false&amount=${amount}&currency=usd`).catch(() => [])
+    const amountError = payoutAmountError(priced.find(m => m.id === method.id), amount)
+    if (amountError) return json({ error: amountError }, 409)
+    // 2. Reserve the amount (checks the minimum, verification and balance).
     const { data: request, error: reserveError } = await userClient.rpc('request_withdrawal', { _amount: amount })
     if (reserveError || !request) return json({ error: reserveError?.message ?? 'Could not start withdrawal' }, 400)
     // Recheck after reservation. A restriction discovered now keeps the reservation for finance review.

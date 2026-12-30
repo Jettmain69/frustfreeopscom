@@ -14,12 +14,15 @@
 - [x] Correct two staff records (Dhruva, Kaveendra) that still said Super Admin while their real access is Admin.
 - [x] Verify with Whop quotes: standard Pro $97, FFO49 $49; live webhook signature/envelope checks; India $10 payout fee $1.50; financial fingerprints unchanged; legal pages published.
 
-## Waiting on others (no money authorisation given)
+- [x] Minimum withdrawal lowered from $10 to $5, with a check of the saved bank's own Whop minimum before money moves (most banks: $10).
+- [x] Real money turned on for everyone on the owner's word (30 Dec 2026); FFO49 checkout stays off.
+
+## Waiting on others
 
 - FFO49 stays off. Hosted checkout lets buyers remove the code. Supported route: card form in the app (Whop Checkout element confirmation token), server payment quote with promo_code_id, then a server payment with that quote_id; Whop refuses rather than charging full price. Build only on the owner's word.
 - Whop must accept the test card: all eight earlier live attempts were blocked as high risk (score 92).
 - Test worker (owner's answer, 30 Dec): a new person, not Dhruva; signs up with their own details, finishes live identity checks and saves a bank account; then exact payout quote.
 - Test client (owner's answer, 30 Dec): the owner, on a new client account with his own credit card. Whop's go-live guide (docs.whop.com/developer/payments/go-live-with-payments, step 8) tells owners to make one low-price purchase of their own product with a real card. One attempt only, honest name and real billing address; sellers report bans after repeated self-purchases, and eight earlier live attempts were blocked, so Whop should clear the card first.
-- Owner confirms `account.deleted` is saved in the Whop webhook, sends a Whop test event, and deletes the unused checkout link ch_GxfuTcpwuBJGFmW (the app key cannot delete it).
-- Owner publishes the Payout details fix and separately authorises the $12.22 test.
+- Webhook `account.deleted` and test event confirmed by owner screenshots (30 Dec). Owner still deletes the unused checkout link ch_GxfuTcpwuBJGFmW (the app key cannot delete it).
+- Owner publishes the site so the $5 minimum and the Payout details fix show; then runs the $12.22 test and tells us, so the records can be checked.
 - Staff two-step sign-in needs the staff members themselves. Automated signed-in checks stay blocked: temporary sessions carry no device ID, by design.

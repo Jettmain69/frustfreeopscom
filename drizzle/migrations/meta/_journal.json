@@ -1415,6 +1415,13 @@
       "when": 1798650601023,
       "tag": "0201_finish_check_for_old_test_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 202,
+      "version": "7",
+      "when": 1798656014764,
+      "tag": "0202_minimum_withdrawal_five_dollars",
+      "breakpoints": true
     }
   ]
 }

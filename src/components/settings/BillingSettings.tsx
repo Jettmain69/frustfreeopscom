@@ -15,6 +15,7 @@ import { toast } from "@/hooks/use-toast";
 import { AuthorizePaymentMethodButton } from "@/components/app/AuthorizePaymentMethod";
 import { SubscriptionSettings } from "@/components/app/SubscriptionSettings";
 import { money } from "@/lib/currency";
+import { MIN_WITHDRAWAL } from "@/lib/wallet";
 import { payoutStatusLabel, workerWhopApproved, WHOP_MODE } from "@/lib/payouts";
 import { TAX_ID_TYPES, billingError, formatAddress, type AccountSettingsData } from "@/lib/account-settings";
 import type { RunSettings } from "@/hooks/use-account-settings";
@@ -123,7 +124,7 @@ function PayoutCard() {
         <div className="rounded-md border border-border p-4"><dt className="text-xs text-muted-foreground">Pending withdrawals</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{history.isLoading ? "…" : money(pending)}</dd></div>
       </dl>
       <Button asChild className="mt-4"><Link to="/wallet"><Wallet />{verified ? "Withdraw in Wallet" : "Open Wallet"}</Link></Button>
-      {!verified && <p className="mt-2 text-sm text-muted-foreground">Withdrawals open once Whop approves your payout verification. The minimum is $10.00.</p>}
+      {!verified && <p className="mt-2 text-sm text-muted-foreground">Withdrawals open once Whop approves your payout verification. The minimum is {money(MIN_WITHDRAWAL)}, though many banks accept only $10.00 or more.</p>}
       <h4 className="mt-6 text-sm font-semibold">Withdrawal history</h4>
       {history.isError ? <p role="alert" className="mt-2 text-sm text-destructive">Your withdrawals could not be loaded. Please refresh.</p>
         : history.isLoading ? <LoaderCircle className="mt-3 animate-spin text-primary" aria-label="Loading withdrawals" />
