@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { acceptedDocuments, DOCUMENT_LABELS, ELIGIBILITY_MESSAGES, isRestricted, payoutWays, profileEligibility } from "@/lib/payout-country";
-import { whopPayoutSetup, workerPayoutVerified, workerWhopApproved, type PayoutSetupResult } from "@/lib/payouts";
+import { WHOP_MODE, whopPayoutSetup, workerPayoutVerified, workerWhopApproved, type PayoutSetupResult } from "@/lib/payouts";
 import { COUNTRIES } from "@/lib/signup";
 
 const STATUS_TEXT: Record<string, string> = {
@@ -49,7 +49,8 @@ export default function PayoutSetup() {
 
   const eligibility = result?.eligibility ?? profileEligibility(profile);
   const verified = eligibility === "eligible" && workerPayoutVerified(profile);
-  const status = profile?.whop_verification_status ?? result?.status ?? "not_started";
+  // An approval from the old test environment never counts as a live identity check.
+  const status = (profile?.whop_account_environment === WHOP_MODE ? profile.whop_verification_status : result?.status) ?? "not_started";
   const needsMethod = status === "approved" && !profile?.payout_method_status;
   const methodUnknown = needsMethod && (result?.method_check === "unavailable" || profile?.payout_account_state === "checking" || Boolean(error));
   const country = COUNTRIES.find(c => c.code === profile?.country)?.name ?? "your country";

@@ -18,8 +18,9 @@ const store: OnboardingStore = {
   staleCountries: async limit => [...countries.values()].filter(c => c.expires_at && Date.parse(c.expires_at) < Date.now()).map(c => c.country).slice(0, limit),
   check: async (_, account, op, version, fields = {}) => {
     if (worker.whop_account_id !== account || worker.deleted) return null;
-    if (op === 'begin') return worker.version = Number(worker.version ?? 0) + 1;
+    if (op === 'begin') { worker.payout_account_state = 'checking'; return worker.version = Number(worker.version ?? 0) + 1; }
     if (version !== worker.version) return null;
+    if (op === 'empty') worker.payout_account_state = 'unknown';
     if (op === 'adopt') Object.assign(worker, { whop_account_id: fields.id, whop_account_environment: fields.mode });
     if (op === 'finish') {
       holds.push(!fields.enabled || fields.identity !== 'approved');
@@ -70,6 +71,14 @@ describe('Starting payout setup', () => {
     expect(await run('start')).toMatchObject({ eligibility: 'eligible', url: 'https://whop.example/onboarding', methods: { has_bank: true } });
     expect(posts().map(c => c.path)).toEqual(['/accounts', '/account_links']);
     expect(JSON.parse(posts()[1].body!).use_case).toBe('account_onboarding');
+  });
+  it('ends the check for a worker who only has an old test account, creating nothing until they start', async () => {
+    Object.assign(worker, { whop_account_id: 'biz_OldTest', whop_account_environment: 'sandbox', whop_verification_status: 'approved' });
+    expect(await run('status')).toMatchObject({ status: 'not_started', verified: false });
+    expect(worker.payout_account_state).toBe('unknown');
+    expect(posts()).toEqual([]);
+    expect(await run('start')).toMatchObject({ status: 'not_started', url: 'https://whop.example/onboarding' });
+    expect(worker).toMatchObject({ whop_account_id: ACCOUNT, whop_account_environment: 'live' });
   });
   it('sends an approved worker without a payout method to add one', async () => {
     identity = 'approved'; linked();

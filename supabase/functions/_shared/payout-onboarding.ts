@@ -141,7 +141,8 @@ export async function runPayoutOnboarding({ eventAccount, store, whop, companyId
   if (!accountId) {
     // Nothing is created on Whop for a worker whose country is restricted or could not be checked.
     if (action === 'status' || !allowed) {
-      if (!worker.whop_account_id) await store.check(userId, null, 'empty', version)
+      // No live account exists yet (an old test account does not count), so the check ends here.
+      await store.check(userId, worker.whop_account_id, 'empty', version)
       return reply({ status: 'not_started', verified: false, method_saved: false })
     }
     const account = await whop('/accounts', { method: 'POST', headers: { 'Idempotency-Key': `${mode}-worker-${userId}` }, body: JSON.stringify({ email, external_id: userId }) })

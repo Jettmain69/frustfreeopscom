@@ -10,10 +10,15 @@
 - [x] Verify unchanged tasks, posts, earnings, payout requests, refunds and archive fingerprints; financial lock stays off. Owner profile refresh metadata changed during normal preview activity, not financial fields.
 - [x] Prepare smallest full-lifecycle test: $11.11 task, $1.11 client fee, $12.22 checkout before taxes, $10 worker wallet; India indicative payout fee $1.50, exact saved-destination quote still required.
 
-## External dependencies (no money authorisation given)
+- [x] Fix workers linked only to an old test payout account being unable to start live payout setup (migration 0201, onboarding function, Payout details page).
+- [x] Correct two staff records (Dhruva, Kaveendra) that still said Super Admin while their real access is Admin.
+- [x] Verify with Whop quotes: standard Pro $97, FFO49 $49; live webhook signature/envelope checks; India $10 payout fee $1.50; financial fingerprints unchanged; legal pages published.
 
-- FFO49 checkout stays unavailable until Whop provides a verified, non-removable promotion mechanism for hosted account-linked checkout; no full-price fallback.
-- Real-money testing needs named client/worker accounts, Whop-approved account arrangement, completed live worker verification and saved payout method, exact payout quote, and founder authorisation.
-- Staff two-step sign-in and a real employee invitation/password/suspension check need the staff members/owner.
-- Live signed-in checks are blocked because the temporary preview session fails the application's real-device session gate; no authentication safeguard was bypassed.
-- Production webhook selections were confirmed by the owner; API reading of their settings is unavailable with the existing key. No extra permission is requested.
+## Waiting on others (no money authorisation given)
+
+- FFO49 stays off. Hosted checkout lets buyers remove the code. Supported route: card form in the app (Whop Checkout element confirmation token), server payment quote with promo_code_id, then a server payment with that quote_id; Whop refuses rather than charging full price. Build only on the owner's word.
+- Whop must accept the test card: all eight earlier live attempts were blocked as high risk (score 92).
+- Owner names the real test client and test worker; the worker finishes live identity checks and saves a bank account; then exact payout quote.
+- Owner confirms `account.deleted` is saved in the Whop webhook, sends a Whop test event, and deletes the unused checkout link ch_GxfuTcpwuBJGFmW (the app key cannot delete it).
+- Owner publishes the Payout details fix and separately authorises the $12.22 test.
+- Staff two-step sign-in needs the staff members themselves. Automated signed-in checks stay blocked: temporary sessions carry no device ID, by design.
