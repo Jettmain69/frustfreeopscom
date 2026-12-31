@@ -64,3 +64,8 @@
 - [x] Delete only dhruvanaik27@gmail.com and its removed employee entry on the owner’s approval; verified zero Auth identities, profiles, marketplace roles, employee records and sessions. Other worker account still holds $11.70. Protected audit and legacy recovery records retained.
 - Owner re-adds Dhruva through Add Employee as Admin using Pending · Send invitation email, not Link existing marketplace account.
 - Old private avatar file remains in storage; file-deletion tooling is not available in this session.
+
+## Sukesh Super Admin access (31 Dec 2026)
+
+- [x] Grant sukeshtalawar18@gmail.com Super Admin access with an active linked employee entry and permanent approval log; leave both marketplace identities and primary ownership untouched.
+- Owner confirms sign-in as the new Super Admin before a separately approved protected-primary-owner transition and fresh team-only recreation of talawarsukesh@gmail.com.
