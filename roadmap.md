@@ -74,4 +74,4 @@
 
 - [x] Confirm topic (How FrustFreeOps works), dark-and-techy style and English narration with captions.
 - [x] Owner approved the 45-second landscape storyboard and workspace credit spending; Achird English narration, captions and no music.
-- [ ] Render and verify the approved explainer MP4 for Files; leave the app unchanged.
+- [x] Render the approved explainer MP4 for Files (45 s, 1920×1080, 60 fps, narration and captions, no music); frames, encoded speech transcript and audio levels checked. Real-time motion and listening review remain unverified; delivered as a draft. App unchanged.
