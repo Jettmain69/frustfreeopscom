@@ -2,14 +2,15 @@ import { Link } from "react-router-dom";
 import { Landmark } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { usePayoutGate } from "@/hooks/use-payout-gate";
+import { workerPayoutSetupComplete } from "@/lib/payouts";
 import { ELIGIBILITY_MESSAGES, isRestricted } from "@/lib/payout-country";
 import { Button } from "@/components/ui/button";
 
 /** Reminder for a worker who cannot take paid work yet: payout details are missing, or the country is not supported. Shows nothing for clients and verified workers. */
 export function PayoutSetupNotice() {
   const { role, profile } = useAuth();
-  const { verified, eligibility } = usePayoutGate();
-  if (role !== "worker" || !profile || verified) return null;
+  const { eligibility } = usePayoutGate();
+  if (role !== "worker" || !profile || workerPayoutSetupComplete(profile)) return null;
   const blocked = eligibility && isRestricted(eligibility) ? ELIGIBILITY_MESSAGES[eligibility] : null;
   return (
     <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-primary/40 bg-primary/5 p-4 sm:p-5">

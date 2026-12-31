@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WHOP_MODE, workerPayoutVerified, workerWhopApproved } from './payouts';
+import { WHOP_MODE, workerPayoutSetupComplete, workerPayoutVerified, workerWhopApproved } from './payouts';
 const approved = { paid_work_confirmed_until: Date.now() + 60_000, whop_account_environment: WHOP_MODE as string, whop_live_account_confirmed: true, whop_account_id: 'acct_test', whop_verification_status: 'approved', identity_verification_status: 'verified', country: 'IN' as string | null, state: 'Karnataka' as string | null, payout_eligibility_status: 'eligible' as string | null, payout_account_state: 'active', payout_method_status: 'created', payout_check_started_at: new Date().toISOString(), payout_method_saved_at: new Date().toISOString() as string | null };
 describe('worker payout eligibility', () => {
   it('unlocks only with an approved Whop account and synchronized identity', () => expect(workerPayoutVerified(approved)).toBe(true));
@@ -27,4 +27,21 @@ it.each(['unknown', 'restricted', 'deleted', 'checking'])('rejects %s despite sa
 
 it.each([undefined, 0, Date.now() - 1])('denies an otherwise approved profile without current server clearance %s', paid_work_confirmed_until => {
   expect(workerPayoutVerified({ ...approved, paid_work_confirmed_until })).toBe(false);
+});
+
+
+describe('payout setup reminder state', () => {
+  it('does not treat an expired browser clearance or an active recheck as missing setup', () => {
+    expect(workerPayoutSetupComplete({ ...approved, paid_work_confirmed_until: 0 })).toBe(true);
+    expect(workerPayoutSetupComplete({ ...approved, payout_account_state: 'checking', payout_method_status: null })).toBe(true);
+    expect(workerPayoutVerified({ ...approved, paid_work_confirmed_until: 0 })).toBe(false);
+  });
+
+  it.each([
+    { payout_method_saved_at: null },
+    { payout_account_state: 'restricted' },
+    { payout_eligibility_status: 'payout_unavailable' },
+  ])('still reports incomplete setup for %j', over => {
+    expect(workerPayoutSetupComplete({ ...approved, ...over })).toBe(false);
+  });
 });
