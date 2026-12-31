@@ -1422,6 +1422,13 @@
       "when": 1798656014764,
       "tag": "0202_minimum_withdrawal_five_dollars",
       "breakpoints": true
+    },
+    {
+      "idx": 203,
+      "version": "7",
+      "when": 1798690358915,
+      "tag": "0203_prelaunch_test_history_reset",
+      "breakpoints": true
     }
   ]
 }

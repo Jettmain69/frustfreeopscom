@@ -3436,6 +3436,28 @@ export type Database = {
           },
         ]
       }
+      reset_archive: {
+        Row: {
+          archived_at: string
+          id: number
+          record: NonNullable<Json>
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string
+          id?: never
+          record: NonNullable<Json>
+          source: string
+        }
+        Update: {
+          archived_at?: string
+          id?: never
+          record?: NonNullable<Json>
+          source?: string
+        }
+        Relationships: []
+      }
       revision_rounds: {
         Row: {
           client_id: string

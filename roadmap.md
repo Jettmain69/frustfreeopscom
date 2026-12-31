@@ -16,6 +16,7 @@
 
 - [x] Minimum withdrawal lowered from $10 to $5, with a check of the saved bank's own Whop minimum before money moves (most banks: $10).
 - [x] Real money turned on for everyone on the owner's word (30 Dec 2026); FFO49 checkout stays off.
+- [x] Full reset of pre-launch test history on the owner's word (31 Dec 2026); accounts, staff access, identity checks and settings kept; locked recovery copy in reset_archive.
 
 ## Waiting on others
 
@@ -26,3 +27,4 @@
 - Webhook `account.deleted` and test event confirmed by owner screenshots (30 Dec). Owner still deletes the unused checkout link ch_GxfuTcpwuBJGFmW (the app key cannot delete it).
 - Owner publishes the site so the $5 minimum and the Payout details fix show; then runs the $12.22 test and tells us, so the records can be checked.
 - Staff two-step sign-in needs the staff members themselves. Automated signed-in checks stay blocked: temporary sessions carry no device ID, by design.
+- Owner decides whether to erase the locked recovery copy and the 99 old uploaded test files (98 task files, 1 support attachment).
