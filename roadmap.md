@@ -73,5 +73,5 @@
 ## FrustFreeOps explainer video
 
 - [x] Confirm topic (How FrustFreeOps works), dark-and-techy style and English narration with captions.
-- [ ] Owner approves the storyboard and animation credit spending, and selects a narrator voice.
+- [x] Owner approved the 45-second landscape storyboard and workspace credit spending; Achird English narration, captions and no music.
 - [ ] Render and verify the approved explainer MP4 for Files; leave the app unchanged.
