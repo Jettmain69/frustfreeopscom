@@ -45,3 +45,11 @@
 - [x] Find the cause: the live billing key lacks Create plans, Create products and Update products, so every task payment returns 403 (Pro checkout uses an existing plan and is unaffected). Confirmed with a repeat of the same request; no money moved.
 - [x] Record Whop's reason in the logs and show the real reason on screen.
 - Owner turns on the three permissions on the billing key in Whop; then re-check the key and a $14.30 checkout before he pays.
+
+## Task payment permission fix (31 Dec 2026)
+
+- [x] Found the cause of the 403 on the $14.30 payment: the live billing key was missing Create plans, Create products and Update products.
+- [x] Owner granted all three (31 Dec 2026); re-checked the key and repeated the exact task-payment request without charging anyone - Whop now returns a working checkout link instead of 403.
+- [x] Checkout handlers now show and record Whop's real reason instead of "Checkout is not available right now."
+- [ ] Owner deletes the leftover check product "Task: verification" ($14.30, one-time, visible) from the Whop dashboard; the app key is not allowed to delete or hide products.
+- [ ] Owner pays for only one of the two awaiting_payment copies of the $13.00 task (both still open), then tells us so the records can be checked.
