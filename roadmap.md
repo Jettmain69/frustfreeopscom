@@ -75,3 +75,9 @@
 - [x] Confirm topic (How FrustFreeOps works), dark-and-techy style and English narration with captions.
 - [x] Owner approved the 45-second landscape storyboard and workspace credit spending; Achird English narration, captions and no music.
 - [x] Render the approved explainer MP4 for Files (45 s, 1920×1080, 60 fps, narration and captions, no music); frames, encoded speech transcript and audio levels checked. Real-time motion and listening review remain unverified; delivered as a draft. App unchanged.
+
+## Homepage explainer playback (31 Dec 2026)
+
+- [x] Add the approved 45-second explainer to the public homepage's How It Works section using CDN-hosted media and a poster frame.
+- [x] Start muted, provide Unmute/Mute, remove download and picture-in-picture controls, and block the video context menu. Desktop and mobile browser checks passed for visibility, sound state and playback.
+- Browser developer tools cannot be fully prevented from accessing media that a browser can play; no claim of complete copy protection.

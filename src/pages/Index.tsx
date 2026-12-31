@@ -6,6 +6,7 @@ import { SEO } from "@/components/SEO";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { FoundingProgramme } from "@/components/landing/FoundingProgramme";
+import { HowItWorksVideo } from "@/components/landing/HowItWorksVideo";
 import { CosmicBackground } from "@/components/connecting/CosmicBackground";
 import { useAuth } from "@/contexts/auth-context";
 import { usePublicExplore } from "@/hooks/use-public-explore";
@@ -98,6 +99,7 @@ const Index = () => {
     <section id="how-it-works" className="scroll-mt-16">
       <div className="container px-6 py-20">
         <h2 className="mb-12 text-center text-3xl font-semibold">One marketplace. Two ways to get moving.</h2>
+        <HowItWorksVideo />
         <div className="grid gap-12 md:grid-cols-2 md:gap-16">
           {[
             { id: "for-clients", label: "For clients", heading: "Get the Right Work Done.", intro: "Post your project, connect with skilled professionals, and receive quality deliverables.", steps: clientSteps, cta: "Post a Task", to: "/auth?mode=signup&role=client", go: post },
