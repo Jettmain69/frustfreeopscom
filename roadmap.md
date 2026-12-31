@@ -69,3 +69,9 @@
 
 - [x] Grant sukeshtalawar18@gmail.com Super Admin access with an active linked employee entry and permanent approval log; leave both marketplace identities and primary ownership untouched.
 - Owner confirms sign-in as the new Super Admin before a separately approved protected-primary-owner transition and fresh team-only recreation of talawarsukesh@gmail.com.
+
+## FrustFreeOps explainer video
+
+- [x] Confirm topic (How FrustFreeOps works), dark-and-techy style and English narration with captions.
+- [ ] Owner approves the storyboard and animation credit spending, and selects a narrator voice.
+- [ ] Render and verify the approved explainer MP4 for Files; leave the app unchanged.
