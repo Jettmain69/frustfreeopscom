@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuth } from "@/contexts/auth-context";
 import { useCommunityStats, useFoundingStatus } from "@/hooks/use-community-stats";
-import { campaignView, cardDetails, formatCount, homepageStage, joinCta, memberAction, QUALIFY_NOTES, QUALIFY_STEPS, roleAvailability, type FoundingRole } from "@/lib/founding";
+import { BENEFITS, campaignView, cardDetails, formatCount, homepageStage, joinCta, memberAction, QUALIFY_NOTES, QUALIFY_STEPS, roleAvailability, type FoundingRole } from "@/lib/founding";
 import { MembershipCard } from "@/components/founding/MembershipCard";
 import { CommunityStats } from "./CommunityStats";
 
 const ROLES: { role: FoundingRole; label: string }[] = [{ role: "client", label: "I'm Hiring" }, { role: "worker", label: "I'm Freelancing" }];
+const HOMEPAGE_BENEFITS = ["Personalized digital membership card", ...BENEFITS.slice(1)];
 
 /**
  * Homepage: the Founding 1,000 invitation with the interactive membership card. Choosing a role only changes the preview
@@ -35,11 +36,12 @@ export function FoundingProgramme({ onSample, onRegister }: { onSample: () => vo
         <div className="min-w-0 text-center lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left">
           <p className="text-sm font-bold uppercase italic tracking-[0.14em] text-primary">Founding Members</p>
           <h2 id="founding-heading" className="mt-4 text-4xl font-bold leading-tight sm:text-5xl">Be one of the <span className="text-primary">first 1,000.</span></h2>
-          <p className="mx-auto mt-4 max-w-xl text-lg leading-7 text-muted-foreground lg:mx-0">Join FrustFreeOps early and unlock a personalised membership card, a permanent Founding Member badge and early access to selected features.</p>
+          <p className="mt-3 text-sm font-medium text-foreground">Free to join · Commission only · Launching 1 January 2027</p>
+          <p className="mx-auto mt-4 max-w-xl text-lg leading-7 text-muted-foreground lg:mx-0">Join FrustFreeOps early and unlock a personalized membership card, a permanent Founding Member badge and early access to selected features.</p>
           <p className="mt-3 text-sm font-medium text-foreground">500 Clients · 500 Freelancers</p>
         </div>
         <div className="mx-auto w-full max-w-md min-w-0 sm:max-w-lg lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-xl">
-          <MembershipCard details={details} status={status?.status} />
+          <MembershipCard details={details} status={status?.status} benefits={HOMEPAGE_BENEFITS} />
           <p className="mt-1 text-center text-sm italic text-muted-foreground">{holder ? "Your Founding Member card" : "Membership card preview"}</p>
         </div>
         <div className="min-w-0 text-center lg:col-start-1 lg:row-start-2 lg:self-start lg:text-left">

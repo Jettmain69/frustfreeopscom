@@ -10,13 +10,13 @@ export function Laurel({ className }: { className?: string }) {
 }
 
 const MAX_TILT = 9;
-type Props = { details: CardDetails; status?: MembershipStatus | null; awardedOn?: string | null; className?: string; showFlipButton?: boolean };
+type Props = { details: CardDetails; status?: MembershipStatus | null; awardedOn?: string | null; className?: string; showFlipButton?: boolean; benefits?: string[] };
 
 /**
  * The FrustFreeOps digital membership card. Front: name, role, membership number. Back: the benefits and, for a holder, the record.
  * Movement is CSS transforms only; the small globe is a 2D drawing that stops while the card is off screen or motion is reduced.
  */
-export function MembershipCard({ details, status, awardedOn, className, showFlipButton = true }: Props) {
+export function MembershipCard({ details, status, awardedOn, className, showFlipButton = true, benefits = BENEFITS }: Props) {
   const [flipped, setFlipped] = useState(false);
   const [live, setLive] = useState(false);
   const scene = useRef<HTMLDivElement>(null), globe = useRef<HTMLCanvasElement>(null);
@@ -97,7 +97,7 @@ export function MembershipCard({ details, status, awardedOn, className, showFlip
             </div>
             <div className="fm-face fm-back" aria-hidden={!flipped}>
               <p className="fm-back-title"><Laurel className="fm-back-laurel" />Founding Member Benefits</p>
-              <ul className="fm-benefits">{BENEFITS.map(b => <li key={b}>{b}</li>)}</ul>
+              <ul className="fm-benefits">{benefits.map(b => <li key={b}>{b}</li>)}</ul>
               {holder && <dl className="fm-record">
                 <div><dt>Membership ID</dt><dd>{details.code}</dd></div>
                 <div><dt>Awarded</dt><dd>{awardedOn ?? details.since}</dd></div>

@@ -81,3 +81,11 @@
 - [x] Add the approved 45-second explainer to the public homepage's How It Works section using CDN-hosted media and a poster frame.
 - [x] Start muted, provide Unmute/Mute, remove download and picture-in-picture controls, and block the video context menu. Desktop and mobile browser checks passed for visibility, sound state and playback.
 - Browser developer tools cannot be fully prevented from accessing media that a browser can play; no claim of complete copy protection.
+
+## Launch homepage updates (31 Dec 2026)
+
+- [x] Add the 1 January 2027 launch announcement to the homepage hero.
+- [x] Add the Free to join / Commission only / launch line directly under the founding heading.
+- [x] Add Contact, Terms and Instagram to the footer while retaining Privacy Policy; Terms opens the existing live page.
+- [x] Use “personalized” throughout homepage content, including the homepage membership card, without changing other app screens.
+- [x] Desktop and mobile browser checks and changed-file lint passed; Privacy and Terms page content was not changed.

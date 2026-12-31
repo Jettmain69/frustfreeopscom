@@ -12,6 +12,9 @@ export const Footer = () => (
           <Link to="/auth?mode=signup&role=client" className="hover:text-foreground">Post a Task</Link>
           <Link to="/auth?mode=signup&role=worker" className="hover:text-foreground">Find Work</Link>
           <Link to="/team-login" className="hover:text-foreground">Team sign-in</Link>
+          <a href="mailto:reach@frustfreeops.com" className="hover:text-foreground">Contact</a>
+          <Link to="/terms" className="hover:text-foreground">Terms</Link>
+          <a href="https://www.instagram.com/frustfreeops" target="_blank" rel="noopener noreferrer" className="hover:text-foreground">Instagram</a>
           <Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link>
         </nav>
       </div>

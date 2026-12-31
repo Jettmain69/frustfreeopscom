@@ -78,6 +78,7 @@ const Index = () => {
           <p className="text-sm font-semibold uppercase tracking-wide text-primary">Hire a freelancer. Find paid work.</p>
           <h1 className="mt-4 text-4xl font-bold leading-[1.06] sm:text-5xl lg:text-[3.25rem] xl:text-6xl 2xl:text-7xl"><span>Connecting Intent</span><br /><span className="text-primary">with Impact</span></h1>
           <p className="mx-auto mt-5 max-w-xl text-lg leading-7 text-muted-foreground lg:mx-0">Post a project and compare interested professionals, or explore projects that match your skills.</p>
+          <p className="mt-4 text-sm font-medium text-primary">Launching 1 January 2027 — founding spots open now.</p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
             <Button asChild size="lg" className="px-8 text-base"><Link to="/auth?mode=signup&role=client" onClick={post}>Post a Task <ArrowRight className="h-4 w-4" /></Link></Button>
             <Button asChild size="lg" variant="outline" className="px-8 text-base"><Link to="/auth?mode=signup&role=worker" onClick={work}>Find Work <Search className="h-4 w-4" /></Link></Button>
