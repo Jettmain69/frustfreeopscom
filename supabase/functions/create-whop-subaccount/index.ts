@@ -7,7 +7,7 @@ import { whop, WhopError } from '../_shared/whop-payouts.ts'
 import { onboardingStore, runPayoutOnboarding } from '../_shared/payout-onboarding.ts'
 
 // The country and region are never accepted here: they are read from the worker's own account.
-const Body = z.object({ user_id: z.string().uuid(), email: z.string().email().max(255), action: z.enum(['start', 'status']).default('start'), recheck: z.boolean().default(false), app_origin: z.string().url().optional() })
+const Body = z.object({ user_id: z.string().uuid(), email: z.string().email().max(255), action: z.enum(['start', 'status', 'manage']).default('start'), recheck: z.boolean().default(false), app_origin: z.string().url().optional() })
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
 Deno.serve(async (req) => {

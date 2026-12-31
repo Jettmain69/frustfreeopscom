@@ -19,6 +19,19 @@ export async function whopPayoutSetup(userId: string, email: string, action: "st
   return data as PayoutSetupResult;
 }
 
+/** Opens account management only; never starts onboarding or a withdrawal. */
+export async function manageWhopAccount(userId: string, email: string): Promise<{ url?: string; needs_setup?: boolean }> {
+  const { data, error } = await supabase.functions.invoke('create-whop-subaccount', { body: { user_id: userId, email, action: 'manage', app_origin: window.location.origin } });
+  if (error) {
+    const details = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+    throw new Error(details?.error ?? 'Your Whop account could not be opened. Please try again.');
+  }
+  if (data?.error) throw new Error(data.error);
+  if (data?.needs_setup === true) return { needs_setup: true };
+  if (typeof data?.url !== 'string' || !data.url.startsWith('https://')) throw new Error('Whop did not return an account link. Please try again.');
+  return { url: data.url };
+}
+
 // Must match supabase/functions/_shared/whop-env.ts and public.whop_mode().
 export const WHOP_MODE: "sandbox" | "live" = "live";
 

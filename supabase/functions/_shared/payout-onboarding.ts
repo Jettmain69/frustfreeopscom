@@ -8,7 +8,7 @@ import {
 
 export type WorkerRow = {
   country: string | null; state: string | null; whop_account_id: string | null; whop_account_environment: string; whop_live_account_confirmed: boolean
-  whop_verification_status: string; payout_method_saved_at: string | null
+  whop_verification_status: string; payout_method_saved_at: string | null; payout_account_state?: string
 }
 type CountryWrite = Pick<CountryAnswer, 'country' | 'last_outcome' | 'attempted_at'> & Partial<CountryAnswer>
 export type OnboardingStore = {
@@ -26,7 +26,7 @@ export type OnboardingStore = {
 type DbResult = PromiseLike<{ data: unknown; error: unknown }>
 // deno-lint-ignore no-explicit-any -- the Supabase query builder is only used through the calls below
 type Db = { from: (table: string) => any; rpc: (name: string, args: Record<string, unknown>) => PromiseLike<{ data?: unknown; error: unknown }> } // eslint-disable-line @typescript-eslint/no-explicit-any
-const WORKER_COLUMNS = 'country,state,whop_account_id,whop_account_environment,whop_live_account_confirmed,whop_verification_status,payout_method_saved_at'
+const WORKER_COLUMNS = 'country,state,whop_account_id,whop_account_environment,whop_live_account_confirmed,whop_verification_status,payout_method_saved_at,payout_account_state'
 /** The store used by the functions. `db` must be the service-role client: nobody else can write these records. */
 export function onboardingStore(db: Db): OnboardingStore {
   const run = async (query: DbResult, message: string) => { const { data, error } = await query; if (error) throw new Error(message); return data }
@@ -93,13 +93,28 @@ export async function refreshStaleCountries(store: OnboardingStore, get: WhopGet
 }
 
 type Whop = (path: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<Record<string, unknown>>
-type Input = { eventAccount?: string; store: OnboardingStore; whop: Whop; companyId: string; mode: string; userId: string; email: string; action: 'start' | 'status'; recheck?: boolean; origin: string }
+type Input = { eventAccount?: string; store: OnboardingStore; whop: Whop; companyId: string; mode: string; userId: string; email: string; action: 'start' | 'status' | 'manage'; recheck?: boolean; origin: string }
 type Result = { http: number; body: Record<string, unknown> }
 
 export async function runPayoutOnboarding({ eventAccount, store, whop, companyId, mode, userId, email, action, recheck, origin }: Input): Promise<Result> {
   const get: WhopGet = path => whop(path)
   const worker = await store.worker(userId)
   if (!worker) return { http: 404, body: { error: 'Your account could not be found.' } }
+  // Management is separate from onboarding: no profile writes, account creation or money actions.
+  if (action === 'manage') {
+    if (worker.payout_account_state === 'deleted') return { http: 409, body: { error: 'Whop deleted this account. Contact support before reconnecting.' } }
+    const accountId = worker.whop_account_environment === mode ? worker.whop_account_id : null
+    if (!accountId) return { http: 200, body: { needs_setup: true } }
+    const account = await whop(`/accounts/${encodeURIComponent(accountId)}`) as WhopAccount
+    if (accountOwnershipError(account, accountId, companyId, userId)) return { http: 409, body: { error: 'Whop payout account ownership could not be verified.' } }
+    const latest = await store.worker(userId)
+    if (!latest || latest.whop_account_id !== accountId || latest.whop_account_environment !== mode || latest.payout_account_state === 'deleted') {
+      return { http: 409, body: { error: 'Your payout account changed. Please try again.' } }
+    }
+    const link = await whop('/account_links', { method: 'POST', body: JSON.stringify({ account_id: accountId, refresh_url: `${origin}/payout-setup`, return_url: `${origin}/payout-setup/complete`, use_case: identityStatus(account) === 'approved' ? 'payouts_portal' : 'account_onboarding' }) })
+    if (typeof link.url !== 'string' || !link.url.startsWith('https://')) throw new Error('Whop did not return an account link.')
+    return { http: 200, body: { url: link.url } }
+  }
   const changed = { http: 409, body: { error: 'Your payout status changed. Check again in a moment or contact support if this persists.' } }
   if (eventAccount && (worker.whop_account_id !== eventAccount || worker.whop_account_environment !== mode || !worker.whop_live_account_confirmed)) return changed
   const version = await store.check(userId, worker.whop_account_id, eventAccount ? 'event' : 'begin', 0, {

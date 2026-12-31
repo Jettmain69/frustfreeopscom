@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from '@/components/app/AppHeader';
+import { ManageWhopAccountButton } from '@/components/app/ManageWhopAccountButton';
 import { Link, Navigate } from "react-router-dom";
 import { CheckCircle2, CircleAlert, CloudOff, LoaderCircle, RefreshCw, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -63,6 +64,7 @@ export default function PayoutSetup() {
   return <main className="workspace-theme min-h-screen bg-background text-foreground"><AppHeader /><section className="container max-w-2xl px-6 py-12">
     <ShieldCheck className="h-9 w-9 text-primary" aria-hidden="true" />
     <h1 className="mt-5 text-3xl">Payout details</h1>
+    <div className="mt-4"><ManageWhopAccountButton disabled={busy || checking} /></div>
     <div className="mt-6 space-y-4" aria-live="polite">
       {profile?.payout_account_state === "deleted" ? <p>Whop deleted this account. Contact support for a review before reconnecting.</p>
         : profile?.payout_account_state === "restricted" && status === "approved" && !needsMethod ? <><p>Whop has not enabled payouts on this account. Contact support or check again.</p>{again("Check status", false)}</>

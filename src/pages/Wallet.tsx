@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppHeader } from '@/components/app/AppHeader';
+import { ManageWhopAccountButton } from '@/components/app/ManageWhopAccountButton';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useConnectingFlags } from '@/hooks/use-connecting';
 import { ArrowLeft, ArrowUpRight, LoaderCircle, RefreshCw, Wallet as WalletIcon } from 'lucide-react';
@@ -81,6 +82,7 @@ export default function Wallet() {
  return <main className="workspace-theme min-h-screen bg-background text-foreground"><AppHeader /><div className="container max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
   <div className="flex flex-wrap items-center justify-between gap-4"><Button asChild variant="outline" size="sm"><Link to="/dashboard"><ArrowLeft />Back to dashboard</Link></Button><Button variant="outline" size="icon" aria-label="Refresh wallet" title="Refresh wallet" disabled={busy || loading} onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button></div>
   <h1 className="mt-8 flex items-center gap-3 text-3xl"><WalletIcon className="h-7 w-7 text-primary" />Worker Wallet</h1>
+  <div className="mt-4"><ManageWhopAccountButton disabled={busy} /></div>
   {error && <p role="alert" className="mt-5 text-sm text-destructive">{error}</p>}
   {loading ? <p role="status" className="py-10 text-muted-foreground">Loading wallet…</p> : <>
    <section className="mt-8 grid gap-8 border-y border-border py-8 sm:grid-cols-2"><div><h2 className="text-sm font-medium text-muted-foreground">Available balance</h2><p className="mt-3 text-4xl font-semibold tabular-nums">{money(balance)}</p><p className="mt-3 text-sm text-muted-foreground">Pending withdrawals are already deducted.</p></div><form onSubmit={withdraw} className="space-y-3"><Label htmlFor="withdrawal-amount">Withdrawal amount (USD)</Label><CurrencyInput id="withdrawal-amount" min={MIN_WITHDRAWAL} max={balance} required value={amount} onChange={e => setAmount(e.target.value)} disabled={busy || balance < MIN_WITHDRAWAL} placeholder="10.00" /><Button type="submit" disabled={busy || balance < MIN_WITHDRAWAL}><ArrowUpRight />{busy ? 'Starting…' : 'Withdraw to bank'}</Button><p className="text-xs text-muted-foreground">Minimum {money(MIN_WITHDRAWAL)}. Many banks accept only $10.00 or more. Sent automatically through Whop to your linked bank account, and Whop takes its payout fee from the amount.</p></form></section>

@@ -33,3 +33,9 @@
 - Owner publishes the site so the $5 minimum and the Payout details fix show; then runs the $12.22 test and tells us, so the records can be checked.
 - Staff two-step sign-in needs the staff members themselves. Automated signed-in checks stay blocked: temporary sessions carry no device ID, by design.
 - Owner decides whether to erase the locked recovery copy and the 99 old uploaded test files (98 task files, 1 support attachment).
+
+## Whop account access (31 Dec 2026)
+
+- [x] Add secure, read-only account-link access without changing payout actions.
+- [x] Add Manage Whop account to Worker Wallet and Payout details.
+- [x] Deploy the updated link service; 87 regression tests, independent review, compilation and isolated desktop/mobile button checks passed; signed-out management returns 401. Real signed-in Wallet and Whop account editing remain unverified because the temporary session has no trackable device; no real account link or money action was requested.

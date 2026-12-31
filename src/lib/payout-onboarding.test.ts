@@ -205,3 +205,51 @@ it.each([409, 429])('keeps the method unavailable after HTTP %i and reuses it af
   expect(await run('start')).toMatchObject({ verified: true, method_saved: true });
   expect(posts()).toEqual([]);
 });
+
+// Account management must never run the onboarding/withdrawal write path.
+describe('Managing the worker’s own Whop account', () => {
+  const manage = (read = whop) => runPayoutOnboarding({ store, whop: read, companyId: COMPANY, mode: 'live', userId: USER,
+    email: 'worker@example.test', action: 'manage', origin: 'https://site.example' });
+  it.each(['approved', 'pending'])('opens %s accounts without changing any stored data', async status => {
+    identity = status; linked({ payout_method_status: 'active', identity_verification_status: 'verified' });
+    const before = structuredClone(worker);
+    expect((await manage()).body.url).toBe('https://whop.example/onboarding');
+    expect(worker).toEqual(before);
+    expect(countries.size).toBe(0);
+    expect(holds).toEqual([]);
+    expect(calls.map(c => c.path)).toEqual([`/accounts/${ACCOUNT}`, '/account_links']);
+    expect(JSON.parse(posts()[0].body!)).toEqual({ account_id: ACCOUNT, refresh_url: 'https://site.example/payout-setup',
+      return_url: 'https://site.example/payout-setup/complete', use_case: status === 'approved' ? 'payouts_portal' : 'account_onboarding' });
+  });
+  it.each([{}, { whop_account_id: 'biz_OldTest', whop_account_environment: 'sandbox' }])('redirects unlinked accounts to setup without creating anything', async fields => {
+    Object.assign(worker, fields);
+    const before = structuredClone(worker);
+    expect((await manage()).body).toEqual({ needs_setup: true });
+    expect(calls).toEqual([]); expect(worker).toEqual(before);
+  });
+  it.each([{ external_id: 'another-worker' }, { parent_account: { id: 'biz_OtherCompany' } }, { id: 'biz_OtherWorker' }])('refuses mismatched ownership %j', async fields => {
+    linked();
+    const result = await manage(async (path, init) => ({ ...await whop(path, init), ...fields }));
+    expect(result.http).toBe(409); expect(posts()).toEqual([]);
+  });
+  it('does not reopen a deleted account', async () => {
+    linked({ payout_account_state: 'deleted' });
+    expect((await manage()).http).toBe(409); expect(calls).toEqual([]);
+  });
+  it('refuses a link if the account is deleted during the provider lookup', async () => {
+    linked();
+    expect((await manage(async (path, init) => {
+      const response = await whop(path, init); worker.payout_account_state = 'deleted'; return response;
+    })).http).toBe(409);
+    expect(posts()).toEqual([]);
+  });
+  it('rejects an insecure provider link', async () => {
+    linked();
+    await expect(manage(async (path, init) => path === '/account_links' ? { url: 'http://whop.example' } : whop(path, init))).rejects.toThrow('account link');
+  });
+  it('can open an existing approved account without granting eligibility or touching a restricted balance', async () => {
+    identity = 'approved'; linked({ country: 'MZ', payout_account_state: 'restricted' });
+    const before = structuredClone(worker);
+    expect((await manage()).body.url).toBeTruthy(); expect(worker).toEqual(before); expect(holds).toEqual([]);
+  });
+});
