@@ -12,6 +12,39 @@ export function proPlanError(plan:Row,company:string,planId:string):string|null 
 /** Whop keeps archived codes with the same name, so only the active one counts. */
 export const activeFfo49=(codes:Row[])=>codes.find(c=>String(c.code).toUpperCase()===FFO49_CODE&&c.status==='active');
 
+/** Hosted checkout is owner-approved with a full-price warning; verify the offer before opening it. */
+export function hostedFfo49Error(coupon:Row|null|undefined,company:string,product:string,now=Date.now()):string|null {
+ if(now>=Date.parse(FFO49_EXPIRY))return 'FFO49 has ended. Reopen checkout to review the standard monthly price.';
+ const error=ffo49ProviderError(coupon,company,product,now);
+ if(error)return error;
+ if(id(coupon?.product)!==product||Date.parse(String(coupon?.expires_at))!==Date.parse(FFO49_EXPIRY)||
+    coupon?.unlimited_stock!==true||coupon?.one_per_customer!==true||coupon?.new_users_only!==false||
+    coupon?.churned_users_only!==false||coupon?.existing_memberships_only!==false)
+   return 'The FFO49 expiry or eligibility could not be verified. No checkout was opened.';
+ return null;
+}
+
+/** Read only active codes and follow provider pagination rather than assuming the first page is complete. */
+export async function readFfo49(read:(path:string)=>Promise<any>,company:string):Promise<Row|null> {
+ let cursor:string|undefined;
+ for(let page=0;page<20;page++) {
+  const query=new URLSearchParams({account_id:company,status:'active',first:'100'});
+  if(cursor)query.set('after',cursor);
+  const result=await read(`/promo_codes?${query}`);
+  if(!Array.isArray(result.data))throw new Error('Could not verify FFO49.');
+  const code=activeFfo49(result.data);
+  if(code) {
+   if(typeof code.id!=='string'||!/^promo_[A-Za-z0-9]+$/.test(code.id))throw new Error('Invalid FFO49 reference.');
+   return await read(`/promo_codes/${code.id}`);
+  }
+  if(!result.page_info?.has_next_page)return null;
+  const next=result.page_info?.end_cursor;
+  if(typeof next!=='string'||next===cursor)throw new Error('Could not verify all promo codes.');
+  cursor=next;
+ }
+ throw new Error('Could not finish verifying FFO49.');
+}
+
 /**
  * New redemptions only, never renewals. Before the deadline the active code must give the advertised terms;
  * after it, a code still active in Whop would keep discounting, so checkout stays shut until it is ended there.

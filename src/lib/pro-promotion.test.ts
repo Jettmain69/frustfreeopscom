@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { PRO_PROMOTION, isProPromotionActive } from './pro-promotion';
-import { activeFfo49, ffo49ProviderError, proPlanError, standardProError, withFfo49 } from '../../supabase/functions/_shared/pro-promotion';
+import { activeFfo49, ffo49ProviderError, hostedFfo49Error, readFfo49, proPlanError, standardProError, withFfo49 } from '../../supabase/functions/_shared/pro-promotion';
 
 it('offers FFO49 at $49/month for 3 months followed by $97/month', () => {
   expect(PRO_PROMOTION.code).toBe('FFO49');
@@ -61,4 +61,29 @@ it('binds standard consent to the live product, variant and tax terms', () => {
   for (const diff of [{ id: 'plan_other' }, { product: { id: 'prod_beta' } }, { trial_period_days: 7 }, { initial_price: null }, { collect_tax: false }, { adaptive_pricing_enabled: false }, { tax_type: 'inclusive' }]) {
     expect(standardProError({ ...variant, ...diff }, 'biz_company', variant.id)).not.toBeNull();
   }
+});
+
+
+const hostedCoupon = { ...coupon, expires_at: '2027-02-28T18:30:00.000Z', unlimited_stock: true, one_per_customer: true, new_users_only: false, churned_users_only: false, existing_memberships_only: false };
+it('allows anyone eligible for Client Pro to redeem once through 28 February, with no new-user restriction', () => {
+  expect(hostedFfo49Error(hostedCoupon, 'biz_company', 'prod_pro', beforeEnd)).toBeNull();
+  expect(hostedFfo49Error(hostedCoupon, 'biz_company', 'prod_pro', Date.parse('2027-02-28T18:30:00Z') - 1)).toBeNull();
+  expect(hostedFfo49Error(hostedCoupon, 'biz_company', 'prod_pro', Date.parse('2027-02-28T18:30:00Z'))).toContain('ended');
+});
+it('fails closed if expiry, product or unlimited eligibility changes at Whop', () => {
+  for (const change of [{ expires_at: null }, { expires_at: '2027-03-02T00:00:00Z' }, { product: null }, { new_users_only: true }, { churned_users_only: true }, { existing_memberships_only: true }, { unlimited_stock: false }, { one_per_customer: false }, { amount_off: 51 }, { promo_duration_months: 1 }]) {
+    expect(hostedFfo49Error({ ...hostedCoupon, ...change }, 'biz_company', 'prod_pro', beforeEnd)).not.toBeNull();
+  }
+});
+it('reads the active coupon on a later page and retrieves its authoritative details', async () => {
+  const read = vi.fn().mockResolvedValueOnce({ data: [{ ...coupon, status: 'archived' }], page_info: { has_next_page: true, end_cursor: 'next' } })
+    .mockResolvedValueOnce({ data: [hostedCoupon], page_info: { has_next_page: false } }).mockResolvedValueOnce(hostedCoupon);
+  expect(await readFfo49(read, 'biz_company')).toEqual(hostedCoupon);
+  expect(read.mock.calls[1][0]).toContain('after=next');
+  expect(read.mock.calls[2][0]).toBe('/promo_codes/promo_new');
+});
+it('refuses unverifiable coupon lists rather than silently opening full-price checkout', async () => {
+  await expect(readFfo49(vi.fn().mockResolvedValue({ data: null }), 'biz_company')).rejects.toThrow();
+  await expect(readFfo49(vi.fn().mockResolvedValue({ data: [], page_info: { has_next_page: true } }), 'biz_company')).rejects.toThrow();
+  expect(await readFfo49(vi.fn().mockResolvedValue({ data: [], page_info: { has_next_page: false } }), 'biz_company')).toBeNull();
 });

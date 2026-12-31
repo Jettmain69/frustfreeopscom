@@ -5,7 +5,7 @@ import { WHOP_API_BASE } from '../_shared/whop-env.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { extraChargeCheckout } from '../_shared/extra-charge-checkout.ts'
-import { standardProError } from '../_shared/pro-promotion.ts'
+import { standardProError, hostedFfo49Error, readFfo49, withFfo49 } from '../_shared/pro-promotion.ts'
 import { whopRequest } from '../_shared/whop-refunds.ts'
 import { findProMembership } from '../_shared/pro-membership.ts'
 
@@ -15,7 +15,7 @@ const Body = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('task'), task_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('task_post'), post_id: z.string().uuid(), app_origin: z.string().url().optional() }),
   z.object({ kind: z.literal('extra_charge'), charge_id: z.string().uuid(), app_origin: z.string().url().optional() }),
-  z.object({ kind: z.literal('pro'), consent: z.literal('standard_97_usd_monthly'), app_origin: z.string().url().optional() }).strict(),
+  z.object({ kind: z.literal('pro'), consent: z.enum(['standard_97_usd_monthly', 'ffo49_hosted_49_three_then_97']), app_origin: z.string().url().optional() }).strict(),
   z.object({ kind: z.literal('payment_method'), app_origin: z.string().url().optional() }),
 ])
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
@@ -50,6 +50,7 @@ Deno.serve(async (req) => {
     const apiVersion = '2026-11-25'
     let extraChargeId: string | undefined
     let idempotencyKey: string | undefined
+    const promotional = parsed.data.kind === 'pro' && parsed.data.consent === 'ffo49_hosted_49_three_then_97'
     if (parsed.data.kind === 'extra_charge') {
       const safeOrigin = origin.startsWith('https://') ? origin : 'https://frustfreeops.com'
       const { data: payment, error } = await userClient.rpc('prepare_extra_charge_checkout', { _charge_id: parsed.data.charge_id, _origin: safeOrigin })
@@ -93,9 +94,14 @@ Deno.serve(async (req) => {
       const plan = await whopRequest(key, `/plans/${PRO_PLAN_ID}`);
       const planError = standardProError(plan, companyId, PRO_PLAN_ID);
       if (planError) return json({ error: planError }, 503);
+      if (promotional) {
+        const coupon = await readFfo49(path => whopRequest(key, path), companyId);
+        const promoError = hostedFfo49Error(coupon, companyId, plan.product.id);
+        if (promoError) return json({ error: promoError }, 409);
+      }
       payload = { account_id: companyId, variant_id: PRO_PLAN_ID, metadata: { kind: 'pro', user_id: userId }, redirect_url: `${origin}/settings?pro=1` }
       // Repeated or simultaneous clicks reopen the same checkout instead of creating several.
-      idempotencyKey = `pro-standard-97:${userId}:${PRO_PLAN_ID}:${new URL(origin).host}:${new Date().toISOString().slice(0, 10)}`
+      idempotencyKey = `pro-${promotional ? 'ffo49-hosted' : 'standard-97'}:${userId}:${PRO_PLAN_ID}:${new URL(origin).host}:${new Date().toISOString().slice(0, 10)}`
     }
     const total = (payload.variant as { initial_price?: number } | undefined)?.initial_price
     if (typeof total === 'number') { const overLimit = await moneyStartError(safety, userId, total); if (overLimit) return json({ error: overLimit }, 503) }
@@ -110,7 +116,12 @@ Deno.serve(async (req) => {
       const { error } = await admin.from('task_extra_charge_payments').update({ checkout_id: data.id, checkout_url: data.purchase_url }).eq('charge_id', extraChargeId).is('paid_at', null)
       if (error) return json({ error: 'Could not save checkout. Try again to resume it safely.' }, 500)
     }
-    return json({ url: data.purchase_url })
+    if (promotional) {
+      // A deadline crossed while Whop opened the link must not become a standard-price response.
+      const expired = hostedFfo49Error(await readFfo49(path => whopRequest(key, path), companyId), companyId, 'prod_v3Ity8E1aPbUe');
+      if (expired) return json({ error: expired }, 409);
+    }
+    return json({ url: promotional ? withFfo49(data.purchase_url) : data.purchase_url })
   } catch (e) {
     console.error(e)
     return json({ error: 'Could not start checkout.' }, 500)

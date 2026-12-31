@@ -16,11 +16,12 @@ export function HomeProPromotion() {
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase text-primary">Limited-time beta offer · Client Pro</p>
           <h2 id="pro-promo-heading" className="mt-1 text-xl font-semibold">${PRO_PROMOTION.amountUsd}/month for your first {PRO_PROMOTION.discountedMonths} months</h2>
-          <p className="mt-2 text-sm text-foreground">Checkout for {PRO_PROMOTION.code} is paused while we verify recurring discounts. Standard Client Pro costs US$97/month plus applicable taxes.</p>
+          <p className="mt-2 text-sm text-foreground">Use code {PRO_PROMOTION.code}, prefilled at checkout. Then US${PRO_PROMOTION.renewalAmountUsd}/month from month 4, until cancelled. Applicable taxes may be added.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Available to new and returning clients, once per customer. Check that the discount is applied before paying; a removed or rejected code shows full price.</p>
           <p className="mt-1 text-xs text-muted-foreground">Offer ends {PRO_PROMOTION.expiryLabel}.</p>
         </div>
       </div>
-      <Button asChild className="shrink-0"><Link to="/upgrade">View standard plan <ArrowRight className="h-4 w-4" /></Link></Button>
+      <Button asChild className="shrink-0"><Link to="/upgrade">Get the offer <ArrowRight className="h-4 w-4" /></Link></Button>
     </div>
   </section>;
 }

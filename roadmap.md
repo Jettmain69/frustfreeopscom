@@ -18,9 +18,14 @@
 - [x] Real money turned on for everyone on the owner's word (30 Dec 2026); FFO49 checkout stays off.
 - [x] Full reset of pre-launch test history on the owner's word (31 Dec 2026); accounts, staff access, identity checks and settings kept; locked recovery copy in reset_archive.
 
+## FFO49 resumption (31 Dec 2026)
+
+- [x] Confirm live FFO49: active, $48 off for three billing cycles, unlimited redemptions, not new-users-only, one per customer, restricted to FFO Pro, expires 28 February 2027 18:30 UTC.
+- [x] Resume promotional checkout and replace paused wording using the owner-approved hosted checkout with a clear full-price warning. Deployed whop-checkout; 41 tests, lint, independent review and isolated desktop/mobile display checks passed. Signed-in browser is blocked by temporary sessions having no trackable device; no real purchase was attempted.
+
 ## Waiting on others
 
-- FFO49 stays off. Hosted checkout lets buyers remove the code. Supported route: card form in the app (Whop Checkout element confirmation token), server payment quote with promo_code_id, then a server payment with that quote_id; Whop refuses rather than charging full price. Build only on the owner's word.
+- [x] Owner chose hosted FFO49 checkout with a clear warning; no in-app card form required.
 - Whop must accept the test card: all eight earlier live attempts were blocked as high risk (score 92).
 - Test worker (owner's answer, 30 Dec): a new person, not Dhruva; signs up with their own details, finishes live identity checks and saves a bank account; then exact payout quote.
 - Test client (owner's answer, 30 Dec): the owner, on a new client account with his own credit card. Whop's go-live guide (docs.whop.com/developer/payments/go-live-with-payments, step 8) tells owners to make one low-price purchase of their own product with a real card. One attempt only, honest name and real billing address; sellers report bans after repeated self-purchases, and eight earlier live attempts were blocked, so Whop should clear the card first.

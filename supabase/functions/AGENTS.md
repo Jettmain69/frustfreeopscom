@@ -4,7 +4,7 @@
 - manage-subscription shows/cancels the caller's own Pro membership (profiles.whop_membership_id, cancel at period end); the plan changes only via whop-webhook, and Pro without a membership is complimentary.
 
 - Whop rejects dynamic plan titles over 30 characters and non-https redirect URLs, so checkout titles are cut to fit and a localhost origin cannot start a task checkout.
-- Require explicit standard_97_usd_monthly consent for account-tagged Client Pro. Reject legacy or promotional requests. Keep discounted checkout paused until Whop guarantees all advertised recurring prices.
+- Account-tagged Client Pro requires explicit standard_97_usd_monthly or ffo49_hosted_49_three_then_97 consent; validate the live coupon before returning a promotional link. The owner permits removable hosted codes with a full-price warning, so failed server validation still refuses and expiry never silently falls back.
 - send-push accepts push endpoints only on the browser vendors' hosts (isPushEndpoint mirrors is_push_endpoint()); it reads the notification row itself, so callers pass only source + id and message text is never taken from the request.
 - reminder-sweep is called only by the managed hourly schedule (authenticateCronRequest) ; it creates due reminders and drafts, renews old payout country answers (read-only) and sends nothing itself.
 
