@@ -1,3 +1,4 @@
+import { checkoutFailure } from '../_shared/whop-checkout-error.ts'
 import { liveRecordError, moneyStartError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
@@ -49,7 +50,7 @@ Deno.serve(async (req) => {
     }
     const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', ...(apiVersion ? { 'Api-Version-Date': apiVersion } : {}) }, body: JSON.stringify(payload) })
     const text = await res.text()
-    if (!res.ok) { console.error(`Whop checkout [${res.status}]`); return json({ error: 'Could not start checkout.' }, 502) }
+    if (!res.ok) { const failure = checkoutFailure(res.status, text, 'Could not start checkout.'); console.error(failure.log); return json({ error: failure.message }, 502) }
     const data = JSON.parse(text)
     if (!data.purchase_url) return json({ error: 'Could not start checkout.' }, 502)
     return json({ purchase_url: data.purchase_url, url: data.purchase_url, amount: total })

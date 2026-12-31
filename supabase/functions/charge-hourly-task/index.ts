@@ -1,3 +1,4 @@
+import { checkoutFailure } from '../_shared/whop-checkout-error.ts'
 import { liveRecordError, moneyStartError } from '../_shared/whop-live.ts'
 import { sessionAccessError } from '../_shared/session-access.ts'
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
@@ -74,8 +75,9 @@ Deno.serve(async (req) => {
     if (s.user_id && s.user_id !== userId) return json({ state: 'client_action' })
     const res = await fetch(`${WHOP_API_BASE}/checkout_configurations`, { method: 'POST', headers: { ...headers, 'Idempotency-Key': `hourly-checkout-${paymentId ?? taskId}` },
       body: JSON.stringify({ account_id: companyId, mode: 'payment', variant, metadata, redirect_url: `${allowedOrigin(parsed.data.app_origin)}/dashboard?task=${s.task_id ?? taskId}&panel=hours` }) })
-    const data = res.ok ? await res.json() : null
-    if (!data?.purchase_url) { console.error(`Whop hourly checkout [${res.status}]`); return json({ error: 'Could not start the payment.' }, 502) }
+    if (!res.ok) { const failure = checkoutFailure(res.status, await res.text(), 'Could not start the payment.'); console.error(failure.log); return json({ error: failure.message }, 502) }
+    const data = await res.json()
+    if (!data?.purchase_url) return json({ error: 'Could not start the payment.' }, 502)
     return json({ state: 'checkout', url: data.purchase_url })
   } catch (e) {
     console.error(e instanceof Error ? e.message : 'hourly charge failed')

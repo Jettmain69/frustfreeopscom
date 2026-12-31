@@ -18,3 +18,4 @@
 - Pro membership changes go through proMembershipChange (_shared/pro-membership.ts): only the linked membership can end Pro, and a second live one is queued for staff instead of replacing it.
 - The database no longer grants new public functions to anon/authenticated by default (0196): revoke from PUBLIC and grant explicitly in the migration that creates one.
 - withdraw-funds reads the saved bank's own Whop limits (payoutAmountError) before reserving anything: Whop's bank minimums are mostly $10, above the platform's, and a payout refused after the transfer would strand the money in the worker's Whop balance.
+- Whop checkouts with an inline `variant` need plan:create, access_pass:create and access_pass:update on WHOP_API_KEY as well as checkout_configuration:create; without them only existing-variant (Pro) checkouts work and task payments return 403. Checkout failures go through checkoutFailure, which logs only Whop's error type and message.

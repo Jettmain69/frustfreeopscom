@@ -39,3 +39,9 @@
 - [x] Add secure, read-only account-link access without changing payout actions.
 - [x] Add Manage Whop account to Worker Wallet and Payout details.
 - [x] Deploy the updated link service; 87 regression tests, independent review, compilation and isolated desktop/mobile button checks passed; signed-out management returns 401. Real signed-in Wallet and Whop account editing remain unverified because the temporary session has no trackable device; no real account link or money action was requested.
+
+## Task payment refused by Whop (31 Dec 2026)
+
+- [x] Find the cause: the live billing key lacks Create plans, Create products and Update products, so every task payment returns 403 (Pro checkout uses an existing plan and is unaffected). Confirmed with a repeat of the same request; no money moved.
+- [x] Record Whop's reason in the logs and show the real reason on screen.
+- Owner turns on the three permissions on the billing key in Whop; then re-check the key and a $14.30 checkout before he pays.
