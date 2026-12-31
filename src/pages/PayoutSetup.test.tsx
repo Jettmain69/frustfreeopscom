@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
@@ -12,7 +13,7 @@ const screen = (over: object) => {
     identity_verification_status: 'verified', payout_eligibility_status: 'eligible', payout_eligibility_reasons: [], payout_eligibility_checked_at: new Date().toISOString(),
     payout_method_status: null, payout_account_state: 'unknown', wallet_balance: 0, ...over };
   const value = { user: { id: 'w', email: 'w@example.test' }, profile, role: 'worker', roles: ['worker'], teamRole: null, viewOnly: false, loading: false, refreshProfile: async () => {}, switchRole: async () => {} };
-  return renderToStaticMarkup(<AuthContext.Provider value={value as never}><MemoryRouter><PayoutSetup /></MemoryRouter></AuthContext.Provider>);
+  return renderToStaticMarkup(<AuthContext.Provider value={value as never}><QueryClientProvider client={new QueryClient()}><MemoryRouter><PayoutSetup /></MemoryRouter></QueryClientProvider></AuthContext.Provider>);
 };
 
 it.each(['unknown', 'checking'])('an old test approval still offers live verification (%s)', state => {

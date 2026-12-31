@@ -1,3 +1,4 @@
+import { Visit } from "./growth/Visit";
 import { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -48,6 +49,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
+          <Visit />
           <ErrorBoundary>
           <Suspense fallback={<div className="min-h-screen bg-dark-base" />}>
             <Routes>

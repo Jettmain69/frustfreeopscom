@@ -18,7 +18,7 @@ export function teamCan(role: TeamRole | null, operation: string) {
 }
 export function adminSectionAllowed(role: TeamRole | null, section: string) {
   const operations: Record<string, string> = {
-    users: 'directory', reports: 'reports', activity: 'activity', revenue: 'finance',
+    growth: 'directory', users: 'directory', reports: 'reports', activity: 'activity', revenue: 'finance',
     tasks: 'tasks', payouts: 'payouts', support: 'support_read', waitlist: 'waitlist',
     disputes: 'disputes', founding: 'founding',
   };

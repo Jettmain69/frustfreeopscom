@@ -94,8 +94,10 @@ function AdminTasks({ mode, refresh, onResolved }: { mode: 'disputed' | 'resolve
   </div>;
 }
 
+import Growth from '@/growth/Growth';
 const SECTIONS = [
   { id: 'team', label: 'Team Management', icon: Users },
+  { id: 'growth', label: 'Growth & Operations', icon: ListChecks },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'founding', label: 'Founding Members', icon: Award },
   { id: 'disputes', label: 'Disputes', icon: Scale },
@@ -149,6 +151,7 @@ export default function Admin() {
   const unverified = data?.unverified_workers;
 
   const content: Record<(typeof SECTIONS)[number]['id'], ReactNode> = {
+    growth: <Growth key={user.id} />,
     team: <TeamManagement />,
     users: <Views views={[
       { id: 'all', label: 'All users', content: <AdminUsers currentUserId={user.id} /> },
