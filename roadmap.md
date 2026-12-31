@@ -53,3 +53,8 @@
 - [x] Checkout handlers now show and record Whop's real reason instead of "Checkout is not available right now."
 - [ ] Owner deletes the leftover check product "Task: verification" ($14.30, one-time, visible) from the Whop dashboard; the app key is not allowed to delete or hide products.
 - [ ] Owner pays for only one of the two awaiting_payment copies of the $13.00 task (both still open), then tells us so the records can be checked.
+
+## Worker withdrawal availability (31 Dec 2026)
+
+- [x] Show verified Whop settlement dates next to the balance and in withdrawal messages, with no money movement.
+- [x] 51 targeted tests and lint passed, independent review clean; deployed withdraw-funds; signed-out availability refused (401), simulated desktop/mobile date notice checked. Real signed-in Wallet is unverified because the temporary session has no trackable device.

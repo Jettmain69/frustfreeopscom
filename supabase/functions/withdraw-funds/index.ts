@@ -8,9 +8,9 @@ import { WHOP_MODE } from '../_shared/whop-env.ts'
 import { whop, whopKey } from '../_shared/whop-payouts.ts'
 import { MIN_WITHDRAWAL, payoutAmountError, payoutStore, sendWithdrawal, whopProvider, type Withdrawal } from '../_shared/payout-flow.ts'
 import { accountOwnershipError, workerAccountError } from '../_shared/whop-clearance.ts'
-import { workerFundingError } from '../_shared/worker-funding.ts'
+import { workerFundingAvailability, workerFundingError } from '../_shared/worker-funding.ts'
 
-const Body = z.object({ amount: z.number().min(MIN_WITHDRAWAL).max(1_000_000).multipleOf(0.01), app_origin: z.string().url().optional() })
+const Body = z.object({ action: z.enum(['withdraw', 'availability']).default('withdraw'), amount: z.number().min(MIN_WITHDRAWAL).max(1_000_000).multipleOf(0.01).optional(), app_origin: z.string().url().optional() }).refine(b => b.action === 'availability' || b.amount !== undefined)
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 const ALLOWED = ['https://frustfreeops.com', 'https://www.frustfreeops.com', 'https://frustfreeopscom.lovable.app']
 
@@ -30,12 +30,12 @@ Deno.serve(async (req) => {
   const { amount, app_origin } = parsed.data
   const userId = claims.claims.sub as string
   const safety = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-  const locked = await moneyStartError(safety, userId, amount); if (locked) return json({ error: locked }, 503);
+  if (parsed.data.action === 'withdraw') { const locked = await moneyStartError(safety, userId, amount!); if (locked) return json({ error: locked }, 503); }
   const key = whopKey(), companyId = Deno.env.get('WHOP_COMPANY_ID')
   if (!key || !companyId) return json({ error: 'Withdrawals are not configured yet.' }, 503)
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
 
-  const { data: profile, error: profileError } = await admin.from('profiles').select('whop_account_id, whop_account_environment,whop_live_account_confirmed').eq('user_id', userId).maybeSingle()
+  const { data: profile, error: profileError } = await admin.from('profiles').select('wallet_balance,whop_account_id, whop_account_environment,whop_live_account_confirmed').eq('user_id', userId).maybeSingle()
   if (profileError) return json({ error: 'Your payout details could not be read. Please try again.' }, 500)
   const accountId = profile?.whop_account_environment === WHOP_MODE && profile.whop_live_account_confirmed ? profile.whop_account_id : null
   if (!accountId) return json({ error: 'Complete payout verification before withdrawing.' }, 400)
@@ -46,8 +46,10 @@ Deno.serve(async (req) => {
     if (accountError) return json({ error: accountError }, 409);
     const billingKey = Deno.env.get('WHOP_API_KEY');
     if (!billingKey) return json({ error: 'Live funding checks are not configured.' }, 503);
-    const fundingError = await workerFundingError(admin, userId, companyId, amount, id => whop(`/payments/${encodeURIComponent(id)}`, billingKey), () => whop(`/accounts/${encodeURIComponent(companyId)}`, key));
-    if (fundingError) return json({ error: fundingError }, 409);
+    // Availability is an authenticated, read-only check: no account links, reservations or transfers.
+    const funding = await workerFundingAvailability(admin, userId, companyId, parsed.data.action === 'availability' ? Number(profile.wallet_balance) : amount!, id => whop(`/payments/${encodeURIComponent(id)}`, billingKey), () => whop(`/accounts/${encodeURIComponent(companyId)}`, key));
+    if (parsed.data.action === 'availability') return json(funding);
+    if (funding.message) return json({ error: funding.message, available_at: funding.available_at }, 409);
     // 1. A bank account / payout method must be linked on Whop first.
     const method = await readPayoutDestination(path => whop(path, key), accountId)
     if (!method) {
