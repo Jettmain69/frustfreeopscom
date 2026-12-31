@@ -1,3 +1,4 @@
+import { QUICK_REFRESH_MS } from "@/lib/refresh";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Heart, LoaderCircle, ShieldCheck, Star } from "lucide-react";
@@ -14,7 +15,7 @@ export type DirectoryWorker = { user_id: string; name: string; rating_avg: numbe
 export const useWorkerDirectory = (sort: "rating" | "completed" = "rating", enabled = true) => useQuery({
   queryKey: ["worker-directory", sort], enabled,
   queryFn: async () => { const { data, error } = await supabase.rpc("worker_directory", { _sort: sort }); if (error) throw error; return data as unknown as DirectoryWorker[]; },
-  refetchInterval: 60_000,
+  refetchInterval: QUICK_REFRESH_MS,
 });
 
 export function PresenceDot({ lastSeen }: { lastSeen: string | null }) {

@@ -15,12 +15,12 @@ import {hourlyState,claimState,hourlyExtraBudget,type HourlyView,type HourlyComp
 import {deadlineToIso,toDeadlineInput} from '@/lib/tasks';
 import {money} from '@/lib/currency';
 import {marketplaceFee} from '@/lib/wallet';
-import {FALLBACK_REFRESH_MS} from '@/lib/refresh';
+import {FALLBACK_REFRESH_MS,QUICK_REFRESH_MS} from '@/lib/refresh';
 import {openTaskFile,UPLOAD_TOO_BIG,uploadTooBig} from '@/lib/task-files';
 import {toast} from '@/hooks/use-toast';
 import {startHourlyCharge} from '@/lib/checkout';
 const date=(v:string|null)=>v?new Date(v).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Not agreed';
-export function useHourlyView(taskId:string|null){return useQuery({queryKey:['hourly-workspace',taskId],enabled:!!taskId,refetchInterval:FALLBACK_REFRESH_MS,queryFn:async()=>{const {data,error}=await supabase.rpc('hourly_view',{_task:taskId!});if(error)throw error;return data as unknown as HourlyView;}});}
+export function useHourlyView(taskId:string|null){return useQuery({queryKey:['hourly-workspace',taskId],enabled:!!taskId,refetchInterval:QUICK_REFRESH_MS,queryFn:async()=>{const {data,error}=await supabase.rpc('hourly_view',{_task:taskId!});if(error)throw error;return data as unknown as HourlyView;}});}
 /** Shared server-backed control centre for the original worker, client and staff. */
 export function HourlyWorkspace({taskId,compact=false,admin=false,onChanged}:{taskId:string;compact?:boolean;admin?:boolean;onChanged?:()=>void}){
  const {user}=useAuth();const q=useHourlyView(taskId);const qc=useQueryClient();const v=q.data;const [tick,setTick]=useState(Date.now());const [action,setAction]=useState('');const [reason,setReason]=useState('');const [extra,setExtra]=useState('');const [deadline,setDeadline]=useState('');const [hours,setHours]=useState('');const [summary,setSummary]=useState('');const [evidence,setEvidence]=useState('');const [url,setUrl]=useState('');const [difference,setDifference]=useState('');const [file,setFile]=useState<File|null>(null);const [contested,setContested]=useState('');const [award,setAward]=useState('');const [response,setResponse]=useState('');const [reRate,setReRate]=useState('');const [reHours,setReHours]=useState('');const [scope,setScope]=useState('');const [approveIncrease,setApproveIncrease]=useState(false);const [error,setError]=useState('');const [selectedFiles,setSelectedFiles]=useState<string[]>([]);

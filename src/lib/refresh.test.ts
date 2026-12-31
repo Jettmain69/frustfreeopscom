@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APP_WIDE_REFRESH_MS, FALLBACK_REFRESH_MS, REMINDER_SYNC_MS, SHARED_RING_SPREAD_MS, reminderSyncDue, ringDelay } from "./refresh";
+import { APP_WIDE_REFRESH_MS, FALLBACK_REFRESH_MS, LIVE_CATCH_UP_MS, PRESENCE_TOUCH_MS, QUICK_REFRESH_MS, REMINDER_SYNC_MS, SHARED_RING_SPREAD_MS, reminderSyncDue, ringDelay } from "./refresh";
 import { ACTIVE_NOW_MINUTES } from "./presence";
 
 describe("background refresh pacing", () => {
@@ -17,8 +17,13 @@ describe("background refresh pacing", () => {
   });
 
   it("keeps a member with the app open shown as active", () => {
-    // last active is refreshed on the app-wide timer; it must tick at least twice inside the "Active now" window.
-    expect(APP_WIDE_REFRESH_MS * 2).toBeLessThanOrEqual(ACTIVE_NOW_MINUTES * 60_000);
-    expect(FALLBACK_REFRESH_MS).toBeGreaterThanOrEqual(60_000);
+    // last active has its own timer; it must tick at least twice inside the "Active now" window.
+    expect(PRESENCE_TOUCH_MS * 2).toBeLessThanOrEqual(ACTIVE_NOW_MINUTES * 60_000);
+  });
+
+  it("keeps the workers' Home board on a one-minute check while the idle safety nets are slow", () => {
+    expect(QUICK_REFRESH_MS).toBe(60_000);
+    expect(LIVE_CATCH_UP_MS).toBe(60_000);
+    expect(Math.min(FALLBACK_REFRESH_MS, APP_WIDE_REFRESH_MS)).toBeGreaterThanOrEqual(5 * 60_000);
   });
 });

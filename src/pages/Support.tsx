@@ -1,3 +1,4 @@
+import { QUICK_REFRESH_MS } from "@/lib/refresh";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,7 +38,7 @@ const Support = () => {
   const { data: tickets, isLoading, error: loadError } = useQuery({
     queryKey: ["support-tickets", user?.id],
     enabled: !!user,
-    refetchInterval: 60_000,
+    refetchInterval: QUICK_REFRESH_MS,
     queryFn: async () => {
       const { data, error } = await supabase.from("support_tickets")
         .select("id,ticket_code,subject,category,description,attachment_path,status,created_at,support_ticket_replies(id,author_name,body,created_at)")

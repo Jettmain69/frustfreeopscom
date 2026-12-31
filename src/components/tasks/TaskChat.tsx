@@ -1,4 +1,4 @@
-import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
+import { QUICK_REFRESH_MS } from "@/lib/refresh";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveReload } from "@/hooks/use-live-updates";
 import type { FormEvent } from 'react';
@@ -74,7 +74,7 @@ export function TaskChat({ taskId, canSend, negotiationId, canAttach = false }: 
     visibleThread.current = true;
     marked.current.clear();
     void load();
-    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, FALLBACK_REFRESH_MS);
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void load(); }, QUICK_REFRESH_MS);
     return () => { generation.current = activeGeneration + 1; visibleThread.current = false; window.clearInterval(timer); };
   }, [load]);
   useLiveReload(() => void load());

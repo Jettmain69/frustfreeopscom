@@ -22,7 +22,8 @@ import { isClientTool, toolNames, type TaskConfiguration } from "@/lib/client-to
 import { TaskPublicPlan } from "@/components/milestones/TaskPublicPlan";
 import { PostExpiryCountdown } from "@/components/tasks/PostExpiryCountdown";
 import { postExpiresAt, isUnreadOverdueTask } from "@/lib/tasks";
-import { LIVE_EVENT } from "@/hooks/use-live-updates";
+import { LIVE_EVENT, eventRings } from "@/hooks/use-live-updates";
+import { ringsTouchBoard, ringsTouchChat, ringsTouchOwnWork } from "@/lib/live-rings";
 import { PostPlanReview } from "@/components/milestones/PostPlanReview";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ProTag } from "@/components/ProTag";
@@ -422,14 +423,22 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
 
   useEffect(() => {
     if (!user || !role) return;
-    const refreshLive = () => {
+    const loadFeed = () => void supabase.rpc('worker_task_feed').then(({ data, error }) => { if (!error) { const feed = data as unknown as WorkerFeed; setTasks(feed.tasks); setHiddenHighValueCount(feed.hidden_high_value_count); setPlanConfig(feed.config); } });
+    const refreshLive = (event?: Event) => {
       if (document.visibilityState !== 'visible') return;
+      const rings = eventRings(event);
+      if (!ringsTouchOwnWork(rings)) {
+        // Someone else's post or a chat message leaves this member's own projects as they are.
+        if (role === 'worker' && ringsTouchBoard(rings)) loadFeed();
+        if (ringsTouchChat(rings)) void loadNegotiations();
+        return;
+      }
       void loadNegotiations();
       if (role === 'client') {
         void supabase.from('tasks').select('*').eq('client_id', user.id).order('created_at', { ascending: false }).then(async ({ data, error }) => { if (error) return; setTasks(data ?? []); await loadSubmissions(data ?? []); });
         void supabase.rpc('client_plan_usage').then(({ data, error }) => { if (!error) setClientUsage(data as unknown as ClientUsage); });
       } else {
-        void supabase.rpc('worker_task_feed').then(({ data, error }) => { if (!error) { const feed = data as unknown as WorkerFeed; setTasks(feed.tasks); setHiddenHighValueCount(feed.hidden_high_value_count); setPlanConfig(feed.config); } });
+        loadFeed();
       }
       if (role === 'worker') {
         void workerTaskQuery('completed').then(({ data, error }) => { if (!error) setMyApproved(data ?? []); });
@@ -438,7 +447,7 @@ const Dashboard = ({ toolsOnly = false }: { toolsOnly?: boolean }) => {
       }
     };
     // Live rings bring changes at once; the timer is only the safety net, and coming back to the tab catches up on rings missed while hidden.
-    const timer = window.setInterval(refreshLive, FALLBACK_REFRESH_MS);
+    const timer = window.setInterval(() => refreshLive(), FALLBACK_REFRESH_MS);
     window.addEventListener(LIVE_EVENT, refreshLive);
     document.addEventListener('visibilitychange', refreshLive);
     return () => { window.clearInterval(timer); window.removeEventListener(LIVE_EVENT, refreshLive); document.removeEventListener('visibilitychange', refreshLive); };

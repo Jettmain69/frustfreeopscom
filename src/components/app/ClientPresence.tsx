@@ -1,3 +1,4 @@
+import { QUICK_REFRESH_MS } from "@/lib/refresh";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PresenceDot } from "@/components/app/WorkerCard";
@@ -8,7 +9,7 @@ export type ClientPresenceRow = { task_id: string; client_name: string; last_see
 export const useClientPresence = (taskIds: string[]) => {
   const ids = [...taskIds].sort();
   return useQuery({
-    queryKey: ["client-presence", ids.join(",")], enabled: ids.length > 0, refetchInterval: 60_000,
+    queryKey: ["client-presence", ids.join(",")], enabled: ids.length > 0, refetchInterval: QUICK_REFRESH_MS,
     queryFn: async () => {
       const { data, error } = await supabase.rpc("task_client_presence", { _task_ids: ids });
       if (error) throw error;

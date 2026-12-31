@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
@@ -20,7 +21,7 @@ export function useDashtaskNew(): number {
   const { data } = useQuery({
     queryKey: ["open-task-board", true],
     enabled: Boolean(user) && (role !== "client" || Boolean(teamRole)),
-    refetchInterval: 60_000,
+    refetchInterval: FALLBACK_REFRESH_MS,
     queryFn: async () => { const { data, error } = await supabase.rpc("open_task_board", { _fast: true }); if (error) throw error; return data as unknown as { created_at: string }[]; },
   });
   const [seenAt, setSeenAt] = useState<string | null>(null);

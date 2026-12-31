@@ -89,3 +89,10 @@
 - [x] Add Contact, Terms and Instagram to the footer while retaining Privacy Policy; Terms opens the existing live page.
 - [x] Use “personalized” throughout homepage content, including the homepage membership card, without changing other app screens.
 - [x] Desktop and mobile browser checks and changed-file lint passed; Privacy and Terms page content was not changed.
+
+## Lighter background checks (31 Dec 2026)
+
+- [x] Live signals carry the kind of change, so a screen reloads only what it affects; hidden tabs wait and catch up once; idle safety-net timers slowed from 1-2 to 5 minutes, with one-minute checks while the live connection is down.
+- [x] Workers' Home board keeps its one-minute check and live updates; simulated Home check showed posted, edited and removed tasks in 3-8 seconds without a refresh.
+- [x] Unread chat counts read only the member's own conversations; payout rechecks no longer repeat on every tab switch. Server payout rules unchanged.
+- [x] Independent review clean. Real signed-in Home not checked: the app refuses the temporary test login as an untracked device.

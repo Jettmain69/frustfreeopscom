@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { useLiveReload } from "@/hooks/use-live-updates";
 import { supabase } from "@/integrations/supabase/client";
 import { activityForRole, type DashboardRole } from "@/lib/dashboard-activity";
 import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
@@ -18,7 +17,6 @@ export function useProjectAgreements(userId?: string, role?: DashboardRole | nul
       return activityForRole(data, userId, role);
     },
   });
-  useLiveReload(() => { if (userId && role) void query.refetch(); });
   const mine = (a: NonNullable<typeof query.data>[number]) => role === "client" ? a.client_agreed_at : a.worker_agreed_at;
   const items = query.data ?? [];
   return { items, mine, load: query.refetch, pending: items.find(a => !mine(a)) };

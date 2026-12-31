@@ -1429,6 +1429,13 @@
       "when": 1798690358915,
       "tag": "0203_prelaunch_test_history_reset",
       "breakpoints": true
+    },
+    {
+      "idx": 204,
+      "version": "7",
+      "when": 1798722188276,
+      "tag": "0204_lighter_live_updates",
+      "breakpoints": true
     }
   ]
 }

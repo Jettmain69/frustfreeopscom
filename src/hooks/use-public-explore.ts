@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { PublicExplore, PublicJourney } from "@/lib/connecting/public";
-import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
+import { QUICK_REFRESH_MS } from "@/lib/refresh";
 
 /** Only a data-free doorbell is public; all refreshed data still comes from public_explore. */
 export function subscribePublicExplore(queryClient: QueryClient) {
@@ -31,7 +31,7 @@ export function usePublicExplore() {
   return useQuery({
     queryKey: ["public-explore"], staleTime: 60_000,
     refetchOnWindowFocus: true,
-    refetchInterval: () => document.visibilityState === "visible" ? FALLBACK_REFRESH_MS : false,
+    refetchInterval: () => document.visibilityState === "visible" ? QUICK_REFRESH_MS : false,
     queryFn: async () => { const { data, error } = await supabase.rpc("public_explore"); if (error) throw error; return data as unknown as PublicExplore; },
   });
 }

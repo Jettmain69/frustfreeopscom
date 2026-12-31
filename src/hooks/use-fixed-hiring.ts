@@ -1,8 +1,7 @@
-import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
+import { QUICK_REFRESH_MS } from "@/lib/refresh";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/auth-context";
 import { fixedHiringRpc } from "@/lib/fixed-hiring-rpc";
-import { useLiveReload } from "@/hooks/use-live-updates";
 import type { BoardHiring, Project } from "@/lib/fixed-hiring";
 
 export function useBoardHiring(ids: string[]) {
@@ -15,7 +14,7 @@ export function useBoardHiring(ids: string[]) {
       if (error) throw error;
       return data as unknown as Record<string, BoardHiring>;
     },
-    refetchInterval: FALLBACK_REFRESH_MS,
+    refetchInterval: QUICK_REFRESH_MS,
   });
 }
 
@@ -30,8 +29,7 @@ export function useMyProjects() {
       if (error) throw error;
       return data as unknown as Record<string, Project>;
     },
-    refetchInterval: FALLBACK_REFRESH_MS,
+    refetchInterval: QUICK_REFRESH_MS,
   });
-  useLiveReload(() => { if (user) void query.refetch(); });
   return query;
 }

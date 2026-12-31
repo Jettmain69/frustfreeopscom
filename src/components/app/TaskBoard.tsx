@@ -1,3 +1,4 @@
+import { QUICK_REFRESH_MS } from "@/lib/refresh";
 import { requiresSelection } from "@/lib/fixed-hiring";
 import { ApplyAtPrice, HiringBadges } from "@/components/tasks/FixedHiring";
 import { useBoardHiring } from "@/hooks/use-fixed-hiring";
@@ -55,7 +56,7 @@ export function TaskBoard({ fast }: { fast?: boolean }) {
       if (error) throw error;
       return data as unknown as BoardTask[];
     },
-    refetchInterval: 60_000,
+    refetchInterval: QUICK_REFRESH_MS,
   });
   const [params, setParams] = useSearchParams();
   const [confirming, setConfirming] = useState<BoardTask | null>(null);

@@ -1,3 +1,4 @@
+import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
@@ -9,7 +10,7 @@ export const quoteCenterKey = (userId?: string) => ["quote-center", userId];
 export function useQuoteCenter() {
   const { user, profile, role } = useAuth();
   return useQuery({
-    queryKey: [...quoteCenterKey(user?.id), role, profile?.plan], enabled: Boolean(user) && canUseQuotations(profile?.plan, role), refetchInterval: 60_000,
+    queryKey: [...quoteCenterKey(user?.id), role, profile?.plan], enabled: Boolean(user) && canUseQuotations(profile?.plan, role), refetchInterval: FALLBACK_REFRESH_MS,
     queryFn: async () => { const { data, error } = await supabase.rpc("quote_center"); if (error) throw error; return (data ?? []) as unknown as QuoteRequest[]; },
   });
 }

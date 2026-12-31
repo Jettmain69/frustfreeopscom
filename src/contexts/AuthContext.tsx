@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { isRestricted, profileEligibility } from "@/lib/payout-country";
-import { whopPayoutSetup, workerPayoutVerified } from "@/lib/payouts";
-import { ACCOUNT_REFRESH_MS, APP_WIDE_REFRESH_MS, FALLBACK_REFRESH_MS } from "@/lib/refresh";
+import { whopPayoutSetup, workerPayoutSetupComplete } from "@/lib/payouts";
+import { ACCOUNT_REFRESH_MS, LIVE_CATCH_UP_MS, PAYOUT_CLEARANCE_MS, PRESENCE_TOUCH_MS } from "@/lib/refresh";
 import { needsSecondStep } from "@/lib/two-factor";
 import { TwoFactorChallenge } from "@/components/app/TwoFactorChallenge";
 import { AccessRevoked } from "@/components/app/AccessRevoked";
@@ -13,7 +13,8 @@ import { AccountDeactivated } from "@/components/app/AccountDeactivated";
 import { TermsGate, WelcomeDialog } from "@/components/app/TermsGate";
 import { needsTermsAcceptance } from "@/lib/terms";
 import { Navigate, useLocation } from "react-router-dom";
-import { LIVE_EVENT } from "@/hooks/use-live-updates";
+import { LIVE_EVENT, eventRings } from "@/hooks/use-live-updates";
+import { ringsTouchAccount } from "@/lib/live-rings";
 import { teamPathAllowed } from "@/lib/team-access";
 import { AuthContext } from "./auth-context";
 import type { AppRole, Profile, TeamRole } from "./auth-context";
@@ -94,7 +95,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (!user || user.app_metadata.account_kind === "employee") return;
     const touch = () => { if (document.visibilityState === "visible") void supabase.rpc("touch_last_seen").then(() => undefined); };
     touch();
-    const timer = window.setInterval(touch, APP_WIDE_REFRESH_MS);
+    const timer = window.setInterval(touch, PRESENCE_TOUCH_MS);
     document.addEventListener("visibilitychange", touch);
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", touch); };
   }, [user]);
@@ -114,16 +115,24 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (error) { invalidate(); return; }
     const confirmed = role === "worker" && data?.payout_account_state === "active" && navigator.onLine &&
       document.visibilityState === "visible" && (await supabase.rpc("worker_payout_verified", { _user_id: user.id })).data === true;
-    if (request === reads.current) setProfile(data && { ...data, paid_work_confirmed_until: confirmed ? started + FALLBACK_REFRESH_MS : 0 });
+    if (request === reads.current) setProfile(data && { ...data, paid_work_confirmed_until: confirmed ? started + PAYOUT_CLEARANCE_MS : 0 });
   }, [user, role, invalidate]);
 
   // Private restriction rings and visibility changes invalidate the display before rechecking.
   useEffect(() => {
     if (!user) return;
     let mounted = true;
-    const sync = () => {
+    let returnedAt = 0;
+    const sync = (event: Event) => {
+      if (!ringsTouchAccount(eventRings(event))) return;
+      const visible = document.visibilityState === "visible";
+      // Coming back to the app fires several of these events together; one recheck answers them all.
+      if (["focus", "pageshow", "visibilitychange"].includes(event.type)) {
+        if (visible && Date.now() - returnedAt < 1_000) return;
+        returnedAt = visible ? Date.now() : 0;
+      }
       invalidate();
-      if (!navigator.onLine || document.visibilityState !== "visible") return;
+      if (!navigator.onLine || !visible) return;
       void refreshProfile().catch(invalidate);
       void supabase.rpc("current_team_role").then(({ data, error }) => {
         if (mounted) setTeamRole(error ? null : data);
@@ -134,7 +143,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     document.addEventListener("visibilitychange", sync);
     const timer = window.setInterval(() => {
       if (navigator.onLine && document.visibilityState === "visible") void refreshProfile().catch(invalidate);
-    }, role === "worker" ? FALLBACK_REFRESH_MS / 2 : ACCOUNT_REFRESH_MS);
+    }, role === "worker" ? PAYOUT_CLEARANCE_MS / 2 : ACCOUNT_REFRESH_MS);
     return () => {
       mounted = false;
       cancelReads();
@@ -153,7 +162,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // A database refresh must never start another provider check through a render loop.
   const settled = useRef(false);
-  useEffect(() => { settled.current = workerPayoutVerified(profile) || isRestricted(profileEligibility(profile)); }, [profile]);
+  useEffect(() => { settled.current = (profile?.payout_account_state !== "checking" && workerPayoutSetupComplete(profile)) || isRestricted(profileEligibility(profile)); }, [profile]);
   const deleted = profile?.payout_account_state === "deleted";
   useEffect(() => {
     if (role !== "worker" || !user?.email || !profile?.whop_account_id || deleted) return;
@@ -167,16 +176,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       invalidate();
       try {
         const result = await whopPayoutSetup(user.id, user.email ?? "", "status");
-        next = started + (result.verified || isRestricted(result.eligibility) ? ACCOUNT_REFRESH_MS - FALLBACK_REFRESH_MS : FALLBACK_REFRESH_MS);
+        next = started + (result.verified || isRestricted(result.eligibility) ? ACCOUNT_REFRESH_MS - LIVE_CATCH_UP_MS : LIVE_CATCH_UP_MS);
       } catch { next = 0; }
       finally {
         if (active) await refreshProfile().catch(invalidate);
         inFlight = false;
       }
     };
-    const resume = () => void sync();
-    resume();
-    const timer = window.setInterval(() => void sync(false), FALLBACK_REFRESH_MS);
+    void sync();
+    // Switching back to the app does not repeat a check that is still current; Whop's own changes arrive as live rings.
+    const resume = () => void sync(false);
+    const timer = window.setInterval(resume, LIVE_CATCH_UP_MS);
     window.addEventListener("focus", resume);
     window.addEventListener("online", resume);
     document.addEventListener("visibilitychange", resume);
