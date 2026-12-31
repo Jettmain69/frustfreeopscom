@@ -58,3 +58,9 @@
 
 - [x] Show verified Whop settlement dates next to the balance and in withdrawal messages, with no money movement.
 - [x] 51 targeted tests and lint passed, independent review clean; deployed withdraw-funds; signed-out availability refused (401), simulated desktop/mobile date notice checked. Real signed-in Wallet is unverified because the temporary session has no trackable device.
+
+## Dhruva team-only account (31 Dec 2026)
+
+- [x] Delete only dhruvanaik27@gmail.com and its removed employee entry on the owner’s approval; verified zero Auth identities, profiles, marketplace roles, employee records and sessions. Other worker account still holds $11.70. Protected audit and legacy recovery records retained.
+- Owner re-adds Dhruva through Add Employee as Admin using Pending · Send invitation email, not Link existing marketplace account.
+- Old private avatar file remains in storage; file-deletion tooling is not available in this session.
