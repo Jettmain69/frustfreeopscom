@@ -1,5 +1,12 @@
 # Current work — Final production execution (30 Dec 2026)
 
+## Homepage video placement (1 Jan 2027)
+
+- [x] Move the video directly below the hero, retaining the globe, headline and free signup buttons; add a quiet overview link.
+- [x] Add clear play and duration labels over the existing branded poster; keep muted, user-started playback and download restrictions.
+- [x] Add the process caption and repeat both free signup buttons under the video.
+- [x] Desktop (1280px) and mobile (390px) browser checks passed: direct placement, poster and caption, signup links, no overflow, muted playback and sound controls; compilation passed.
+
 - [x] Read the final launch instruction; confirm merged checkout baseline and production migration/financial lock.
 - [x] Retrieve existing FFO Pro and FFO49 configuration read-only; preserve provider settings.
 - [x] Remove legacy test-secret exceptions from webhook settlement and subscription cancellation.

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { Play, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import explainerVideo from "@/assets/frustfreeops-how-it-works.mp4.asset.json";
 import explainerPoster from "@/assets/frustfreeops-how-it-works-poster.jpg.asset.json";
@@ -7,6 +7,21 @@ import explainerPoster from "@/assets/frustfreeops-how-it-works-poster.jpg.asset
 export const HowItWorksVideo = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [muted, setMuted] = useState(true);
+  const [started, setStarted] = useState(false);
+  const [playError, setPlayError] = useState(false);
+
+  const startVideo = async () => {
+    const video = videoRef.current;
+    if (!video) return;
+    setPlayError(false);
+    if (!video.getAttribute("src")) video.src = explainerVideo.url;
+    try {
+      await video.play();
+      setStarted(true);
+    } catch {
+      setPlayError(true);
+    }
+  };
 
   const toggleSound = () => {
     const video = videoRef.current;
@@ -16,7 +31,7 @@ export const HowItWorksVideo = () => {
   };
 
   return (
-    <div className="mx-auto mb-14 max-w-5xl">
+    <div className="mx-auto max-w-5xl">
       <div className="mb-4 text-center">
         <p className="text-sm font-semibold uppercase tracking-wide text-primary">Watch the 45-second overview</p>
         <p className="mt-2 text-sm text-muted-foreground">Sound is off by default. Use Unmute to hear the narration.</p>
@@ -25,14 +40,13 @@ export const HowItWorksVideo = () => {
         <video
           ref={videoRef}
           className="aspect-video w-full"
-          src={explainerVideo.url}
           poster={explainerPoster.url}
-          controls
+          controls={started}
           controlsList="nodownload noplaybackrate"
           disablePictureInPicture
           disableRemotePlayback
           playsInline
-          preload="metadata"
+          preload="none"
           muted={muted}
           onVolumeChange={event => setMuted(event.currentTarget.muted)}
           onContextMenu={event => event.preventDefault()}
@@ -41,6 +55,15 @@ export const HowItWorksVideo = () => {
         >
           Your browser does not support embedded video.
         </video>
+        {!started && <button
+          type="button"
+          onClick={startVideo}
+          aria-label="Play 45-second overview"
+          className="group absolute inset-0 flex flex-col items-center justify-center gap-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary"
+        >
+          <span className="flex h-16 w-16 items-center justify-center rounded-full border border-primary/50 bg-primary text-primary-foreground shadow-xl transition-transform group-hover:scale-105 sm:h-20 sm:w-20"><Play className="h-7 w-7 fill-current sm:h-8 sm:w-8" aria-hidden="true" /></span>
+          <span className="rounded-full border border-primary/25 bg-background/95 px-4 py-1.5 text-sm font-semibold text-foreground">45 seconds</span>
+        </button>}
         <Button
           type="button"
           size="sm"
@@ -54,6 +77,7 @@ export const HowItWorksVideo = () => {
           {muted ? "Unmute" : "Mute"}
         </Button>
       </div>
+      {playError && <p role="alert" className="mt-3 text-center text-sm text-muted-foreground">The video couldn’t start. Press play to try again.</p>}
     </div>
   );
 };

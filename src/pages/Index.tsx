@@ -84,11 +84,23 @@ const Index = () => {
             <Button asChild size="lg" variant="outline" className="px-4 text-sm xl:text-base"><Link to="/auth?mode=signup&role=worker" onClick={work}>Find Work — Join Free <Search className="h-4 w-4" /></Link></Button>
           </div>
           <p className="mt-3 text-sm text-muted-foreground">Free to join · No card required · Commission only</p>
+          <a href="#overview" className="mx-auto mt-4 inline-flex items-center gap-2 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:mx-0"><Play className="h-3.5 w-3.5" aria-hidden="true" />Watch 45s overview</a>
           {globeOn && <button type="button" className="group mx-auto mt-6 flex items-center gap-3 text-base font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:mx-0" onClick={sample}><span className="flex h-10 w-10 items-center justify-center rounded-full border border-foreground/70 transition-colors group-hover:border-primary group-hover:text-primary"><Play className="h-4 w-4 fill-current" aria-hidden="true" /></span>Watch a sample project</button>}
         </div>
         {globeOn && <div id="hero-globe" className="relative mx-auto w-full max-w-[42rem] sm:h-[30rem] lg:-mr-6 lg:h-[42rem] lg:max-w-none xl:-mr-10">
           <Suspense fallback={<div className="absolute inset-0 flex items-center justify-center"><div className="connect-orb" aria-hidden="true" /></div>}><HomeGlobe demo={demo} /></Suspense>
         </div>}
+      </div>
+    </section>
+    <section id="overview" aria-labelledby="overview-heading" className="scroll-mt-20 border-t border-border">
+      <div className="container px-6 py-12 sm:py-16">
+        <h2 id="overview-heading" className="mb-6 text-center text-2xl font-semibold sm:text-3xl">See how FrustFreeOps works.</h2>
+        <HowItWorksVideo />
+        <p className="mx-auto mt-6 max-w-3xl text-center text-sm leading-7 text-muted-foreground sm:text-base">Brief → Blueprint → Payment → Work → Approve → Withdrawals</p>
+        <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+          <Button asChild size="lg" className="px-6 text-base"><Link to="/auth?mode=signup&role=client" onClick={post}>Post a Task — It’s Free <ArrowRight className="h-4 w-4" /></Link></Button>
+          <Button asChild size="lg" variant="outline" className="px-6 text-base"><Link to="/auth?mode=signup&role=worker" onClick={work}>Find Work — Join Free <Search className="h-4 w-4" /></Link></Button>
+        </div>
       </div>
     </section>
     <section aria-labelledby="trust-heading" className="border-y border-border bg-muted/40">
@@ -101,7 +113,6 @@ const Index = () => {
     <section id="how-it-works" className="scroll-mt-16">
       <div className="container px-6 py-20">
         <h2 className="mb-12 text-center text-3xl font-semibold">One marketplace. Two ways to get moving.</h2>
-        <HowItWorksVideo />
         <div className="grid gap-12 md:grid-cols-2 md:gap-16">
           {[
             { id: "for-clients", label: "For clients", heading: "Get the Right Work Done.", intro: "Post your project, connect with skilled professionals, and receive quality deliverables.", steps: clientSteps, cta: "Post a Task", to: "/auth?mode=signup&role=client", go: post },
