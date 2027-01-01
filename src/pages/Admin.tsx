@@ -151,7 +151,7 @@ export default function Admin() {
   const unverified = data?.unverified_workers;
 
   const content: Record<(typeof SECTIONS)[number]['id'], ReactNode> = {
-    growth: <Growth key={user.id} />,
+    growth: <Growth key={[user.id,teamRole].join("-")} />,
     team: <TeamManagement />,
     users: <Views views={[
       { id: 'all', label: 'All users', content: <AdminUsers currentUserId={user.id} /> },

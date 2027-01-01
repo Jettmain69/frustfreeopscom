@@ -26,18 +26,16 @@ export interface Data {
   history: { action: string; item: string; at: string; snapshot: Fields; actor: string }[];
   staff: { name: string; id: string }[];
   people: Person[];
-  tasks: {
-    id: string;
-    posted: string;
-    completed: string;
-    cancelled: string;
-    status: string;
-    client: string;
-    responded: boolean;
-  }[];
+  leadStats: { qualified: number; due: number };
+  qualifications: [item: string, day: string][];
+  taskSummary: {
+    clients: [client: string, first: string, days: string[], firstCount: number][];
+    daily: [date: string, posts: number, noReply: number, done: number, cancelled: number][];
+    open: [id: string, client: string][];
+  };
   waiting: { id: string; client: string }[];
   tickets: { id: string; client: string; category: string }[];
-  visits: { visitor: string; seen: string; tags: Fields }[];
+  traffic: [linkedBrowser: string | null, source: string, campaign: string, days: string[], weight: number][];
   quotes: { at: string; worker: string }[];
   selected?: { at: string; worker: string }[];
   hires: { at: string; worker: string }[];
@@ -62,37 +60,63 @@ export const rate = (n: number, d: number) =>
   d > 0 && Number.isFinite(n) ? ((100 * n) / d).toFixed(1) + '%' : '—';
 const distinct = (ids: string[]) => new Set(ids).size;
 export function channel(s = '') {
-  return (
-    (
-      {
-        ig: 'Instagram',
-        instagram: 'Instagram',
-        linkedin: 'LinkedIn',
-        x: 'X',
-        twitter: 'X',
-        muse: 'Muse',
-        whatsapp: 'WhatsApp',
-        referral: 'Referrals',
-        referrals: 'Referrals',
-        direct: 'Direct',
-        organic: 'Organic search',
-        google: 'Organic search',
-        bing: 'Organic search',
-      } as Fields
-    )[s.toLowerCase()] || 'Other'
-  );
+  const selected = (
+    {
+      ig: 'Instagram',
+      instagram: 'Instagram',
+      linkedin: 'LinkedIn',
+      x: 'X',
+      twitter: 'X',
+      muse: 'Muse',
+      whatsapp: 'WhatsApp',
+      referral: 'Referrals',
+      referrals: 'Referrals',
+      direct: 'Direct',
+      organic: 'Organic search',
+      google: 'Organic search',
+      bing: 'Organic search',
+    } as Fields
+  )[s.toLowerCase()];
+  return typeof selected === 'string' ? selected : 'Other';
 }
 export function analyze(d: Data, [from, to]: string[]) {
   const within = (v: string) => !!v && v.slice(0, 10) >= from && v.slice(0, 10) <= to;
   const beforeEnd = (v: string) => !!v && v.slice(0, 10) <= to;
-  const visits = d.visits.filter((v) => within(v.seen)),
-    ids = new Set(visits.map((v) => v.visitor));
-  const first = new Map([...d.visits].reverse().map((v) => [v.visitor, v]));
+  const ids = new Set<string>(),
+    first = new Map<string, [string, string]>();
+  const sources = new Map<string, number>(),
+    campaignCounts = new Map<string, number>();
+  let unique = 0,
+    visitorDays = 0;
+  for (const [id, source, campaign, days, weight] of d.traffic) {
+    const name = channel(source || ''),
+      label = name + ' / ' + (campaign || 'untagged');
+    if (id) first.set(id, [name, label]);
+    const count = days.filter(within).length;
+    if (!count) continue;
+    if (id) ids.add(id);
+    unique += weight;
+    visitorDays += weight * count;
+    sources.set(name, (sources.get(name) || 0) + weight);
+    campaignCounts.set(label, (campaignCounts.get(label) || 0) + weight);
+  }
   const signups = d.people.filter((p) => within(p.joined));
-  const tasks = d.tasks.filter((t) => within(t.posted));
-  const posted = new Map(
-    [...d.tasks].sort((a, b) => b.posted.localeCompare(a.posted)).map((t) => [t.client, t.posted]),
-  );
+  const posted = new Map(d.taskSummary.clients.map(([id, date]) => [id, date]));
+  const repeat = d.taskSummary.clients.filter(([, firstPost, days, n]) =>
+    days.some((day) => within(day) && (day > firstPost.slice(0, 10) || n > 1)),
+  ).length;
+  let posts = 0,
+    unanswered = 0,
+    completed = 0,
+    cancelled = 0;
+  for (const [date, n, no, done, cancel] of d.taskSummary.daily) {
+    if (within(date)) {
+      posts += n;
+      unanswered += no;
+      completed += done;
+      cancelled += cancel;
+    }
+  }
   const events = d.billing.filter((b) => within(b.occurred));
   const covered =
     !!d.cutoff &&
@@ -106,6 +130,7 @@ export function analyze(d: Data, [from, to]: string[]) {
     ).filter((b) => b.event !== 'cancel');
   const end = active(d.billing.filter((b) => beforeEnd(b.occurred))),
     start = active(d.billing.filter((b) => b.occurred.slice(0, 10) < from));
+  const activeMembers = new Set(end.map((e) => e.member));
   const starts = events.filter((b) => b.event === 'start'),
     paid = new Set(starts.map((b) => b.member));
   const counts = (event: string) => events.filter((b) => b.event === event).length;
@@ -116,18 +141,22 @@ export function analyze(d: Data, [from, to]: string[]) {
   const clients = d.people.filter((p) => p.role === 'client');
   const inactive = d.people.filter(
     (p) =>
-      beforeEnd(p.joined) && Date.parse(to) - Date.parse(lastLogin.get(p.id) || p.joined) >= 30 * 86400000,
+      beforeEnd(p.joined) &&
+      Date.parse(to > day() ? day() : to) - Date.parse(lastLogin.get(p.id) || p.joined) >= 30 * 86400000,
   );
   const linked = signups.filter((p) => ids.has(p.visitor));
   const breakdown = (campaign: boolean) => {
-    const group = (id: string) => {
-      const t = first.get(id)?.tags;
-      return t ? channel(t.source) + (campaign ? ' / ' + (t.campaign || 'untagged') : '') : 'Unattributed';
-    };
-    return Array.from(new Set([...ids, ...d.people.map((p) => p.visitor)].map(group)))
+    const totals = campaign ? campaignCounts : sources;
+    const groups = new Map<string, Person[]>();
+    for (const person of d.people) {
+      const key = first.get(person.visitor)?.[campaign ? 1 : 0] || 'Unattributed';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(person);
+    }
+    return Array.from(new Set([...totals.keys(), ...groups.keys()]))
       .map((Source) => {
-        const people = d.people.filter((p) => group(p.visitor) === Source);
-        const Visitors = Array.from(ids).filter((id) => group(id) === Source).length;
+        const people = groups.get(Source) || [];
+        const Visitors = totals.get(Source) || 0;
         const registered = people.filter((p) => within(p.joined));
         return {
           Source,
@@ -171,28 +200,24 @@ export function analyze(d: Data, [from, to]: string[]) {
   };
   const groups = {
     Acquisition: {
-      'Visitor-days': visits.length,
-      'Unique browsers': ids.size,
+      'Visitor-days': visitorDays,
+      'Unique browsers': unique,
       Clients: signups.filter((p) => p.role === 'client').length,
       Freelancers: signups.filter((p) => p.role === 'worker').length,
-      'Linked signup rate': rate(linked.length, ids.size),
-      'Qualified leads': distinct(
-        d.history
-          .filter((h) => h.action === 'lead' && within(h.at) && h.snapshot.Stage === 'Qualified')
-          .map((h) => h.item),
-      ),
+      'Linked signup rate': rate(linked.length, unique),
+      'Qualified leads': distinct(d.qualifications.filter(([, at]) => within(at)).map(([item]) => item)),
     },
     Marketplace: {
       'Active clients': clients.filter((p) => logged.has(p.id)).length,
       'Active freelancers': d.people.filter((p) => p.role === 'worker' && logged.has(p.id)).length,
-      'Tasks posted': tasks.length,
+      'Tasks posted': posts,
       Quotations: d.quotes.filter((q) => within(q.at)).length,
       'Fixed hires': distinct((d.selected || []).filter((h) => within(h.at)).map((h) => h.worker)),
       'Workers assigned': distinct(d.hires.filter((h) => within(h.at)).map((h) => h.worker)),
-      Completed: d.tasks.filter((t) => within(t.completed)).length,
-      Cancelled: d.tasks.filter((t) => within(t.cancelled)).length,
-      'No response': tasks.filter((t) => !t.responded).length,
-      'Response rate': rate(tasks.filter((t) => t.responded).length, tasks.length),
+      Completed: completed,
+      Cancelled: cancelled,
+      'No response': unanswered,
+      'Response rate': rate(posts - unanswered, posts),
     },
     Revenue: {
       'Active Pro': live(end.length),
@@ -215,10 +240,10 @@ export function analyze(d: Data, [from, to]: string[]) {
     },
     Retention: {
       'Returning clients': clients.filter((p) => p.joined.slice(0, 10) < from && logged.has(p.id)).length,
-      'Repeat posters': distinct(tasks.filter((t) => posted.get(t.client) < t.posted).map((t) => t.client)),
+      'Repeat posters': repeat,
       Renewals: live(counts('renew')),
       'Renewal share': live(rate(counts('renew'), counts('renew') + counts('cancel'))),
-      Churn: live(rate(start.filter((s) => !end.some((e) => e.member === s.member)).length, start.length)),
+      Churn: live(rate(start.filter((s) => !activeMembers.has(s.member)).length, start.length)),
       'Inactive 30d': inactive.length,
       'Referral conversions': d.entries.filter(
         (e) => e.kind === 'referral' && e.data.Review === 'Verified' && within(e.data.Qualified),
@@ -226,7 +251,7 @@ export function analyze(d: Data, [from, to]: string[]) {
     },
   };
   const funnel = {
-    'Unique browsers': ids.size,
+    'Unique browsers': unique,
     'Linked signups': linked.length,
     'Posted first task': linked.filter((p) => within(posted.get(p.id))).length,
     'Also started Pro': live(linked.filter((p) => within(posted.get(p.id)) && paid.has(p.id)).length),

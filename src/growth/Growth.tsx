@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import {
@@ -106,11 +106,41 @@ function download(name: string, blob: Blob) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
 }
+function LeadHistory({ id, owner }: { id: string; owner: (id: string) => string }) {
+  const [rows, set] = useState<Data['history']>(),
+    [error, fail] = useState('');
+  return rows ? (
+    <Grid rows={rows.map((h) => ({ At: h.at, By: owner(h.actor), ...h.snapshot }))} />
+  ) : (
+    <button
+      onClick={() =>
+        rpc('lead_history', '', {}, id)
+          .then(set)
+          .catch((e) => fail(busyError(e)))
+      }
+    >
+      {error || 'Load activity'}
+    </button>
+  );
+}
 function Grid({ rows }: { rows: object[] }) {
+  const [page, setPage] = useState(0);
+  const position = Math.min(page, Math.max(0, Math.ceil(rows.length / 50) - 1));
   if (!rows.length) return <p>No records in this selection.</p>;
   const keys = Array.from(new Set(rows.flatMap(Object.keys)));
   return (
     <div className="overflow-auto max-h-96">
+      {rows.length > 50 && (
+        <div className="tools">
+          <button disabled={!position} onClick={() => setPage(position - 1)}>
+            Previous
+          </button>
+          {position + 1} / {Math.ceil(rows.length / 50)}
+          <button disabled={(position + 1) * 50 >= rows.length} onClick={() => setPage(position + 1)}>
+            Next
+          </button>
+        </div>
+      )}
       <table>
         <thead>
           <tr>
@@ -120,7 +150,7 @@ function Grid({ rows }: { rows: object[] }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
+          {rows.slice(position * 50, position * 50 + 50).map((r, i) => (
             <tr key={i}>
               {keys.map((k) => (
                 <td key={k}>{r[k] ?? '—'}</td>
@@ -157,7 +187,7 @@ export default function Growth() {
     };
   }, []);
   if (!d) return <p role="status">{error || 'Opening Growth & Operations…'}</p>;
-  return <Workspace d={d} refresh={set} />;
+  return <Workspace key={String(d.boss)} d={d} refresh={set} />;
 }
 export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => void }) {
   const [tab, select] = useState(d.boss ? 0 : 2),
@@ -175,11 +205,12 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
   const [report, show] = useState(''),
     [snapshot, identify] = useState('');
   const records = (k: string) => d.entries.filter((e) => e.kind === k);
-  const lookup = (id: string) => d.people.find((p) => p.id === id);
+  const byId = useMemo(() => new Map(d.people.map((p) => [p.id, p])), [d]);
+  const byEmail = useMemo(() => new Map(d.people.map((p) => [p.email?.toLowerCase(), p])), [d]);
+  const lookup = (id: string) => byId.get(id);
   const owner = (id: string) => d.staff.find((p) => p.id === id)?.name || id;
   const person = (id: string) => lookup(id)?.email || id;
-  const linked = (email: string) =>
-    d.people.find((p) => p.email?.toLowerCase() === email?.trim().toLowerCase());
+  const linked = (email: string) => byEmail.get(email?.trim().toLowerCase());
   const begin = (kind: Kind, data: Fields = {}, id?: string) => {
     fill({
       ...(['muse', 'decision'].includes(kind) ? { Month: month } : {}),
@@ -243,14 +274,38 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
     }
   }
   const invalid = !dates[0] || !dates[1] || dates[0] > dates[1] || dates[0] > day();
-  const a = d.boss ? analyze(d, dates) : null;
-  const leads = records('lead')
-    .filter(
-      (e) =>
-        (stage ? e.data.Stage === stage : e.data.Stage !== 'Archived') &&
-        Object.values(e.data).join(' ').toLowerCase().includes(query.toLowerCase()),
-    )
-    .sort((x, y) => (x.data[sort] || '~').localeCompare(y.data[sort] || '~'));
+  const a = useMemo(() => (d.boss ? analyze(d, dates) : null), [d, dates]);
+  const [offset, move] = useState(0);
+  const [page, setPage] = useState<{ rows: Entry[]; total: number }>();
+  const request = useMemo(
+    () => (tab === 9 ? { stage: '', query: '', sort: 'Due' } : { stage, query, sort }),
+    [tab, stage, query, sort],
+  );
+  useEffect(() => {
+    move(0);
+  }, [request]);
+  useEffect(() => {
+    let live = true;
+    setPage(undefined);
+    if (tab !== 2 && tab !== 9) return;
+    const timer = setTimeout(
+      () =>
+        rpc('leads', tab === 9 ? 'due' : '', { ...request, offset: String(offset) })
+          .then((result) => {
+            if (!live) return;
+            if (offset > 0 && offset >= result.total) move(0);
+            else setPage(result);
+          })
+          .catch((e) => {
+            if (live) tell(busyError(e));
+          }),
+      200,
+    );
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [d, tab, request, offset]);
   const due = d.entries.filter(
     (e) =>
       ['follow', 'lead'].includes(e.kind) &&
@@ -259,27 +314,29 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
       !['Cancelled', 'Completed'].includes(e.data.Status) &&
       !['Archived', 'Lost'].includes(e.data.Stage),
   );
-  const cases: [string, string][] = [];
-  for (const p of d.people) {
-    if (p.role === 'client') {
-      if (p.joined.slice(0, 10) >= preset('Last 7 days')[0]) cases.push(['New client', p.id]);
-      if (!d.tasks.some((t) => t.client === p.id)) cases.push(['No live task', p.id]);
-    } else if (p.role === 'worker') {
-      if (!p.bio) cases.push(['Missing bio', p.id]);
-      if (p.verification !== 'verified') cases.push(['Verification incomplete', p.id]);
+  const cases = useMemo(() => {
+    const cases: [string, string][] = [];
+    const posters = new Set(d.taskSummary.clients.map(([id]) => id));
+    const members = new Set(a?.active.map((e) => e.member));
+    const recent = preset('Last 7 days')[0];
+    for (const p of d.people) {
+      if (p.role === 'client') {
+        if (p.joined.slice(0, 10) >= recent) cases.push(['New client', p.id]);
+        if (!posters.has(p.id)) cases.push(['No live task', p.id]);
+      } else if (p.role === 'worker') {
+        if (!p.bio) cases.push(['Missing bio', p.id]);
+        if (p.verification !== 'verified') cases.push(['Verification incomplete', p.id]);
+      }
     }
-  }
-  d.tasks
-    .filter((t) => !t.responded && t.status === 'open')
-    .forEach((t) => cases.push(['No response • ' + t.id, t.client]));
-  d.waiting.forEach((t) => cases.push(['Awaiting quotes • ' + t.id, t.client]));
-  d.tickets.forEach((t) => cases.push(['Open ticket • ' + t.id + ' • ' + t.category, t.client]));
-  a?.inactive.forEach((p) =>
-    cases.push([a.active.some((b) => b.member === p.id) ? 'Inactive Pro' : 'Inactive 30d', p.id]),
-  );
+    d.taskSummary.open.forEach(([id, client]) => cases.push(['No response • ' + id, client]));
+    d.waiting.forEach((t) => cases.push(['Awaiting quotes • ' + t.id, t.client]));
+    d.tickets.forEach((t) => cases.push(['Open ticket • ' + t.id + ' • ' + t.category, t.client]));
+    a?.inactive.forEach((p) => cases.push([members.has(p.id) ? 'Inactive Pro' : 'Inactive 30d', p.id]));
+    return cases;
+  }, [a, d]);
   const alerts: Record<string, number> = {
-    'Due follow-ups': due.length,
-    'Qualified leads': records('lead').filter((e) => e.data.Stage === 'Qualified').length,
+    'Due follow-ups': due.length + d.leadStats.due,
+    'Qualified leads': d.leadStats.qualified,
     'Open without response': cases.filter(([k]) => k.startsWith('No response')).length,
     'Unresolved tickets': d.tickets.length,
     'High-priority tickets': d.tickets.filter((t) =>
@@ -308,7 +365,10 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
       tell('Could not record digest'),
     );
   }, [summary, d.viewer, d.boss]);
-  const monthData = d.boss && month ? analyze(d, monthRange(month)) : null;
+  const monthData = useMemo(
+    () => (tab === 4 && d.boss && month ? analyze(d, monthRange(month)) : null),
+    [tab, d, month],
+  );
   const contents = monthData
     ? muse(
         records('muse').map((e) => e.data),
@@ -349,7 +409,9 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
                         ? {
                             Account: person(x.Referred),
                             'First activity': [
-                              ...d.tasks.filter((t) => t.client === p?.id).map((t) => t.posted),
+                              ...d.taskSummary.clients
+                                .filter(([id]) => id === p?.id)
+                                .map(([, first]) => first),
                               ...d.quotes.filter((t) => t.worker === p?.id).map((t) => t.at),
                             ].sort()[0],
                           }
@@ -378,11 +440,15 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
                   </Button>
                 )}
                 <h4>Activity history</h4>
-                <Grid
-                  rows={d.history
-                    .filter((h) => h.item === e.id)
-                    .map((h) => ({ At: h.at, By: owner(h.actor), ...h.snapshot }))}
-                />
+                {e.kind === 'lead' ? (
+                  <LeadHistory id={e.id} owner={owner} />
+                ) : (
+                  <Grid
+                    rows={d.history
+                      .filter((h) => h.item === e.id)
+                      .map((h) => ({ At: h.at, By: owner(h.actor), ...h.snapshot }))}
+                  />
+                )}
               </>
             )}
           </details>
@@ -390,6 +456,25 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
       })}
     </div>
   );
+  const leadPage =
+    tab !== 2 && tab !== 9 ? null : page ? (
+      <>
+        <div className="tools">
+          <Button disabled={!offset} onClick={() => move(offset - 50)}>
+            Previous
+          </Button>
+          <span>
+            {Math.min(page.total, offset + 1)}–{offset + page.rows.length} of {page.total} leads
+          </span>
+          <Button disabled={offset + 50 >= page.total} onClick={() => move(offset + 50)}>
+            Next
+          </Button>
+        </div>
+        {list(page.rows)}
+      </>
+    ) : (
+      <p>Loading leads…</p>
+    );
   const dateTabs = d.boss && [0, 1, 3, 9].includes(tab),
     monthlyTab = [4, 7, 8].includes(tab);
   return (
@@ -596,7 +681,12 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
             <>
               <div className="tools">
                 <Button onClick={() => begin('lead')}>Add lead</Button>
-                <input placeholder="Search leads" value={query} onChange={(e) => search(e.target.value)} />
+                <input
+                  maxLength={200}
+                  placeholder="Search leads"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
                 <select aria-label="Stage" value={stage} onChange={(e) => filter(e.target.value)}>
                   <option value="">All active stages</option>
                   {choices.Stage.split('|').map((k) => (
@@ -613,6 +703,17 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
                   onClick={() =>
                     run(async () => {
                       await rpc('export', 'lead');
+                      const leads: Entry[] = [];
+                      let total = 0;
+                      do {
+                        const result = await rpc('leads', '', { ...request, offset: String(leads.length) });
+                        if ((leads.length && result.total !== total) || (result.total && !result.rows.length))
+                          throw Error('Lead list changed. Retry export.');
+                        total = result.total;
+                        leads.push(...result.rows);
+                      } while (leads.length < total);
+                      if (new Set(leads.map((e) => e.id)).size !== total)
+                        throw Error('Lead list changed. Retry export.');
                       download(
                         'leads.csv',
                         new Blob([csv([forms.lead, ...leads.map((e) => forms.lead.map((k) => e.data[k]))])]),
@@ -623,10 +724,8 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
                   Export CSV
                 </Button>
               </div>
-              <p>
-                {leads.length} leads · {due.length} follow-ups due · Archive using Stage
-              </p>
-              {list(leads)}
+              <p>{due.length + d.leadStats.due} follow-ups due · Archive using Stage</p>
+              {leadPage}
             </>
           )}
           {tab === 3 && (
@@ -770,6 +869,7 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
               ))}
               <h3>Due now</h3>
               {list(due)}
+              {leadPage}
               <h3>History</h3>
               <Grid
                 rows={d.history.map((h) => ({

@@ -58,7 +58,7 @@ it('links only pre-signup visits and excludes historical refunds', async () => {
   const d = await call('read');
   expect(d.people[0].visitor).toBe(uid);
   expect(d.refunds).toHaveLength(1);
-  expect(d.visits).toHaveLength(1);
+  expect(d.traffic).toHaveLength(1);
   await expect(db.exec(`select growth_visit('${uid}','{"url":"secret"}')`)).rejects.toThrow();
 });
 it('creates, updates and archives with normalized unique email and history', async () => {
@@ -68,7 +68,9 @@ it('creates, updates and archives with normalized unique email and history', asy
   await expect(call('save', 'lead', { ...data, Email: 'lead@test.invalid' })).rejects.toThrow();
   await call('save', 'lead', { ...data, Stage: 'Qualified' }, id);
   await call('save', 'lead', { ...data, Stage: 'Archived' }, id);
-  expect((await call('read')).history.filter((h) => h.item === id)).toHaveLength(3);
+  expect(await call('lead_history', '', {}, id)).toHaveLength(3);
+  expect((await call('leads', '', { stage: 'Archived' })).rows[0].id).toBe(id);
+  expect((await call('read')).entries).toHaveLength(0);
 });
 it('persists private decisions, validates files and denies employee reads, writes and exports', async () => {
   await as('super_admin');
@@ -108,4 +110,25 @@ it('rejects self referral and deduplicates digest history', async () => {
   ).rejects.toThrow('Distinct');
   for (let i = 0; i < 2; i++) await call('digest', 'founder', { Summary: 'Due 2' });
   expect((await call('read')).history.filter((h) => h.action === 'digest-founder')).toHaveLength(1);
+});
+
+it('rejects malformed anonymous events and bounds new writes when the quota is exhausted', async () => {
+  await db.exec('reset role;set role anon');
+  for (const input of [
+    null,
+    { source: 42 },
+    { content: null },
+    { term: 'a'.repeat(41) },
+    { campaign: 'a b' },
+    { source: ['x'] },
+  ])
+    await expect(
+      db.query('select public.growth_visit($1,$2)', [uid, JSON.stringify(input)]),
+    ).rejects.toThrow();
+  await db.exec(
+    "reset role; update growth.ingress set requests=600,period=date_trunc('minute',now()) where bucket='minute'; set role anon;select growth_visit('22222222-2222-4222-8222-222222222222','{}');reset role",
+  );
+  expect(
+    (await db.query("select * from growth.visit where visitor='22222222-2222-4222-8222-222222222222'")).rows,
+  ).toHaveLength(0);
 });

@@ -13,7 +13,7 @@ const batch = z
       z
         .object({
           reference: z.string().trim().min(1).max(200),
-          member: z.string().uuid(),
+          member: z.string().uuid().toLowerCase(),
           occurred: z.string().datetime(),
           environment: z.literal('live'),
           archived: z.literal(false),
@@ -29,13 +29,29 @@ const batch = z
 export function validateBatch(input) {
   const data = batch.parse(input),
     refs = new Set(),
-    active = new Set();
+    active = new Set(),
+    paid = new Map(),
+    transitions = new Map();
+  if (!data.events.length) throw Error('Missing history');
+  const instant = (event) => Date.parse(event.occurred);
   if (Date.parse(data.cutoff) > Date.now()) throw Error('Future coverage');
-  for (const e of data.events.sort((a, b) => Date.parse(a.occurred) - Date.parse(b.occurred))) {
+  for (const e of data.events.sort((a, b) => instant(a) - instant(b))) {
     if (refs.has(e.reference) || Date.parse(e.occurred) > Date.parse(data.cutoff))
       throw Error('Duplicate or out-of-range event');
     refs.add(e.reference);
-    if (['start', 'renew'].includes(e.event) && !e.cents) throw Error('Unpaid start or renewal');
+    if (['start', 'renew', 'cancel'].includes(e.event)) {
+      if (transitions.get(e.member) === instant(e)) throw Error('Ambiguous membership transitions');
+      transitions.set(e.member, instant(e));
+    }
+    if (['start', 'renew'].includes(e.event)) {
+      if (!e.cents || !e.monthly_cents) throw Error('Missing paid amount or monthly price');
+      paid.set(e.member, (paid.get(e.member) || 0n) + BigInt(e.cents));
+    }
+    if (e.event === 'refund') {
+      if (!e.cents || BigInt(e.cents) > (paid.get(e.member) || 0n))
+        throw Error('Refund lacks matching paid history');
+      paid.set(e.member, paid.get(e.member) - BigInt(e.cents));
+    }
     if (e.event === 'start') {
       if (active.has(e.member)) throw Error('Overlapping membership');
       active.add(e.member);
