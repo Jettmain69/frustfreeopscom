@@ -50,7 +50,7 @@ export function RequestQuotationButton({ disabled, variant = "outline" }: { disa
     if (error || !data) { setErrors({ form: error?.message ?? "Your quotation request could not be sent. Please try again." }); return; }
     await queryClient.invalidateQueries({ queryKey: quoteCenterKey(user?.id) });
     setOpen(false); setForm(emptyQuoteForm);
-    toast({ title: "Quotation request sent", description: data.featured ? "It is tagged Featured and highlighted on Home. Workers' responses arrive in your notifications." : "Workers can now respond. Their responses arrive in your notifications." });
+    toast({ title: "Quotation request sent", description: data.featured ? "It is tagged Featured and highlighted on Home. Professionals' responses arrive in your notifications." : "Professionals can now respond. Their responses arrive in your notifications." });
     navigate(`/quotes?request=${data.id}`);
   };
 
@@ -60,7 +60,7 @@ export function RequestQuotationButton({ disabled, variant = "outline" }: { disa
       <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Request a quotation</DialogTitle>
-          <DialogDescription>Describe the project in detail and workers will reply with their quotes. This is not a task post: there is no price and nothing to pay.</DialogDescription>
+          <DialogDescription>Describe the project in detail and professionals will reply with their quotes. This is not a task post: there is no price and nothing to pay.</DialogDescription>
         </DialogHeader>
         <p className="flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/10 p-3 text-sm"><Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />{featured ? "You're on Pro: this request will be tagged Featured and highlighted on Home." : "Pro clients' requests are tagged Featured and highlighted on Home."}</p>
         <form className="space-y-5" onSubmit={e => void submit(e)} noValidate>

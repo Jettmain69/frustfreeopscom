@@ -10,7 +10,7 @@ export const freshNotifications = <T extends Announceable>(seen: ReadonlySet<str
 /** Popup headline for each kind of task notification; the task title goes into the text below it. */
 const HEADLINES: Record<string, string> = {
   direct_selected: "Your request was accepted", premium_selected: "You were selected for a task", worker_assigned: "Your task was accepted",
-  worker_interested: "A worker is interested", worker_declined: "Request declined", not_a_fit: "Request declined", work_started: "Work has started",
+  worker_interested: "A professional is interested", worker_declined: "Request declined", not_a_fit: "Request declined", work_started: "Work has started",
   work_submitted: "Work submitted for review", work_rejected: "Work rejected", revision_requested: "Revision requested", auto_approved: "Work approved automatically",
   dispute_opened: "Dispute raised", milestone_submitted: "Phase completed", milestone_reviewed: "Phase reviewed", phase_due: "Phase due reminder",
   deadline_half: "Deadline reminder", deadline_24h: "Deadline reminder", deadline_2h: "Deadline reminder", new_message: "New message", task_cancelled: "Task cancelled",

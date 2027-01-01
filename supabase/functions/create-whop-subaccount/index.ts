@@ -29,7 +29,7 @@ Deno.serve(async (req) => {
     if (!key) return json({ error: 'Payout setup is not configured.' }, 500)
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '')
     const { data: role } = await admin.from('user_roles').select('role').eq('user_id', user_id).eq('role', 'worker').maybeSingle()
-    if (role?.role !== 'worker') return json({ error: 'Payout onboarding is for workers only.' }, 403)
+    if (role?.role !== 'worker') return json({ error: 'Payout onboarding is for professionals only.' }, 403)
     const companyId = Deno.env.get('WHOP_COMPANY_ID')
     if (!companyId) return json({ error: 'Payout setup is not configured.' }, 500)
     const allowed = ['https://frustfreeops.com', 'https://www.frustfreeops.com', 'https://frustfreeopscom.lovable.app']

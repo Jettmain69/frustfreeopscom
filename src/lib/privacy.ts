@@ -16,7 +16,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
   {
     title: "2. How We Use Your Information",
     items: [
-      { text: "To operate the marketplace, match Clients and Workers, and manage milestone checkpoints, revision counts, cancellations, and review timers.", bullet: true },
+      { text: "To operate the marketplace, match Clients and Professionals, and manage milestone checkpoints, revision counts, cancellations, and review timers.", bullet: true },
       { text: "To investigate and permanently adjudicate platform disputes and instruct Whop to execute releases, splits, or refunds.", bullet: true },
       { text: "To prevent fraud, enforce our Terms of Service, and comply with Indian and international legal obligations.", bullet: true },
     ],

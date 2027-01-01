@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from 'react';
 import { UserX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -36,7 +37,7 @@ export function BanAccountButton({ userId, label, disabled, onDone }: { userId: 
         <div className="space-y-2">
           <Label htmlFor={`ban-reason-${userId}`}>Reason for the ban</Label>
           <Textarea id={`ban-reason-${userId}`} value={reason} maxLength={BAN_REASON_MAX} rows={4} placeholder="What did this member do?" onChange={e => { setReason(e.target.value); setError(''); }} />
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>Cancel</Button>

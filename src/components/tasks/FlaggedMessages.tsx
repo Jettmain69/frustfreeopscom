@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,7 @@ export function FlaggedMessages() {
   return <section className="pt-5">
     <h2 className="text-xl font-semibold">Flagged Messages ({total})</h2>
     <p className="mt-1 text-sm text-muted-foreground">Messages that may share contact details or move the conversation off the platform. They were delivered, not blocked.</p>
-    {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="mt-3 text-sm text-destructive">{professionalWording(error)}</p>}
     {loading ? <p role="status" className="py-6 text-muted-foreground">Loading flagged messages…</p> : <div className="mt-4 divide-y divide-border border-y border-border">
       {!rows.length && <p className="py-6 text-muted-foreground">No flagged messages.</p>}
       {rows.map(m => <article key={m.id} className="space-y-2 py-4 text-sm">

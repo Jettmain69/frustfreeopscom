@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Lock } from "lucide-react";
@@ -44,7 +45,7 @@ export function NotificationSettings({ data, run }: { data: AccountSettingsData;
         <div className="divide-y divide-border">{g.items.map(i => row(`topic-${i.key}`, i.label, i.help, form.categories[i.key] ?? true, v => setForm({ ...form, categories: { ...form.categories, [i.key]: v } })))}</div>
       </SettingsCard>)}
       <p className="text-sm text-muted-foreground">Switching a topic off stops its notifications only. Your messages, projects, transactions and wallet records stay exactly where they are.</p>
-      <FormError>{error}</FormError>
+      <FormError>{professionalWording(error)}</FormError>
       <FormActions busy={busy} dirty={dirty} onCancel={() => { setForm(saved); setError(""); }} onReset={() => { setForm(saved); setError(""); }} />
     </form>
     <SettingsCard id="mandatory" title="Always sent" description="Security emails and essential transaction notices cannot be switched off.">

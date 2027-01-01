@@ -29,9 +29,9 @@ const Workers = () => {
   // Workers do not browse other workers (owner, 6 Dec 2026); staff keep the directory.
   if (!teamRole) return <Navigate to={role === "worker" ? "/home" : "/dashboard"} replace />;
   return (
-    <AppLayout eyebrow="Directory" title="Workers" description="Browse worker profiles, ratings and completed tasks.">
+    <AppLayout eyebrow="Directory" title="Professionals" description="Browse professional profiles, ratings and completed tasks.">
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <Input className="min-w-56 flex-1" type="search" placeholder="Search name, category or skill" aria-label="Search workers" value={q} onChange={e => setParam("q", e.target.value, "")} />
+        <Input className="min-w-56 flex-1" type="search" placeholder="Search name, category or skill" aria-label="Search professionals" value={q} onChange={e => setParam("q", e.target.value, "")} />
         <Select value={category} onValueChange={v => setParam("category", v, "all")}>
           <SelectTrigger className="w-48" aria-label="Filter by category"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">All categories</SelectItem>{TASK_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
@@ -41,15 +41,15 @@ const Workers = () => {
           <SelectContent><SelectItem value="0">Any rating</SelectItem>{["3", "4", "4.2", "4.5"].map(r => <SelectItem key={r} value={r}>{r}+ stars</SelectItem>)}</SelectContent>
         </Select>
         <Select value={sort} onValueChange={v => setParam("sort", v, "rating")}>
-          <SelectTrigger className="w-48" aria-label="Sort workers"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-48" aria-label="Sort professionals"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="rating">Rating</SelectItem><SelectItem value="completed">Tasks completed</SelectItem></SelectContent>
         </Select>
       </div>
       <AiSuggestionChips className="-mt-2 mb-5" suggestions={ai.suggestions} loading={ai.loading} onPick={word => setParam("q", word, "")} />
-      {isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading workers" />
-        : error ? <p role="alert" className="text-sm text-destructive">Workers could not be loaded. Please refresh.</p>
-        : !data?.length ? <p className="text-sm text-muted-foreground">No workers yet.</p>
-        : !shown.length ? <p className="text-sm text-muted-foreground">No workers match these filters.</p>
+      {isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading professionals" />
+        : error ? <p role="alert" className="text-sm text-destructive">Professionals could not be loaded. Please refresh.</p>
+        : !data?.length ? <p className="text-sm text-muted-foreground">No professionals yet.</p>
+        : !shown.length ? <p className="text-sm text-muted-foreground">No professionals match these filters.</p>
         : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{shown.map(w => <WorkerCard key={w.user_id} worker={w} />)}</div>}
     </AppLayout>
   );

@@ -7,6 +7,7 @@ import { CurrencyInput } from '@/components/ui/currency-input';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
 import { money } from '@/lib/currency';
+import { memberRoleLabel, professionalWording } from '@/lib/member-wording';
 import { canDispute, isPostDelivery } from '@/lib/aftercare';
 import { useLiveReload } from '@/hooks/use-live-updates';
 import { useSearchParams } from 'react-router-dom';
@@ -62,7 +63,7 @@ export function ExtraCharges({ task, userId, canPropose, onChanged }: { task: Ta
     {charges.map(c => { const payment = payments.find(p => p.charge_id === c.id); return <div key={c.id} className="flex flex-wrap items-center gap-2 text-sm">
       <span className="font-semibold tabular-nums">{money(c.extra_charge_amount)}</span>
       <Badge variant={payment?.paid_at ? 'default' : 'outline'}>{c.status === 'pending' ? 'Awaiting client approval' : payment?.paid_at ? 'Paid' : payment ? 'Awaiting payment' : c.status === 'approved' ? 'Approved by client' : 'Declined'}</Badge>
-      <span className="text-xs text-muted-foreground">by {c.proposer_role}</span>
+      <span className="text-xs text-muted-foreground">by {memberRoleLabel(c.proposer_role)}</span>
       <p className="w-full whitespace-pre-wrap break-words text-muted-foreground">{c.description}</p>
       {payment && <p className="w-full text-xs text-muted-foreground">Extra work {money(payment.gross_amount)} · Client service fee {money(payment.client_fee)} · Total {money(payment.total_amount)}</p>}
       {isClient && c.status === 'pending' && <div className="flex gap-2"><Button size="sm" disabled={busy} onClick={() => void decide(c.id, true)}>Approve extra charge</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => void decide(c.id, false)}>Decline</Button></div>}
@@ -77,7 +78,7 @@ export function ExtraCharges({ task, userId, canPropose, onChanged }: { task: Ta
       <Button size="sm" disabled={busy || !Number(amount) || !description.trim()} onClick={() => void propose()}>Propose extra charge</Button>
     </div>}
     {pending && !isClient && <p className="text-xs text-muted-foreground">Wait for client approval and confirmed payment before starting the additional work.</p>}
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
   </section>;
 }
 
@@ -110,7 +111,7 @@ export function TaskAftercare({ taskId, userId, onChanged }: { taskId: string; u
   return <div className="space-y-3">
     {isPostDelivery(task, now) && <p className="rounded-md border border-primary/40 bg-primary/10 p-3 text-sm font-medium">Post-delivery collaboration (extra charges may apply)</p>}
     {preApproval && task.worker_revision_proposal && <div className="rounded-md border border-border p-3 text-sm">
-      <p className="font-semibold">Worker proposes changes</p>
+      <p className="font-semibold">Professional proposes changes</p>
       <p className="mt-1 whitespace-pre-wrap break-words">{task.worker_revision_proposal}</p>
       {isClient && <div className="mt-2 flex gap-2"><Button size="sm" disabled={busy} onClick={() => void run(() => supabase.rpc('decide_revision_round', { _task_id: task.id, _accept: true }))}>Accept revision round</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => void run(() => supabase.rpc('decide_revision_round', { _task_id: task.id, _accept: false }))}>Decline</Button></div>}
       {isWorker && <p className="mt-2 text-xs text-muted-foreground">Waiting for the client to respond.</p>}
@@ -128,8 +129,8 @@ export function TaskAftercare({ taskId, userId, onChanged }: { taskId: string; u
       <Textarea id="aftercare-note" maxLength={2000} value={note} onChange={e => setNote(e.target.value)} />
       <div className="flex gap-2"><Button size="sm" disabled={busy} onClick={() => void run(() => supabase.rpc('review_submission', { _task_id: task.id, _action: 'dispute', _comment: note }))}>Raise dispute</Button><Button size="sm" variant="ghost" onClick={() => setMode(null)}>Cancel</Button></div>
     </div>}
-    {sentBack && <div className="rounded-md border border-border bg-muted/40 p-3 text-sm"><p className="font-semibold">{task.rejected_at ? 'The client rejected the work' : 'The client asked for changes'}</p><p className="mt-1 whitespace-pre-wrap break-words">{task.revision_note}</p><p className="mt-2 text-xs text-muted-foreground">{isWorker ? 'If these changes go beyond the original task, propose an extra charge below before you start; the client approves or declines it, and you can send a new amount if it is declined. Changes within the original task carry no extra charge.' : 'If the worker proposes an extra charge for these changes, you approve or decline it here before the work continues.'}</p></div>}
+    {sentBack && <div className="rounded-md border border-border bg-muted/40 p-3 text-sm"><p className="font-semibold">{task.rejected_at ? 'The client rejected the work' : 'The client asked for changes'}</p><p className="mt-1 whitespace-pre-wrap break-words">{task.revision_note}</p><p className="mt-2 text-xs text-muted-foreground">{isWorker ? 'If these changes go beyond the original task, propose an extra charge below before you start; the client approves or declines it, and you can send a new amount if it is declined. Changes within the original task carry no extra charge.' : 'If the professional proposes an extra charge for these changes, you approve or decline it here before the work continues.'}</p></div>}
     {(task.status === 'approved' || task.status === 'resolved' || sentBack) && <ExtraCharges task={task} userId={userId} canPropose={isWorker} onChanged={onChanged} />}
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
   </div>;
 }

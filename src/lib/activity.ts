@@ -1,3 +1,5 @@
+import { memberRoleLabel, professionalWording } from './member-wording';
+
 // Turns a stored admin activity record into plain-English lines for the Activity Log.
 const HIDDEN = new Set(["id", "created_at", "updated_at", "operation"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -5,7 +7,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const MONEY = /(amount|price|fee|balance|total|spent|earnings)/;
 
 export const activityLabel = (key: string) => {
-  const words = key.replace(/_/g, " ").replace(/\bwhop\b/g, "Whop").replace(/\bid\b/g, "reference").trim();
+  const words = professionalWording(key.replace(/_/g, " ").replace(/\bwhop\b/g, "Whop").replace(/\bid\b/g, "reference").trim());
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
@@ -16,6 +18,7 @@ export function activityValue(key: string, value: unknown): string {
   if (typeof value === "string") {
     if (UUID.test(value)) return `record ending in ${value.slice(-6)}`;
     if (ISO.test(value)) return new Date(value).toLocaleString();
+    if (/^(role|main_role|active_role|proposer_role|target_role)$/.test(key)) return memberRoleLabel(value);
     return value.replace(/_/g, " ");
   }
   if (Array.isArray(value)) return value.length ? value.map(v => activityValue(key, v)).join(", ") : "nothing";

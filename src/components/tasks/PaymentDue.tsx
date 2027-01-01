@@ -29,11 +29,11 @@ export function PaymentDue({ tasks, onChanged }: { tasks: Tables<'tasks'>[]; onC
     setBusy(t.id);
     const { error } = await supabase.rpc('client_cancel_finalized_task', { _task_id: t.id });
     setBusy(null);
-    if (error) toast({ title: 'Task could not be cancelled', description: error.message, variant: 'destructive' }); else { toast({ title: 'Task cancelled', description: 'Nothing was charged and the worker was notified.' }); onChanged?.(); }
+    if (error) toast({ title: 'Task could not be cancelled', description: error.message, variant: 'destructive' }); else { toast({ title: 'Task cancelled', description: 'Nothing was charged and the professional was notified.' }); onChanged?.(); }
   };
   return <section className="mt-8" aria-labelledby="payment-due-heading">
     <h2 id="payment-due-heading" className="text-xl font-semibold">Payment Due</h2>
-    <p className="mt-1 text-sm text-muted-foreground">Pay to put your task live. Workers see it as soon as your payment is confirmed — there is no approval wait.</p>
+    <p className="mt-1 text-sm text-muted-foreground">Pay to put your task live. Professionals see it as soon as your payment is confirmed — there is no approval wait.</p>
     <div className="mt-4 grid gap-3">{due.map(t => <article key={t.id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card p-4">
       <div className="min-w-0"><p className="break-words font-medium">{t.title}</p><div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><TaskStatusBadge status={t.status} /><span className="tabular-nums">{money(t.approved_price ?? 0)} + {money(t.platform_fee ?? 0)} fee</span></div></div>
       <div className="flex items-center gap-3"><p className="text-lg font-semibold tabular-nums">{money(taskAmountOwed(t.approved_price, t.platform_fee))}</p>{!paused(t) && <Button disabled={busy !== null} onClick={() => void pay(t)}><CreditCard />{busy === t.id ? 'Opening…' : 'Pay Now'}</Button>}</div>

@@ -20,7 +20,7 @@ const UpgradePro = () => {
         <Sparkles className="mt-1 h-6 w-6 shrink-0 text-primary" aria-hidden="true" />
         <div className="min-w-0">
           <h2 id="go-pro-heading" className="flex flex-wrap items-center gap-2 text-xl font-semibold">Client Pro<Badge variant={pro ? "default" : "outline"}>{pro ? "Your plan" : "You are on Free"}</Badge></h2>
-          <p className="mt-1 text-sm text-muted-foreground">{pro ? "You already have Pro. Manage or cancel it in Settings." : offered ? `Client Pro is ${PRO_PRICE_LABEL}.` : "Everything workers can use today is included on the Free plan. Switch to your client account to upgrade."}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{pro ? "You already have Pro. Manage or cancel it in Settings." : offered ? `Client Pro is ${PRO_PRICE_LABEL}.` : "Everything professionals can use today is included on the Free plan. Switch to your client account to upgrade."}</p>
         </div>
       </div>
       {pro ? <Button asChild variant="outline" className="shrink-0"><Link to="/settings#plan">Manage subscription</Link></Button> : offered && <div className="shrink-0"><ProUpgradeButton /></div>}

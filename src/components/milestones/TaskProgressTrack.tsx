@@ -41,7 +41,7 @@ export function TaskProgressTrack({ taskStatus, phases, onOpen, viewer = "client
                 {s.disputed ? <span className="text-xs font-bold leading-none" aria-hidden="true">!</span> : s.filled && <Check className="h-3 w-3" aria-hidden="true" />}
                 {s.review && <Flag className={cn("absolute -right-2.5 -top-3 h-3.5 w-3.5", worker ? "fill-primary text-primary" : "fill-destructive text-destructive")} aria-hidden="true" />}
               </span>
-              <span className="sr-only">{s.label}: {s.disputed ? "disputed" : s.review ? (worker ? "completed, waiting for the client's review" : "completed by the worker, your review is required") : s.filled ? "complete" : s.revision ? "revision requested" : "not done yet"}</span>
+              <span className="sr-only">{s.label}: {s.disputed ? "disputed" : s.review ? (worker ? "completed, waiting for the client's review" : "completed by the professional, your review is required") : s.filled ? "complete" : s.revision ? "revision requested" : "not done yet"}</span>
             </li>
           </Fragment>
         ))}

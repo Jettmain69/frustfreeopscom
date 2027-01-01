@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import type { ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,4 +26,4 @@ export function FormActions({ busy, dirty, onCancel, onReset, saveLabel = "Save 
 
 export const FormError = ({ children }: { children?: ReactNode }) => children ? <p role="alert" className="text-sm text-destructive">{children}</p> : null;
 export const Row = ({ label, children }: { label: string; children: ReactNode }) => <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2 text-sm"><dt className="text-muted-foreground">{label}</dt><dd className="min-w-0 break-words font-medium">{children}</dd></div>;
-export const errorMessage = (e: unknown, fallback = "That could not be saved. Please try again.") => (e instanceof Error && e.message ? e.message : fallback);
+export const errorMessage = (e: unknown, fallback = "That could not be saved. Please try again.") => (e instanceof Error && e.message ? professionalWording(e.message) : fallback);

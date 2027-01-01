@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useEffect, useState } from 'react';
 import { Ban, CheckCircle2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -43,7 +44,7 @@ export function TaskPayments() {
       : await supabase.rpc('admin_take_down_task', { _task_id: action.task.id, _reason: note.trim() });
     setSaving(false);
     if (error) { setSaveError(error.message); return; }
-    toast({ title: action.kind === 'paid' ? 'Marked paid — task is now open to workers' : 'Task taken down' });
+    toast({ title: action.kind === 'paid' ? 'Marked paid — task is now open to professionals' : 'Task taken down' });
     setAction(null); setRefresh(n => n + 1);
   };
 
@@ -66,7 +67,7 @@ export function TaskPayments() {
       <DialogHeader><DialogTitle>{action?.kind === 'paid' ? 'Confirm payment received' : 'Take down task'}</DialogTitle><DialogDescription className="break-words">{action?.task.title}{action?.kind === 'paid' && ` · ${money(taskAmountOwed(action.task.approved_price, action.task.platform_fee))}`}</DialogDescription></DialogHeader>
       <div className="space-y-2"><Label htmlFor="task-action-note">{action?.kind === 'paid' ? 'Payment reference (optional)' : 'Reason shown to the client'}</Label><Textarea id="task-action-note" maxLength={action?.kind === 'paid' ? 200 : 2000} value={note} onChange={e => setNote(e.target.value)} /></div>
       {action?.kind === 'takedown' && action.task.paid_at && <p className="text-sm text-muted-foreground">This task was already paid. Any refund must be handled in Whop.</p>}
-      {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
+      {saveError && <p role="alert" className="text-sm text-destructive">{professionalWording(saveError)}</p>}
       <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={saving} onClick={() => setAction(null)}>Cancel</Button><Button variant={action?.kind === 'takedown' ? 'destructive' : 'default'} disabled={saving} onClick={() => void confirm()}>{saving ? 'Saving…' : action?.kind === 'paid' ? 'Payment confirmed · Open task' : 'Take down'}</Button></div>
     </DialogContent></Dialog>
   </section>;

@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useCallback, useEffect, useState } from "react";
 import { LoaderCircle, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -64,7 +65,7 @@ export function TwoFactorSettings() {
   return <section className="mt-8 border-y border-border py-6" aria-labelledby="two-factor-heading">
     <div className="flex flex-wrap items-center justify-between gap-3"><h2 id="two-factor-heading" className="text-xl font-semibold">2-step sign-in</h2>{!loading && <Badge variant={activeId ? "default" : "outline"}><ShieldCheck className="mr-1 h-4 w-4" />{activeId ? "On" : "Off"}</Badge>}</div>
     <p className="mt-2 text-sm text-muted-foreground">Add a second step with Google Authenticator or any authenticator app. After your password or email code, you enter a 6-digit code from the app.</p>
-    {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="mt-3 text-sm text-destructive">{professionalWording(error)}</p>}
     {loading ? <LoaderCircle className="mt-4 animate-spin text-primary" aria-label="Loading 2-step sign-in" />
       : setup ? <div className="mt-4 space-y-4">
         <p className="text-sm">1. Open your authenticator app and scan this QR code.</p>

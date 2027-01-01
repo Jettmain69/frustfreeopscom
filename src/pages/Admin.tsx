@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { HourlyItems, HourlyMisses } from "@/components/tasks/HourlyWorkspace";
 import { useCallback, useEffect, useState } from 'react';
 import { DeletionRequests } from "@/components/admin/DeletionRequests";
@@ -73,7 +74,7 @@ function AdminTasks({ mode, refresh, onResolved }: { mode: 'disputed' | 'resolve
       <Button variant="outline" onClick={() => { setFrom(''); setTo(''); setStatus('all'); setPage(0); }}>Clear filters</Button>
       <Button size="icon" variant="outline" title="Refresh tasks" aria-label="Refresh tasks" onClick={() => setRetry(n => n + 1)}><RefreshCw className="h-4 w-4" /></Button>
     </div>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
     {loading ? <p role="status" className="py-8 text-muted-foreground">Loading tasks…</p> : !error && <>
       <p className="text-sm text-muted-foreground">{result?.total ?? 0} tasks</p>
       <div className="grid gap-4">
@@ -153,8 +154,8 @@ export default function Admin() {
     users: <Views views={[
       { id: 'all', label: 'All users', content: <AdminUsers currentUserId={user.id} /> },
       ...(teamRole === 'super_admin' ? [{ id: 'unverified-clients', label: 'Unverified clients', content: <UnverifiedClients /> }] : []),
-      { id: 'unverified', label: `Unverified workers (${unverified?.length ?? '—'})`, content: <div className="pt-5"><h2 className="text-xl font-semibold">Unverified workers</h2><div className="mt-4 divide-y divide-border border-y border-border">
-        {!unverified ? <p className="py-5 text-sm text-muted-foreground">Loading workers…</p> : !unverified.length && <p className="py-5 text-sm text-muted-foreground">Everyone is verified.</p>}
+      { id: 'unverified', label: `Unverified professionals (${unverified?.length ?? '—'})`, content: <div className="pt-5"><h2 className="text-xl font-semibold">Unverified professionals</h2><div className="mt-4 divide-y divide-border border-y border-border">
+        {!unverified ? <p className="py-5 text-sm text-muted-foreground">Loading professionals…</p> : !unverified.length && <p className="py-5 text-sm text-muted-foreground">Everyone is verified.</p>}
         {unverified?.map(w => <div key={w.user_id} className="flex flex-wrap items-center justify-between gap-4 py-5 text-sm"><div className="min-w-0"><p className="break-words font-medium">{w.name}</p><p className="break-all text-muted-foreground">{w.email} · ★ {Number(w.rating_avg).toFixed(1)}</p></div><span className="text-muted-foreground">Whop verification required</span></div>)}
       </div></div> },
       ...(teamRole === 'super_admin' ? [{ id: 'deletions', label: 'Deletion requests', content: <DeletionRequests canDecide /> }] : []),
@@ -178,7 +179,7 @@ export default function Admin() {
     activity: <ActivityLog />,
     revenue: <div className="space-y-8 pt-5">
       {teamCan(teamRole, 'tasks') && <dl className="grid gap-4 sm:grid-cols-3">
-        {[['Approved tasks', data?.approved_count], ['Open disputes', disputedCount], ['Unverified workers', unverified?.length]].map(([label, value]) => <div key={String(label)} className="rounded-lg border border-border bg-card p-5"><dt className="text-sm font-medium text-muted-foreground">{label}</dt><dd className="mt-2 text-3xl font-semibold tabular-nums">{value ?? '—'}</dd></div>)}
+        {[['Approved tasks', data?.approved_count], ['Open disputes', disputedCount], ['Unverified professionals', unverified?.length]].map(([label, value]) => <div key={String(label)} className="rounded-lg border border-border bg-card p-5"><dt className="text-sm font-medium text-muted-foreground">{label}</dt><dd className="mt-2 text-3xl font-semibold tabular-nums">{value ?? '—'}</dd></div>)}
       </dl>}
       <RevenueOverview />
     </div>,
@@ -202,7 +203,7 @@ export default function Admin() {
 
   return <main className="workspace-theme min-h-screen bg-background text-foreground"><AppHeader /><section className="container px-4 py-10 sm:px-6">
     <div className="border-b border-border pb-6"><h1 className="text-3xl">Admin</h1><p className="mt-2 break-all text-sm text-muted-foreground">{user.email}</p></div>
-    {error && <p role="alert" className="mt-4 text-sm text-destructive">{error} <Button variant="outline" size="sm" onClick={() => void load()}>Retry</Button></p>}
+    {error && <p role="alert" className="mt-4 text-sm text-destructive">{professionalWording(error)} <Button variant="outline" size="sm" onClick={() => void load()}>Retry</Button></p>}
     <div className="mt-6 grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8">
       <nav aria-label="Admin sections" className="flex gap-1 overflow-x-auto pb-1 lg:sticky lg:top-6 lg:flex-col lg:self-start lg:overflow-visible lg:pb-0">
         {sections.map(s => <NavLink key={s.id} to={`/admin/${s.id}`} className={({ isActive }) => cn('flex shrink-0 items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium transition-colors', isActive ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground')}>

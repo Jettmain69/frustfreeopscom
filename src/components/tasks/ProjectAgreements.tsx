@@ -54,7 +54,7 @@ export function ProjectAgreements({ agreements, onChanged }: { agreements: Retur
     </article>)}</div>
     <Dialog open={open !== null} onOpenChange={o => { if (!o && !busy) setOpen(null); }}>
       <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto border-border bg-card text-card-foreground sm:max-w-2xl">
-        <DialogHeader><DialogTitle>Project Agreement</DialogTitle><DialogDescription>Please read this summary. The task locks to the worker only after both parties agree.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Project Agreement</DialogTitle><DialogDescription>Please read this summary. The task locks to the professional only after both parties agree.</DialogDescription></DialogHeader>
         {open && <dl className="grid gap-4 text-sm">
           <div><dt className="text-xs uppercase text-muted-foreground">Task</dt><dd className="mt-1 break-words text-base font-semibold">{open.title}</dd></div>
           <div><dt className="text-xs uppercase text-muted-foreground">Full description</dt><dd className="mt-1 whitespace-pre-wrap break-words">{open.description}</dd></div>
@@ -62,7 +62,7 @@ export function ProjectAgreements({ agreements, onChanged }: { agreements: Retur
             <div><dt className="text-xs uppercase text-muted-foreground">Finalised price</dt><dd className="mt-1 font-semibold tabular-nums">{money(open.price)}</dd></div>
             <div><dt className="text-xs uppercase text-muted-foreground">Deadline</dt><dd className="mt-1">{open.deadline ? new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(new Date(open.deadline)) : "No deadline"}</dd></div>
             <div><dt className="text-xs uppercase text-muted-foreground">Client</dt><dd className="mt-1">{open.client_name}{open.client_agreed_at && " · Agreed"}</dd></div>
-            <div><dt className="text-xs uppercase text-muted-foreground">Worker</dt><dd className="mt-1">{open.worker_name}{open.worker_agreed_at && " · Agreed"}</dd></div>
+            <div><dt className="text-xs uppercase text-muted-foreground">Professional</dt><dd className="mt-1">{open.worker_name}{open.worker_agreed_at && " · Agreed"}</dd></div>
           </div>
         </dl>}
         {open && <MilestonePlan key={open.id} taskId={open.task_id} price={Number(open.price)} onBusyChange={setPlanBusy} />}

@@ -1,3 +1,4 @@
+import { memberRoleLabel } from "@/lib/member-wording";
 import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -68,7 +69,7 @@ function Conversation({ memberId, readOnly }: { memberId: string | null; readOnl
   return <section aria-label="Conversation" className="flex min-h-[28rem] flex-col rounded-lg border border-border bg-card">
     <header className="border-b border-border px-5 py-4">
       <h2 className="font-semibold">{asStaff ? data.member.name || "Member" : "FrustFreeOps team"}</h2>
-      <p className="text-xs text-muted-foreground">{asStaff ? [data.member.email, data.member.role && `${data.member.role[0].toUpperCase()}${data.member.role.slice(1)}`].filter(Boolean).join(" · ") : "Only you and the FrustFreeOps team can see this conversation."}</p>
+      <p className="text-xs text-muted-foreground">{asStaff ? [data.member.email, data.member.role && memberRoleLabel(data.member.role)].filter(Boolean).join(" · ") : "Only you and the FrustFreeOps team can see this conversation."}</p>
     </header>
     <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4" style={{ maxHeight: "55vh" }}>
       {!data.messages.length && <p className="py-10 text-center text-sm text-muted-foreground">{asStaff ? readOnly ? "No messages yet." : "No messages yet. Write the first one below." : "No messages yet. Notices and warnings from the team will show here, and you can write to the team below."}</p>}
@@ -127,7 +128,7 @@ const Messages = () => {
   if (!staff) return <AppLayout eyebrow="Messages" title="How can we help you ?" description="Your private conversation with the FrustFreeOps team. Notices and warnings from the team arrive here.">
     <div className="max-w-3xl"><Conversation memberId={null} /></div>
   </AppLayout>;
-  return <AppLayout eyebrow="Messages" title="Member messages" description="Private conversations between the team and individual clients or workers. Members can only write to the team, never to each other.">
+  return <AppLayout eyebrow="Messages" title="Member messages" description="Private conversations between the team and individual clients or professionals. Members can only write to the team, never to each other.">
     <div className="grid gap-6 lg:grid-cols-[18rem_1fr]">
       <ThreadList selected={selected} onSelect={select} />
       {selected ? <Conversation key={selected} memberId={selected === "me" ? null : selected} readOnly={selected === "me" ? viewOnly : !teamCan(teamRole, "messages")} /> : <p className="rounded-lg border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Choose a conversation, or start one from a report or the Users list in Admin.</p>}

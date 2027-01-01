@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ExternalLink, LoaderCircle, ShieldCheck, Star, X } from 'lucide-react';
@@ -31,10 +32,10 @@ function ApplicantProfile({ negotiation: n }: { negotiation: Negotiation }) {
         </div>
       </div>
     </div>
-    {isLoading && <LoaderCircle className="mt-4 h-5 w-5 animate-spin text-primary" aria-label="Loading worker profile" />}
-    {error && <p role="alert" className="mt-4 text-sm text-destructive">This worker's profile could not be loaded. Please close and try again.</p>}
+    {isLoading && <LoaderCircle className="mt-4 h-5 w-5 animate-spin text-primary" aria-label="Loading professional profile" />}
+    {error && <p role="alert" className="mt-4 text-sm text-destructive">This professional's profile could not be loaded. Please close and try again.</p>}
     {data && <>
-      <div className="mt-4"><h4 className="text-sm font-semibold">About</h4><p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{data.bio || "This worker hasn't added a bio yet."}</p></div>
+      <div className="mt-4"><h4 className="text-sm font-semibold">About</h4><p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{data.bio || "This professional hasn't added a bio yet."}</p></div>
       {tags.length > 0 && <div className="mt-4"><h4 className="text-sm font-semibold">Skills</h4><div className="mt-2 flex flex-wrap gap-2">{tags.map(t => <Badge key={t} variant="outline">{t}</Badge>)}</div></div>}
       {data.portfolio_url && /^https?:\/\//i.test(data.portfolio_url) && <a href={data.portfolio_url} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1 break-all text-sm font-medium text-primary underline"><ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />View portfolio</a>}
       <div className="mt-4">
@@ -64,21 +65,21 @@ export function NegotiationPanel({ negotiation: n, userId, onChanged, onAccepted
   return <div className="space-y-5">
     {isClient && <ApplicantProfile negotiation={n} />}
     <div className="space-y-2 border-b border-border pb-4">
-      <p className="text-sm font-semibold">{isClient ? 'Your task' : `Worker: ${n.worker_name}`} · {money(n.price)}</p>
+      <p className="text-sm font-semibold">{isClient ? 'Your task' : `Professional: ${n.worker_name}`} · {money(n.price)}</p>
       <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{n.description}</p>
       {n.deadline && <p className="text-xs text-muted-foreground">Deadline: {new Date(n.deadline).toLocaleString()}</p>}
     </div>
     {n.status === 'active' && <p className="text-sm text-muted-foreground">{isClient
-      ? 'This worker wants your task. Accept to assign them and start their work timer, or decline them. Other workers can still send their interest meanwhile.'
+      ? 'This professional wants your task. Accept to assign them and start their work timer, or decline them. Other professionals can still send their interest meanwhile.'
       : 'Waiting for the client to review your profile and accept or decline. There is no time limit.'}</p>}
-    {n.status === 'declined' && <p className="text-sm text-muted-foreground">Worker declined · Conversation closed</p>}
-    {n.status === 'closed' && <p className="text-sm text-muted-foreground">Another worker was chosen for this task · Conversation closed</p>}
-    {n.status === 'accepted' && <p className="text-sm font-medium text-primary">Worker accepted</p>}
+    {n.status === 'declined' && <p className="text-sm text-muted-foreground">Professional declined · Conversation closed</p>}
+    {n.status === 'closed' && <p className="text-sm text-muted-foreground">Another professional was chosen for this task · Conversation closed</p>}
+    {n.status === 'accepted' && <p className="text-sm font-medium text-primary">Professional accepted</p>}
     <TaskChat key={n.id} taskId={n.task_id} negotiationId={n.id} canSend={canMessageNegotiation(n, userId)} />
     {canDecideNegotiation(n, userId) && <div className="flex flex-wrap gap-3 border-t border-border pt-4">
-      <Button disabled={busy} onClick={() => void decide(true)}><Check />Accept Worker</Button>
-      <Button disabled={busy} variant="outline" onClick={() => void decide(false)}><X />Decline Worker</Button>
+      <Button disabled={busy} onClick={() => void decide(true)}><Check />Accept Professional</Button>
+      <Button disabled={busy} variant="outline" onClick={() => void decide(false)}><X />Decline Professional</Button>
     </div>}
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
   </div>;
 }

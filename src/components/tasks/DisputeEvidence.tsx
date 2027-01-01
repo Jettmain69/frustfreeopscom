@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { MilestoneValuation } from '@/components/milestones/MilestoneValuation';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -76,7 +77,7 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
         {task.min_price !== null && task.max_price !== null && <div><dt className="text-muted-foreground">Budget range</dt><dd>{money(task.min_price)} – {money(task.max_price)}</dd></div>}
         {task.approved_price !== null && <div><dt className="text-muted-foreground">Approved price</dt><dd>{money(task.approved_price)}</dd></div>}
         <div><dt className="text-muted-foreground">Client</dt><dd className="break-all">{task.client_name ?? task.client_id} · {task.client_email ?? '—'}</dd></div>
-        <div><dt className="text-muted-foreground">Worker</dt><dd className="break-all">{task.worker_name ?? task.locked_by ?? 'Unassigned'} · {task.worker_email ?? '—'}</dd></div>
+        <div><dt className="text-muted-foreground">Professional</dt><dd className="break-all">{task.worker_name ?? task.locked_by ?? 'Unassigned'} · {task.worker_email ?? '—'}</dd></div>
         <div><dt className="text-muted-foreground">Created</dt><dd>{timestamp(task.created_at)}</dd></div>
         <div><dt className="text-muted-foreground">Deadline</dt><dd>{task.deadline ? timestamp(task.deadline) : 'Not set'}</dd></div>
         <div><dt className="text-muted-foreground">Locked</dt><dd>{task.locked_at ? timestamp(task.locked_at) : '—'}</dd></div>
@@ -88,13 +89,13 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
       {task.revision_note && <p className="mt-3 whitespace-pre-wrap text-sm">Revision note: {task.revision_note}</p>}
       {task.pricing_review_comment && <p className="mt-3 whitespace-pre-wrap break-words text-sm">Pricing review comment: {task.pricing_review_comment}</p>}
     </section>
-    {error && <div role="alert"><p className="text-sm text-destructive">{error}</p><Button className="mt-2" variant="outline" onClick={() => setRetry(n => n + 1)}>Retry evidence</Button></div>}
+    {error && <div role="alert"><p className="text-sm text-destructive">{professionalWording(error)}</p><Button className="mt-2" variant="outline" onClick={() => setRetry(n => n + 1)}>Retry evidence</Button></div>}
     {!data && !error && <p role="status" className="flex gap-2 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Loading evidence…</p>}
     {data && <>
       <DisputeEvidenceLinks taskId={task.id} canAdd={false} />
       <TaskTimeline taskId={task.id} />
       <MilestoneValuation taskId={task.id} />
-      <section><h3 className="font-semibold">Worker submissions ({data.submissions.length})</h3>
+      <section><h3 className="font-semibold">Professional submissions ({data.submissions.length})</h3>
         {!data.submissions.length && <p className="mt-2 text-sm text-muted-foreground">No work submitted.</p>}
         {data.submissions.map(sub => <article key={sub.id} className="mt-3 space-y-2 border-l-2 border-border pl-3 text-sm">
           <p className="text-muted-foreground">{sub.worker_name ?? sub.worker_id} · {timestamp(sub.submitted_at)}</p>
@@ -111,7 +112,7 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
       {user && owner && (task.status === 'resolved' || task.status === 'approved') && <ExtraCharges task={task} userId={user.id} canPropose />}
       {data.resolution && <section className="border-l-2 border-primary pl-3 text-sm">
         <h3 className="font-semibold">{actionLabels[data.resolution.action as ResolutionAction]}</h3>
-        <p className="mt-2">Worker: {money(data.resolution.worker_amount)} · Client: {money(data.resolution.client_amount)}</p>
+        <p className="mt-2">Professional: {money(data.resolution.worker_amount)} · Client: {money(data.resolution.client_amount)}</p>
         <p className="mt-1 break-all text-muted-foreground">Recorded by {data.resolution.admin_name} ({data.resolution.admin_email}) · {timestamp(data.resolution.created_at)}</p>
         <p className="mt-1 break-all text-xs text-muted-foreground">Admin ID: {data.resolution.admin_id}</p>
         {data.resolution.note && <p className="mt-2 whitespace-pre-wrap break-words">{data.resolution.note}</p>}
@@ -132,10 +133,10 @@ export function DisputeEvidence({ task, onResolved }: { task: AdminTask; onResol
       <DialogContent className="workspace-theme max-h-[90vh] overflow-y-auto bg-card text-card-foreground">
         <DialogHeader><DialogTitle>{action ? actionLabels[action] : 'Resolve dispute'}</DialogTitle><DialogDescription>{task.title} · Fixed price {money(task.price)}. This records a final decision only; no money will be transferred.</DialogDescription></DialogHeader>
         <form className="space-y-4" onSubmit={resolve}>
-          {action === 'split' && <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="allocation-worker">Worker amount (USD)</Label><CurrencyInput id="allocation-worker" min="0" required value={worker} onChange={e => setWorker(e.target.value)} /></div><div className="space-y-2"><Label htmlFor="allocation-client">Client amount (USD)</Label><CurrencyInput id="allocation-client" min="0" required value={client} onChange={e => setClient(e.target.value)} /></div></div>}
-          {allocation && <p className="text-sm">Worker: {money(allocation.worker)} · Client: {money(allocation.client)}</p>}
+          {action === 'split' && <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="allocation-worker">Professional amount (USD)</Label><CurrencyInput id="allocation-worker" min="0" required value={worker} onChange={e => setWorker(e.target.value)} /></div><div className="space-y-2"><Label htmlFor="allocation-client">Client amount (USD)</Label><CurrencyInput id="allocation-client" min="0" required value={client} onChange={e => setClient(e.target.value)} /></div></div>}
+          {allocation && <p className="text-sm">Professional: {money(allocation.worker)} · Client: {money(allocation.client)}</p>}
           <div className="space-y-2"><Label htmlFor="resolution-note">Decision note (optional)</Label><Textarea id="resolution-note" maxLength={2000} value={note} onChange={e => setNote(e.target.value)} /></div>
-          {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
+          {saveError && <p role="alert" className="text-sm text-destructive">{professionalWording(saveError)}</p>}
           <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={saving} onClick={() => setAction(null)}>Cancel</Button><Button type="submit" disabled={saving}>{saving ? 'Recording…' : 'Confirm resolution'}</Button></div>
         </form>
       </DialogContent>

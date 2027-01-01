@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useCallback, useEffect, useState } from "react";
 import { AppHeader } from '@/components/app/AppHeader';
 import { ManageWhopAccountButton } from '@/components/app/ManageWhopAccountButton';
@@ -94,6 +95,6 @@ export default function PayoutSetup() {
           <p className="text-sm text-muted-foreground"><Link to="/home" className="text-primary underline">Keep browsing tasks</Link> and finish this later.</p>
         </>}
     </div>
-    {error && !verified && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}
+    {error && !verified && <p role="alert" className="mt-4 text-sm text-destructive">{professionalWording(error)}</p>}
   </section></main>;
 }

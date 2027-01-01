@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Eye, EyeOff, KeyRound, Monitor, Smartphone } from "lucide-react";
@@ -50,7 +51,7 @@ function PasswordCard({ data }: { data: AccountSettingsData }) {
   const field = (id: keyof typeof blank, label: string, autoComplete: string) => <div className="space-y-2"><Label htmlFor={`password-${id}`}>{label}</Label><Input id={`password-${id}`} type={show ? "text" : "password"} autoComplete={autoComplete} maxLength={72} required value={form[id]} onChange={e => setForm({ ...form, [id]: e.target.value })} /></div>;
   if (!data.security.has_password) return <SettingsCard id="password" title="Password" description={`You sign in with ${social.join(" or ") || "a sign-in provider"}, so this account has no FrustFreeOps password. Your password is managed by that provider.`}>
     <p className="text-sm text-muted-foreground">If you would also like to sign in with an email and password, we can email you a link to set one.</p>
-    <FormError>{error}</FormError>
+    <FormError>{professionalWording(error)}</FormError>
     <Button className="mt-3" variant="outline" disabled={busy || !data.personal.email} onClick={() => void sendLink()}><KeyRound />Email me a link to set a password</Button>
   </SettingsCard>;
   return <SettingsCard id="password" title="Password" description="Changing your password needs your current one. Other devices stay signed in unless you log them out below.">
@@ -60,7 +61,7 @@ function PasswordCard({ data }: { data: AccountSettingsData }) {
       <p className="text-xs text-muted-foreground">At least 8 characters, with a lower-case letter, an upper-case letter and a number.</p>
       {field("confirm", "Confirm new password", "new-password")}
       <Button type="button" variant="ghost" size="sm" onClick={() => setShow(s => !s)}>{show ? <EyeOff /> : <Eye />}{show ? "Hide passwords" : "Show passwords"}</Button>
-      <FormError>{error}</FormError>
+      <FormError>{professionalWording(error)}</FormError>
       <FormActions busy={busy} dirty={Boolean(form.current || form.next || form.confirm)} onCancel={close} onReset={() => { setForm(blank); setError(""); }} />
     </form>}
   </SettingsCard>;

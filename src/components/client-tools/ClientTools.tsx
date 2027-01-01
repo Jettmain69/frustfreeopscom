@@ -59,7 +59,7 @@ export function ClientTools() {
     { name: 'Spending Insights', icon: BarChart3, to: '/client-tools?tool=spending', value: spending.data ? money(monthTotal) : undefined, label: 'this month', pro: true },
     { name: 'Activity Centre', icon: History, to: '/client-tools?tool=activity', value: query.data?.activity, label: 'events this week', pro: false },
     { name: 'Drafts', icon: FileText, to: '/client-tools?tool=drafts', value: query.data?.no_picks, label: 'unpicked posts to re-use', pro: false },
-    { name: 'Preferred Workers', icon: Heart, to: '/client-tools?tool=preferred', value: query.data?.preferred, label: 'saved workers', pro: true },
+    { name: 'Preferred Professionals', icon: Heart, to: '/client-tools?tool=preferred', value: query.data?.preferred, label: 'saved professionals', pro: true },
   ];
   return (
     <section className="border-b border-border py-6" aria-labelledby="client-tools-heading">

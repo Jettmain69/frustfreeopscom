@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useCallback, useEffect, useState } from "react";
 import { useLiveReload } from "@/hooks/use-live-updates";
@@ -54,24 +55,24 @@ export function ClientSlotsEditor({ taskId }: { taskId: string }) {
     const { error: e } = await supabase.rpc("set_task_time_slots", { _task_id: taskId, _slots: slots });
     setBusy(false);
     if (e) { setError(e.message); return; }
-    toast({ title: "Call times saved", description: "Workers can now book one of these times." });
+    toast({ title: "Call times saved", description: "Professionals can now book one of these times." });
     setEditing(false); await load();
   };
 
   if (!highValueEnabled) return <HighValueComingSoon className="mt-4" />;
-  if (booked) return <p className="mt-3 text-sm text-muted-foreground">A worker booked a call. See “Scheduled calls” above.</p>;
+  if (booked) return <p className="mt-3 text-sm text-muted-foreground">A professional booked a call. See “Scheduled calls” above.</p>;
   if (!profile?.payment_method_on_file) return <div className="mt-4 space-y-3 rounded-md border border-border p-4"><p className="text-sm">Add a payment method to schedule calls for high-value tasks.</p><AuthorizePaymentMethodButton size="sm" /></div>;
   return <div className="mt-4 rounded-md border border-border p-4">
-    <div className="flex flex-wrap items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />Call times for workers</p>
+    <div className="flex flex-wrap items-center justify-between gap-2"><p className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />Call times for professionals</p>
       {!editing && <Button size="sm" variant="outline" onClick={() => { setEditing(true); setError(""); }}>{saved.length ? "Change times" : "Add call times"}</Button>}</div>
-    {!editing && (saved.length ? <ul className="mt-2 space-y-1 text-sm">{saved.map(s => <li key={s.id}>{formatInZone(s.starts_at, s.timezone)}</li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">Add 2–4 times so a worker can book a call to agree on the budget.</p>)}
+    {!editing && (saved.length ? <ul className="mt-2 space-y-1 text-sm">{saved.map(s => <li key={s.id}>{formatInZone(s.starts_at, s.timezone)}</li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">Add 2–4 times so a professional can book a call to agree on the budget.</p>)}
     {editing && <div className="mt-3 space-y-3">
       <div className="space-y-1"><Label htmlFor={`tz-${taskId}`}>Your timezone</Label>
         <Select value={timeZone} onValueChange={setTimeZone}><SelectTrigger id={`tz-${taskId}`}><SelectValue /></SelectTrigger><SelectContent>{zones().map(z => <SelectItem key={z} value={z}>{z}</SelectItem>)}</SelectContent></Select></div>
       {values.map((v, i) => <div key={i} className="flex items-end gap-2"><div className="flex-1 space-y-1"><Label htmlFor={`slot-${taskId}-${i}`}>Time slot {i + 1}</Label><Input id={`slot-${taskId}-${i}`} type="datetime-local" value={v} onChange={e => setValues(values.map((x, j) => j === i ? e.target.value : x))} /></div>
         {values.length > 2 && <Button size="icon" variant="ghost" aria-label={`Remove time slot ${i + 1}`} onClick={() => setValues(values.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>}</div>)}
       {values.length < 4 && <Button size="sm" variant="ghost" onClick={() => setValues([...values, ""])}><Plus />Add another time</Button>}
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
       <div className="flex gap-2"><Button size="sm" disabled={busy} onClick={() => void save()}>{busy ? "Saving…" : "Save call times"}</Button><Button size="sm" variant="outline" onClick={() => setEditing(false)}>Cancel</Button></div>
     </div>}
   </div>;
@@ -105,7 +106,7 @@ export function WorkerScheduledBoard({ canBook, isPro, onBooked }: { canBook: bo
   if (!highValueEnabled) return null;
   if (!isPro) return <section className="mt-8 rounded-lg border border-primary/30 bg-primary/5 p-5" aria-labelledby="scheduled-locked-heading">
     <h2 id="scheduled-locked-heading" className="text-lg font-semibold">High-value projects ($400 and above)</h2>
-    <p className="mt-1 text-sm text-muted-foreground">{lockedCount > 0 ? `${lockedCount} ${lockedCount === 1 ? "project is" : "projects are"} open right now. ` : ""}Projects of $400 or more are shown to Pro workers, who can book the client call and agree the budget.</p>
+    <p className="mt-1 text-sm text-muted-foreground">{lockedCount > 0 ? `${lockedCount} ${lockedCount === 1 ? "project is" : "projects are"} open right now. ` : ""}Projects of $400 or more are shown to Pro professionals, who can book the client call and agree the budget.</p>
     <Button asChild size="sm" className="mt-3"><Link to="/upgrade">View Pro options</Link></Button>
   </section>;
   if (!tasks.length) return null;
@@ -170,12 +171,12 @@ export function ScheduledCallsPanel({ userId, role, refreshKey, onChanged }: { u
     setEditingLink(null); await load();
   };
   const notAFit = async (callId: string) => {
-    if (!window.confirm("Close this call and keep the task open for other workers? The meeting link is removed and no fee is charged.")) return;
+    if (!window.confirm("Close this call and keep the task open for other professionals? The meeting link is removed and no fee is charged.")) return;
     setBusy(callId);
     const { error } = await supabase.rpc("reject_call_worker", { _call_id: callId });
     setBusy(null);
     if (error) { toast({ variant: "destructive", title: "Could not close the call", description: error.message }); return; }
-    toast({ title: "Call closed", description: "Your task stays open. When the next worker books a call, you can add a new meeting link." });
+    toast({ title: "Call closed", description: "Your task stays open. When the next professional books a call, you can add a new meeting link." });
     await load(); onChanged();
   };
   const active = calls.filter(c => c.task_status === "scheduling_open" && c.status === "booked");
@@ -206,7 +207,7 @@ export function ScheduledCallsPanel({ userId, role, refreshKey, onChanged }: { u
             {p.proposed_by !== userId ? <Button size="sm" disabled={busy !== null} onClick={() => void confirm(p.id)}><Check />Confirm {money(p.amount)}</Button> : <span className="text-sm text-muted-foreground">Waiting for confirmation</span>}</div>}
           <div className="mt-3 flex flex-wrap items-end gap-2"><div className="space-y-1"><Label htmlFor={`budget-${c.id}`}>{p ? "Propose a different amount" : "Propose final amount (USD)"}</Label><CurrencyInput id={`budget-${c.id}`} min="0.01" value={amounts[c.id] ?? ""} onChange={e => setAmounts({ ...amounts, [c.id]: e.target.value })} /></div>
             <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => void propose(c.id)}>Propose</Button></div>
-          {isClient && <Button className="mt-3" size="sm" variant="ghost" disabled={busy !== null} onClick={() => void notAFit(c.id)}>Not a potential worker for this project</Button>}
+          {isClient && <Button className="mt-3" size="sm" variant="ghost" disabled={busy !== null} onClick={() => void notAFit(c.id)}>Not a potential professional for this project</Button>}
         </div>}
       </article>;
     })}</div>

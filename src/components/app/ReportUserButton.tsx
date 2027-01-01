@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Flag, LoaderCircle } from "lucide-react";
@@ -26,7 +27,7 @@ export function ReportUserButton({ userId, userName, targetRole, taskId, size = 
     setBusy(true); setError("");
     const { data, error: err } = await supabase.from("reports").insert({ reporter_id: user.id, reported_user_id: userId, task_id: taskId ?? null, reason, description: description.trim() }).select("report_code").maybeSingle();
     setBusy(false);
-    if (err) { setError(/only report/i.test(err.message) ? "Clients can only report workers, and workers can only report clients." : "Your report could not be sent. Please try again."); return; }
+    if (err) { setError(/only report/i.test(err.message) ? "Clients can only report professionals, and professionals can only report clients." : "Your report could not be sent. Please try again."); return; }
     setOpen(false); setReason(""); setDescription("");
     toast({ title: "Report submitted", description: data?.report_code ? `Report ID ${data.report_code}. Our team will review it.` : "Our team will review it." });
   };
@@ -36,7 +37,7 @@ export function ReportUserButton({ userId, userName, targetRole, taskId, size = 
       <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
         <DialogHeader><DialogTitle>Report {userName ?? "user"}</DialogTitle><DialogDescription>Reports are private and reviewed by our team.</DialogDescription></DialogHeader>
         <form onSubmit={submit} className="space-y-4">
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
           <div className="space-y-2"><Label htmlFor="report-reason">Reason</Label>
             <Select value={reason} onValueChange={setReason}><SelectTrigger id="report-reason"><SelectValue placeholder="Choose a reason" /></SelectTrigger>
               <SelectContent>{REPORT_REASONS.map(r => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}</SelectContent></Select></div>

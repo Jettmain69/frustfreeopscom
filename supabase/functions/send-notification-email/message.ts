@@ -1,3 +1,5 @@
+import { professionalWording } from '../_shared/member-wording.ts'
+
 // Which email a stored row becomes. Text comes only from the row, never from the request.
 export type Source = 'task' | 'quote' | 'direct' | 'support' | 'founding' | 'account'
 export type Row = Record<string, unknown>
@@ -17,7 +19,7 @@ export function emailFor(source: Source, row: Row | null, ticket?: Row | null): 
     return {
       userId,
       template: isChat(row) ? 'chat-message' : 'notification',
-      data: { title: text(row.title, 200), message: text(row.body, 500), path: source === 'task' ? '/dashboard' : source === 'quote' ? '/quotes' : text(row.link, 200) || '/dashboard' },
+      data: { title: source === 'account' ? professionalWording(text(row.title, 200)) : text(row.title, 200), message: text(professionalWording(String(row.body ?? '')), 500), path: source === 'task' ? '/dashboard' : source === 'quote' ? '/quotes' : text(row.link, 200) || '/dashboard' },
       // A re-fired alert has a new time, so it is a new email; a retry of the same one is not.
       key: `${source}-${row.id}-${stamp(row.created_at)}`,
     }

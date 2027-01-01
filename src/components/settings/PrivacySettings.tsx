@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { UserX } from "lucide-react";
@@ -39,8 +40,8 @@ function VisibilityCard({ data, run }: Props) {
   return <form onSubmit={submit} className="space-y-5" noValidate>
     <SettingsCard id="visibility" title="Profile visibility" description="Choose who can open your profile and find you.">
       <RadioGroup value={form.profile_visibility} onValueChange={v => setForm({ ...form, profile_visibility: v as "public" | "restricted" })} className="gap-3">
-        <Label htmlFor="visibility-public" className="flex cursor-pointer items-start gap-3 rounded-md border border-border p-4"><RadioGroupItem id="visibility-public" value="public" className="mt-0.5" /><span><span className="block font-medium">Public profile</span><span className="mt-1 block text-sm font-normal text-muted-foreground">Any signed-in member can open your profile, and you can appear in Browse Rated Workers and other lists.</span></span></Label>
-        <Label htmlFor="visibility-restricted" className="flex cursor-pointer items-start gap-3 rounded-md border border-border p-4"><RadioGroupItem id="visibility-restricted" value="restricted" className="mt-0.5" /><span><span className="block font-medium">Restricted profile</span><span className="mt-1 block text-sm font-normal text-muted-foreground">Only people you already share a project, application, interest or quotation conversation with, and the FrustFreeOps team, can open your profile. You are left out of Browse Rated Workers and other member lists.</span></span></Label>
+        <Label htmlFor="visibility-public" className="flex cursor-pointer items-start gap-3 rounded-md border border-border p-4"><RadioGroupItem id="visibility-public" value="public" className="mt-0.5" /><span><span className="block font-medium">Public profile</span><span className="mt-1 block text-sm font-normal text-muted-foreground">Any signed-in member can open your profile, and you can appear in Browse Rated Professionals and other lists.</span></span></Label>
+        <Label htmlFor="visibility-restricted" className="flex cursor-pointer items-start gap-3 rounded-md border border-border p-4"><RadioGroupItem id="visibility-restricted" value="restricted" className="mt-0.5" /><span><span className="block font-medium">Restricted profile</span><span className="mt-1 block text-sm font-normal text-muted-foreground">Only people you already share a project, application, interest or quotation conversation with, and the FrustFreeOps team, can open your profile. You are left out of Browse Rated Professionals and other member lists.</span></span></Label>
       </RadioGroup>
     </SettingsCard>
     <SettingsCard id="online-activity" title="Online activity" description="Controls the green dot and “last seen” time other members see.">
@@ -52,7 +53,7 @@ function VisibilityCard({ data, run }: Props) {
         {toggle("usage_analytics", "Include me in journey statistics", "When off, FrustFreeOps does not record the anonymous step counters (such as “opened a task preview”) for your signed-in visits.")}
       </div>
     </SettingsCard>
-    <FormError>{error}</FormError>
+    <FormError>{professionalWording(error)}</FormError>
     <FormActions busy={busy} dirty={dirty} onCancel={() => { setForm(saved); setError(""); }} onReset={() => { setForm(saved); setError(""); }} />
   </form>;
 }

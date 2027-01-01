@@ -7,7 +7,7 @@ export function useRoleSwitch() {
   const { role, switchRole } = useAuth();
   const [busy, setBusy] = useState(false);
   const other = role === "client" ? "worker" as const : "client" as const;
-  const label = `Switch to ${other === "client" ? "Client" : "Worker"}`;
+  const label = `Switch to ${other === "client" ? "Client" : "Professional"}`;
   const run = async () => {
     if (busy) return;
     setBusy(true);

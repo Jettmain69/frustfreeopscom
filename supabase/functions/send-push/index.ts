@@ -3,6 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3'
 import { sendPush, vapidKeys, type VapidKeys } from './webpush.ts'
+import { professionalWording } from '../_shared/member-wording.ts'
 
 // GET  -> the public key browsers need to subscribe (safe to share).
 // POST -> either the database asking to deliver one notification row (x-push-token), or a signed-in member's own test push.
@@ -90,7 +91,8 @@ Deno.serve(async (req) => {
       if (preferenceError) return json({ error: 'Notification preferences could not be checked.' }, 500)
       if (canSend !== true) return json({ sent: 0, reason: 'preference_disabled' })
 
-      return json(await deliver(admin, found.userId, found.message))
+      const message = { ...found.message, body: cut(professionalWording(found.message.body), 300), title: parsed.data.source === 'account' ? cut(professionalWording(found.message.title), 120) : found.message.title }
+      return json(await deliver(admin, found.userId, message))
     }
 
     const auth = req.headers.get('Authorization')

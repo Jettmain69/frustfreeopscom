@@ -1,3 +1,4 @@
+import { memberRoleLabel } from "@/lib/member-wording";
 import type { AppRole } from '@/contexts/auth-context';
 import type { Enums } from '@/integrations/supabase/types';
 
@@ -35,7 +36,7 @@ export function csvCell(value: string | number | null) {
 export function usersCsv(users: AdminUser[]) {
   const headers = ['name', 'email', 'role', 'team_role', 'verification_status', 'rating', 'signup_date', 'main_role', 'subscription', 'account_status', 'founding_number', 'last_active'];
   return '\uFEFF' + [headers.map(csvCell).join(','), ...users.map(u =>
-    [u.name, u.email, u.role, u.team_role, u.verification_status, u.rating_avg, u.created_at, u.main_role ?? "Review", u.plan ?? "free", u.account_status ?? "", u.membership_code ?? "", u.last_seen_at ?? ""].map(csvCell).join(','))].join('\r\n');
+    [u.name, u.email, memberRoleLabel(u.role, ""), u.team_role, u.verification_status, u.rating_avg, u.created_at, memberRoleLabel(u.main_role, "Review"), u.plan ?? "free", u.account_status ?? "", u.membership_code ?? "", u.last_seen_at ?? ""].map(csvCell).join(','))].join('\r\n');
 }
 export async function deliverUsersCsv(blob: Blob, filename: string) {
   const file = new File([blob], filename, { type: blob.type });

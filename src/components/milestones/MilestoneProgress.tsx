@@ -63,7 +63,7 @@ function ReviewForm({ milestone, taskStatus, onDone }: { milestone: Milestone; t
       if (error) throw error;
       return verify;
     },
-    onSuccess: verify => { setFeedback(""); setProblem(""); setFile(null); setFileInputVersion(v => v + 1); toast({ title: verify ? "Milestone verified" : "Revision requested", description: "The worker has been notified." }); onDone(); },
+    onSuccess: verify => { setFeedback(""); setProblem(""); setFile(null); setFileInputVersion(v => v + 1); toast({ title: verify ? "Milestone verified" : "Revision requested", description: "The professional has been notified." }); onDone(); },
     onError: (e: Error) => toast({ variant: "destructive", title: "Could not save your review", description: e.message }),
   });
   const canRevise = canRequestMilestoneRevision(milestone, taskStatus);
@@ -115,7 +115,7 @@ export function MilestoneProgress({ taskId, taskStatus, userId, clientId }: { ta
   return <div className="space-y-4">
     <PlanSummary blueprint={blueprint} count={milestones.length} />
     {blueprint.status === "proposed" ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-primary/40 bg-primary/10 p-3 text-sm">
-      <p>{!blueprint.worker_id ? "Workers can read this plan on your task. Milestones become active once you accept a worker and they agree." : mine ? "You confirmed this plan. Waiting for the other party." : "Both of you must confirm this plan before phases can be completed."}</p>
+      <p>{!blueprint.worker_id ? "Professionals can read this plan on your task. Milestones become active once you accept a professional and they agree." : mine ? "You confirmed this plan. Waiting for the other party." : "Both of you must confirm this plan before phases can be completed."}</p>
       {!mine && <Button size="sm" disabled={confirm.isPending} onClick={() => confirm.mutate(blueprint.id)}>Confirm plan</Button>}
     </div> : <p className="text-xs text-muted-foreground">Plan agreed by both parties{blueprint.agreed_at ? ` on ${stamp(blueprint.agreed_at)}` : ""}</p>}
     <div className="space-y-2 rounded-md border border-border p-4" aria-label="Task progress">

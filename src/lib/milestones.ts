@@ -30,7 +30,7 @@ export const milestoneDisplayDollars = (allocationCents: number) => Math.round(a
 
 /** Mirrors milestone_revision_limit(): revision rounds included per milestone. */
 export const MILESTONE_REVISION_LIMIT = 2;
-export const MILESTONE_PAYMENT_NOTE = "The work is split into phases. The worker ticks each phase complete and keeps working; the final phase carries the delivered work and sends the whole project for the client's review. Phases do not release payments — the full task payment is settled only after final approval.";
+export const MILESTONE_PAYMENT_NOTE = "The work is split into phases. The professional ticks each phase complete and keeps working; the final phase carries the delivered work and sends the whole project for the client's review. Phases do not release payments — the full task payment is settled only after final approval.";
 
 export const MILESTONE_STATUS_LABEL: Record<string, string> = { pending: "Not started", submitted: "Completed", revision_requested: "Revision requested", verified: "Verified" };
 
@@ -75,7 +75,7 @@ export const taskTrack = (taskStatus: string, phases: Pick<Milestone, "sequence"
     return { steps, reviewNeeded: finalReview || steps.some(s => s.review), disputed };
   }
   const reached = finalReview || disputed ? 3 : taskStatus === "locked" ? 2 : 1;
-  const steps: TrackStep[] = ["Posted", "Worker assigned", "Work submitted", "Approved"].map((label, i) => ({
+  const steps: TrackStep[] = ["Posted", "Professional assigned", "Work submitted", "Approved"].map((label, i) => ({
     label: disputed && i === 3 ? "Disputed" : label,
     filled: i < reached,
     review: i === 2 && finalReview,

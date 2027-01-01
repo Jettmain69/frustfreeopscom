@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Flag, LoaderCircle } from "lucide-react";
@@ -50,7 +51,7 @@ export function WorkerDisputeButton({ taskId, taskTitle, onDone, size = "sm" }: 
       <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-lg">
         <DialogHeader><DialogTitle>Raise a dispute</DialogTitle><DialogDescription>Tell us what went wrong with “{taskTitle}”. The task is paused and our team reviews it with the chat and any evidence from both sides.</DialogDescription></DialogHeader>
         <form onSubmit={submit} className="space-y-4" noValidate>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
           <div className="space-y-2"><Label htmlFor={`worker-dispute-reason-${taskId}`}>Reason</Label><Textarea id={`worker-dispute-reason-${taskId}`} rows={4} maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></div>
           <div className="space-y-2"><Label htmlFor={`worker-dispute-evidence-${taskId}`}>Evidence link (optional)</Label><Input id={`worker-dispute-evidence-${taskId}`} type="url" placeholder="https://…" value={evidence} onChange={e => setEvidence(e.target.value)} /><p className="text-xs text-muted-foreground">{LINK_SHARING_REMINDER}.</p></div>
           <div className="space-y-2"><Label htmlFor={`worker-dispute-file-${taskId}`}>Evidence file (optional)</Label><Input id={`worker-dispute-file-${taskId}`} type="file" onChange={e => setFile(e.target.files?.[0] ?? null)} /><p className="text-xs text-muted-foreground">A screenshot, photo or document, up to {UPLOAD_LIMIT_LABEL}. You can add more from the task details afterwards.</p></div>

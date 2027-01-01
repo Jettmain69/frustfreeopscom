@@ -1,3 +1,4 @@
+import { memberRoleLabel } from "@/lib/member-wording";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from 'react';
 import { Lock, Download, RefreshCw, Star } from 'lucide-react';
@@ -74,7 +75,7 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
     </div>
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div className="space-y-2"><Label htmlFor="users-search">Search</Label><Input id="users-search" placeholder="Name or email" value={search} onChange={e => filter(setSearch, e.target.value)} /></div>
-      <div className="space-y-2"><Label htmlFor="users-role">Current View</Label><Select value={role} onValueChange={v => filter(setRole, v)}><SelectTrigger id="users-role"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All roles</SelectItem><SelectItem value="client">Client</SelectItem><SelectItem value="worker">Worker</SelectItem></SelectContent></Select></div>
+      <div className="space-y-2"><Label htmlFor="users-role">Current View</Label><Select value={role} onValueChange={v => filter(setRole, v)}><SelectTrigger id="users-role"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All roles</SelectItem><SelectItem value="client">Client</SelectItem><SelectItem value="worker">Professional</SelectItem></SelectContent></Select></div>
       <div className="space-y-2"><Label htmlFor="users-verification">Verification status</Label><Select value={verification} onValueChange={v => filter(setVerification, v)}><SelectTrigger id="users-verification"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{['unverified', 'pending', 'verified'].map(v => <SelectItem key={v} value={v}>{teamRoleLabel(v)}</SelectItem>)}</SelectContent></Select></div>
       {([
         ['Main Role', main, setMain, ['client', 'worker', 'review']],
@@ -82,7 +83,7 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
         ['Account Status', status, setStatus, ['active', 'suspended', 'banned', 'deactivated']],
       ] as const).map(([title, value, setter, options]) => <label className="space-y-2 text-sm" key={title}>{title}
         <select className="block w-full rounded-md border bg-background p-2 capitalize" value={value} onChange={e => filter(setter, e.target.value)}>
-          {['all', ...options].map(o => <option key={o}>{o}</option>)}
+          {['all', ...options].map(o => <option key={o} value={o}>{memberRoleLabel(o)}</option>)}
         </select></label>)}
       <div className="space-y-2"><Label htmlFor="users-sort">Sort by</Label><Select value={sort} onValueChange={v => filter(setSort, v)}><SelectTrigger id="users-sort"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="newest">Newest signup</SelectItem><SelectItem value="oldest">Oldest signup</SelectItem><SelectItem value="role">Role</SelectItem><SelectItem value="verification">Verification status</SelectItem><SelectItem value="rating">Highest rating</SelectItem></SelectContent></Select></div>
     </div>
@@ -94,8 +95,8 @@ export function AdminUsers({ currentUserId }: { currentUserId: string }) {
           {!data ? <tr><td colSpan={13} className="px-3 py-8 text-muted-foreground">{error ? 'Unable to load users.' : 'Loading users…'}</td></tr> : !data.users.length && <tr><td colSpan={13} className="px-3 py-8 text-muted-foreground">No users match these filters.</td></tr>}
           {data?.users.map(u => <tr key={u.user_id}>
             <td className="min-w-48 max-w-72 px-3 py-4"><p className="break-words font-medium">{u.name || 'No name provided'}</p><p className="mt-1 break-all text-xs text-muted-foreground">{u.email}</p>{u.user_id !== currentUserId && <Link to={`/messages?member=${u.user_id}`} className="mt-1 inline-block text-xs font-medium text-primary hover:underline">Message</Link>}</td>
-            <td className="px-3 capitalize">{u.main_role ?? 'Needs review'}</td>
-            <td className="px-3 capitalize">{u.role ?? '—'}</td>
+            <td className="px-3 capitalize">{memberRoleLabel(u.main_role, 'Needs review')}</td>
+            <td className="px-3 capitalize">{memberRoleLabel(u.role, '—')}</td>
             <td className="px-3 capitalize">{u.account_status}</td>
             <td className="px-3">{u.membership_code ?? '—'}</td>
             <td className="px-3">{u.last_seen_at ? new Date(u.last_seen_at).toLocaleString() : '—'}</td>

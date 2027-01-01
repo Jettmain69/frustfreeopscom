@@ -69,13 +69,13 @@ const Index = () => {
   const work = () => { saveIntent({ role: "worker" }); track("find_work_cta_clicked", "worker"); if (!user) track("registration_started", "worker"); };
   return (
   <main className="public-theme min-h-screen bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] text-foreground sm:pb-0">
-    <SEO title="FrustFreeOps | Hire a Freelancer. Find Paid Work." description="Post a task and compare interested freelancers, or explore projects that match your skills on the FrustFreeOps task marketplace. No monthly retainers." path="/" />
+    <SEO title="FrustFreeOps | Hire a Professional. Find Paid Work." description="Post a task and compare interested professionals, or explore projects that match your skills on the FrustFreeOps task marketplace. No monthly retainers." path="/" />
     <Header />
     <section id="hero" className="connect-stage surface-dark relative scroll-mt-16 overflow-hidden">
       {globeOn && <CosmicBackground effects motion={!reduced} />}
       <div className="container relative grid items-center gap-6 px-6 pb-10 pt-24 lg:min-h-[min(100dvh,52rem)] lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)] lg:gap-2 lg:pb-12 lg:pt-24">
         <div className="relative z-10 text-center lg:text-left">
-          <p className="text-sm font-semibold uppercase tracking-wide text-primary">Hire a freelancer. Find paid work.</p>
+          <p className="text-sm font-semibold uppercase tracking-wide text-primary">Hire a professional. Find paid work.</p>
           <h1 className="mt-4 text-4xl font-bold leading-[1.06] sm:text-5xl lg:text-[3.25rem] xl:text-6xl 2xl:text-7xl"><span>Connecting Intent</span><br /><span className="text-primary">with Impact</span></h1>
           <p className="mx-auto mt-5 max-w-xl text-lg leading-7 text-muted-foreground lg:mx-0">Post a project and compare interested professionals, or explore projects that match your skills.</p>
           <p className="mt-4 text-sm font-medium text-primary">Now live — founding spots open now.</p>

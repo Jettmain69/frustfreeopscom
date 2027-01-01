@@ -43,7 +43,7 @@ export function SubscriptionSettings() {
       <div className="rounded-md border border-border p-4"><dt className="text-xs text-muted-foreground">Status</dt><dd className="mt-1 flex items-center gap-2 font-semibold">{isLoading && pro && <LoaderCircle className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />}{status}</dd></div>
       <div className="rounded-md border border-border p-4"><dt className="text-xs text-muted-foreground">{ending ? "Pro ends on" : "Next payment"}</dt><dd className="mt-1 font-semibold">{pro && data?.billed && until ? until : "–"}</dd></div>
     </dl>
-    {!pro && role && !proBenefits(role).length && <p className="mt-4 text-sm text-muted-foreground">Everything workers can use today is included on the Free plan.</p>}
+    {!pro && role && !proBenefits(role).length && <p className="mt-4 text-sm text-muted-foreground">Everything professionals can use today is included on the Free plan.</p>}
     {!pro && (!role || proBenefits(role).length > 0) && <div className="mt-4 space-y-3 text-sm text-muted-foreground"><p>Client Pro is {PRO_PRICE_LABEL}. The Free and Pro comparison and the Go Pro button are in Upgrade to Pro.</p><Button asChild><Link to="/upgrade">Upgrade to Pro</Link></Button></div>}
     {pro && error && <p role="alert" className="mt-4 text-sm text-destructive">{(error as Error).message}</p>}
     {pro && data && !data.billed && <p className="mt-4 text-sm text-muted-foreground">Your Pro access is complimentary. Nothing is being charged, so there is nothing to cancel.</p>}

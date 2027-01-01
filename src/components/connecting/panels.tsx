@@ -102,13 +102,13 @@ export function MyTaskCard({ task, interests, live, selectedConnection, onSelect
       <div className="space-y-2">
         <Fact icon={MapPin}>{locationName(task.country, task.state)}</Fact>
         <Fact icon={CalendarDays}>{task.deadline ? `Due ${fullDate(task.deadline)}` : "No deadline"}</Fact>
-        {hiring ? <HiringBadges call={hiring.call} /> : <Fact icon={Users}>{interests.length ? `${interests.length} interested ${interests.length === 1 ? "worker" : "workers"}` : "Looking for workers · 0 interested workers"}</Fact>}
+        {hiring ? <HiringBadges call={hiring.call} /> : <Fact icon={Users}>{interests.length ? `${interests.length} interested ${interests.length === 1 ? "worker" : "workers"}` : "Looking for professionals · 0 interested professionals"}</Fact>}
       </div>
       {live && !isHourly(task) && task.is_funded && <dl className="space-y-1.5 rounded-lg border border-primary/30 bg-primary/5 p-3"><p className="mb-1 font-semibold">Project successfully funded</p><Row label="Project value" value={money(task.price)} /><Row label="Client platform fee" value={money(fee)} /><Row label="Total paid" value={money(Number(task.price) + fee)} /></dl>}
       {isHourly(task) && <Fact icon={ShieldCheck}>Hourly · card authorised. Nothing is charged until you approve the hours.</Fact>}
-      {hiring ? <p>Workers apply at your posted price. Review applicants in My Tasks.</p> : <div>
-        <h3 className="mb-2 font-sans text-xs font-semibold uppercase not-italic tracking-wide text-muted-foreground">Interested workers</h3>
-        {!interests.length ? <Empty>Your task is live.<br />Waiting for interested workers.</Empty> : <ul className="space-y-2">{interests.map(c => (
+      {hiring ? <p>Professionals apply at your posted price. Review applicants in My Tasks.</p> : <div>
+        <h3 className="mb-2 font-sans text-xs font-semibold uppercase not-italic tracking-wide text-muted-foreground">Interested professionals</h3>
+        {!interests.length ? <Empty>Your task is live.<br />Waiting for interested professionals.</Empty> : <ul className="space-y-2">{interests.map(c => (
           <li key={c.id} className={cn(itemClass, selectedConnection === c.id && "border-primary")}>
             <button type="button" className="w-full text-left focus-visible:outline-none" onClick={() => onSelectConnection(c.id)}><p className="font-medium">{c.other_name}</p><p className="text-xs text-muted-foreground">{locationName(c.other_country, c.other_state)} · {postedAgo(c.at).replace("Posted", "Interested")}</p></button>
             <div className="mt-2 flex flex-wrap gap-2">{c.other_id && <Button asChild size="sm" variant="outline"><Link to={`/workers/${c.other_id}`}>View Profile</Link></Button>}<Button asChild size="sm"><Link to={fromExplore(`/dashboard?task=${c.task_id}&negotiation=${c.id}`, search)}>Review Interest</Link></Button></div>
@@ -131,7 +131,7 @@ export function CountryCard({ code, stat, tasks, connections, isWorker, onTask, 
       <dl className="space-y-1.5">
         <Row label="Open tasks" value={isWorker ? tasks.length : stat?.open_tasks ?? 0} />
         {/* Member totals are withheld by the server while a country has only a few, so nobody can be singled out. */}
-        {stat?.workers != null && <Row label="Workers" value={stat.workers} />}
+        {stat?.workers != null && <Row label="Professionals" value={stat.workers} />}
         {stat?.clients != null && <Row label="Clients" value={stat.clients} />}
         <Row label="Your connections here" value={connections} />
       </dl>
@@ -152,7 +152,7 @@ export function ConnectionCard({ c, historical, onReplay, canReplay = true, repl
       <p className="text-foreground/85">{note}</p>
       <FoundingBadge userId={c.other_id} />
       <div className="space-y-2">
-        <Fact icon={Users}>{worker ? "Client" : "Worker"}: {c.other_name}</Fact>
+        <Fact icon={Users}>{worker ? "Client" : "Professional"}: {c.other_name}</Fact>
         <Fact icon={MapPin}><span className="inline-flex flex-wrap items-center gap-1">{locationName(c.worker_country, c.worker_state)}<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />{locationName(c.client_country, c.client_state)}{connectionJourney(c).sameState ? " · same state" : c.worker_country && c.worker_country === c.client_country ? " · domestic" : ""}</span></Fact>
         <Fact icon={FileText}>{priceText(c)} · {isHourly(c) ? "hourly" : "fixed price"}</Fact>
         {c.deadline && <Fact icon={CalendarDays}>Due {fullDate(c.deadline)}{isOpenState(c.state) && c.state !== "review" ? ` · ${timeLeft(c.deadline, now)}` : ""}</Fact>}
@@ -172,7 +172,7 @@ export function ConnectionCard({ c, historical, onReplay, canReplay = true, repl
       </div>
       {c.state === "completed" && c.kind === "task" && <JourneyShare c={c} />}
       {historical && <p className="text-xs text-muted-foreground" role="status">{!canReplay ? ((worker ? c.worker_country : c.client_country) ? `This journey cannot be drawn on the globe because the ${worker ? "client" : "worker"} has no country on record.` : "This journey cannot be drawn on the globe because your account has no country yet.")
-        : replaying ? "Replaying the journey from the worker to the client…" : "Replaying is a visual only. It never sends interest, notifications or payments."}</p>}
+        : replaying ? "Replaying the journey from the professional to the client…" : "Replaying is a visual only. It never sends interest, notifications or payments."}</p>}
     </Panel>
   );
 }
@@ -235,7 +235,7 @@ export function ConnectionsList({ connections, onSelect, onExplore }: {
       <Button size="sm" onClick={onExplore}>Explore</Button>
     </> : <ul className="space-y-2">{people.map(c => <li key={c.id} className={itemClass}>
       <button type="button" className="w-full text-left" onClick={() => onSelect(c.id)}>
-        <strong className="break-words">{c.other_name}</strong> · {c.side === "client" ? "Worker" : "Client"}
+        <strong className="break-words">{c.other_name}</strong> · {c.side === "client" ? "Professional" : "Client"}
         <span className="mt-1 block break-words text-sm text-muted-foreground">Latest project · {c.title}</span>
       </button>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -301,7 +301,7 @@ export function EarningCard({ earning, loading, onExplore, onClose }: { earning:
   return (
     <Panel title={`You've earned ${money(earning.amount)}`} eyebrow="Earnings" onClose={onClose}>
       <p className="text-foreground/85">{earning.title}</p>
-      <dl className="space-y-1.5 rounded-lg border border-primary/30 bg-primary/5 p-3">{earning.gross_amount !== null && <Row label="Project value" value={money(earning.gross_amount)} />}{earning.commission_amount !== null && <Row label="Worker platform fee" value={money(earning.commission_amount)} />}<Row label="Net earnings" value={money(earning.amount)} /></dl>
+      <dl className="space-y-1.5 rounded-lg border border-primary/30 bg-primary/5 p-3">{earning.gross_amount !== null && <Row label="Project value" value={money(earning.gross_amount)} />}{earning.commission_amount !== null && <Row label="Professional platform fee" value={money(earning.commission_amount)} />}<Row label="Net earnings" value={money(earning.amount)} /></dl>
       <p className="flex items-center gap-2 font-medium"><BadgeCheck className="h-4 w-4 text-primary" aria-hidden="true" />Credited to your FrustFreeOps Wallet on {fullDate(earning.created_at)}.</p>
       {earning.client_country && <p className="text-xs text-muted-foreground">The lights travel from {countryName(countryCode(earning.client_country))}, where this project came from, to show the origin of the work. Payment itself is handled by FrustFreeOps.</p>}
       <div className="flex flex-wrap gap-2"><Button asChild size="sm"><Link to="/wallet">View Wallet</Link></Button><Button size="sm" variant="outline" onClick={onExplore}>Explore More Projects</Button></div>

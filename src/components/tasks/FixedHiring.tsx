@@ -104,7 +104,7 @@ export function Applicants({ id, project, refresh }: { id: string; project: Proj
     });
     setConfirm(undefined);
     if (error) toast({ variant: "destructive", title: "Decision failed", description: error.message });
-    else if (action === "hire") toast({ title: "Worker selected", description: "Both parties must now accept the project agreement in Activity." });
+    else if (action === "hire") toast({ title: "Professional selected", description: "Both parties must now accept the project agreement in Activity." });
     if (!error && action === "hire") {
       void cache.invalidateQueries({ queryKey: ["pending-agreements"] });
       void cache.invalidateQueries({ queryKey: ["connecting-overview"] });

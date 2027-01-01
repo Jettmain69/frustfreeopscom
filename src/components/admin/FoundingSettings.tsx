@@ -21,7 +21,7 @@ const ACTIONS: Record<Action["kind"], { title: string; text: string; button: str
   include: { title: "Count this account again", text: "This account returns to the homepage totals. A membership that was removed is not handed back by this step; reinstate it under Memberships.", button: "Count again" },
 };
 const MISSING: Record<string, string> = { email: "email not confirmed", name: "no name", country: "no country", terms: "Terms not accepted" };
-const roleName = (r: string) => (r === "worker" ? "Freelancer" : "Client");
+const roleName = (r: string) => (r === "worker" ? "Professional" : "Client");
 
 function standing(a: Account) {
   if (a.excluded_reason) return `Test account: ${a.excluded_reason}`;
@@ -79,9 +79,9 @@ export function FoundingSettings() {
 
   return (
     <div className="space-y-6 pt-5">
-      <div><h2 className="text-xl font-semibold">FrustFreeOps Founding 1,000</h2><p className="mt-1 text-sm text-muted-foreground">Campaign: {state}. Homepage totals now: {data.stats.clients} clients, {data.stats.freelancers} freelancers, {data.stats.projects} projects completed.</p></div>
+      <div><h2 className="text-xl font-semibold">FrustFreeOps Founding 1,000</h2><p className="mt-1 text-sm text-muted-foreground">Campaign: {state}. Homepage totals now: {data.stats.clients} clients, {data.stats.freelancers} professionals, {data.stats.projects} projects completed.</p></div>
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {([["Client memberships awarded", `${data.client_awarded} of ${data.client_cap}`, `${data.client_remaining} remaining`], ["Freelancer memberships awarded", `${data.worker_awarded} of ${data.worker_cap}`, `${data.worker_remaining} remaining`],
+        {([["Client memberships awarded", `${data.client_awarded} of ${data.client_cap}`, `${data.client_remaining} remaining`], ["Professional memberships awarded", `${data.worker_awarded} of ${data.worker_cap}`, `${data.worker_remaining} remaining`],
           ["Total awarded", `${data.client_awarded + data.worker_awarded} of ${data.client_cap + data.worker_cap}`, `${data.active_count} active`], ["Suspended / removed", `${data.suspended_count} / ${data.revoked_count}`, "Numbers stay used"],
           ["Waiting for a membership", String(data.pending_count), "Qualify now, not yet numbered"], ["Failed award attempts", String(data.failed_count), "Retried on the member's next visit"]] as const).map(([label, value, note]) =>
           <div key={label} className="rounded-lg border border-border bg-card p-5"><dt className="text-sm font-medium text-muted-foreground">{label}</dt><dd className="mt-2 text-2xl font-semibold tabular-nums">{value}</dd><dd className="mt-1 text-sm text-muted-foreground">{note}</dd></div>)}
@@ -89,7 +89,7 @@ export function FoundingSettings() {
       <div><h3 className="text-sm font-semibold">Recent memberships</h3>{data.recent.length ? <ul className="mt-2 space-y-1 text-sm">{data.recent.map(r => <li key={r.code}><span className="font-medium tabular-nums">{r.code}</span> · {r.name || "Deleted account"} · {new Date(r.awarded_at).toLocaleDateString()}</li>)}</ul> : <p className="mt-2 text-sm text-muted-foreground">No memberships have been awarded yet.</p>}</div>
       <div className="divide-y divide-border border-y border-border">
         <div className="flex items-center justify-between gap-6 py-4">
-          <div><p className="text-sm font-medium">{data.enabled ? "Campaign is running" : "Campaign is paused"}</p><p className="mt-1 text-sm text-muted-foreground">Pausing stops new memberships and shows the "Our Growing Community" wording. Existing memberships stay. Allocations are fixed at 500 clients and 500 freelancers.</p></div>
+          <div><p className="text-sm font-medium">{data.enabled ? "Campaign is running" : "Campaign is paused"}</p><p className="mt-1 text-sm text-muted-foreground">Pausing stops new memberships and shows the "Our Growing Community" wording. Existing memberships stay. Allocations are fixed at 500 clients and 500 professionals.</p></div>
           {data.enabled ? <Button variant="outline" disabled={busy} onClick={() => void saveCampaign({ enabled: false })}>Pause campaign</Button> : <Button disabled={busy} onClick={() => setResume(true)}>Resume campaign</Button>}
         </div>
         <div className="flex items-center justify-between gap-6 py-4">

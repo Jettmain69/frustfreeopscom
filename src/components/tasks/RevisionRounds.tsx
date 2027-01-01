@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -59,7 +60,7 @@ export function RevisionRounds({ taskId, taskStatus, isClient, onChanged }: { ta
       <Label htmlFor={`revision-request-${taskId}`}>What needs to change?</Label>
       <Textarea id={`revision-request-${taskId}`} rows={3} maxLength={2000} value={note} onChange={e => setNote(e.target.value)} />
       <Button size="sm" disabled={busy || !note.trim()} onClick={() => action.mutate(() => supabase.rpc("request_revision_round", { _task_id: taskId, _note: note }))}>{busy ? "Sending…" : "Request revision"}</Button>
-      <p className="text-xs text-muted-foreground">The worker is notified and responds here.</p>
+      <p className="text-xs text-muted-foreground">The professional is notified and responds here.</p>
     </div>}
 
     {!isClient && current?.status === "requested" && <div className="space-y-2 rounded-md border border-primary/40 p-4">
@@ -71,7 +72,7 @@ export function RevisionRounds({ taskId, taskStatus, isClient, onChanged }: { ta
     </div>}
 
     {isClient && current?.status === "responded" && <div className="space-y-2 rounded-md border border-primary/40 p-4">
-      <Label htmlFor={`revision-decision-${taskId}`}>Note for the worker (optional)</Label>
+      <Label htmlFor={`revision-decision-${taskId}`}>Note for the professional (optional)</Label>
       <Textarea id={`revision-decision-${taskId}`} rows={2} maxLength={2000} value={note} onChange={e => setNote(e.target.value)} />
       <div className="flex flex-wrap gap-2">
         <Button size="sm" disabled={busy} onClick={() => decide(current.id, true)}>Approve revision</Button>
@@ -79,7 +80,7 @@ export function RevisionRounds({ taskId, taskStatus, isClient, onChanged }: { ta
       </div>
     </div>}
 
-    {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
+    {formError && <p role="alert" className="text-sm text-destructive">{professionalWording(formError)}</p>}
 
     {rounds.length > 0 && <ol className="space-y-3">
       {rounds.map((round, index) => <li key={round.id} className="space-y-2 rounded-md border border-border p-4 text-sm">
@@ -88,7 +89,7 @@ export function RevisionRounds({ taskId, taskStatus, isClient, onChanged }: { ta
           <Badge variant={round.status === "approved" ? "default" : round.status === "declined" ? "destructive" : "outline"}>{revisionStatusLabel(round.status, isClient)}</Badge>
         </div>
         {round.initiated_by !== "worker" && <div><p className="text-xs text-muted-foreground">Client asked · <time dateTime={round.created_at}>{timestamp(round.created_at)}</time></p><p className="mt-1 whitespace-pre-wrap break-words">{round.request_note}</p></div>}
-        {round.response_note && <div className={round.initiated_by === "worker" ? "" : "border-t border-border pt-2"}><p className="text-xs text-muted-foreground">{round.initiated_by === "worker" ? "Worker offered" : "Worker responded"}{round.responded_at && <> · <time dateTime={round.responded_at}>{timestamp(round.responded_at)}</time></>}</p><p className="mt-1 whitespace-pre-wrap break-words">{round.response_note}</p>
+        {round.response_note && <div className={round.initiated_by === "worker" ? "" : "border-t border-border pt-2"}><p className="text-xs text-muted-foreground">{round.initiated_by === "worker" ? "Professional offered" : "Professional responded"}{round.responded_at && <> · <time dateTime={round.responded_at}>{timestamp(round.responded_at)}</time></>}</p><p className="mt-1 whitespace-pre-wrap break-words">{round.response_note}</p>
           {round.response_url && isSecureLink(round.response_url) && <a href={round.response_url} target="_blank" rel="noopener noreferrer" className="mt-1 block break-all text-primary underline">{round.response_url}</a>}</div>}
         {round.decided_at && <div className="border-t border-border pt-2"><p className="text-xs text-muted-foreground">Client {round.status === "approved" ? "approved" : "declined"} · <time dateTime={round.decided_at}>{timestamp(round.decided_at)}</time></p>{round.decision_note && <p className="mt-1 whitespace-pre-wrap break-words">{round.decision_note}</p>}</div>}
       </li>)}

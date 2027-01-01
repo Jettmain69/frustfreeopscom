@@ -35,7 +35,7 @@ export function ClientProfileButton({ clientId, taskId, size = "sm" }: { clientI
               <UserAvatar name={data.name} path={data.avatar_url} className="h-16 w-16" fallbackClassName="text-lg" />
               <span className="inline-flex items-center gap-2 text-xs text-muted-foreground"><CompletionRing percent={clientProfileCompletion(data).percent} />Profile completion</span>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="outline" className="gap-1"><Star className="h-3 w-3 fill-primary text-primary" aria-hidden="true" />{data.rating_count > 0 && data.rating_avg !== null ? `${Number(data.rating_avg).toFixed(1)} from ${data.rating_count} worker ${data.rating_count === 1 ? "rating" : "ratings"}` : "No ratings yet"}</Badge>
+                <Badge variant="outline" className="gap-1"><Star className="h-3 w-3 fill-primary text-primary" aria-hidden="true" />{data.rating_count > 0 && data.rating_avg !== null ? `${Number(data.rating_avg).toFixed(1)} from ${data.rating_count} professional ${data.rating_count === 1 ? "rating" : "ratings"}` : "No ratings yet"}</Badge>
                 {data.verified && <Badge className="gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Identity verified</Badge>}
                 <FoundingBadge userId={data.user_id} />
               </div>

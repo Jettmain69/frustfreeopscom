@@ -18,5 +18,5 @@ export const template = {
   component: Email,
   subject: (d: Record<string, any>) => (d.title ? `Update: ${oneLine(d.title, 80)}` : 'You have a new notification on FrustFreeOps'),
   displayName: 'Task and project notification',
-  previewData: { title: 'Logo redesign for a bakery', message: 'A worker is interested. Accept or decline them from your dashboard.', path: '/dashboard' },
+  previewData: { title: 'Logo redesign for a bakery', message: 'A professional is interested. Accept or decline them from your dashboard.', path: '/dashboard' },
 } satisfies TemplateEntry

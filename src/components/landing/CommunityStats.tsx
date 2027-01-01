@@ -53,7 +53,7 @@ export function CommunityStats({ stats, failed, live, status, onSample, onRegist
   const number = (n: number | undefined) => n === undefined ? <span aria-hidden="true" className="block text-4xl font-bold leading-none text-primary/40 sm:text-5xl">–</span> : <Counter value={n} start={seen} />;
   const people: { role: FoundingRole; name: string; value: number | undefined; hint: string }[] = [
     { role: "client", name: "Clients", value: stats?.clients, hint: signedIn ? "open your dashboard" : "register as a client" },
-    { role: "worker", name: "Freelancers", value: stats?.freelancers, hint: signedIn ? "open your dashboard" : "register as a freelancer" },
+    { role: "worker", name: "Professionals", value: stats?.freelancers, hint: signedIn ? "open your dashboard" : "register as a professional" },
   ];
   return (
     <section ref={ref} aria-labelledby="community-heading" className="border-b border-border">

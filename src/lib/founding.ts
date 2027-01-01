@@ -19,13 +19,13 @@ export function campaignView(c: Campaign | undefined) {
   const awarded = total - clientLeft - workerLeft;
   // When one category is gone, say so before anyone registers expecting it.
   const openRole: FoundingRole | null = !open ? null : clientLeft === 0 ? "worker" : workerLeft === 0 ? "client" : null;
-  const note = openRole === "worker" ? "Client founding memberships are fully claimed. Freelancer memberships are still available."
-    : openRole === "client" ? "Freelancer founding memberships are fully claimed. Client memberships are still available." : null;
+  const note = openRole === "worker" ? "Client founding memberships are fully claimed. Professional memberships are still available."
+    : openRole === "client" ? "Professional founding memberships are fully claimed. Client memberships are still available." : null;
   return { open, total, awarded, remaining: clientLeft + workerLeft, clientLeft, workerLeft, clientCap: c?.client_cap ?? 0, workerCap: c?.worker_cap ?? 0, openRole, note, percent: total ? Math.min(100, (awarded / total) * 100) : 0 };
 }
 
 /** Shown once the programme is complete or switched off: the community wording with the live counters. */
-export const COMMUNITY_COPY = { lead: "Our Growing ", accent: "Community", sub: "Connecting clients and freelancers around the world." };
+export const COMMUNITY_COPY = { lead: "Our Growing ", accent: "Community", sub: "Connecting clients and professionals around the world." };
 
 type FoundingCta = { label: string; to: string | null; arrow: boolean };
 /** The one button under the community counters (programme complete or off). `to: null` is a statement, not a link. */
@@ -43,7 +43,7 @@ export const FOUNDING_BADGE_NOTE = "One of the first 1,000 members of FrustFreeO
 // ---- FrustFreeOps Founding 1,000: wording and display rules. Numbers, names and awards always come from the server. ----
 export const PROGRAMME_NAME = "FrustFreeOps Founding 1,000";
 export const MEMBERSHIP_PATH = "/settings#founding-membership";
-export const ROLE_LABEL: Record<FoundingRole, string> = { client: "CLIENT", worker: "FREELANCER" };
+export const ROLE_LABEL: Record<FoundingRole, string> = { client: "CLIENT", worker: "PROFESSIONAL" };
 /** A visitor's preview never shows a real number: no place is reserved by looking. */
 export const previewCode = (role: FoundingRole) => (role === "client" ? "FFO-C-XXXX" : "FFO-F-XXXX");
 export const monthYear = (iso: string) => new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso));
@@ -51,7 +51,7 @@ export const BENEFITS = ["Personalised digital membership card", "Permanent Foun
 export const BENEFITS_NOTE = "A recognition of your place in the first FrustFreeOps community.";
 export const QUALIFY_STEPS = ["Create your free account.", "Verify your email and complete your profile.", "Receive your Founding Member card if a place is available for your role."];
 export const QUALIFY_NOTES = [
-  "Founding membership is limited to the first 500 eligible clients and 500 eligible freelancers. Membership is awarded automatically once the requirements are completed.",
+  "Founding membership is limited to the first 500 eligible clients and 500 eligible professionals. Membership is awarded automatically once the requirements are completed.",
   "Founding membership is a recognition programme. It does not provide company ownership, paid subscription benefits or guaranteed work.",
 ];
 export const SHARE_TEXT = "I'm proud to be one of the first 1,000 members of FrustFreeOps.\n\nConnecting Intent with Impact.\n\nDiscover FrustFreeOps at https://frustfreeops.com";
@@ -66,12 +66,12 @@ export function cardDetails(status: FoundingStatus | null | undefined, previewRo
   return { name: "Your Name", role: previewRole, code: previewCode(previewRole), since: null, preview: true };
 }
 
-export const joinCta = (role: FoundingRole) => ({ label: role === "client" ? "Join as a Client" : "Join as a Freelancer", to: `/auth?mode=signup&role=${role}` });
-export const roleFullNote = (role: FoundingRole) => `All founding ${role === "client" ? "client" : "freelancer"} memberships have been awarded.`;
+export const joinCta = (role: FoundingRole) => ({ label: role === "client" ? "Join as a Client" : "Join as a Professional", to: `/auth?mode=signup&role=${role}` });
+export const roleFullNote = (role: FoundingRole) => `All founding ${role === "client" ? "client" : "professional"} memberships have been awarded.`;
 /** Genuine availability for one role; never a number that suggests a full role can still be joined. */
 export function roleAvailability(view: ReturnType<typeof campaignView>, role: FoundingRole) {
   const left = role === "client" ? view.clientLeft : view.workerLeft, cap = role === "client" ? view.clientCap : view.workerCap;
-  return left === 0 ? roleFullNote(role) : `${formatCount(left)} of ${formatCount(cap)} ${role === "client" ? "client" : "freelancer"} memberships available`;
+  return left === 0 ? roleFullNote(role) : `${formatCount(left)} of ${formatCount(cap)} ${role === "client" ? "client" : "professional"} memberships available`;
 }
 /** How much the homepage says about progress: nothing below 25 awards (no zero counters), a progress line from 25, community totals from 100. */
 export const homepageStage = (awarded: number): "card" | "progress" | "stats" => (awarded >= 100 ? "stats" : awarded >= 25 ? "progress" : "card");

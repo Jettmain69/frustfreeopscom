@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { teamCan } from "@/lib/team-access";
@@ -32,7 +33,7 @@ const Suggestions = () => {
       <form onSubmit={submit} className="max-w-2xl space-y-3">
         <Label htmlFor="suggestion">Your suggestion</Label>
         <Textarea id="suggestion" value={body} onChange={e => setBody(e.target.value)} maxLength={2000} rows={6} />
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
         <Button type="submit" disabled={busy}>{busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}Submit</Button>
       </form>
     </AppLayout>
@@ -52,7 +53,7 @@ export const AdminSuggestions = () => {
   if (!user) return <Navigate to="/team-login" replace />;
   if (!teamCan(teamRole, 'support_read')) return <Navigate to="/admin" replace />;
   return (
-    <AppLayout adminOnly eyebrow="Admin" title="Suggestions" description="Everything clients and workers have submitted, newest first.">
+    <AppLayout adminOnly eyebrow="Admin" title="Suggestions" description="Everything clients and professionals have submitted, newest first.">
       {isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading suggestions" />
         : error ? <p role="alert" className="text-sm text-destructive">Suggestions could not be loaded.</p>
         : !data?.length ? <p className="text-sm text-muted-foreground">No suggestions yet.</p>

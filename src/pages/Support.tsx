@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { QUICK_REFRESH_MS } from "@/lib/refresh";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -82,7 +83,7 @@ const Support = () => {
         <div className="space-y-2"><Label htmlFor="support-file">Screenshot or file (optional)</Label>
           <Input id="support-file" ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf" onChange={e => { const next = e.target.files?.[0] ?? null; setFile(next); setError(next ? attachmentError(next) ?? "" : ""); }} />
           <p className="text-xs text-muted-foreground">PNG, JPG, WEBP, GIF or PDF, up to 5 MB. Only you and our team can open it.</p></div>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
         <Button type="submit" disabled={busy}>{busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Send aria-hidden="true" />}{busy ? "Sending…" : "Send request"}</Button>
       </form>
 

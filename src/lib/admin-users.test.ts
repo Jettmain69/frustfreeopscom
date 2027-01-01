@@ -10,8 +10,8 @@ it('requires a real reason before an account can be banned', () => {
 
 it('exports original and current account fields with quoted Unicode and timestamps', () => {
   const csv = usersCsv([{ user_id: '1', name: 'Zoë, "Z"', email: 'zoe@example.com', role: 'worker', main_role: 'client', team_role: 'verifier', verification_status: 'verified', rating_avg: 4.7, created_at: '2026-11-28T18:00:00Z' }]);
-  expect(csv).toContain('"Zoë, ""Z""","zoe@example.com","worker","verifier","verified","4.7","2026-11-28T18:00:00Z"');
-  expect(csv).toContain('2026-11-28T18:00:00Z","client"');
+  expect(csv).toContain('"Zoë, ""Z""","zoe@example.com","Professional","verifier","verified","4.7","2026-11-28T18:00:00Z"');
+  expect(csv).toContain('2026-11-28T18:00:00Z","Client"');
   expect(csv.split('\r\n')[0].split(',')).toHaveLength(12);
 });
 it('neutralizes spreadsheet formulas in account data', () => {

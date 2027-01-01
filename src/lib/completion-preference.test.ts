@@ -26,7 +26,7 @@ describe('post-approval Preferred Workers', () => {
   });
   it('never saves without an assigned worker', async () => {
     const save = vi.fn();
-    await expect(savePreferredChoice(true, null, save)).rejects.toThrow('No assigned worker');
+    await expect(savePreferredChoice(true, null, save)).rejects.toThrow('No assigned professional');
     expect(save).not.toHaveBeenCalled();
   });
 });

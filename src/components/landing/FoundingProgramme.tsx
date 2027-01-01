@@ -9,7 +9,7 @@ import { BENEFITS, campaignView, cardDetails, formatCount, homepageStage, joinCt
 import { MembershipCard } from "@/components/founding/MembershipCard";
 import { CommunityStats } from "./CommunityStats";
 
-const ROLES: { role: FoundingRole; label: string }[] = [{ role: "client", label: "I'm Hiring" }, { role: "worker", label: "I'm Freelancing" }];
+const ROLES: { role: FoundingRole; label: string }[] = [{ role: "client", label: "I'm Hiring" }, { role: "worker", label: "I'm a Professional" }];
 const HOMEPAGE_BENEFITS = ["Personalized digital membership card", ...BENEFITS.slice(1)];
 
 /**
@@ -38,7 +38,7 @@ export function FoundingProgramme({ onSample, onRegister }: { onSample: () => vo
           <h2 id="founding-heading" className="mt-4 text-4xl font-bold leading-tight sm:text-5xl">Be one of the <span className="text-primary">first 1,000.</span></h2>
           <p className="mt-3 text-sm font-medium text-foreground">Free to join · Commission only · Now live</p>
           <p className="mx-auto mt-4 max-w-xl text-lg leading-7 text-muted-foreground lg:mx-0">Join FrustFreeOps early and unlock a personalized membership card, a permanent Founding Member badge and early access to selected features.</p>
-          <p className="mt-3 text-sm font-medium text-foreground">500 Clients · 500 Freelancers</p>
+          <p className="mt-3 text-sm font-medium text-foreground">500 Clients · 500 Professionals</p>
         </div>
         <div className="mx-auto w-full max-w-md min-w-0 sm:max-w-lg lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-xl">
           <MembershipCard details={details} status={status?.status} benefits={HOMEPAGE_BENEFITS} />
@@ -62,7 +62,7 @@ export function FoundingProgramme({ onSample, onRegister }: { onSample: () => vo
             <p className="mt-2 text-sm text-muted-foreground"><span className="font-medium text-foreground">{formatCount(view.awarded)} of {formatCount(view.total)}</span> founding memberships awarded.</p>
           </div>}
           {stage === "stats" && stats && <dl className="mx-auto mt-6 grid max-w-md grid-cols-3 divide-x divide-border text-center lg:mx-0">
-            {[["Clients", stats.clients], ["Freelancers", stats.freelancers], ["Projects completed", stats.projects]].map(([name, value]) => <div key={name} className="px-2"><dd className="text-2xl font-bold tabular-nums text-primary">{formatCount(Number(value))}</dd><dt className="mt-1 text-xs text-muted-foreground">{name}</dt></div>)}
+            {[["Clients", stats.clients], ["Professionals", stats.freelancers], ["Projects completed", stats.projects]].map(([name, value]) => <div key={name} className="px-2"><dd className="text-2xl font-bold tabular-nums text-primary">{formatCount(Number(value))}</dd><dt className="mt-1 text-xs text-muted-foreground">{name}</dt></div>)}
           </dl>}
         </div>
       </div>

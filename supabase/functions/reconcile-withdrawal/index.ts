@@ -40,10 +40,10 @@ Deno.serve(async (req) => {
   if (error) return json({ error: 'The withdrawal could not be read.' }, 500)
   if (!request) return json({ error: 'Withdrawal not found' }, 404)
   const { data: profile, error: profileError } = await admin.from('profiles').select('whop_account_id,whop_account_environment,whop_live_account_confirmed').eq('user_id', request.worker_id).maybeSingle()
-  if (profileError) return json({ error: "The worker's payout account could not be read." }, 500)
+  if (profileError) return json({ error: "The professional's payout account could not be read." }, 500)
   const accountId = profile?.whop_account_environment === WHOP_MODE && profile.whop_live_account_confirmed ? profile.whop_account_id : null
   try {
-    if (!accountId) return json({ error: 'Live worker account ownership requires verification.' }, 409);
+    if (!accountId) return json({ error: 'Live professional account ownership requires verification.' }, 409);
     const ownership = accountOwnershipError(await whop(`/accounts/${encodeURIComponent(accountId)}`, key), accountId, companyId, request.worker_id);
     if (ownership) return json({ error: ownership }, 409);
     const finding = await reconcileWithdrawal(request as Withdrawal, accountId, whopProvider((path, init) => whop(path, key, init), companyId), payoutStore((fn, args) => admin.rpc(fn, args)))

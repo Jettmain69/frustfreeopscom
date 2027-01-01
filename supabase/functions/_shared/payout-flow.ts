@@ -197,7 +197,7 @@ export async function sendWithdrawal(w: Withdrawal, accountId: string, methodId:
   for (let attempt = 0; attempt < 2 && !row; attempt++) { try { row = await store.apply(w.id, 'processing', refs) } catch { /* retried once, then reported */ } }
   if (!row || row.status !== 'processing') return unrecorded('Your withdrawal was sent, but we could not record it.', sent)
   if (!payout) {
-    try { await store.flag(w.id, `${issue} Funds are in the worker's Whop balance.`, providerStatus) } catch { log(`RECONCILE withdrawal ${w.id} ${sent}: ${issue}`) }
+    try { await store.flag(w.id, `${issue} Funds are in the professional's Whop balance.`, providerStatus) } catch { log(`RECONCILE withdrawal ${w.id} ${sent}: ${issue}`) }
     return { http: 200, body: { status: 'processing', warning: 'Funds are in your Whop payout balance; the bank transfer could not start automatically.' } }
   }
   return { http: 200, body: { status: 'processing', payout_id: payout.id } }
@@ -220,7 +220,7 @@ export async function recoverFunds(w: Withdrawal, accountId: string | null, prov
   if (payoutOutcome(payout.status) !== 'failed') return escalate(`Whop does not confirm the reversal: the payout is ${payout.status}.`)
   if (payout.amount !== null && payout.amount !== cents(w.amount)) return escalate('Whop reports a different payout amount than was requested.')
   if (payout.status === 'reversed' && !payout.fundsReturned) {
-    await store.flag(w.id, "Whop has not yet returned the reversed funds to the worker's Whop balance.", 'payout:reversed')
+    await store.flag(w.id, "Whop has not yet returned the reversed funds to the professional's Whop balance.", 'payout:reversed')
     return { http: 200, body: { ok: true, waiting: true, finding: 'Whop has not returned the reversed funds yet.' } }
   }
   let back: Transfer
@@ -288,7 +288,7 @@ export async function handlePayoutEvent(type: string, data: Record<string, unkno
       const stale = (d.now?.() ?? Date.now()) - Date.parse(w.requested_at) > STALE_MS
       if ((w.status === 'manual_review' && !w.whop_payout_id) || (w.status === 'pending' && stale)) {
         await store.apply(w.id, 'processing', { transfer_id: eventId ?? null, provider_status: 'transfer:succeeded', note: IN_WHOP_NOTE })
-        await store.flag(w.id, "Whop confirms the transfer, but no bank payout is recorded. Funds are in the worker's Whop balance.", 'transfer:succeeded')
+        await store.flag(w.id, "Whop confirms the transfer, but no bank payout is recorded. Funds are in the professional's Whop balance.", 'transfer:succeeded')
         return ok({ flagged: true })
       }
     }
@@ -313,7 +313,7 @@ export async function handlePayoutEvent(type: string, data: Record<string, unkno
   }
   if (outcome === 'completed') {
     // Paid by the bank after the amount was already returned to the wallet: the worker may hold it twice. Balances stay untouched.
-    if (w.wallet_restored_at || ['failed', 'recovered'].includes(w.status)) { await store.flag(w.id, 'Whop reports this payout completed after the balance was returned to the wallet. The worker may have been paid twice.', 'payout:completed'); return ok({ flagged: true }) }
+    if (w.wallet_restored_at || ['failed', 'recovered'].includes(w.status)) { await store.flag(w.id, 'Whop reports this payout completed after the balance was returned to the wallet. The professional may have been paid twice.', 'payout:completed'); return ok({ flagged: true }) }
     if (early) await store.apply(w.id, 'processing', refs)
     if (early || w.status === 'processing') await store.apply(w.id, 'completed', refs)
     return ok()
@@ -328,7 +328,7 @@ export async function handlePayoutEvent(type: string, data: Record<string, unkno
 /** Finance "Check with Whop": reads what Whop holds for a withdrawal and settles it only where Whop's answer is definite. */
 export async function reconcileWithdrawal(w: Withdrawal, accountId: string | null, provider: PayoutProvider, store: PayoutStore): Promise<string> {
   if (w.wallet_restored_at || ['failed', 'recovered'].includes(w.status)) return 'This amount was already returned to the wallet. Nothing was changed.'
-  if (!accountId) return 'This worker has no Whop account in the current mode, so Whop could not be asked.'
+  if (!accountId) return 'This professional has no Whop account in the current mode, so Whop could not be asked.'
   if (w.status === 'reversal_pending') return String((await recoverFunds(w, accountId, provider, store)).body.finding ?? 'Checked.')
   const transfer = w.whop_transfer_id ? await provider.getTransfer(w.whop_transfer_id) : await provider.findTransfer(w, accountId)
   if (!transfer) {
@@ -344,8 +344,8 @@ export async function reconcileWithdrawal(w: Withdrawal, accountId: string | nul
   const payout = w.whop_payout_id ? await provider.getPayout(w.whop_payout_id, accountId) : await provider.findPayout(w, accountId)
   if (!payout) {
     if (w.status !== 'processing') await store.apply(w.id, 'processing', { transfer_id: transfer.id, provider_status: 'transfer:succeeded', note: IN_WHOP_NOTE })
-    await store.flag(w.id, "Whop confirms the transfer, but no bank payout exists. Funds are in the worker's Whop balance.", 'transfer:succeeded')
-    return "Whop confirms the transfer, but no bank payout exists. The money is in the worker's Whop balance; confirm it as paid, or recover it on Whop before returning it to the wallet."
+    await store.flag(w.id, "Whop confirms the transfer, but no bank payout exists. Funds are in the professional's Whop balance.", 'transfer:succeeded')
+    return "Whop confirms the transfer, but no bank payout exists. The money is in the professional's Whop balance; confirm it as paid, or recover it on Whop before returning it to the wallet."
   }
   const refs = { transfer_id: transfer.id, payout_id: payout.id, provider_status: `payout:${payout.status}` }
   const outcome = payoutOutcome(payout.status)

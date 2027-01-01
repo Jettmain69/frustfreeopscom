@@ -373,7 +373,7 @@ describe('finance reconciliation', () => {
     const m2 = whop({ createTransfer: async () => { throw timeout(); } });
     await sendWithdrawal(w2, ACCOUNT, 'potk_1', m2.provider, store());
     m2.transfers.set(w2.id, { id: 'ctf_ok', status: 'succeeded', amount: 4000, metadata: {} });
-    expect(await reconcileWithdrawal(iso(await row(w2.id) as Record<string, unknown>), ACCOUNT, m2.provider, store())).toContain("worker's Whop balance");
+    expect(await reconcileWithdrawal(iso(await row(w2.id) as Record<string, unknown>), ACCOUNT, m2.provider, store())).toContain("professional's Whop balance");
     const r2 = await row(w2.id);
     expect([r2.status, r2.whop_transfer_id, r2.reconciliation_required, await balance(worker2)]).toEqual(['processing', 'ctf_ok', true, 60]);
   });

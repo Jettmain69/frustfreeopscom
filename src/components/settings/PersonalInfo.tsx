@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -58,7 +59,7 @@ function NameCard({ data, run }: Props) {
           <div className="space-y-2"><Label htmlFor="first-name">First name</Label><Input id="first-name" autoComplete="given-name" maxLength={60} required value={form.first} onChange={e => setForm({ ...form, first: e.target.value })} /></div>
           <div className="space-y-2"><Label htmlFor="last-name">Last name</Label><Input id="last-name" autoComplete="family-name" maxLength={60} required value={form.last} onChange={e => setForm({ ...form, last: e.target.value })} /></div>
         </div>
-        <FormError>{error}</FormError>
+        <FormError>{professionalWording(error)}</FormError>
         <FormActions busy={busy} dirty={dirty} onCancel={() => { setForm(saved); setError(""); setEditing(false); }} onReset={() => { setForm(saved); setError(""); }} />
       </form>}
   </SettingsCard>;
@@ -109,14 +110,14 @@ function EmailCard({ data, run }: Props) {
     <div className="flex flex-wrap items-center justify-between gap-3"><p className="break-all font-medium">{current || "No email on this account"}</p>{!open && !pending && <Button variant="outline" size="sm" onClick={() => { setEmail(""); setError(""); setOpen(true); }}><Pencil />Change email</Button>}</div>
     {open && !pending && <form className="mt-4 space-y-4" noValidate onSubmit={e => { e.preventDefault(); void send(email); }}>
       <div className="space-y-2"><Label htmlFor="new-email">New email address</Label><Input id="new-email" type="email" autoComplete="email" maxLength={255} required value={email} onChange={e => setEmail(e.target.value)} /></div>
-      <FormError>{error}</FormError>
+      <FormError>{professionalWording(error)}</FormError>
       <FormActions busy={busy} dirty={email.trim() !== ""} saveLabel="Send verification code" onCancel={() => { setOpen(false); setEmail(""); setError(""); }} onReset={() => { setEmail(""); setError(""); }} />
     </form>}
     {pending && <div className="mt-4 space-y-4 rounded-md border border-primary/30 bg-primary/5 p-4">
       <p className="text-sm">Waiting for confirmation of <strong className="break-all">{pending}</strong>. Your current email keeps working until then.</p>
       <div className="space-y-2"><Label htmlFor="email-code">Code sent to your new email</Label><div className="flex flex-wrap gap-2">{codeField("email-code", code, setCode)}<Button disabled={busy} onClick={() => void confirm("new")}>{busy && <LoaderCircle className="animate-spin" />}Confirm</Button></div></div>
       {needCurrent && <div className="space-y-2"><Label htmlFor="email-code-current">Code sent to {current}</Label><div className="flex flex-wrap gap-2">{codeField("email-code-current", currentCode, setCurrentCode)}<Button disabled={busy} onClick={() => void confirm("current")}>Confirm</Button></div></div>}
-      <FormError>{error}</FormError>
+      <FormError>{professionalWording(error)}</FormError>
       <div className="flex flex-wrap items-center gap-2"><Button variant="outline" size="sm" disabled={busy || cooldown.left > 0} onClick={() => void send(pending)}>{cooldown.left > 0 ? `Resend code in ${cooldown.left}s` : "Resend code"}</Button><p className="text-xs text-muted-foreground">Codes expire after a short time. You can also use the link in the email.</p></div>
     </div>}
   </SettingsCard>;
@@ -166,12 +167,12 @@ function PhoneCard({ data, run }: Props) {
         <div className="space-y-2"><Label htmlFor="dial-code">Country code</Label><Select value={country} onValueChange={setCountry}><SelectTrigger id="dial-code"><SelectValue /></SelectTrigger><SelectContent className="max-h-72">{DIAL_CODES.map(d => <SelectItem key={d.country} value={d.country}>{d.name} ({d.dial})</SelectItem>)}</SelectContent></Select></div>
         <div className="space-y-2"><Label htmlFor="mobile-number">Mobile number</Label><Input id="mobile-number" type="tel" inputMode="tel" autoComplete="tel-national" maxLength={20} required value={national} onChange={e => setNational(e.target.value)} /></div>
       </div>
-      <FormError>{error}</FormError>
+      <FormError>{professionalWording(error)}</FormError>
       <FormActions busy={busy} dirty={national.trim() !== ""} saveLabel="Send code" onCancel={close} onReset={() => { setNational(""); setError(""); }} />
     </form>}
     {open && sentTo && <div className="mt-4 space-y-4">
       <div className="space-y-2"><Label htmlFor="mobile-code">Code sent to {sentTo}</Label><div className="flex flex-wrap gap-2">{codeField("mobile-code", code, setCode)}<Button disabled={busy} onClick={() => void confirm()}>{busy && <LoaderCircle className="animate-spin" />}Confirm number</Button></div></div>
-      <FormError>{error}</FormError>
+      <FormError>{professionalWording(error)}</FormError>
       <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" disabled={busy || cooldown.left > 0} onClick={() => void send()}>{cooldown.left > 0 ? `Resend code in ${cooldown.left}s` : "Resend code"}</Button><Button variant="ghost" size="sm" disabled={busy} onClick={close}>Cancel</Button></div>
     </div>}
   </SettingsCard>;
@@ -231,7 +232,7 @@ function AddressesCard({ data, run }: Props) {
             <div className="space-y-2"><Label htmlFor="address-country">Country</Label><Select value={form.country} onValueChange={v => set("country", v)}><SelectTrigger id="address-country"><SelectValue placeholder="Choose a country" /></SelectTrigger><SelectContent className="max-h-72">{COUNTRIES.map(c => <SelectItem key={c.code} value={c.code}>{c.name}</SelectItem>)}</SelectContent></Select></div>
           </div>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={form.is_primary} disabled={start.is_primary} onCheckedChange={v => set("is_primary", Boolean(v))} />Use as my primary address</label>
-          <FormError>{error}</FormError>
+          <FormError>{professionalWording(error)}</FormError>
           <DialogFooter className="gap-2 sm:justify-start"><FormActions busy={busy} dirty={dirty} onCancel={() => setForm(null)} onReset={() => { setForm(start); setError(""); }} /></DialogFooter>
         </form>}
       </DialogContent>

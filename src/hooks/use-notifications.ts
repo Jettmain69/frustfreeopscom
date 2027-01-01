@@ -1,3 +1,5 @@
+import { professionalWording } from "@/lib/member-wording";
+import { useMemo } from "react";
 import { APP_WIDE_REFRESH_MS, reminderSyncDue } from "@/lib/refresh";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -42,10 +44,10 @@ export function useNotifications() {
   const f = founding.data;
   const foundingNotice = f?.member && f.code && f.awarded_at && !f.notice_cleared ? { id: `founding-${f.code}`, title: "Your Founding Member card is ready.", body: `You are ${f.code}, one of the first 1,000 members of FrustFreeOps.`, created_at: f.awarded_at, read_at: f.notice_read ? f.awarded_at : null, href: MEMBERSHIP_PATH } : null;
   const markFounding = async (what: "read" | "cleared") => { if (!foundingNotice) return true; const { error } = await supabase.rpc("mark_founding_seen", { _what: what }); await founding.refetch(); return !error; };
-  const notifications = query.data?.notifications ?? [];
-  const reminders = query.data?.reminders ?? [];
-  const quoteNotifications = query.data?.quoteNotifications ?? [];
-  const accountNotifications = query.data?.accountNotifications ?? [];
+  const notifications = useMemo(() => (query.data?.notifications ?? []).map(n => ({ ...n, body: professionalWording(n.body) })), [query.data?.notifications]);
+  const reminders = useMemo(() => (query.data?.reminders ?? []).map(n => ({ ...n, body: professionalWording(n.body) })), [query.data?.reminders]);
+  const quoteNotifications = useMemo(() => (query.data?.quoteNotifications ?? []).map(n => ({ ...n, body: professionalWording(n.body) })), [query.data?.quoteNotifications]);
+  const accountNotifications = useMemo(() => (query.data?.accountNotifications ?? []).map(n => ({ ...n, title: professionalWording(n.title), body: professionalWording(n.body) })), [query.data?.accountNotifications]);
   // "Recurring task updates" and the in-app channel are the member's own switches (Settings → Notifications).
   const prefs = profile?.notification_preferences as { channels?: { in_app?: boolean }; categories?: { recurring_updates?: boolean } } | null | undefined;
   const draftNotifications = prefs?.channels?.in_app === false || prefs?.categories?.recurring_updates === false ? [] : query.data?.draftNotifications ?? [];

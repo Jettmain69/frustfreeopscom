@@ -127,7 +127,7 @@ export default function Explore() {
         : <Button size="sm" onClick={() => register({ role: "worker" }, "find_work_cta_clicked")}>Find Work</Button>}
     </Panel>; }
   else if (country) { const here = tasks.filter(t => countryCode(t.country) === country); panel = <Panel title={countryName(country)} eyebrow="Country" onClose={() => select(null)}>
-      <div><p className="text-base font-semibold">Looking for talent in {countryName(country)}?</p><p className="mt-1 text-muted-foreground">Post your project and discover interested freelancers.</p></div>
+      <div><p className="text-base font-semibold">Looking for talent in {countryName(country)}?</p><p className="mt-1 text-muted-foreground">Post your project and discover interested professionals.</p></div>
       {hiring ? <DraftForm onCancel={() => patch({ hire: null })} onContinue={draft => { const saved = saveDraft(draft); register({ role: "client", draft: saved, country }, "post_task_cta_clicked"); }} />
         : <div className="flex flex-wrap gap-2"><Button size="sm" onClick={() => patch({ hire: "1" })}>Hire Talent</Button><Button size="sm" variant="outline" onClick={() => register({ role: "client", country }, "post_task_cta_clicked")}>Post a Task</Button></div>}
       {!hiring && <div className="space-y-2 border-t border-white/10 pt-4">
@@ -139,7 +139,7 @@ export default function Explore() {
     </Panel>; }
 
   const title = task ? `${task.title} | FrustFreeOps` : share ? "A completed project on FrustFreeOps" : "Connecting | Explore projects on the FrustFreeOps globe";
-  const description = task ? `${task.category} · ${place(countryCode(task.country))}. ${task.preview}`.slice(0, 155) : "Explore open projects around the world on an interactive globe, watch a sample project, and join FrustFreeOps to hire a freelancer or find paid work.";
+  const description = task ? `${task.category} · ${place(countryCode(task.country))}. ${task.preview}`.slice(0, 155) : "Explore open projects around the world on an interactive globe, watch a sample project, and join FrustFreeOps to hire a professional or find paid work.";
   return (
     <main className="public-theme min-h-screen bg-background text-foreground">
       <SEO title={title} description={description} path={task ? publicTaskPath(task.id) : share ? journeyPath(share) : "/explore"} />

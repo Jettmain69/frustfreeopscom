@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Navigate } from "react-router-dom";
@@ -77,7 +78,7 @@ const Dto = () => {
             <div className="space-y-1"><Label htmlFor="dto-intro">Introduce yourself</Label><Textarea id="dto-intro" rows={3} maxLength={2000} required value={form.intro} onChange={set("intro")} /></div>
             <div className="space-y-1"><Label htmlFor="dto-work">What can you work on?</Label><Textarea id="dto-work" rows={3} maxLength={2000} required value={form.canWorkOn} onChange={set("canWorkOn")} /></div>
             <div className="space-y-1"><Label htmlFor="dto-experience">Your experience in the field so far</Label><Textarea id="dto-experience" rows={3} maxLength={2000} required value={form.experience} onChange={set("experience")} /></div>
-            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+            {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
             <DialogFooter><Button type="button" variant="outline" disabled={busy} onClick={() => setFormOpen(false)}>Close</Button><Button type="submit" disabled={busy}>{busy ? "Joining…" : "Join waitlist"}</Button></DialogFooter>
           </form>
         </DialogContent>

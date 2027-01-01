@@ -22,7 +22,7 @@ export const EDITABLE_STATUSES: TaskStatus[] = ["pending_price_review", "needs_c
 export const canClientEdit = (status: TaskStatus) => EDITABLE_STATUSES.includes(status);
 export const LIVE_STATUSES: TaskStatus[] = ["open", "agreement_pending", "locked", "submitted", "approved", "disputed", "resolved"];
 export const isLive = (status: TaskStatus) => LIVE_STATUSES.includes(status);
-export const LIVE_EDIT_MESSAGE = "This task is already live. Use the task chat to discuss any changes with your worker.";
+export const LIVE_EDIT_MESSAGE = "This task is already live. Use the task chat to discuss any changes with your professional.";
 
 /** Cancel is offered until the final work is delivered and never carries a fee; after assignment only completed milestones are paid. */
 export const canClientCancel = (task: Pick<Tables<"tasks">, "status" | "paid_at" | "locked_by">) =>

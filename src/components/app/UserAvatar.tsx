@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Camera, Trash2 } from "lucide-react";
@@ -82,7 +83,7 @@ export function AvatarUpload({ className }: { className?: string }) {
         {previous && <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={() => void remove()}><Trash2 />Remove</Button>}
       </div>
       <p className="text-xs text-muted-foreground">PNG, JPG or WebP, up to 2 MB.</p>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
     </div>
     <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" aria-label="Profile picture file" onChange={e => void upload(e.target.files?.[0])} />
   </div>;

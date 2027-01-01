@@ -80,7 +80,7 @@ export function FinanceReconciliation() {
 
   return <section className="space-y-5 pt-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="text-xl font-semibold">Financial reconciliation</h2><p className="mt-1 max-w-2xl text-sm text-muted-foreground">Withdrawals whose outcome Whop has not confirmed. The amount stays out of the worker's wallet until you settle it, and every decision is recorded with your reason.</p></div>
+      <div><h2 className="text-xl font-semibold">Financial reconciliation</h2><p className="mt-1 max-w-2xl text-sm text-muted-foreground">Withdrawals whose outcome Whop has not confirmed. The amount stays out of the professional's wallet until you settle it, and every decision is recorded with your reason.</p></div>
       <div className="flex items-center gap-2">
         <Button variant={all ? 'outline' : 'default'} size="sm" onClick={() => set('show', null)}>Needs attention</Button>
         <Button variant={all ? 'default' : 'outline'} size="sm" onClick={() => set('show', 'all')}>All withdrawals</Button>
@@ -101,7 +101,7 @@ export function FinanceReconciliation() {
         </div>
         <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
           {field('Withdrawal reference', r.id, true)}
-          {field('Worker reference', r.worker_id, true)}
+          {field('Professional reference', r.worker_id, true)}
           {field('Reservation', RESERVATION[r.reservation_status])}
           {field('Internal status', payoutStatusLabel(r.status))}
           {field('Whop status', r.provider_status?.replace(':', ' · ').replace(/_/g, ' '))}

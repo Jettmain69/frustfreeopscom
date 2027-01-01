@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { BadgeCheck, CircleAlert, LifeBuoy, Repeat, Settings } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
+import { memberRoleLabel } from "@/lib/member-wording";
 import { AvatarUpload } from "@/components/app/UserAvatar";
 import { useRoleSwitch } from "@/components/app/use-role-switch";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +26,7 @@ export function ProfileDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         <DialogTitle className="pt-2">{profile.name}</DialogTitle>
         <DialogDescription>{profile.email}</DialogDescription>
         <div className="flex flex-wrap justify-center gap-2 pt-1">
-          <Badge variant="outline" className="capitalize">{teamRole ? `Admin${role ? ` · ${role}` : ""}` : role ?? "Member"}</Badge>
+          <Badge variant="outline" className="capitalize">{teamRole ? `Admin${role ? ` · ${memberRoleLabel(role)}` : ""}` : memberRoleLabel(role)}</Badge>
           {(role !== "worker" || profile.plan === "pro") && <Badge variant={profile.plan === "pro" ? "default" : "outline"}>{profile.plan === "pro" ? "Pro plan" : "Free plan"}</Badge>}
           {role === "worker" && <Badge variant="outline">{verified ? <BadgeCheck className="mr-1 h-3.5 w-3.5 text-primary" /> : <CircleAlert className="mr-1 h-3.5 w-3.5" />}{verified ? "Verified" : "Not verified"}</Badge>}
         </div>

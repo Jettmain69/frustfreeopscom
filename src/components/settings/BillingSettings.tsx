@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -94,7 +95,7 @@ function BillingDetailsCard({ data, run }: Props) {
         {data.addresses.length === 0 ? <p className="text-sm text-muted-foreground">Add an address in <Link to="/settings?section=personal#addresses" className="font-medium text-primary underline-offset-4 hover:underline">Personal Information</Link> to use it for billing.</p>
           : <Select value={form.billing_address_id || "none"} onValueChange={v => setForm({ ...form, billing_address_id: v === "none" ? "" : v })}><SelectTrigger id="billing-address"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No billing address</SelectItem>{data.addresses.map(a => <SelectItem key={a.id} value={a.id}>{a.label ? `${a.label} · ` : ""}{formatAddress(a)}</SelectItem>)}</SelectContent></Select>}
       </div>
-      <FormError>{error}</FormError>
+      <FormError>{professionalWording(error)}</FormError>
       <FormActions busy={busy} dirty={dirty} onCancel={() => { setForm(saved); setError(""); }} onReset={() => { setForm(saved); setError(""); }} />
     </form>
   </SettingsCard>;

@@ -11,7 +11,7 @@ describe("terms acceptance", () => {
     expect(WELCOME.title).toBe("Welcome to FrustFreeOps!");
     expect(WELCOME.tagline).toBe("Your next move starts here.");
     expect(WELCOME.paragraphs).toEqual([
-      "FrustFreeOps connects clients with skilled independent workers to get things done efficiently, without the overhead of traditional hiring or long-term commitments.",
+      "FrustFreeOps connects clients with skilled independent professionals to get things done efficiently, without the overhead of traditional hiring or long-term commitments.",
       "Whether you're here to outsource a task or find opportunities to showcase your skills, FFO gives you the flexibility to work on your terms.",
       "Explore the platform, discover its possibilities, and get started!",
     ]);

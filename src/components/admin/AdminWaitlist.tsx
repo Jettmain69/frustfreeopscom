@@ -13,7 +13,7 @@ export function AdminWaitlist() {
   });
   return <div className="pt-5">
     <h2 className="text-xl font-semibold">DTO waitlist{data ? ` (${data.length})` : ""}</h2>
-    <p className="mt-1 text-sm text-muted-foreground">Workers who asked to join Door to Opportunities, oldest first.</p>
+    <p className="mt-1 text-sm text-muted-foreground">Professionals who asked to join Door to Opportunities, oldest first.</p>
     <div className="mt-4">
       {isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading waitlist" />
         : error ? <p role="alert" className="text-sm text-destructive">The waitlist could not be loaded.</p>

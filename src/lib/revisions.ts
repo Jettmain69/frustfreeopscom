@@ -18,8 +18,8 @@ export const revisionNeedsMe = (rounds: Round[], isClient: boolean) =>
 
 /** Status wording each side sees in the Revision Round tab. */
 export const revisionStatusLabel = (status: string, isClient: boolean): string => {
-  if (status === "requested") return isClient ? "Revision requested — waiting for the worker" : "Revision requested — your response is needed";
-  if (status === "responded") return isClient ? "Worker responded — approve or decline" : "Response sent — waiting for the client";
+  if (status === "requested") return isClient ? "Revision requested — waiting for the professional" : "Revision requested — your response is needed";
+  if (status === "responded") return isClient ? "Professional responded — approve or decline" : "Response sent — waiting for the client";
   if (status === "approved") return "Revision approved";
   if (status === "declined") return "Revision declined";
   return status;

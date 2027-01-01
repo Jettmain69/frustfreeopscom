@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useState } from "react";
 import type { FormEvent } from "react";
@@ -45,7 +46,7 @@ export function TaskRecordings({ taskId }: { taskId: string }) {
     <form onSubmit={submit} className="space-y-3 rounded-md border border-border p-4">
       <div className="space-y-1"><Label htmlFor={`recording-url-${taskId}`}>Recording link</Label><Input id={`recording-url-${taskId}`} type="url" placeholder="https://…" maxLength={500} value={url} onChange={e => setUrl(e.target.value)} /></div>
       <div className="space-y-1"><Label htmlFor={`recording-label-${taskId}`}>Meeting title (optional)</Label><Input id={`recording-label-${taskId}`} maxLength={120} placeholder="Kick-off call, 5 Dec" value={label} onChange={e => setLabel(e.target.value)} /></div>
-      {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
+      {formError && <p role="alert" className="text-sm text-destructive">{professionalWording(formError)}</p>}
       <Button type="submit" size="sm" disabled={add.isPending || !url.trim()}><Video />{add.isPending ? "Adding…" : "Add recording"}</Button>
       <p className="text-xs text-muted-foreground">Any recording link works (Zoom, Google Meet, Loom, Drive…). Links cannot be removed once added.</p>
     </form>

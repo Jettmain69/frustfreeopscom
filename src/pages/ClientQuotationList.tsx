@@ -95,7 +95,7 @@ export function ClientQuotationList({ requests }: { requests: QuoteRequest[] }) 
               <p className="mt-2 text-xs text-muted-foreground">{r.category} · {offers.length} {offers.length === 1 ? "quotation" : "quotations"}{section === "history" && (accepted ? " · Quote accepted" : " · Closed without hire")}</p>
             </div>
             {accepted && <Button size="sm" asChild><Link id={"accepted-" + r.id} to={detail(accepted.worker_id)} {...actions} onClick={() => remember(r.id, "accepted-" + r.id)}>View accepted quote</Link></Button>}
-            {offers.length > 0 ? <Button variant="outline" aria-expanded={expanded} onClick={() => select(section, expanded ? undefined : r.id)}>Review workers <ChevronDown className={expanded ? "rotate-180" : ""} /></Button>
+            {offers.length > 0 ? <Button variant="outline" aria-expanded={expanded} onClick={() => select(section, expanded ? undefined : r.id)}>Review professionals <ChevronDown className={expanded ? "rotate-180" : ""} /></Button>
               : <Button variant="outline" asChild><Link id={"brief-" + r.id} to={detail()} {...actions} onClick={() => remember(r.id, "brief-" + r.id)}>View request</Link></Button>}
           </div>
           {expanded && <div className="mt-4 border-t">
@@ -110,7 +110,7 @@ export function ClientQuotationList({ requests }: { requests: QuoteRequest[] }) 
                 </div>
               </div>;
             })}
-            {offers.length > 3 && <Button variant="ghost" className="mt-2 w-full" aria-expanded={more} onClick={() => select(section, r.id, !more)}>{more ? "Show fewer" : 'See more (' + (offers.length - 3) + ' more workers)'}</Button>}
+            {offers.length > 3 && <Button variant="ghost" className="mt-2 w-full" aria-expanded={more} onClick={() => select(section, r.id, !more)}>{more ? "Show fewer" : 'See more (' + (offers.length - 3) + ' more professionals)'}</Button>}
           </div>}
         </article>;
       })}

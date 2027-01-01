@@ -14,8 +14,8 @@ export function WorkerProfileSummary({ workerId, label }: { workerId: string; la
     queryKey: ["worker-profile", workerId],
     queryFn: async () => { const { data, error } = await supabase.rpc("worker_public_profile", { _worker_id: workerId }); if (error) throw error; return data as unknown as Summary; },
   });
-  if (isLoading) return <div className="flex items-center gap-2 rounded-md border border-border p-4 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Loading worker profile</div>;
-  if (error || !data) return <p className="rounded-md border border-border p-4 text-sm text-muted-foreground">This worker's profile could not be loaded.</p>;
+  if (isLoading) return <div className="flex items-center gap-2 rounded-md border border-border p-4 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />Loading professional profile</div>;
+  if (error || !data) return <p className="rounded-md border border-border p-4 text-sm text-muted-foreground">This professional's profile could not be loaded.</p>;
   const completed = (data.history ?? []).filter(h => h.status === "approved" || h.status === "resolved").length;
   const tags = [...new Set([...(data.work_categories ?? []), ...(data.skills ?? [])])];
   return <section aria-label={`${label}: ${data.name}`} className="rounded-md border border-border p-4">
@@ -33,7 +33,7 @@ export function WorkerProfileSummary({ workerId, label }: { workerId: string; la
       {data.verified && <Badge className="gap-1"><ShieldCheck className="h-3 w-3" aria-hidden="true" />Identity verified</Badge>}
       <FoundingBadge userId={data.user_id} />
     </div>
-    <p className="mt-3 line-clamp-4 whitespace-pre-wrap break-words text-sm text-muted-foreground">{data.bio || "This worker hasn't added a bio yet."}</p>
+    <p className="mt-3 line-clamp-4 whitespace-pre-wrap break-words text-sm text-muted-foreground">{data.bio || "This professional hasn't added a bio yet."}</p>
     {tags.length > 0 && <div className="mt-3 flex flex-wrap gap-2">{tags.slice(0, 12).map(t => <Badge key={t} variant="outline">{t}</Badge>)}</div>}
     <Link to={`/workers/${data.user_id}`} className="mt-3 inline-block text-sm font-medium text-primary underline-offset-4 hover:underline">Open full profile</Link>
   </section>;

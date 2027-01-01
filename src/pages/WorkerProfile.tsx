@@ -27,15 +27,15 @@ const WorkerProfile = () => {
   const { role: viewerRole, teamRole, user, profile } = useAuth();
   const { data, isLoading, error } = useQuery({
     queryKey: ["worker-profile", id], enabled: !!id,
-    queryFn: async () => { if (!id) throw new Error('Worker is required'); const { data, error } = await supabase.rpc("worker_public_profile", { _worker_id: id }); if (error) throw error; return data as unknown as WorkerProfileData; },
+    queryFn: async () => { if (!id) throw new Error('Professional is required'); const { data, error } = await supabase.rpc("worker_public_profile", { _worker_id: id }); if (error) throw error; return data as unknown as WorkerProfileData; },
   });
   const completed = data?.history.filter(h => h.status === "approved" || h.status === "resolved").length ?? 0;
   return (
-    <AppLayout eyebrow="Worker profile" title={data?.name ?? "Worker"}>
+    <AppLayout eyebrow="Professional profile" title={data?.name ?? "Professional"}>
       {/* Back returns to the screen the profile was opened from (a client deciding on a worker lands back in My Tasks → Activity); opened on its own it falls back to Activity, or the directory for staff. */}
-      {(viewerRole !== "worker" || teamRole) && <Button variant="ghost" size="sm" asChild><Link to={teamRole ? "/workers" : "/dashboard?tab=activity"} onClick={e => { if (location.key !== "default") { e.preventDefault(); navigate(-1); } }}><ArrowLeft aria-hidden="true" />{location.key === "default" && teamRole ? "Workers" : "Back"}</Link></Button>}
+      {(viewerRole !== "worker" || teamRole) && <Button variant="ghost" size="sm" asChild><Link to={teamRole ? "/workers" : "/dashboard?tab=activity"} onClick={e => { if (location.key !== "default") { e.preventDefault(); navigate(-1); } }}><ArrowLeft aria-hidden="true" />{location.key === "default" && teamRole ? "Professionals" : "Back"}</Link></Button>}
       {isLoading ? <LoaderCircle className="mt-6 h-6 w-6 animate-spin text-primary" aria-label="Loading profile" />
-        : error || !data ? <p role="alert" className="mt-6 text-sm text-destructive">{/not available/i.test((error as Error | null)?.message ?? "") ? "This profile is not available to you. The member may have restricted who can see it." : "This worker profile could not be found."}</p>
+        : error || !data ? <p role="alert" className="mt-6 text-sm text-destructive">{/not available/i.test((error as Error | null)?.message ?? "") ? "This profile is not available to you. The member may have restricted who can see it." : "This professional profile could not be found."}</p>
         : <>
           <div className="mt-5 flex flex-wrap items-center gap-6 rounded-lg border border-border bg-card p-5">
             <UserAvatar name={data.name} path={data.avatar_url} className="h-16 w-16" fallbackClassName="text-lg" />
@@ -50,7 +50,7 @@ const WorkerProfile = () => {
           {user?.id === data.user_id && <WorkerCompletionTracker profile={profile} className="mt-5" />}
           <section className="mt-5 rounded-lg border border-border bg-card p-5" aria-labelledby="about-worker">
             <h2 id="about-worker" className="text-lg font-semibold">About</h2>
-            <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{data.bio || "This worker hasn't added a bio yet."}</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{data.bio || "This professional hasn't added a bio yet."}</p>
             {data.portfolio_url && /^https?:\/\//i.test(data.portfolio_url) && <a href={data.portfolio_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block break-all text-sm font-medium text-primary underline">View portfolio</a>}
             {[...new Set([...(data.work_categories ?? []), ...(data.skills ?? [])])].length > 0 && <div className="mt-4 flex flex-wrap gap-2">{[...new Set([...(data.work_categories ?? []), ...(data.skills ?? [])])].map(t => <Badge key={t} variant="outline">{t}</Badge>)}</div>}
           </section>

@@ -10,7 +10,7 @@ export function accountOwnershipError(account: WhopAccount, accountId: string, c
   return account.id === accountId && (account.parent_account?.id ?? account.parent_account_id) === companyId && (account.parent_account_id === undefined || account.parent_account_id === companyId) && account.external_id === workerId ? null : 'Whop payout account ownership could not be verified.';
 }
 export function workerAccountError(account: WhopAccount): string | null {
-  return payoutsEnabled(account) && identityStatus(account) === 'approved' ? null : 'Whop has not cleared this worker account for payouts.';
+  return payoutsEnabled(account) && identityStatus(account) === 'approved' ? null : 'Whop has not cleared this professional account for payouts.';
 }
 export function platformBalanceError(account: WhopAccount, companyId: string, amount: number): string | null {
   const available = account.balances?.find(b => b.symbol?.toUpperCase() === 'USD')?.breakdown?.available;

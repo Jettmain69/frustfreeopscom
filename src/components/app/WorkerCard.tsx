@@ -64,10 +64,10 @@ export function FavoriteWorkers() {
   const saved = order.map(id => byId.get(id)).filter((w): w is DirectoryWorker => Boolean(w));
   return (
     <section className="space-y-5 pt-6" aria-labelledby="favorite-workers-heading">
-      <div><h2 id="favorite-workers-heading" className="text-xl font-semibold">Favourites</h2><p className="mt-1 text-sm text-muted-foreground">Workers you saved with the heart on their card or profile.</p></div>
+      <div><h2 id="favorite-workers-heading" className="text-xl font-semibold">Favourites</h2><p className="mt-1 text-sm text-muted-foreground">Professionals you saved with the heart on their card or profile.</p></div>
       {loading || directory.isLoading ? <LoaderCircle className="h-6 w-6 animate-spin text-primary" aria-label="Loading favourites" />
         : failed || directory.isError ? <p role="alert" className="text-sm text-destructive">Your favourites could not be loaded. Please refresh.</p>
-        : !ids.size ? <div className="rounded-lg border border-dashed border-border p-8 text-center"><p className="font-medium">No favourite workers yet</p><p className="mt-1 text-sm text-muted-foreground">Tap the heart on a worker to keep them here.</p><Button asChild className="mt-4" variant="outline"><Link to="/dashboard?tab=activity">View interested workers</Link></Button></div>
+        : !ids.size ? <div className="rounded-lg border border-dashed border-border p-8 text-center"><p className="font-medium">No favourite professionals yet</p><p className="mt-1 text-sm text-muted-foreground">Tap the heart on a professional to keep them here.</p><Button asChild className="mt-4" variant="outline"><Link to="/dashboard?tab=activity">View interested professionals</Link></Button></div>
         : <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{saved.map(w => <WorkerCard key={w.user_id} worker={w} />)}</div>}
     </section>
   );

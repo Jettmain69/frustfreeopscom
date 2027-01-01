@@ -1,0 +1,1 @@
+export { memberRoleLabel, professionalWording } from '../../supabase/functions/_shared/member-wording';

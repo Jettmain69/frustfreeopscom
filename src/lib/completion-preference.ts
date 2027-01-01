@@ -6,7 +6,7 @@ export function afterApprovalStep(plan: string | null | undefined, workerId: str
 /** No is deliberately a no-op, even if the worker was previously saved. */
 export async function savePreferredChoice(add: boolean, workerId: string | null, save: (id: string) => Promise<void>): Promise<boolean> {
   if (!add) return false;
-  if (!workerId) throw new Error('No assigned worker');
+  if (!workerId) throw new Error('No assigned professional');
   await save(workerId);
   return true;
 }

@@ -22,7 +22,7 @@ export const CLIENT_PROFILE_FIELDS = [
   { key: "typical_needs", label: "Typical outsourcing requirements", weight: 30, hint: `Describe the work you usually outsource in at least ${L.needsMin} characters and ${L.needsWords} different words.`, done: (p: ClientProfileFields) => written(p.typical_needs, L.needsMin, L.needsWords) },
 ] as const;
 
-export const CLIENT_PROFILE_COMPLETE_MESSAGE = "Your profile is complete! You're ready to connect with skilled workers.";
+export const CLIENT_PROFILE_COMPLETE_MESSAGE = "Your profile is complete! You're ready to connect with skilled professionals.";
 
 export function clientProfileCompletion(profile: ClientProfileFields | null | undefined) {
   const fields = CLIENT_PROFILE_FIELDS.map(field => ({ key: field.key, label: field.label, weight: field.weight, hint: field.hint, done: field.done(profile ?? {}) }));

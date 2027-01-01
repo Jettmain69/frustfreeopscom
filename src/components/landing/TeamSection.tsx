@@ -4,7 +4,7 @@ import dhruvaPhoto from "@/assets/dhruva-naik.jpg.asset.json";
 
 // Add a `photo` to a member once their picture is supplied; until then a placeholder is shown.
 const team: { name: string; role: string; bio: string; photo?: string; photoPosition?: string }[] = [
-  { name: "Kaveendra Joshi", role: "Research Support", photo: kaveendraPhoto.url, bio: "Kaveendra studies how clients and workers actually get work done: the market, the day-to-day workflows and what people ask for most. Those findings shape which features we build next, so every improvement to FrustFreeOps starts from a real need rather than a guess." },
+  { name: "Kaveendra Joshi", role: "Research Support", photo: kaveendraPhoto.url, bio: "Kaveendra studies how clients and professionals actually get work done: the market, the day-to-day workflows and what people ask for most. Those findings shape which features we build next, so every improvement to FrustFreeOps starts from a real need rather than a guess." },
   { name: "Dhruva Naik", role: "Product Tester", photo: dhruvaPhoto.url, photoPosition: "50% 70%", bio: "Dhruva tests every part of FrustFreeOps end to end before it reaches you, from posting a task to getting paid out. By hunting down the edge cases and confirming payouts work as promised, he keeps the platform dependable as it grows." },
 ];
 

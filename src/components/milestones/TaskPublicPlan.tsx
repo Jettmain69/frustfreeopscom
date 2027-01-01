@@ -13,6 +13,6 @@ export function TaskPublicPlan({ taskId }: { taskId: string }) {
     <h3 id={`public-plan-${taskId}`} className="flex items-center gap-2 text-base font-semibold"><MilestoneIcon className="h-4 w-4" aria-hidden="true" />Milestones</h3>
     <PlanSummary blueprint={data} count={milestones.length} />
     <div className="grid gap-3">{milestones.map(m => <MilestoneCard key={m.sequence} milestone={m} />)}</div>
-    <p className="text-sm text-muted-foreground">Milestones become active for sharing work and updates once the client accepts a worker for this task.</p>
+    <p className="text-sm text-muted-foreground">Milestones become active for sharing work and updates once the client accepts a professional for this task.</p>
   </section>;
 }

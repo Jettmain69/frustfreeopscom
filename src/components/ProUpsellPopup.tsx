@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { ACCOUNT_REFRESH_MS } from "@/lib/refresh";
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -59,7 +60,7 @@ export function ProUpsellPopup() {
       </DialogHeader>
       <ul className="space-y-3 py-3">{proBenefits(role).map(benefit => <li key={benefit} className="flex items-start gap-3 text-sm"><Check aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" /><span>{benefit}</span></li>)}</ul>
       <div className="flex flex-wrap items-center gap-3"><ProUpgradeButton onCheckout={() => void dismiss()} /><Button variant="ghost" disabled={busy} onClick={() => void dismiss()}>{busy ? 'Saving…' : 'Not now'}</Button></div>
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
     </DialogContent>
   </Dialog>;
 }

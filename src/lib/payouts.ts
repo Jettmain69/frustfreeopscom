@@ -69,8 +69,8 @@ export const payoutStatusLabel = (status: string) => PAYOUT_STATUS[status] ?? st
 export const canReconcilePayouts = (teamRole: string | null) => teamRole === 'super_admin' || teamRole === 'finance';
 export type ReconcileAction = 'restore_wallet' | 'confirm_paid' | 'mark_reviewed';
 export const RECONCILE_ACTIONS: Record<ReconcileAction, { label: string; help: string }> = {
-  restore_wallet: { label: 'Return to wallet', help: "Credits the amount back to the worker's wallet, once. Only choose this when the money is back in the platform's Whop balance or never left it." },
-  confirm_paid: { label: 'Confirm as paid', help: 'The worker has the money (in their bank or their Whop balance). The wallet is not credited.' },
+  restore_wallet: { label: 'Return to wallet', help: "Credits the amount back to the professional's wallet, once. Only choose this when the money is back in the platform's Whop balance or never left it." },
+  confirm_paid: { label: 'Confirm as paid', help: 'The professional has the money (in their bank or their Whop balance). The wallet is not credited.' },
   mark_reviewed: { label: 'Mark as reviewed', help: 'Clears the review flag only. No balance changes.' },
 };
 /** Mirrors admin_reconcile_payout: a settled withdrawal can only be marked reviewed; an open one needs an outcome. */

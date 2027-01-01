@@ -94,7 +94,7 @@ export function Legend() {
       {open && <ul className="connect-glass mb-2 space-y-1.5 p-3 text-xs">{(Object.keys(STATE_META) as ConnectionState[]).map(s => <li key={s} className="flex items-center gap-2"><Swatch color={STATE_META[s].color} line={LINE[s]} />{STATE_META[s].label}</li>)}</ul>}
       <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} aria-label={open ? "Hide connection legend" : "Show connection legend"} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-2 py-1.5 text-xs text-foreground/90 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:text-sm">
         <span className="flex items-center gap-1.5"><Swatch color={MARKER_COLORS.task} /><FileText className="h-3.5 w-3.5" aria-hidden="true" />Open tasks</span>
-        <span className="flex items-center gap-1.5"><Swatch color={MARKER_COLORS.worker} /><User className="h-3.5 w-3.5" aria-hidden="true" />Workers</span>
+        <span className="flex items-center gap-1.5"><Swatch color={MARKER_COLORS.worker} /><User className="h-3.5 w-3.5" aria-hidden="true" />Professionals</span>
         <span className="flex items-center gap-1.5"><Swatch color={MARKER_COLORS.client} /><Briefcase className="h-3.5 w-3.5" aria-hidden="true" />Clients</span>
         {open ? <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />}
       </button>

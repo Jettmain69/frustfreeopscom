@@ -6,7 +6,7 @@ type Entry = { at: string; kind: string; note: string | null };
 type Timeline = { revision_count: number; submission_count: number; entries: Entry[] };
 
 const LABELS: Record<string, string> = {
-  posted: "Task posted", assigned: "Worker assigned", submitted: "Work submitted", revision: "Client requested a revision",
+  posted: "Task posted", assigned: "Professional assigned", submitted: "Work submitted", revision: "Client requested a revision",
   rejected: "Client rejected the work", revision_round: "Revision round started after approval", approved: "Client approved the work",
   auto_approved: "Approved automatically (no review within 24 hours)", disputed: "Dispute raised", resolved: "Dispute resolved", cancelled: "Task cancelled",
 };

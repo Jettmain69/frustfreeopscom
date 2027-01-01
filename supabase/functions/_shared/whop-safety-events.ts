@@ -23,8 +23,8 @@ export async function handleWhopSafetyEvent(type: string, data: Record<string, u
     if (candidate === companyId) return { status: 200, body: { ignored: true, reason: 'Platform eligibility is rechecked before every withdrawal' } };
     const query = admin.from('profiles').select('user_id').eq('whop_account_id', candidate).eq('whop_account_environment', 'live');
     const { data: profile, error } = await (type === 'account.deleted' ? query : query.eq('whop_live_account_confirmed', true)).maybeSingle();
-    if (error) throw new Error('Worker account could not be checked');
-    if (!profile) return { status: 200, body: { ignored: true, reason: 'Unknown or unconfirmed live worker account' } };
+    if (error) throw new Error('Professional account could not be checked');
+    if (!profile) return { status: 200, body: { ignored: true, reason: 'Unknown or unconfirmed live professional account' } };
     const store = onboardingStore(admin);
     if (type === 'account.deleted') {
       if (await store.check(profile.user_id, candidate, 'delete') === null) throw new Error('Account changed during deletion');
@@ -70,7 +70,7 @@ export async function handleWhopSafetyEvent(type: string, data: Record<string, u
       const original = await read(`/payments/${encodeURIComponent(paymentId)}`, billingKey);
       const metadata = original.metadata as Record<string, unknown> | undefined;
       if (original.account_id === companyId && metadata?.kind === 'pro') {
-        const { error } = await admin.rpc('record_whop_company_review', { _reference: `provider:${data.id}`, _reason: 'Client Pro subscription dispute requires company financial review, not a worker withdrawal hold' });
+        const { error } = await admin.rpc('record_whop_company_review', { _reference: `provider:${data.id}`, _reason: 'Client Pro subscription dispute requires company financial review, not a professional withdrawal hold' });
         if (error) throw new Error('Company review could not be recorded');
         return { status: 200, body: { ok: true, company_review: true } };
       }

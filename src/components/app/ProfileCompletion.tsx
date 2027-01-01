@@ -27,7 +27,7 @@ export function ClientCompletionTracker({ profile, editTo, onNavigate, className
     <Progress value={percent} className="mt-3 h-2" aria-label={`Profile ${percent}% complete`} />
     {percent === 100
       ? <p role="status" className="mt-3 flex items-start gap-2 text-sm font-medium text-primary"><PartyPopper className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{CLIENT_PROFILE_COMPLETE_MESSAGE}</p>
-      : <p className="mt-3 text-xs text-muted-foreground">You can post tasks at any time. A fuller profile helps workers understand who they are working with.</p>}
+      : <p className="mt-3 text-xs text-muted-foreground">You can post tasks at any time. A fuller profile helps professionals understand who they are working with.</p>}
     <ul className="mt-3 space-y-2">{fields.map(field => <li key={field.key} className="flex items-start gap-2 text-sm">
       {field.done ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
       <span className="min-w-0 flex-1"><span className={field.done ? "font-medium" : "font-medium text-muted-foreground"}>{field.label}</span><span className="sr-only">{field.done ? " – completed" : " – pending"}</span>{!field.done && <span className="block text-xs text-muted-foreground">{field.hint}</span>}</span>
@@ -47,7 +47,7 @@ export function WorkerCompletionTracker({ profile, className }: { profile: Worke
     <Progress value={percent} className="mt-3 h-2" aria-label={`Professional profile ${percent}% complete`} />
     {percent === 100
       ? <p role="status" className="mt-3 flex items-start gap-2 text-sm font-medium text-primary"><PartyPopper className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{WORKER_PROFILE_COMPLETE_MESSAGE}</p>
-      : <p className="mt-3 text-xs text-muted-foreground">Clients read your profile before choosing a worker. You can take tasks at any percentage.</p>}
+      : <p className="mt-3 text-xs text-muted-foreground">Clients read your profile before choosing a professional. You can take tasks at any percentage.</p>}
     <ul className="mt-3 space-y-2">{fields.map(field => <li key={field.key} className="flex items-start gap-2 text-sm">
       {field.done ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
       <span className="min-w-0 flex-1">{field.done ? <span className="font-medium">{field.label}<span className="sr-only"> – completed</span></span>

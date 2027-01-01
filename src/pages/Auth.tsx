@@ -294,7 +294,7 @@ const Auth = () => {
                          disabled={busy}
                          className="relative h-auto min-h-28 flex-col items-start justify-center gap-2 whitespace-normal rounded-md p-4 text-left"
                       >
-                         <BriefcaseBusiness aria-hidden="true" className="h-6 w-6" /><span className="font-semibold">Worker</span><span className="text-xs font-normal">Find tasks. Lock. Earn.</span>{signupRole === "worker" && <Check className="absolute right-3 top-3 h-4 w-4" />}
+                         <BriefcaseBusiness aria-hidden="true" className="h-6 w-6" /><span className="font-semibold">Professional</span><span className="text-xs font-normal">Find tasks. Lock. Earn.</span>{signupRole === "worker" && <Check className="absolute right-3 top-3 h-4 w-4" />}
                       </Button>
                     </div>
                   </fieldset>

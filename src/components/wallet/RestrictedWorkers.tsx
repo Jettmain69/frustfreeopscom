@@ -33,7 +33,7 @@ export function RestrictedWorkers() {
   const data = list.data;
   return <section className="space-y-5 pt-5">
     <div className="flex items-start justify-between gap-3">
-      <div><h2 className="text-xl font-semibold">Country restrictions</h2><p className="mt-1 max-w-2xl text-sm text-muted-foreground">Workers who cannot take new paid work because of where they live. Their accounts, earnings and withdrawals are not blocked by this rule: review anyone with a balance or work in progress.</p></div>
+      <div><h2 className="text-xl font-semibold">Country restrictions</h2><p className="mt-1 max-w-2xl text-sm text-muted-foreground">Professionals who cannot take new paid work because of where they live. Their accounts, earnings and withdrawals are not blocked by this rule: review anyone with a balance or work in progress.</p></div>
       <Button size="icon" variant="outline" className="shrink-0" aria-label="Refresh country restrictions" title="Refresh country restrictions" onClick={() => void list.refetch()}><RefreshCw className="h-4 w-4" /></Button>
     </div>
     <dl className="grid gap-6 border-y border-border py-6 sm:grid-cols-2">
@@ -41,7 +41,7 @@ export function RestrictedWorkers() {
       <div><dt className="text-sm text-muted-foreground">With a wallet balance</dt><dd className="mt-2 text-4xl font-semibold tabular-nums">{data?.with_balance ?? '—'}</dd></div>
     </dl>
     {list.isError && <p role="alert" className="text-sm text-destructive">The list could not be loaded. <Button variant="outline" size="sm" onClick={() => void list.refetch()}>Retry</Button></p>}
-    {list.isLoading ? <p role="status">Loading workers…</p> : data && !data.workers.length ? <p className="py-6 text-muted-foreground">No workers are restricted by country.</p>
+    {list.isLoading ? <p role="status">Loading professionals…</p> : data && !data.workers.length ? <p className="py-6 text-muted-foreground">No professionals are restricted by country.</p>
       : data && <ul className="divide-y divide-border border-b border-border">{data.workers.map(w => <li key={w.user_id} className="flex flex-wrap items-start justify-between gap-4 py-5">
         <div className="min-w-0 space-y-1"><h3 className="break-words font-semibold">{w.name}</h3><p className="break-all text-sm text-muted-foreground">{w.email}</p><p className="text-sm">{place(w)}</p>
           <p className="flex flex-wrap gap-2 pt-1">{w.reasons.map(r => <Badge key={r} variant="outline">{REASONS[r] ?? r}</Badge>)}</p></div>

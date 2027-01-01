@@ -54,7 +54,7 @@ export const reopenRequestError = (scope: string, price: string, deadline: strin
 export const reopenStatusLabel = (r: Turnable, userId: string) => {
   const client = userId === r.client_id;
   switch (r.status) {
-    case "awaiting_worker": return client ? "Waiting for the worker's price" : "The client asked for more updates — name your price";
+    case "awaiting_worker": return client ? "Waiting for the professional's price" : "The client asked for more updates — name your price";
     case "negotiating":
       if (!priceOnTable(r)) return "The last price was rejected — either side can send a new price";
       return r.amount_by === userId ? "Waiting for an answer to your price — you can change it any time" : "A price is waiting for your answer";

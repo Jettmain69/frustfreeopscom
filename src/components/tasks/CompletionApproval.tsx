@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Star } from 'lucide-react';
@@ -61,36 +62,36 @@ export function CompletionApproval({ taskId, title, workerId, clientId, hourly, 
       if (added) await refreshTools();
       setStep('done');
     } catch {
-      setError('The worker could not be added to Preferred Workers. Please try again.');
+      setError('The professional could not be added to Preferred Professionals. Please try again.');
     } finally { setBusy(false); }
   };
   const summary = rating.data;
   const close = (open: boolean) => { if (!open && !busy) onClose(); };
 
   if (step === 'approve') return <Dialog key="approve" open onOpenChange={close}><DialogContent className={shell}>
-    <DialogHeader><DialogTitle>Approve completed work for “{title}”</DialogTitle><DialogDescription>{hourly ? `Approving confirms ${formatHours(hourly.hours)} at ${money(hourly.rate)}/hr. Your authorised card is charged ${money(hourlyAmount(hourly.rate, hourly.hours) + marketplaceFee(hourlyAmount(hourly.rate, hourly.hours)))} (${money(hourlyAmount(hourly.rate, hourly.hours))} work plus the service fee), and the worker is paid once the payment is confirmed. Decline to go back without approving.` : 'Approving confirms the work is complete and releases the payment to the worker. Decline to go back without approving; you can still request a revision or open a dispute from the task.'}</DialogDescription></DialogHeader>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <DialogHeader><DialogTitle>Approve completed work for “{title}”</DialogTitle><DialogDescription>{hourly ? `Approving confirms ${formatHours(hourly.hours)} at ${money(hourly.rate)}/hr. Your authorised card is charged ${money(hourlyAmount(hourly.rate, hourly.hours) + marketplaceFee(hourlyAmount(hourly.rate, hourly.hours)))} (${money(hourlyAmount(hourly.rate, hourly.hours))} work plus the service fee), and the professional is paid once the payment is confirmed. Decline to go back without approving.` : 'Approving confirms the work is complete and releases the payment to the professional. Decline to go back without approving; you can still request a revision or open a dispute from the task.'}</DialogDescription></DialogHeader>
+    {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
     <DialogFooter className="gap-2"><Button variant="outline" disabled={busy} onClick={onClose}>Decline</Button><Button disabled={busy} onClick={() => void approve()}><CheckCircle2 aria-hidden="true" />{busy ? 'Approving…' : hourly ? 'Approve hours and pay' : 'Approve'}</Button></DialogFooter>
   </DialogContent></Dialog>;
 
   if (step === 'preferred') return <Dialog key="preferred" open onOpenChange={close}><DialogContent className={shell}>
-    <DialogHeader><DialogTitle>Add to Preferred Workers?</DialogTitle><DialogDescription>Choose Yes to save this worker to your Preferred Workers in Client Tools for future tasks. Choose No to leave your list unchanged.</DialogDescription></DialogHeader>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <DialogHeader><DialogTitle>Add to Preferred Professionals?</DialogTitle><DialogDescription>Choose Yes to save this professional to your Preferred Professionals in Client Tools for future tasks. Choose No to leave your list unchanged.</DialogDescription></DialogHeader>
+    {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
     <DialogFooter className="gap-2"><Button variant="outline" disabled={busy} onClick={() => void answer(false)}>No</Button><Button disabled={busy} onClick={() => void answer(true)}>{busy ? 'Adding…' : 'Yes'}</Button></DialogFooter>
   </DialogContent></Dialog>;
 
   return <Dialog key="done" open onOpenChange={close}><DialogContent className={shell}>
-    <DialogHeader><DialogTitle className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-primary" aria-hidden="true" />Work approved</DialogTitle><DialogDescription>{hourly ? `The hours for “${title}” are approved. The worker’s earnings are credited as soon as your payment is confirmed.` : `“${title}” is complete, and the worker’s net earnings have been credited to their wallet.`}</DialogDescription></DialogHeader>
-    {preferredAdded && <p role="status" className="text-sm text-primary">Worker added to Preferred Workers.</p>}
+    <DialogHeader><DialogTitle className="flex items-center gap-2"><CheckCircle2 className="h-5 w-5 text-primary" aria-hidden="true" />Work approved</DialogTitle><DialogDescription>{hourly ? `The hours for “${title}” are approved. The professional’s earnings are credited as soon as your payment is confirmed.` : `“${title}” is complete, and the professional’s net earnings have been credited to their wallet.`}</DialogDescription></DialogHeader>
+    {preferredAdded && <p role="status" className="text-sm text-primary">Professional added to Preferred Professionals.</p>}
     <div className="rounded-md border border-border p-4" aria-live="polite">
-      <p className="text-xs uppercase text-muted-foreground">{rated ? 'Updated worker rating' : 'Worker rating'}</p>
+      <p className="text-xs uppercase text-muted-foreground">{rated ? 'Updated professional rating' : 'Professional rating'}</p>
       {rating.isLoading || rating.isFetching ? <p role="status" className="mt-2 text-sm text-muted-foreground">Loading rating…</p>
-        : rating.isError || !summary ? <p role="alert" className="mt-2 text-sm text-muted-foreground">The rating could not be loaded. You can see it on the worker’s profile.</p>
+        : rating.isError || !summary ? <p role="alert" className="mt-2 text-sm text-muted-foreground">The rating could not be loaded. You can see it on the professional’s profile.</p>
         : <><p className="mt-2 flex items-center gap-2 text-2xl font-semibold"><Star className="h-5 w-5 fill-primary text-primary" aria-hidden="true" />{summary.rating_count > 0 ? Number(summary.rating_avg).toFixed(1) : 'No ratings yet'}</p>
           <p className="mt-1 text-sm text-muted-foreground">{summary.name} · {ratingSummaryText(summary.rating_count)}</p></>}
     </div>
     {workerId && !rated
-      ? <RatingForm taskId={taskId} raterId={clientId} rateeId={workerId} rateeLabel="the worker" onDone={() => { setRated(true); void rating.refetch(); onApproved(); }} />
+      ? <RatingForm taskId={taskId} raterId={clientId} rateeId={workerId} rateeLabel="the professional" onDone={() => { setRated(true); void rating.refetch(); onApproved(); }} />
       : rated && <p className="text-sm text-muted-foreground">Thank you. Your rating has been saved and is included in the rating above.</p>}
     <div className="flex justify-end"><Button variant={rated ? 'default' : 'outline'} onClick={onClose}>{rated ? 'Done' : 'Rate later'}</Button></div>
   </DialogContent></Dialog>;

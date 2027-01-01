@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
@@ -56,7 +57,7 @@ export function DeletionRequests({ canDecide }: { canDecide: boolean }) {
       <DialogContent className="workspace-theme border-border bg-card text-card-foreground sm:max-w-md">
         <DialogHeader><DialogTitle>{target ? `${LABEL[target.decision]} this request?` : ""}</DialogTitle><DialogDescription>{target ? HELP[target.decision] : ""}</DialogDescription></DialogHeader>
         <div className="space-y-2"><Label htmlFor="deletion-note">{target?.decision === "rejected" ? "Reason shown to the member" : "Note (optional)"}</Label><Textarea id="deletion-note" rows={3} maxLength={1000} value={note} onChange={e => setNote(e.target.value)} /></div>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
         <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setTarget(null)}>Cancel</Button><Button disabled={busy} onClick={() => void decide()}>{busy && <LoaderCircle className="animate-spin" aria-hidden="true" />}{target ? LABEL[target.decision] : "Confirm"}</Button></DialogFooter>
       </DialogContent>
     </Dialog>

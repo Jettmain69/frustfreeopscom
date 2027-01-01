@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import * as React from "react";
 
 import type { ToastActionElement, ToastProps } from "@/components/ui/toast";
@@ -135,6 +136,9 @@ function dispatch(action: Action) {
 type Toast = Omit<ToasterToast, "id">;
 
 function toast({ ...props }: Toast) {
+  if (props.variant === "destructive" && typeof props.description === "string") {
+    props.description = professionalWording(props.description);
+  }
   const id = genId();
 
   const update = (props: ToasterToast) =>

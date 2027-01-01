@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useEffect, useRef, useState } from "react";
 import { CreditCard, LoaderCircle, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -54,7 +55,7 @@ function Review({ postId, onClose, onEdit }: { postId: string; onClose: () => vo
     {plan && <>
       <PlanSummary blueprint={{ version: 1, total_hours: plan.total_hours, budget_cents: plan.budget_cents, analysis: plan.analysis ?? null }} count={milestones.length} />
       <div className="grid gap-3">{milestones.map(m => <MilestoneCard key={m.sequence} milestone={m} />)}</div>
-      <p className="text-sm text-muted-foreground">After payment your task goes live on Home and every worker can read these milestones. They become active once you accept a worker.</p>
+      <p className="text-sm text-muted-foreground">After payment your task goes live on Home and every professional can read these milestones. They become active once you accept a professional.</p>
     </>}
     {!eligible && <p className="rounded-md border border-border bg-muted/40 p-3 text-sm">This task will be posted without a milestone plan.</p>}
     {problem && <div role="alert" className="space-y-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
@@ -62,7 +63,7 @@ function Review({ postId, onClose, onEdit }: { postId: string; onClose: () => vo
       {reasons.length > 0 && <ul className="list-disc space-y-1 pl-5">{reasons.map(r => <li key={r} className="break-words">{r}</li>)}</ul>}
       <p>{problem === "failed" ? "Try again in a moment. Payment opens once the plan is ready." : "Edit the task details to fix this. Payment opens once a milestone plan can be prepared."}</p>
     </div>}
-    {payError && <p role="alert" className="text-sm text-destructive">{payError}</p>}
+    {payError && <p role="alert" className="text-sm text-destructive">{professionalWording(payError)}</p>}
     <DialogFooter className="gap-2">
       <Button variant="outline" disabled={paying} onClick={onEdit}><Pencil aria-hidden="true" />Edit task details</Button>
       {problem === "failed" && <Button variant="outline" disabled={generate.isPending} onClick={() => generate.mutate()}>Try again</Button>}

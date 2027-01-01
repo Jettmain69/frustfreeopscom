@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileText, LoaderCircle, Paperclip } from "lucide-react";
@@ -54,7 +55,7 @@ export function DisputeEvidenceLinks({ taskId, canAdd }: { taskId: string; canAd
         <span className="text-xs text-muted-foreground">Screenshots, photos or documents, up to {UPLOAD_LIMIT_LABEL}.</span>
       </div>
       <p className="text-xs text-muted-foreground">{LINK_SHARING_REMINDER}.</p>
-      {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-xs text-destructive">{professionalWording(error)}</p>}
     </div>}
   </div>;
 }

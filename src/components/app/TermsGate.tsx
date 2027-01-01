@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LoaderCircle, PartyPopper } from "lucide-react";
@@ -33,7 +34,7 @@ export function TermsGate({ onAccepted }: { onAccepted: () => Promise<void> }) {
       </div>
       <div tabIndex={0} aria-label="Terms of Service text" className="min-h-0 flex-1 overflow-y-auto p-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"><TermsText /></div>
       <div className="border-t border-border p-6">
-        {error && <p role="alert" className="mb-3 text-sm text-destructive">{error}</p>}
+        {error && <p role="alert" className="mb-3 text-sm text-destructive">{professionalWording(error)}</p>}
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <Button variant="outline" disabled={busy !== null} onClick={() => void decline()}>Decline</Button>
           <Button disabled={busy !== null} onClick={() => void accept()}>{busy === "accept" && <LoaderCircle className="animate-spin" />}Accept</Button>

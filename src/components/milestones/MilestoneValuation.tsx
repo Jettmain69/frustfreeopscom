@@ -14,7 +14,7 @@ export function MilestoneValuation({ taskId }: { taskId: string }) {
   if (!data) return null;
   return <section>
     <h3 className="font-semibold">Milestone plan (version {data.version})</h3>
-    <p className="mt-1 text-xs text-muted-foreground">{data.status === "agreed" ? "Agreed by both parties" : data.status === "proposed" ? `Not fully confirmed · client ${data.client_confirmed_at ? "confirmed" : "pending"} · worker ${data.worker_accepted_at ? "confirmed" : "pending"}` : "No longer in effect"} · fingerprint <span className="break-all">{data.blueprint_hash.slice(0, 16)}…</span></p>
+    <p className="mt-1 text-xs text-muted-foreground">{data.status === "agreed" ? "Agreed by both parties" : data.status === "proposed" ? `Not fully confirmed · client ${data.client_confirmed_at ? "confirmed" : "pending"} · professional ${data.worker_accepted_at ? "confirmed" : "pending"}` : "No longer in effect"} · fingerprint <span className="break-all">{data.blueprint_hash.slice(0, 16)}…</span></p>
     <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[28rem] text-left text-sm">
       <thead className="text-xs uppercase text-muted-foreground"><tr><th className="py-1 pr-3 font-medium">Milestone</th><th className="py-1 pr-3 font-medium">Status</th><th className="py-1 pr-3 text-right font-medium">Allocation</th><th className="py-1 text-right font-medium">Suggested</th></tr></thead>
       <tbody>{data.milestones.map(m => <tr key={m.sequence} className="border-t border-border">
@@ -23,7 +23,7 @@ export function MilestoneValuation({ taskId }: { taskId: string }) {
         <td className="py-2 pr-3 text-right tabular-nums">{money(m.allocation_cents / 100)}</td>
         <td className="py-2 text-right tabular-nums">{money(m.suggested_cents / 100)}</td>
       </tr>)}</tbody>
-      <tfoot><tr className="border-t border-border font-semibold"><td className="py-2" colSpan={2}>Suggested worker share</td><td className="py-2 pr-3 text-right tabular-nums">{money(data.budget_cents / 100)}</td><td className="py-2 text-right tabular-nums">{money(data.suggested_worker_cents / 100)}</td></tr></tfoot>
+      <tfoot><tr className="border-t border-border font-semibold"><td className="py-2" colSpan={2}>Suggested professional share</td><td className="py-2 pr-3 text-right tabular-nums">{money(data.budget_cents / 100)}</td><td className="py-2 text-right tabular-nums">{money(data.suggested_worker_cents / 100)}</td></tr></tfoot>
     </table></div>
     <p className="mt-2 text-xs text-muted-foreground">Only verified milestones are counted. This is a starting point, not a payment: weigh submitted but unverified work, the evidence and who was responsible before you record a decision.</p>
   </section>;

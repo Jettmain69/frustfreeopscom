@@ -27,7 +27,7 @@ export function RevenueOverview() {
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{PERIODS.map(([k, l]) => <Stat key={k} label={l} value={data[k].commission} />)}</div></section>
       <section><h2 className="text-xl">Funds in escrow</h2><p className="mt-1 text-sm text-muted-foreground">Price of paid tasks that are still open, in progress, submitted or disputed.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5"><Stat label="Currently held" value={data.escrow} /></div></section>
-      <section><h2 className="text-xl">Paid out to workers</h2><p className="mt-1 text-sm text-muted-foreground">Completed payout requests (UTC).</p>
+      <section><h2 className="text-xl">Paid out to professionals</h2><p className="mt-1 text-sm text-muted-foreground">Completed payout requests (UTC).</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{PERIODS.map(([k, l]) => <Stat key={k} label={l} value={data[k].paid_out} />)}</div></section>
     </div>
   );

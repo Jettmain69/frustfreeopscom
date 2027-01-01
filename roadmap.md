@@ -102,3 +102,9 @@
 - [x] Replace launch wording and update hero buttons with the free-joining line.
 - [x] Repeat the buttons at the bottom and add a sticky mobile bar without covering the footer.
 - [x] Checked 1280px desktop and 390px/320px phones: wording, signup links, sticky bar, footer clearance and no horizontal overflow. Compilation and changed-file lint passed; payments and legal pages unchanged.
+
+## Professional role wording (1 Jan 2027)
+
+- [x] Rename public, workspace, admin, profile, legal role terminology and Founding Member card labels without changing internal roles or membership numbers.
+- [x] Align notifications, email and push role wording without changing delivery or stored records; deploy the matching services.
+- [x] Check copy coverage, existing role behaviour and desktop/mobile signup displays; 146 targeted tests, compilation, changed-file lint and independent review passed. Real signed-in screens and actual notification delivery were not exercised; no live account or money action was taken. Existing rendered video narration, delivered emails, member-created content and stored historical records stay unchanged.

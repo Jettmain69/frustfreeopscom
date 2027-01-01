@@ -52,7 +52,7 @@ type Item = { key: string; label: string; help: string; roles?: ("client" | "wor
 export const NOTIFICATION_GROUPS: { id: string; title: string; items: Item[] }[] = [
   { id: "projects", title: "Project notifications", items: [
     { key: "project_new", label: "Project creation", help: "When a project you posted goes live.", roles: ["client"] },
-    { key: "project_applications", label: "Applications and interest", help: "Workers interested in your project, and answers to your own interest or re-open requests." },
+    { key: "project_applications", label: "Applications and interest", help: "Professionals interested in your project, and answers to your own interest or re-open requests." },
     { key: "project_quotations", label: "Quotations", help: "New quotes and decisions on quotes." },
     { key: "project_hiring", label: "Hiring and assignment", help: "Selections, project agreements, call bookings and budget proposals." },
     { key: "project_progress", label: "Project progress", help: "Deadline and phase reminders, revisions, recordings and plan updates." },

@@ -75,7 +75,7 @@ export function FoundingMemberships() {
       <div><h2 className="text-xl font-semibold">Memberships</h2><p className="mt-1 text-sm text-muted-foreground">Every membership ever awarded. Numbers are permanent and cannot be edited.</p></div>
       <div className="flex flex-wrap items-end gap-4">
         <div className="space-y-2"><Label htmlFor="fm-search">Search</Label><Input id="fm-search" type="search" placeholder="Name, email or number" className="w-56" value={search} onChange={e => setSearch(e.target.value)} /></div>
-        <div className="min-w-36 space-y-2"><Label htmlFor="fm-role">Role</Label><Select value={role} onValueChange={v => { setRole(v); setPage(0); }}><SelectTrigger id="fm-role"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All roles</SelectItem><SelectItem value="client">Client</SelectItem><SelectItem value="worker">Freelancer</SelectItem></SelectContent></Select></div>
+        <div className="min-w-36 space-y-2"><Label htmlFor="fm-role">Role</Label><Select value={role} onValueChange={v => { setRole(v); setPage(0); }}><SelectTrigger id="fm-role"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All roles</SelectItem><SelectItem value="client">Client</SelectItem><SelectItem value="worker">Professional</SelectItem></SelectContent></Select></div>
         <div className="min-w-36 space-y-2"><Label htmlFor="fm-status">Status</Label><Select value={status} onValueChange={v => { setStatus(v); setPage(0); }}><SelectTrigger id="fm-status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="suspended">Suspended</SelectItem><SelectItem value="revoked">Revoked</SelectItem></SelectContent></Select></div>
         <div className="space-y-2"><Label htmlFor="fm-from">Awarded from</Label><Input id="fm-from" type="date" value={from} onChange={e => { setFrom(e.target.value); setPage(0); }} /></div>
         <div className="space-y-2"><Label htmlFor="fm-to">Awarded through</Label><Input id="fm-to" type="date" value={to} onChange={e => { setTo(e.target.value); setPage(0); }} /></div>
@@ -90,7 +90,7 @@ export function FoundingMemberships() {
               {data.memberships.map(m => <tr key={m.code} className="border-b border-border/60 align-top">
                 <td className="py-3 pr-3 font-semibold tabular-nums">{m.code}</td>
                 <td className="py-3 pr-3"><p className="break-words font-medium">{m.account_deleted ? "Deleted account" : m.name || "No name"}</p><p className="break-all text-xs text-muted-foreground">{m.email}</p></td>
-                <td className="py-3 pr-3">{m.role === "worker" ? "Freelancer" : "Client"}</td>
+                <td className="py-3 pr-3">{m.role === "worker" ? "Professional" : "Client"}</td>
                 <td className="py-3 pr-3">{country(m.country)}</td>
                 <td className="py-3 pr-3">{date(m.registered_at)}</td><td className="py-3 pr-3">{date(m.qualified_at)}</td><td className="py-3 pr-3">{date(m.awarded_at)}</td>
                 <td className="py-3 pr-3"><p>{STATUS_LABEL[m.status]}{m.account_hold ? " (account)" : ""}</p>{m.reason && <p className="text-xs text-muted-foreground">{m.reason}</p>}</td>
@@ -150,9 +150,9 @@ export function FoundingBackfill() {
   const group = (r: "client" | "worker") => data.eligible.filter(e => e.role === r);
   return (
     <div className="space-y-6 pt-5">
-      <div><h2 className="text-xl font-semibold">Existing member backfill</h2><p className="mt-1 text-sm text-muted-foreground">Accounts that qualify but hold no membership yet, in the order they qualified (email confirmation, Terms and registration dates, then account ID as the tie-breaker). {data.existing} existing {data.existing === 1 ? "membership is" : "memberships are"} never renumbered. Remaining: {data.client_remaining} client, {data.worker_remaining} freelancer.</p></div>
+      <div><h2 className="text-xl font-semibold">Existing member backfill</h2><p className="mt-1 text-sm text-muted-foreground">Accounts that qualify but hold no membership yet, in the order they qualified (email confirmation, Terms and registration dates, then account ID as the tie-breaker). {data.existing} existing {data.existing === 1 ? "membership is" : "memberships are"} never renumbered. Remaining: {data.client_remaining} client, {data.worker_remaining} professional.</p></div>
       {(["client", "worker"] as const).map(r => <section key={r}>
-        <h3 className="text-lg font-semibold">Eligible existing {r === "client" ? "clients" : "freelancers"} ({group(r).length})</h3>
+        <h3 className="text-lg font-semibold">Eligible existing {r === "client" ? "clients" : "professionals"} ({group(r).length})</h3>
         {!group(r).length ? <p className="mt-2 text-sm text-muted-foreground">Nobody is waiting.</p> : <ul className="mt-2 divide-y divide-border border-y border-border text-sm">{group(r).map(e => <li key={e.user_id} className="flex flex-wrap justify-between gap-3 py-2"><span className="min-w-0 break-words">{e.name || "No name"} <span className="text-muted-foreground">· {e.email} · qualified {date(e.qualified_at)}</span></span><span className="font-semibold tabular-nums">{e.place ? e.proposed_code : "No place left"}</span></li>)}</ul>}
       </section>)}
       <div className="flex flex-wrap items-center gap-3"><Button disabled={busy || !data.eligible.some(e => e.place) || !data.campaign_active} onClick={() => setConfirming(true)}>Award these memberships</Button>{!data.campaign_active && <p className="text-sm text-muted-foreground">The campaign is paused or complete. Resume it in Overview to award memberships.</p>}</div>

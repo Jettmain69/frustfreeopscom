@@ -1,9 +1,9 @@
 # FrustFreeOps
 
-> A task marketplace for quick paid work. Clients post fixed-price tasks with details and deadlines; available workers browse, lock, and complete them to earn money. No monthly retainers or hiring process.
+> A task marketplace for quick paid work. Clients post fixed-price tasks with details and deadlines; available professionals browse, lock, and complete them to earn money. No monthly retainers or hiring process.
 
 ## Pages
 
 - [Home](https://frustfreeops.com/): Post a Task, Find Work, task categories, and how it works.
 - [About](https://frustfreeops.com/about): About the FrustFreeOps task marketplace and its founder.
-- [Join](https://frustfreeops.com/auth?mode=signup): Create a Client or Worker account.
+- [Join](https://frustfreeops.com/auth?mode=signup): Create a Client or Professional account.

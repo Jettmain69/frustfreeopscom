@@ -22,6 +22,7 @@ import { FoundingCelebration } from "@/components/founding/FoundingCelebration";
 import { CompletionRing } from "@/components/app/ProfileCompletion";
 import { clientProfileCompletion } from "@/lib/client-profile";
 import { workerProfileCompletion } from "@/lib/worker-profile";
+import { memberRoleLabel } from "@/lib/member-wording";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { useNotifications } from "@/hooks/use-notifications";
@@ -38,7 +39,7 @@ import { usePushOpen } from "@/hooks/use-push-open";
 import { NotificationsList } from "@/components/tasks/WorkerNotifications";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
-const LABELS: Record<string, string> = { home: "Home", connecting: "Connecting", dashboard: "My Tasks", workers: "Workers", quotes: "Quotations", messages: "Messages", fast: "Dashtask", wallet: "Wallet", dto: "DTO", waitlist: "Waitlist", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", upgrade: "Upgrade to Pro", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
+const LABELS: Record<string, string> = { home: "Home", connecting: "Connecting", dashboard: "My Tasks", workers: "Professionals", quotes: "Quotations", messages: "Messages", fast: "Dashtask", wallet: "Wallet", dto: "DTO", waitlist: "Waitlist", suggestions: "Suggestions", support: "Support", admin: "Admin", users: "Users", disputes: "Disputes", reports: "Reports", activity: "Activity Log", revenue: "Revenue", tasks: "Tasks", payouts: "Payouts", guide: "FAQ & Guide", upgrade: "Upgrade to Pro", profile: "Profile", settings: "Settings", "payout-setup": "Payout Setup" };
 
 function useLinks() {
   const { role, teamRole, profile, viewOnly } = useAuth();
@@ -125,7 +126,7 @@ function AccountMenu() {
       <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg p-2 text-left hover:bg-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="Account menu">
         <UserAvatar name={profile?.name} path={profile?.avatar_url} className="h-9 w-9" fallbackClassName="text-sm" />
         {(role === "client" || role === "worker") && <CompletionRing percent={role === "worker" ? workerProfileCompletion(profile).percent : clientProfileCompletion(profile).percent} className="h-8 w-8" />}
-        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{profile?.name}</span><span className="block truncate text-xs capitalize text-muted-foreground">{teamRole ? "Admin" : role ?? "Member"}</span></span>
+        <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{profile?.name}</span><span className="block truncate text-xs capitalize text-muted-foreground">{teamRole ? "Admin" : memberRoleLabel(role)}</span></span>
         <ChevronsUpDown className="h-4 w-4 text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start" className="w-56">
@@ -186,7 +187,7 @@ function ProfileRail() {
       <div className="glass-panel rounded-xl p-5 text-center">
         <UserAvatar name={profile.name} path={profile.avatar_url} className="mx-auto h-16 w-16" fallbackClassName="text-lg" />
         <p className="mt-3 truncate font-semibold">{profile.name}</p>
-        <p className="text-xs capitalize text-muted-foreground">{teamRole ? `Admin · ${role ?? ""}` : role}{profile.plan === "pro" ? " · Pro" : ""}</p>
+        <p className="text-xs capitalize text-muted-foreground">{teamRole ? `Admin${role ? ` · ${memberRoleLabel(role)}` : ""}` : memberRoleLabel(role)}{profile.plan === "pro" ? " · Pro" : ""}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <FoundingBadge userId={profile.user_id} className="py-1" />
           {role === "worker" && <Pill ok={verified} yes="Verified" no="Not verified" />}

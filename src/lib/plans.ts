@@ -14,20 +14,20 @@ export const workerHasFullAccess = (plan: string | null | undefined) => !WORKER_
 
 
 export type PlanFeature = { text: string; soon?: boolean };
-export type PlanOutlineItem = { key: 'client-free' | 'client-pro' | 'worker-free' | 'worker-pro' | 'managed-hiring'; audience: 'Clients' | 'Workers' | 'Add-on'; name: string; price: string; locked: boolean; features: PlanFeature[] };
+export type PlanOutlineItem = { key: 'client-free' | 'client-pro' | 'worker-free' | 'worker-pro' | 'managed-hiring'; audience: 'Clients' | 'Professionals' | 'Add-on'; name: string; price: string; locked: boolean; features: PlanFeature[] };
 export type PlanComparisonRow = { feature: string; detail?: string; free: boolean; soon?: boolean };
 /** Client Free vs Client Pro, row by row. Every row is in Pro; `free` rows are also in Free. `soon` rows are not available yet. */
 export const CLIENT_PLAN_COMPARISON: PlanComparisonRow[] = [
   { feature: 'Unlimited task postings', free: true },
-  { feature: 'Access to standard workers', free: true },
+  { feature: 'Access to standard professionals', free: true },
   { feature: 'Secure payments and transactions', free: true },
   { feature: 'Project tracking and management', free: true },
   { feature: 'Reviews, ratings and dispute support', free: true },
   { feature: 'Task Templates', detail: 'Save reusable task templates and use them when posting similar work.', free: false },
   { feature: 'Recurring Tasks', detail: 'Create recurring schedules and prepare task drafts for upcoming work.', free: false },
   { feature: 'Spending Insights', detail: 'Track your spending, filter transactions and download a report.', free: false },
-  { feature: 'Preferred Workers', detail: 'Save workers, add private notes and start a task with a preferred worker.', free: false },
-  { feature: 'Quotations', detail: 'Request quotations, compare worker responses and accept a quote before paying to start the task.', free: false },
+  { feature: 'Preferred Professionals', detail: 'Save professionals, add private notes and start a task with a preferred professional.', free: false },
+  { feature: 'Quotations', detail: 'Request quotations, compare professional responses and accept a quote before paying to start the task.', free: false },
 ];
 /** The one description of every plan. `locked` plans are previews only: nothing can be bought or used. `soon` features are not available yet. */
 export const PLAN_OUTLINE: PlanOutlineItem[] = [
@@ -36,17 +36,17 @@ export const PLAN_OUTLINE: PlanOutlineItem[] = [
     { text: 'Everything in Client Free' },
     ...CLIENT_PLAN_COMPARISON.filter(row => !row.free).map(row => ({ text: row.feature, soon: row.soon })),
   ] },
-  { key: 'worker-free', audience: 'Workers', name: 'Worker Free', price: 'Free', locked: false, features: [
+  { key: 'worker-free', audience: 'Professionals', name: 'Professional Free', price: 'Free', locked: false, features: [
     { text: 'Full professional profile with skill tags' },
     { text: 'Apply to every open task' },
     { text: 'Search, deadline filter and sorting' },
     { text: 'Earn ratings and get invited by Pro clients' },
     { text: 'Projects of any budget' },
   ] },
-  { key: 'worker-pro', audience: 'Workers', name: 'Worker Pro', price: 'Coming later', locked: true, features: [
+  { key: 'worker-pro', audience: 'Professionals', name: 'Professional Pro', price: 'Coming later', locked: true, features: [
     { text: 'Instant alerts' }, { text: 'Saved searches' }, { text: 'Application insights' },
   ] },
   { key: 'managed-hiring', audience: 'Add-on', name: 'Managed Hiring', price: 'Paid add-on, coming later', locked: true, features: [
-    { text: 'Our team personally sources and shortlists workers for your brief' }, { text: 'Flat fee per brief' },
+    { text: 'Our team personally sources and shortlists professionals for your brief' }, { text: 'Flat fee per brief' },
   ] },
 ];

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowLeftRight, Download, LoaderCircle, PauseCircle, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/auth-context";
+import { memberRoleLabel, professionalWording } from "@/lib/member-wording";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,23 +22,23 @@ import { FormError, SettingsCard, errorMessage } from "./SettingsShared";
 type Props = { data: AccountSettingsData; run: RunSettings };
 const day = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-const ObligationList = ({ items }: { items: Obligation[] }) => <ul className="space-y-2">{items.map(o => <li key={o.code} className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm"><p className="font-medium">{o.message}</p><p className="mt-1 text-muted-foreground">{o.action} <Link to={o.link} className="font-medium text-primary underline-offset-4 hover:underline">Open</Link></p></li>)}</ul>;
+const ObligationList = ({ items }: { items: Obligation[] }) => <ul className="space-y-2">{items.map(o => <li key={o.code} className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm"><p className="font-medium">{professionalWording(o.message)}</p><p className="mt-1 text-muted-foreground">{professionalWording(o.action)} <Link to={o.link} className="font-medium text-primary underline-offset-4 hover:underline">Open</Link></p></li>)}</ul>;
 
 function RoleCard({ data }: { data: AccountSettingsData }) {
   const { role, label, busy, run } = useRoleSwitch();
   const { profile } = useAuth();
   if (!role) return null;
   const pro = data.billing.plan === "pro";
-  return <SettingsCard id="switch-role" title="Switch between Client and Worker" description="One account can post projects as a Client and take projects as a Worker. Your projects, messages, connections, ratings, balances and history stay with the account whichever side you are using." badge={<Badge variant="outline" className="capitalize">Using: {role ?? "none"}</Badge>}>
+  return <SettingsCard id="switch-role" title="Switch between Client and Professional" description="One account can post projects as a Client and take projects as a Professional. Your projects, messages, connections, ratings, balances and history stay with the account whichever side you are using." badge={<Badge variant="outline" className="capitalize">Using: {memberRoleLabel(role, "none")}</Badge>}>
     <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
       <li>Switching changes your dashboard and menu at once and is remembered on every device.</li>
       <li>Client Pro belongs to the Client side{pro ? ": your Pro tools are waiting when you switch back, and your subscription is unchanged." : "."}</li>
       <li>Switching never gives team or admin access.</li>
     </ul>
     <div className="mt-4 space-y-1">
-      <p className="capitalize">Main Role: {profile?.main_role ?? "Needs review"} 🔒</p>
-      <p className="capitalize">Current View: {role}</p>
-      <p className="text-sm text-muted-foreground">Your main role is the role you originally selected when creating your account. You can switch between Client and Worker views without changing your main role.</p>
+      <p className="capitalize">Main Role: {memberRoleLabel(profile?.main_role, "Needs review")} 🔒</p>
+      <p className="capitalize">Current View: {memberRoleLabel(role)}</p>
+      <p className="text-sm text-muted-foreground">Your main role is the role you originally selected when creating your account. You can switch between Client and Professional views without changing your main role.</p>
     </div>
     <Button className="mt-4" disabled={busy} onClick={() => void run()}>{busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <ArrowLeftRight aria-hidden="true" />}{label}</Button>
   </SettingsCard>;
@@ -75,7 +76,7 @@ function DeactivateCard({ data, run }: Props) {
           <li>Nothing is deleted: projects, messages, ratings, balances and history are kept.</li>
           <li>{pro ? "Your Client Pro subscription keeps renewing and being charged while you are away. Cancel it in Payment & Billing first if you do not want that." : "You have no paid subscription, so nothing is charged while you are away."}</li>
         </ul>
-        <FormError>{error}</FormError>
+        <FormError>{professionalWording(error)}</FormError>
       </div></AlertDialogDescription></AlertDialogHeader>
         <AlertDialogFooter><AlertDialogCancel disabled={busy}>Stay active</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={e => { e.preventDefault(); void confirm(); }}>{busy && <LoaderCircle className="animate-spin" aria-hidden="true" />}Deactivate</AlertDialogAction></AlertDialogFooter></AlertDialogContent>
     </AlertDialog>
@@ -115,7 +116,7 @@ function DeleteCard({ data, run }: Props) {
     {open ? <div className="space-y-3">
       <div className="rounded-md border border-primary/30 bg-primary/5 p-4 text-sm"><p className="font-medium">{request.status === "approved" ? "Your deletion request was approved." : "Your deletion request is with our team."}</p><p className="mt-1 text-muted-foreground">Requested {day.format(new Date(request.requested_at))}. {request.status === "approved" ? "Your account is now hidden and will be closed by the team. Contact Customer Support if this is a mistake." : "You can keep using your account until it is decided."}</p></div>
       {request.status === "pending" && <Button variant="outline" disabled={busy} onClick={() => { setError(""); setCancelOpen(true); }}>Cancel my request</Button>}
-      <FormError>{error}</FormError>
+      <FormError>{professionalWording(error)}</FormError>
     </div> : <div className="space-y-4">
       {request?.status === "rejected" && <p className="rounded-md border border-border p-3 text-sm">Your last request was not approved{request.review_note ? `: ${request.review_note}` : "."}</p>}
       {obligations.length > 0 ? <div className="space-y-2"><p className="text-sm font-medium">Deletion is blocked until these are settled:</p><ObligationList items={obligations} /></div>
@@ -129,7 +130,7 @@ function DeleteCard({ data, run }: Props) {
           <label className="flex items-start gap-2 text-sm"><Checkbox className="mt-0.5" checked={agree} onCheckedChange={v => setAgree(Boolean(v))} />I understand that once approved my account is closed permanently and cannot be restored.</label>
           <div className="flex flex-wrap gap-2"><Button variant="destructive" disabled={busy || !agree} onClick={() => void submit()}>{busy && <LoaderCircle className="animate-spin" aria-hidden="true" />}Submit deletion request</Button><Button variant="outline" disabled={busy} onClick={() => { setStep("idle"); setReason(""); setAgree(false); setError(""); }}>Cancel</Button></div>
         </div>}
-      <FormError>{error}</FormError>
+      <FormError>{professionalWording(error)}</FormError>
     </div>}
     <AlertDialog open={cancelOpen} onOpenChange={o => { if (!o && !busy) setCancelOpen(false); }}>
       <AlertDialogContent className="workspace-theme"><AlertDialogHeader><AlertDialogTitle>Cancel your deletion request?</AlertDialogTitle><AlertDialogDescription>Your account stays open and nothing changes.</AlertDialogDescription></AlertDialogHeader>
@@ -152,7 +153,7 @@ function ExportCard() {
   };
   return <SettingsCard id="export" title="Download my data" description="A file with your account details, profile, preferences, addresses, projects, applications, quotations, earnings, withdrawals, refunds, ratings, support tickets and sign-in history. It is built for your signed-in account only and saved straight to this device; no copy is stored. Passwords, sign-in tokens, card and bank details and other members' private information are never included.">
     <Button variant="outline" disabled={busy} onClick={() => void download()}>{busy ? <LoaderCircle className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}{busy ? "Preparing…" : "Download my data (JSON)"}</Button>
-    <FormError>{error}</FormError>
+    <FormError>{professionalWording(error)}</FormError>
   </SettingsCard>;
 }
 

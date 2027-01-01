@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { FALLBACK_REFRESH_MS } from "@/lib/refresh";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -85,26 +86,26 @@ export function TaskReopen({ taskId, taskStatus, userId, isClient }: { taskId: s
   return <section className="space-y-4" aria-label="More updates">
     <div className="rounded-md border border-border bg-muted/40 p-3">
       <p className="text-xs uppercase text-muted-foreground">Current status</p>
-      <p className="mt-1 text-sm font-semibold" aria-live="polite">{current ? reopenStatusLabel(current, userId) : "Need more work from the same worker? Describe it below."}</p>
+      <p className="mt-1 text-sm font-semibold" aria-live="polite">{current ? reopenStatusLabel(current, userId) : "Need more work from the same professional? Describe it below."}</p>
     </div>
 
     {canRequestReopen(taskStatus, isClient, current) && <div className="space-y-2 rounded-md border border-border p-4">
       <Label htmlFor={`reopen-scope-${taskId}`}>What updates do you need?</Label>
-      <Textarea id={`reopen-scope-${taskId}`} rows={6} maxLength={REOPEN_SCOPE_MAX} placeholder="Describe the extra work in detail: what should change, what you expect to receive, and anything the worker needs to know." value={scope} onChange={e => setScope(e.target.value)} />
+      <Textarea id={`reopen-scope-${taskId}`} rows={6} maxLength={REOPEN_SCOPE_MAX} placeholder="Describe the extra work in detail: what should change, what you expect to receive, and anything the professional needs to know." value={scope} onChange={e => setScope(e.target.value)} />
       <p className="text-xs text-muted-foreground">{scope.trim().length < REOPEN_SCOPE_MIN ? `${REOPEN_SCOPE_MIN - scope.trim().length} more characters needed — a detailed description is required so the milestone plan can be prepared.` : "This is extra, paid work."}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1"><Label htmlFor={`reopen-request-price-${taskId}`}>Your price for these updates</Label><CurrencyInput id={`reopen-request-price-${taskId}`} value={price} onChange={e => setPrice(e.target.value)} /></div>
         <div className="space-y-1"><Label htmlFor={`reopen-request-deadline-${taskId}`}>Deadline for the updates</Label><Input id={`reopen-request-deadline-${taskId}`} type="date" min={today} value={deadline} onChange={e => setDeadline(e.target.value)} /></div>
       </div>
-      <p className="text-xs text-muted-foreground">Your worker is notified and can accept your price, reject it or send their own.</p>
-      <Button size="sm" disabled={busy || scope.trim().length < REOPEN_SCOPE_MIN || !price.trim() || !deadline} onClick={request}>{busy ? "Sending…" : "Send to worker"}</Button>
+      <p className="text-xs text-muted-foreground">Your professional is notified and can accept your price, reject it or send their own.</p>
+      <Button size="sm" disabled={busy || scope.trim().length < REOPEN_SCOPE_MIN || !price.trim() || !deadline} onClick={request}>{busy ? "Sending…" : "Send to professional"}</Button>
     </div>}
 
     {current && <div className="space-y-2 rounded-md border border-border p-4 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">Requested updates</p><time className="text-xs text-muted-foreground" dateTime={current.created_at}>{timestamp(current.created_at)}</time></div>
       <p className="whitespace-pre-wrap break-words">{current.scope}</p>
       {current.deadline && <p className="text-muted-foreground">Deadline: {new Date(current.deadline).toLocaleDateString(undefined, { dateStyle: "medium" })}</p>}
-      {current.amount !== null && <p className="border-t border-border pt-2">{current.status === "negotiating" ? "Price on the table" : "Agreed price"}: <span className="font-semibold tabular-nums">{money(Number(current.amount))}</span>{current.status === "negotiating" && <span className="text-muted-foreground"> · offered by {current.amount_by === userId ? "you" : current.amount_by === current.client_id ? "the client" : "the worker"}</span>}</p>}
+      {current.amount !== null && <p className="border-t border-border pt-2">{current.status === "negotiating" ? "Price on the table" : "Agreed price"}: <span className="font-semibold tabular-nums">{money(Number(current.amount))}</span>{current.status === "negotiating" && <span className="text-muted-foreground"> · offered by {current.amount_by === userId ? "you" : current.amount_by === current.client_id ? "the client" : "the professional"}</span>}</p>}
     </div>}
 
     {(turn === "price" || turn === "answer") && current && <div className="space-y-3 rounded-md border border-primary/40 p-4">
@@ -121,15 +122,15 @@ export function TaskReopen({ taskId, taskStatus, userId, isClient }: { taskId: s
     {turn === "pay" && current && <div className="space-y-3 rounded-md border border-primary/40 p-4">
       {needsDeadline && <div className="space-y-1"><Label htmlFor={`reopen-deadline-${taskId}`}>Deadline for the updates</Label><Input id={`reopen-deadline-${taskId}`} type="date" min={today} value={deadline} onChange={e => setDeadline(e.target.value)} /></div>}
       <Button size="sm" disabled={busy} onClick={() => void pay()}>{busy ? "Preparing…" : "Review milestones & pay"}</Button>
-      <p className="text-xs text-muted-foreground">After payment the task is locked to the same worker, shows in both Tasks lists and follows the usual milestone steps.</p>
+      <p className="text-xs text-muted-foreground">After payment the task is locked to the same professional, shows in both Tasks lists and follows the usual milestone steps.</p>
     </div>}
 
     {reopenIsActive(current) && current && <Button size="sm" variant="ghost" disabled={busy} onClick={() => action.mutate(() => supabase.rpc("decline_task_reopen", { _request_id: current.id }))}>{isClient ? "Withdraw request" : "Decline request"}</Button>}
-    {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
+    {formError && <p role="alert" className="text-sm text-destructive">{professionalWording(formError)}</p>}
 
     {Boolean(offers.data?.length) && <div><p className="text-xs uppercase text-muted-foreground">Offers</p><ol className="mt-2 space-y-2">
       {offers.data!.map(o => <li key={o.id} className="rounded-md border border-border p-3 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2"><p><span className="font-semibold tabular-nums">{money(Number(o.amount))}</span> <span className="text-muted-foreground">from {o.proposed_by === userId ? "you" : o.proposed_by === o.client_id ? "the client" : "the worker"}</span></p><time className="text-xs text-muted-foreground" dateTime={o.created_at}>{timestamp(o.created_at)}</time></div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><p><span className="font-semibold tabular-nums">{money(Number(o.amount))}</span> <span className="text-muted-foreground">from {o.proposed_by === userId ? "you" : o.proposed_by === o.client_id ? "the client" : "the professional"}</span></p><time className="text-xs text-muted-foreground" dateTime={o.created_at}>{timestamp(o.created_at)}</time></div>
         {o.note && <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">{o.note}</p>}
       </li>)}</ol></div>}
 

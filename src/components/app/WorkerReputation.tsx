@@ -12,7 +12,7 @@ export type WorkerHistory = { id: string; title: string; category: string; price
 export const useWorkerProfile = (workerId?: string, own = false) => useQuery({
   queryKey: [own ? "my-worker-history" : "worker-profile", workerId], enabled: !!workerId,
   queryFn: async () => {
-    if (!workerId) throw new Error('Worker is required');
+    if (!workerId) throw new Error('Professional is required');
     const { data, error } = own ? await supabase.rpc("my_worker_task_history") : await supabase.rpc("worker_public_profile", { _worker_id: workerId });
     if (error) throw error;
     return data as unknown as { user_id: string; name: string; rating_avg: number; rehire_percent: number | null; last_seen_at: string | null; verified: boolean; joined_at: string; history: WorkerHistory[]; avatar_url: string | null; bio: string | null; portfolio_url: string | null; years_experience: number | null; work_categories: string[]; skills: string[] };

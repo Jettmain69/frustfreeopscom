@@ -12,7 +12,7 @@ export const signupBasicsSchema = z.object({
   name: z.string().trim().min(1, "Enter your name."),
   email: z.string().trim().email("Enter a valid email address."),
   password: z.string().min(1, "Enter a password."),
-  role: z.enum(["client", "worker"], { errorMap: () => ({ message: "Choose Client or Worker." }) }),
+  role: z.enum(["client", "worker"], { errorMap: () => ({ message: "Choose Client or Professional." }) }),
   country: z.string().refine((code) => REGION_CODES.includes(code), "Select your country."),
   state: z.string().trim().min(1, "Select your state."),
 }).superRefine((details, context) => {

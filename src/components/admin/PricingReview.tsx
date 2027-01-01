@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { useEffect, useState } from 'react';
 import { Check, RotateCcw, X, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -58,7 +59,7 @@ export function PricingReview({ onReviewed }: { onReviewed: () => void }) {
 
   return <section className="space-y-5 pt-5">
     <div className="flex items-center justify-between gap-3"><h2 className="text-xl font-semibold">Pricing Review {loading ? '' : `(${total})`}</h2><Button variant="outline" size="icon" title="Refresh pricing review" aria-label="Refresh pricing review" onClick={() => setRefresh(n => n + 1)}><RefreshCw className="h-4 w-4" /></Button></div>
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
     {loading ? <p role="status" className="py-8 text-muted-foreground">Loading pricing review…</p> : !error && <>
       {!tasks.length && <p className="py-8 text-muted-foreground">No tasks awaiting pricing review.</p>}
       <div className="grid gap-4">{tasks.map(task => <article key={task.id} className="min-w-0 space-y-4 rounded-lg border border-border bg-card p-5 sm:p-6">
@@ -82,7 +83,7 @@ export function PricingReview({ onReviewed }: { onReviewed: () => void }) {
       <form onSubmit={submit} className="space-y-4">
         {decision?.action === 'approve' && <p className="text-sm text-muted-foreground">Approving locks in the client's exact price. Admins can't change it.</p>}
         <div className="space-y-2"><Label htmlFor="pricing-comment">{decision?.action === 'approve' ? 'Comment (optional)' : decision?.action === 'decline' ? 'Decline reason' : 'Changes needed'}</Label><Textarea id="pricing-comment" maxLength={2000} required={decision?.action !== 'approve'} value={comment} onChange={e => setComment(e.target.value)} /></div>
-        {saveError && <p role="alert" className="text-sm text-destructive">{saveError}</p>}
+        {saveError && <p role="alert" className="text-sm text-destructive">{professionalWording(saveError)}</p>}
         <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" disabled={saving} onClick={() => setDecision(null)}>Cancel</Button><Button type="submit" disabled={saving} variant={decision?.action === 'decline' ? 'destructive' : 'default'}>{saving ? 'Saving…' : 'Confirm decision'}</Button></div>
       </form>
     </DialogContent></Dialog>

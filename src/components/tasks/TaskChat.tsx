@@ -1,3 +1,4 @@
+import { professionalWording } from "@/lib/member-wording";
 import { QUICK_REFRESH_MS } from "@/lib/refresh";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveReload } from "@/hooks/use-live-updates";
@@ -101,7 +102,7 @@ export function TaskChat({ taskId, canSend, negotiationId, canAttach = false }: 
   return <section className="min-w-0 space-y-3">
     <div className="flex items-center justify-between"><h3 className="font-semibold">Conversation</h3><Button size="icon" variant="ghost" aria-label="Refresh messages" title="Refresh messages" onClick={() => void load()}><RefreshCw className="h-4 w-4" /></Button></div>
     {loading ? <p role="status" className="text-sm text-muted-foreground">Loading messages…</p> : <MessageThread messages={messages} />}
-    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{professionalWording(error)}</p>}
     {warning && <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">For your protection, keep all communication and payment on FrustFreeOps. Sharing contact info outside the platform violates our Terms.</p>}
     {canSend && <form onSubmit={send} className="space-y-2">
       <Label htmlFor={`message-${taskId}`}>Message</Label>
