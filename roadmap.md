@@ -115,3 +115,8 @@
 - [x] Rename public, workspace, admin, profile, legal role terminology and Founding Member card labels without changing internal roles or membership numbers.
 - [x] Align notifications, email and push role wording without changing delivery or stored records; deploy the matching services.
 - [x] Check copy coverage, existing role behaviour and desktop/mobile signup displays; 146 targeted tests, compilation, changed-file lint and independent review passed. Real signed-in screens and actual notification delivery were not exercised; no live account or money action was taken. Existing rendered video narration, delivered emails, member-created content and stored historical records stay unchanged.
+
+## Homepage search annotations and FAQs (1 Jan 2027)
+
+- [x] Add matching visible FAQs, homepage process and category annotations, and static Organization/WebSite information without moving the existing sections.
+- [x] Desktop (1280px) and mobile (390px) FAQ interactions passed; all answers and steps match search annotations, no horizontal overflow, video remains directly below the opening, and homepage-only annotations clear on legal navigation. Compilation and changed-file lint passed.

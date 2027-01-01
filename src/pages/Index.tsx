@@ -3,6 +3,8 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, Briefcase, CheckCircle2, ClipboardList, Code2, Coins, CreditCard, Database, Globe2, Headphones, Languages, Layers, LifeBuoy, ListChecks, Palette, PenLine, Play, Search, Target, UserRound, UserRoundCheck, Users, WalletCards, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SEO } from "@/components/SEO";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { HOMEPAGE_DESCRIPTION, HOMEPAGE_FAQS, HOMEPAGE_TITLE, homepageStructuredData } from "@/lib/homepage-seo";
 import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import { FoundingProgramme } from "@/components/landing/FoundingProgramme";
@@ -69,7 +71,7 @@ const Index = () => {
   const work = () => { saveIntent({ role: "worker" }); track("find_work_cta_clicked", "worker"); if (!user) track("registration_started", "worker"); };
   return (
   <main className="public-theme min-h-screen bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] text-foreground sm:pb-0">
-    <SEO title="FrustFreeOps | Hire a Professional. Find Paid Work." description="Post a task and compare interested professionals, or explore projects that match your skills on the FrustFreeOps task marketplace. No monthly retainers." path="/" />
+    <SEO title={HOMEPAGE_TITLE} description={HOMEPAGE_DESCRIPTION} path="/" jsonLd={homepageStructuredData(clientSteps, workerSteps, popularCategories)} />
     <Header />
     <section id="hero" className="connect-stage surface-dark relative scroll-mt-16 overflow-hidden">
       {globeOn && <CosmicBackground effects motion={!reduced} />}
@@ -160,6 +162,18 @@ const Index = () => {
             <div><h3 className="text-lg font-semibold lg:text-xl">Payment Process</h3><p className="mt-2 leading-7 text-muted-foreground">Milestones are for planning and tracking only.<br />Payment is released based on the overall project completion process.</p></div>
           </div>
         </div>
+      </div>
+    </section>
+    <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-20 border-t border-border">
+      <div className="container max-w-3xl px-6 py-16">
+        <h2 id="faq-heading" className="text-center text-3xl font-semibold">Frequently Asked Questions</h2>
+        <p className="mt-3 text-center text-muted-foreground">A few essentials before you post a project or find paid work.</p>
+        <Accordion type="multiple" className="mt-8">
+          {HOMEPAGE_FAQS.map(faq => <AccordionItem key={faq.question} value={faq.question}>
+            <AccordionTrigger className="gap-4 text-left">{faq.question}</AccordionTrigger>
+            <AccordionContent className="leading-7 text-muted-foreground">{faq.answer}</AccordionContent>
+          </AccordionItem>)}
+        </Accordion>
       </div>
     </section>
     <section aria-labelledby="join-heading" className="surface-dark hero-dark border-t border-border">
