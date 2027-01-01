@@ -36,7 +36,7 @@ export function FoundingProgramme({ onSample, onRegister }: { onSample: () => vo
         <div className="min-w-0 text-center lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left">
           <p className="text-sm font-bold uppercase italic tracking-[0.14em] text-primary">Founding Members</p>
           <h2 id="founding-heading" className="mt-4 text-4xl font-bold leading-tight sm:text-5xl">Be one of the <span className="text-primary">first 1,000.</span></h2>
-          <p className="mt-3 text-sm font-medium text-foreground">Free to join · Commission only · Launching 1 January 2027</p>
+          <p className="mt-3 text-sm font-medium text-foreground">Free to join · Commission only · Now live</p>
           <p className="mx-auto mt-4 max-w-xl text-lg leading-7 text-muted-foreground lg:mx-0">Join FrustFreeOps early and unlock a personalized membership card, a permanent Founding Member badge and early access to selected features.</p>
           <p className="mt-3 text-sm font-medium text-foreground">500 Clients · 500 Freelancers</p>
         </div>

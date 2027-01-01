@@ -68,7 +68,7 @@ const Index = () => {
   const post = () => { saveIntent({ role: "client" }); track("post_task_cta_clicked", "client"); if (!user) track("registration_started", "client"); };
   const work = () => { saveIntent({ role: "worker" }); track("find_work_cta_clicked", "worker"); if (!user) track("registration_started", "worker"); };
   return (
-  <main className="public-theme min-h-screen bg-background text-foreground">
+  <main className="public-theme min-h-screen bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] text-foreground sm:pb-0">
     <SEO title="FrustFreeOps | Hire a Freelancer. Find Paid Work." description="Post a task and compare interested freelancers, or explore projects that match your skills on the FrustFreeOps task marketplace. No monthly retainers." path="/" />
     <Header />
     <section id="hero" className="connect-stage surface-dark relative scroll-mt-16 overflow-hidden">
@@ -78,11 +78,12 @@ const Index = () => {
           <p className="text-sm font-semibold uppercase tracking-wide text-primary">Hire a freelancer. Find paid work.</p>
           <h1 className="mt-4 text-4xl font-bold leading-[1.06] sm:text-5xl lg:text-[3.25rem] xl:text-6xl 2xl:text-7xl"><span>Connecting Intent</span><br /><span className="text-primary">with Impact</span></h1>
           <p className="mx-auto mt-5 max-w-xl text-lg leading-7 text-muted-foreground lg:mx-0">Post a project and compare interested professionals, or explore projects that match your skills.</p>
-          <p className="mt-4 text-sm font-medium text-primary">Launching 1 January 2027 — founding spots open now.</p>
+          <p className="mt-4 text-sm font-medium text-primary">Now live — founding spots open now.</p>
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
-            <Button asChild size="lg" className="px-8 text-base"><Link to="/auth?mode=signup&role=client" onClick={post}>Post a Task <ArrowRight className="h-4 w-4" /></Link></Button>
-            <Button asChild size="lg" variant="outline" className="px-8 text-base"><Link to="/auth?mode=signup&role=worker" onClick={work}>Find Work <Search className="h-4 w-4" /></Link></Button>
+            <Button asChild size="lg" className="px-4 text-sm xl:text-base"><Link to="/auth?mode=signup&role=client" onClick={post}>Post a Task — It’s Free <ArrowRight className="h-4 w-4" /></Link></Button>
+            <Button asChild size="lg" variant="outline" className="px-4 text-sm xl:text-base"><Link to="/auth?mode=signup&role=worker" onClick={work}>Find Work — Join Free <Search className="h-4 w-4" /></Link></Button>
           </div>
+          <p className="mt-3 text-sm text-muted-foreground">Free to join · No card required · Commission only</p>
           {globeOn && <button type="button" className="group mx-auto mt-6 flex items-center gap-3 text-base font-medium text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:mx-0" onClick={sample}><span className="flex h-10 w-10 items-center justify-center rounded-full border border-foreground/70 transition-colors group-hover:border-primary group-hover:text-primary"><Play className="h-4 w-4 fill-current" aria-hidden="true" /></span>Watch a sample project</button>}
         </div>
         {globeOn && <div id="hero-globe" className="relative mx-auto w-full max-w-[42rem] sm:h-[30rem] lg:-mr-6 lg:h-[42rem] lg:max-w-none xl:-mr-10">
@@ -154,10 +155,17 @@ const Index = () => {
       <div className="container px-6 py-20 text-center">
         <h2 id="join-heading" className="text-3xl font-semibold md:text-4xl">Ready to make your first connection?</h2>
         <p className="mx-auto mt-4 max-w-xl text-muted-foreground">Create a free account, then post a project or explore projects that match your skills.</p>
-        <Button asChild size="lg" className="mt-8 px-10 text-base"><Link to="/auth?mode=signup" onClick={() => { if (!user) track("registration_started"); }}>Join FrustFreeOps <ArrowRight className="h-4 w-4" /></Link></Button>
+        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <Button asChild size="lg" className="px-6 text-base"><Link to="/auth?mode=signup&role=client" onClick={post}>Post a Task — It’s Free <ArrowRight className="h-4 w-4" /></Link></Button>
+          <Button asChild size="lg" variant="outline" className="px-6 text-base"><Link to="/auth?mode=signup&role=worker" onClick={work}>Find Work — Join Free <Search className="h-4 w-4" /></Link></Button>
+        </div>
       </div>
     </section>
     <Footer />
+    <nav aria-label="Quick signup" className="surface-dark fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-border bg-background/95 px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md sm:hidden">
+      <Button asChild className="h-auto min-h-12 whitespace-normal px-2 py-2 text-center text-sm leading-5"><Link to="/auth?mode=signup&role=client" onClick={post}>Post a Task — It’s Free</Link></Button>
+      <Button asChild variant="outline" className="h-auto min-h-12 whitespace-normal px-2 py-2 text-center text-sm leading-5"><Link to="/auth?mode=signup&role=worker" onClick={work}>Find Work — Join Free</Link></Button>
+    </nav>
   </main>
   );
 };
