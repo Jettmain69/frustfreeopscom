@@ -1,0 +1,168 @@
+.growth {
+  background: radial-gradient(ellipse at 95% 0, #302514 0, transparent 38%), #090909;
+  color: #f7f5ef;
+  border: 1px solid #39342a;
+  border-radius: 20px;
+  padding: clamp(14px, 3vw, 30px);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  color-scheme: dark;
+}
+.growth header {
+  padding: 8px 0 20px;
+}
+.growth h2 {
+  color: white;
+  font-size: clamp(23px, 3vw, 34px);
+  letter-spacing: -0.04em;
+  font-weight: 600;
+  margin: 5px 0;
+}
+.growth header small,
+.growth h3 {
+  color: #f4d578;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.growth h3,
+.growth h4 {
+  margin: 24px 0 10px;
+  font-weight: 600;
+}
+.growth p,
+.growth header button {
+  font-size: 13px;
+  color: #c4b9a5;
+  line-height: 1.7;
+  margin: 12px 0;
+  text-align: left;
+}
+.growth nav,
+.growth .tools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  align-items: center;
+}
+.growth nav {
+  border-block: 1px solid #383126;
+  padding: 12px 0;
+}
+.growth nav button,
+.growth td button {
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #ddd5c5;
+}
+.growth nav button:hover,
+.growth td button:hover {
+  background: #342817;
+}
+.growth nav [aria-pressed='true'] {
+  background: #edc578;
+  color: #151009;
+  font-weight: 600;
+}
+.growth .tiles,
+.growth .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.growth .tiles > div {
+  background: linear-gradient(120deg, #191916, #10100f);
+  padding: 14px;
+  border: 1px solid #302e28;
+  border-radius: 12px;
+}
+.growth .tiles small {
+  display: block;
+  color: #c4bfb4;
+  font-size: 13px;
+}
+.growth strong {
+  display: block;
+  font-size: 22px;
+  letter-spacing: -0.025em;
+  margin-top: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.growth label {
+  display: block;
+  font-size: 13px;
+  margin: 5px 0;
+  color: #dbd5c8;
+}
+.growth :is(input:not([type='checkbox']), textarea, select) {
+  border: 1px solid #4a463f;
+  background: #171613;
+  color: white;
+  padding: 8px;
+  border-radius: 7px;
+  max-width: 100%;
+  margin: 4px 4px 4px 0;
+}
+.growth label :is(input:not([type='checkbox']), textarea, select) {
+  display: block;
+  width: 100%;
+}
+.growth table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.growth :is(th, td) {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #302e28;
+  min-width: 90px;
+  max-width: 300px;
+}
+.growth th {
+  background: #201c16;
+  color: #e6c37e;
+  position: sticky;
+  top: 0;
+  white-space: nowrap;
+}
+.growth details {
+  padding: 14px 0;
+}
+.growth summary {
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+.growth .bar {
+  height: 16px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #a57a32, #f2d08e);
+  margin: 6px 0 18px;
+}
+.growth pre {
+  white-space: pre-wrap;
+  font: 14px/1.8 sans-serif;
+  overflow-wrap: anywhere;
+  margin-top: 20px;
+}
+@media print {
+  body:has(.growth pre) * {
+    visibility: hidden;
+  }
+  body:has(.growth pre) :is(header, nav, button, .tools, details) {
+    display: none;
+  }
+  .growth pre {
+    visibility: visible;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white;
+    color: black;
+    font: 11pt/1.5 sans-serif;
+  }
+}

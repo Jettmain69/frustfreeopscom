@@ -1436,6 +1436,13 @@
       "when": 1798722188276,
       "tag": "0204_lighter_live_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 205,
+      "version": "7",
+      "when": 1798730000000,
+      "tag": "0205_growth",
+      "breakpoints": true
     }
   ]
 }
