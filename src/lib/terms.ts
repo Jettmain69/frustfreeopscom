@@ -7,7 +7,7 @@ export type TermsTable = { headers: string[]; rows: string[][] };
 export type TermsSection = { title: string; items: TermsItem[]; table?: TermsTable };
 
 export const TERMS_HEADING = "Terms of Service & Escrow Policy";
-export const TERMS_UPDATED = "Last Updated: 29-12-2026";
+export const TERMS_UPDATED = "Effective: 1 January 2027";
 export const TERMS_SCOPE = "Operated by: FrustFreeOps (\"Platform,\" \"we,\" \"us,\" or \"our\"), Udyam Registration No. UDYAM-KR-27-0054108, Haliyal, Karnataka, India.";
 
 export const TERMS_SECTIONS: TermsSection[] = [

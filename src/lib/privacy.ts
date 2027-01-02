@@ -2,7 +2,7 @@
 export type PrivacyItem = { text: string; bullet?: boolean };
 export type PrivacySection = { title: string; items: PrivacyItem[] };
 
-export const PRIVACY_UPDATED = "Last Updated: 29-12-2026";
+export const PRIVACY_UPDATED = "Effective: 1 January 2027";
 export const PRIVACY_CONTROLLER = "Data Controller: FrustFreeOps (Haliyal, Karnataka, India)";
 
 export const PRIVACY_SECTIONS: PrivacySection[] = [
