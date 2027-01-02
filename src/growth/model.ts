@@ -1,14 +1,9 @@
 export type Fields = Record<string, string>;
-export type Entry = { id: string; kind: string; data: Fields; created: string; changed: string };
+export type Entry = { registered?: string; id: string; kind: string; data: Fields; created: string; changed: string };
 type Person = {
   id: string;
-  name: string;
-  email: string;
   role: string;
   joined: string;
-  seen: string;
-  verification: string;
-  bio: boolean;
   visitor: string;
 };
 type Bill = {
@@ -120,7 +115,7 @@ export function analyze(d: Data, [from, to]: string[]) {
   const events = d.billing.filter((b) => within(b.occurred));
   const covered =
     !!d.cutoff &&
-    (to >= day() ? d.cutoff.slice(0, 10) >= day() : Date.parse(d.cutoff) >= Date.parse(to) + 86400000 - 1);
+    to < day() && Date.parse(d.cutoff) >= Date.parse(to) + 86400000;
   const live = (value: number | string) => (covered ? value : '—');
   const active = (rows: Bill[]) =>
     Array.from(

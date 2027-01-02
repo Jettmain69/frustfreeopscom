@@ -5,7 +5,7 @@ create table growth.visit(
  visitor uuid, day date default (now() at time zone 'UTC')::date,
  seen timestamptz default now(), tags jsonb not null, primary key(visitor,day)
 );
--- Two fixed counters bound ingestion even when callers rotate visitor IDs.
+-- Sixteen independent quota shards per window bound ingestion even when callers rotate visitor IDs.
 -- No forwarded headers, IP addresses or persistent request identifiers are stored.
 create table growth.ingress(bucket text primary key, period timestamptz not null, requests int not null);
 create table growth.link(visitor uuid primary key, member uuid unique not null);
@@ -18,6 +18,11 @@ create unique index growth_referred on growth.entry(((data->>'Referred')::uuid))
 create unique index growth_code on growth.entry(lower(trim(data->>'Code'))) where kind='referral';
 create unique index growth_muse on growth.entry((data->>'Month'),lower(data->>'Platform'),lower(data->>'Campaign'),lower(data->>'Content')) where kind='muse';
 create table growth.history(actor uuid not null, at timestamptz default now(), action text, item uuid, snapshot jsonb);
+create index growth_lead_stage on growth.entry((data->>'Stage'),id) where kind='lead';
+create index growth_lead_due on growth.entry((data->>'Due'),id) where kind='lead' and data->>'Stage' not in ('Archived','Lost');
+create index growth_approved_time on public.task_events(task_id,created_at) where task_state->>'status'='approved';
+create index growth_open_quotes on public.quote_offers(quote_request_id) where quote_request_id is not null;
+create index growth_digest on growth.history(actor,action,at desc) where action in ('digest-team','digest-founder');
 create index growth_history_item on growth.history(item,at desc);
 create index growth_history_action on growth.history(action,at desc);
 create index growth_entry_kind on growth.entry(kind,changed desc);
@@ -31,6 +36,8 @@ create table growth.billing(
  archived boolean not null check(not archived),
  check(event not in ('start','renew') or (cents>0 and monthly_cents>0))
 );
+create index growth_billing_time on growth.billing(occurred);
+create index growth_billing_member_time on growth.billing(member,occurred);
 create table growth.coverage(singleton boolean primary key check(singleton), cutoff timestamptz not null);
 grant usage on schema growth to service_role;
 grant insert,select on growth.billing to service_role;
@@ -43,6 +50,7 @@ do $$ declare t text; begin
 end $$;
 
 create function public.growth_visit(v uuid, labels jsonb) returns void language plpgsql security definer set search_path='' as $$
+declare shard text := (hashtext(v::text) & 15)::text;
 begin
  if v is null or v::text !~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
  or jsonb_typeof(labels) is distinct from 'object' or octet_length(labels::text)>400 then raise exception 'Invalid visit';end if;
@@ -51,15 +59,15 @@ begin
  or (value #>> '{}') !~ '^[a-z0-9_.-]{1,40}$') then raise exception 'Invalid labels'; end if;
  -- Repeated, already recorded anonymous visits require no writes.
  if auth.uid() is null and exists(select from growth.visit where visitor=v and day=(now() at time zone 'UTC')::date) then return;end if;
- insert into growth.ingress as g values('minute',date_trunc('minute',now()),1)
+ insert into growth.ingress as g values('minute:'||shard,date_trunc('minute',now()),1)
  on conflict(bucket) do update set period=excluded.period,
  requests=case when g.period=excluded.period then g.requests+1 else 1 end
- where g.period<excluded.period or (g.period=excluded.period and g.requests<600);
+ where g.period<excluded.period or (g.period=excluded.period and g.requests<(37 + (shard::int < 8)::int));
  if not found then return;end if;
- insert into growth.ingress as g values('hour',date_trunc('hour',now()),1)
+ insert into growth.ingress as g values('hour:'||shard,date_trunc('hour',now()),1)
  on conflict(bucket) do update set period=excluded.period,
  requests=case when g.period=excluded.period then g.requests+1 else 1 end
- where g.period<excluded.period or (g.period=excluded.period and g.requests<12000);
+ where g.period<excluded.period or (g.period=excluded.period and g.requests<750);
  if not found then return;end if;
  insert into growth.visit(visitor,tags) values(v,labels) on conflict do nothing;
  -- Link only pre-registration evidence on the same browser, once per account and visitor.
@@ -87,6 +95,21 @@ begin
  end if;
  return 'true';
  end if;
+ if op='cases' then
+ if coalesce(doc->>'offset','0') !~ '^[0-9]{1,8}$' then raise exception 'Invalid page'; end if;
+ return (select coalesce(jsonb_agg(jsonb_build_array(issue,id)),'[]') from (
+ select p.user_id id,c.issue from public.profiles p join auth.users u on u.id=p.user_id
+ cross join lateral (values
+ ('New client',p.main_role='client' and p.created_at::date>=current_date-6),
+ ('No live task',p.main_role='client' and not exists(select from public.tasks t where t.client_id=p.user_id and t.financial_environment='live')),
+ ('Missing bio',p.main_role='worker' and nullif(trim(p.bio),'') is null),
+ ('Verification incomplete',p.main_role='worker' and p.identity_verification_status is distinct from 'verified')
+ ) c(issue,needed)
+ where c.needed and u.email_confirmed_at is not null
+ and not exists(select from public.user_team_roles t where t.user_id=p.user_id)
+ order by p.user_id,c.issue limit 51 offset coalesce((doc->>'offset')::int,0)
+ ) page);
+ end if;
  if op='leads' then
  if jsonb_typeof(doc) is distinct from 'object' or octet_length(doc::text)>2000 then raise exception 'Invalid filter';end if;
  if coalesce(doc->>'sort','Due') not in ('Due','Name','Stage','Category','Country')
@@ -94,7 +117,7 @@ begin
  with matches as materialized (
  select e.id,coalesce(nullif(e.data->>coalesce(doc->>'sort','Due'),''),'~') sort_value
  from growth.entry e where e.kind='lead'
- and case when k='due' then nullif(e.data->>'Due','')::date<=current_date and e.data->>'Stage' not in ('Archived','Lost')
+ and case when k='due' then e.data->>'Due' between '0001-01-01' and to_char(current_date,'YYYY-MM-DD') and e.data->>'Stage' not in ('Archived','Lost')
  when coalesce(doc->>'stage','')='' then e.data->>'Stage'<>'Archived'
  else e.data->>'Stage'=doc->>'stage' end
  and (coalesce(doc->>'query','')='' or strpos(lower(e.data::text),lower(doc->>'query'))>0)
@@ -102,28 +125,56 @@ begin
  select * from matches order by sort_value,id limit 50 offset coalesce((doc->>'offset')::int,0)
  )
  select jsonb_build_object('total',(select count(*) from matches),
- 'rows',coalesce(jsonb_agg(e order by p.sort_value,p.id),'[]')) into result
+ 'rows',coalesce(jsonb_agg(to_jsonb(e)||jsonb_build_object('registered',(
+ select min(u.created_at) from auth.users u where u.email_confirmed_at is not null
+ and lower(u.email)=lower(trim(e.data->>'Email'))
+ and not exists(select from public.user_team_roles t where t.user_id=u.id)
+ )) order by p.sort_value,p.id),'[]')) into result
  from page p join growth.entry e on e.id=p.id;
  return result;
  end if;
- if op='lead_history' then
- return (select coalesce(jsonb_agg(h order by at desc),'[]') from growth.history h where h.action='lead' and h.item=key_id);
+ if op in ('lead_history','activity') then
+ if coalesce(doc->>'offset','0') !~ '^[0-9]{1,8}$' then raise exception 'Invalid page';end if;
+ return (select coalesce(jsonb_agg(h),'[]') from (
+ select * from growth.history where growth.history.item=key_id and (action='lead' or
+ (op='activity' and (boss or action='follow' or (action='digest-team' and actor=auth.uid()))))
+ order by at desc,ctid limit 51 offset coalesce((doc->>'offset')::int,0)
+ ) h);
  end if;
  if op='read' then
+ -- Refuse incomplete analytics. Bound source scans before building large JSON arrays.
+ if exists(select from public.profiles offset 20000)
+ or exists(select from public.tasks offset 100000)
+ or exists(select from growth.entry where kind<>'lead' offset 5000)
+ or (select sum(octet_length(data::text)) from growth.entry where kind<>'lead' and (boss or kind='follow'))>12582912
+ or (boss and exists(select from growth.history where action='lead' and snapshot->>'Stage'='Qualified' offset 20000))
+ or exists(select from public.support_tickets where status not in ('resolved','closed') offset 5000)
+ or exists(select from public.quote_requests where status='open' offset 5000)
+ or exists(select from public.employees offset 5000)
+ or (boss and (exists(select from public.login_activity offset 200000)
+ or exists(select from growth.visit offset 200000)
+ or exists(select from public.quote_offers offset 100000)
+ or exists(select from public.fixed_applications where selected_at is not null offset 100000)
+ or exists(select from public.task_assignments offset 100000)
+ or exists(select from growth.billing offset 100000)
+ or exists(select from public.task_refunds where completed_at is not null offset 100000)))
+ then raise exception 'Growth snapshot exceeds capacity. No partial analytics returned.'; end if;
  select jsonb_build_object(
  'boss',boss,'viewer',auth.uid(),
  'entries',(select coalesce(jsonb_agg(e order by changed desc),'[]') from growth.entry e where kind<>'lead' and (boss or kind='follow' or (kind='alerts' and data->>'User'=auth.uid()::text))),
  'leadStats',(select jsonb_build_object('qualified',count(*) filter(where data->>'Stage'='Qualified'),
  'due',count(*) filter(where nullif(data->>'Due','')::date<=current_date and data->>'Stage' not in ('Archived','Lost'))) from growth.entry where kind='lead'),
- 'qualifications',(select coalesce(jsonb_agg(jsonb_build_array(h.item,h.at::date)),'[]') from growth.history h where h.action='lead' and snapshot->>'Stage'='Qualified'),
- 'history',(select coalesce(jsonb_agg(h order by at desc),'[]') from growth.history h where action<>'lead' and (boss or action='follow' or (action='digest-team' and actor=auth.uid()))),
+ 'qualifications',(select coalesce(jsonb_agg(jsonb_build_array(h.item,h.at::date)),'[]') from growth.history h where boss and h.action='lead' and snapshot->>'Stage'='Qualified'),
+ 'history',(select coalesce(jsonb_agg(h),'[]') from (
+ select actor,at,action,growth.history.item,jsonb_build_object('Summary',left(coalesce(snapshot->>'Summary',snapshot->>'Status',snapshot->>'Month',snapshot->>'kind'),1200)) snapshot
+ from growth.history where action<>'lead' and (boss or action='follow' or (action='digest-team' and actor=auth.uid()))
+ order by at desc limit 100
+ ) h),
  'staff',(select coalesce(jsonb_agg(jsonb_build_object('id',user_id,'name',full_name)),'[]') from public.employees where status='active' and revoked_at is null and user_id is not null),
  'people',(select coalesce(jsonb_agg(r),'[]') from (
- select p.user_id id,p.name,p.email,p.main_role role,p.created_at joined,p.last_seen_at seen,
- p.identity_verification_status verification, nullif(trim(p.bio),'') is not null bio,
- case when boss then l.visitor end visitor
+ select p.user_id id,p.main_role role,p.created_at joined,l.visitor
  from public.profiles p join auth.users u on u.id=p.user_id left join growth.link l on l.member=p.user_id
- where u.email_confirmed_at is not null and not exists(select from public.user_team_roles t where t.user_id=p.user_id)
+ where boss and u.email_confirmed_at is not null and not exists(select from public.user_team_roles t where t.user_id=p.user_id)
  ) r),
  'taskSummary',(with base as materialized (
  select t.id,t.client_id client,t.created_at posted,t.status,t.cancelled_at cancelled,
@@ -143,8 +194,8 @@ begin
  ) measures group by dt
  )
  select jsonb_build_object(
- 'clients',coalesce((select jsonb_agg(jsonb_build_array(client,first_post,days,first_count)) from clients),'[]'),
- 'daily',coalesce((select jsonb_agg(jsonb_build_array(dt,posts,no_reply,done,cancels)) from daily),'[]'),
+ 'clients',coalesce((select jsonb_agg(jsonb_build_array(client,first_post,days,first_count)) from clients where boss),'[]'),
+ 'daily',coalesce((select jsonb_agg(jsonb_build_array(dt,posts,no_reply,done,cancels)) from daily where boss),'[]'),
  'open',coalesce((select jsonb_agg(jsonb_build_array(id,client)) from base where status='open' and not responded),'[]'))),
  'waiting',(select coalesce(jsonb_agg(jsonb_build_object('id',q.id,'client',q.client_id)),'[]') from public.quote_requests q where q.status='open' and not exists(select from public.quote_offers o where o.quote_request_id=q.id)),
  'tickets',(select coalesce(jsonb_agg(jsonb_build_object('id',ticket_code,'client',user_id,'category',category)),'[]') from public.support_tickets where status not in ('resolved','closed'))
@@ -162,16 +213,20 @@ begin
  'quotes',(select coalesce(jsonb_agg(jsonb_build_object('at',created_at,'worker',worker_id)),'[]') from public.quote_offers q where q.task_id is null or exists(select from public.tasks t where t.id=q.task_id and t.financial_environment='live')),
  'selected',(select coalesce(jsonb_agg(jsonb_build_object('at',a.selected_at,'worker',a.worker_id)),'[]') from public.fixed_applications a join public.tasks t on t.id=a.task_id where t.financial_environment='live' and a.selected_at is not null),
  'hires',(select coalesce(jsonb_agg(jsonb_build_object('at',a.locked_at,'worker',a.worker_id)),'[]') from public.task_assignments a join public.tasks t on t.id=a.task_id where t.financial_environment='live'),
- 'logins',(select coalesce(jsonb_agg(jsonb_build_object('at',signed_in_at,'id',user_id)),'[]') from public.login_activity),
+ 'logins',(select coalesce(jsonb_agg(jsonb_build_object('at',signed_in_at,'id',user_id)),'[]') from (
+ select user_id,max(signed_in_at) signed_in_at from public.login_activity
+ group by user_id,(signed_in_at at time zone 'UTC')::date
+ ) login_days),
  'cutoff',(select cutoff from growth.coverage),
  'billing',(select coalesce(jsonb_agg(r order by occurred),'[]') from (select member,occurred,event,cents,monthly_cents,promo from growth.billing where environment='live' and not archived and occurred<=(select cutoff from growth.coverage)) r),
  'refunds',(select coalesce(jsonb_agg(completed_at),'[]') from public.task_refunds where financial_environment='live' and completed_at is not null));
  end if;
+ if octet_length(result::text)>16777216 then raise exception 'Growth snapshot exceeds 16 MiB';end if;
  return result;
  end if;
  if op='file' and boss then
  select to_jsonb(encode(body,'base64')) into result from growth.files where growth.files.item=key_id;
- elsif op='export' and (boss or k='lead') then result:='true';
+ elsif op='export' and boss and k in ('lead','report') then result:='true';
  elsif op='save' then
  if k is null or not(k in ('lead','follow','alerts') or (boss and k in ('muse','decision','referral','report','alerts'))) then raise exception 'Forbidden';end if;
  if doc is null or jsonb_typeof(doc)<>'object' or length(doc::text)>100000 or exists(select from jsonb_each(doc) where jsonb_typeof(value)<>'string' or length(key)>60) then raise exception 'Invalid fields';end if;
@@ -181,6 +236,7 @@ begin
  if k in ('follow','decision') and coalesce(doc->>'Status','') not in ('Not started','In progress','Under review','Completed','Cancelled') then raise exception 'Invalid status'; end if;
  if k='decision' and doc ? 'Report' and not exists(select from growth.entry where id=(doc->>'Report')::uuid and kind='report' and data->>'Month'=doc->>'Month') then raise exception 'Invalid report link';end if;
  if k='decision' and (coalesce(trim(doc->>'Description'),'')='' or coalesce(doc->>'Priority','') not in ('Low','Normal','High','Urgent')) then raise exception 'Invalid decision';end if;
+ if k='follow' and doc->>'Case' ~* 'inactive[[:space:]]+pro' then raise exception 'Private classification';end if;
  if k='follow' and (coalesce(trim(doc->>'Case'),'')='' or nullif(doc->>'Due','') is null) then raise exception 'Missing follow-up';end if;
  if k='report' and coalesce(trim(doc->>'Text'),'')='' then raise exception 'Missing report';end if;
  if item is not null then
@@ -188,6 +244,7 @@ begin
  if not found or k in ('report','alerts') or (k='muse' and prior.data->'File' is distinct from doc->'File') then raise exception 'Invalid record';end if;
  end if;
  if nullif(doc->>'Owner','') is not null and not exists(select from public.employees where status='active' and user_id=(doc->>'Owner')::uuid and revoked_at is null) then raise exception 'Unknown employee';end if;
+ if nullif(doc->>'Due','') is not null and doc->>'Due' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then raise exception 'Invalid due date'; end if;
  perform nullif(doc->>'Due','')::date,nullif(doc->>'Last contact','')::date;
  if k='lead' and (coalesce(trim(doc->>'Name'),'')='' or coalesce(trim(doc->>'Email'),'') !~ '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$' or coalesce(doc->>'Stage','') not in ('New','Contacted','Interested','Qualified','Registered','Activated','Pro prospect','Paid','Retained','Lost','Archived')) then raise exception 'Invalid email or stage';end if;
  if k in ('muse','report','decision') then

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import {
@@ -87,8 +87,14 @@ const choices = {
   'Partner type': 'Client|Freelancer|Agency',
 };
 const busyError = (e: unknown) => (e instanceof Error ? e.message : 'Request failed');
-async function rpc(op: string, k = '', doc: Fields = {}, item?: string, attachment?: string) {
-  const { data, error } = await (supabase.rpc as Function)('admin_growth_ops', {
+type GrowthResults = {
+  read: Data; leads: { rows: Entry[]; total: number }; save: string; export: boolean;
+  activity: Data['history']; cases: [string, string][]; file: string; digest: boolean;
+};
+async function rpc<T extends keyof GrowthResults>(op: T, k = '', doc: Fields = {}, item?: string, attachment?: string) {
+  const { data, error } = await (supabase.rpc as unknown as (name: 'admin_growth_ops', args: {
+    op: string; k: string; doc: Fields; item?: string; attachment?: string;
+  }) => PromiseLike<{ data: GrowthResults[T]; error: { code: string; message: string } | null }>)('admin_growth_ops', {
     op,
     k,
     doc,
@@ -106,22 +112,41 @@ function download(name: string, blob: Blob) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 3000);
 }
-function LeadHistory({ id, owner }: { id: string; owner: (id: string) => string }) {
-  const [rows, set] = useState<Data['history']>(),
-    [error, fail] = useState('');
-  return rows ? (
-    <Grid rows={rows.map((h) => ({ At: h.at, By: owner(h.actor), ...h.snapshot }))} />
-  ) : (
-    <button
-      onClick={() =>
-        rpc('lead_history', '', {}, id)
-          .then(set)
-          .catch((e) => fail(busyError(e)))
-      }
-    >
-      {error || 'Load activity'}
-    </button>
-  );
+function PagedActivity({ id, owner, assign }: {
+  id?: string;
+  owner?: (id: string) => string;
+  assign?: (label: string) => void;
+}) {
+  const [offset, move] = useState(0);
+  const [rows, set] = useState<object[]>();
+  const [error, fail] = useState('');
+  useEffect(() => {
+    let live = true;
+    set(undefined);
+    fail('');
+    rpc(id ? 'activity' : 'cases', '', { offset: String(offset) }, id)
+      .then((page) => {
+        if (!live) return;
+        if (id) set((page as Data['history']).map(h => ({ At: h.at, By: owner(h.actor), ...h.snapshot })));
+        else set((page as [string, string][]).map(([issue, account]) => ({
+          Issue: issue, Account: account,
+          Action: <button onClick={() => assign(issue + ' • ' + account)}>Assign follow-up</button>,
+        })));
+      })
+      .catch(e => { if (live) fail(busyError(e)); });
+    return () => { live = false; };
+  }, [id, offset, assign, owner]);
+  return <>
+    {rows ? <Grid key={offset} rows={rows.slice(0, 50)} /> : <p>{error || 'Loading…'}</p>}
+    <button disabled={!offset} onClick={() => move(offset - 50)}>Previous</button>
+    <button disabled={rows?.length !== 51} onClick={() => move(offset + 50)}>Next</button>
+  </>;
+}
+
+function Activity({ id, owner }: { id: string; owner: (id: string) => string }) {
+  const [opened, show] = useState(false);
+  return opened ? <PagedActivity id={id} owner={owner} /> :
+    <button onClick={() => show(true)}>Load activity</button>;
 }
 function Grid({ rows }: { rows: object[] }) {
   const [page, setPage] = useState(0);
@@ -206,12 +231,9 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
     [snapshot, identify] = useState('');
   const records = (k: string) => d.entries.filter((e) => e.kind === k);
   const byId = useMemo(() => new Map(d.people.map((p) => [p.id, p])), [d]);
-  const byEmail = useMemo(() => new Map(d.people.map((p) => [p.email?.toLowerCase(), p])), [d]);
   const lookup = (id: string) => byId.get(id);
-  const owner = (id: string) => d.staff.find((p) => p.id === id)?.name || id;
-  const person = (id: string) => lookup(id)?.email || id;
-  const linked = (email: string) => byEmail.get(email?.trim().toLowerCase());
-  const begin = (kind: Kind, data: Fields = {}, id?: string) => {
+  const owner = useCallback((id: string) => d.staff.find((p) => p.id === id)?.name || id, [d.staff]);
+  const begin = useCallback((kind: Kind, data: Fields = {}, id?: string) => {
     fill({
       ...(['muse', 'decision'].includes(kind) ? { Month: month } : {}),
       ...Object.fromEntries(
@@ -225,7 +247,8 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
     open({ kind, id });
     attach(undefined);
     tell('');
-  };
+  }, [month]);
+  const assignCase = useCallback((label: string) => begin('follow', { Case: label, Due: day() }), [begin]);
   const run = async (fn: () => Promise<void>) => {
     wait(true);
     tell('');
@@ -316,22 +339,10 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
   );
   const cases = useMemo(() => {
     const cases: [string, string][] = [];
-    const posters = new Set(d.taskSummary.clients.map(([id]) => id));
-    const members = new Set(a?.active.map((e) => e.member));
-    const recent = preset('Last 7 days')[0];
-    for (const p of d.people) {
-      if (p.role === 'client') {
-        if (p.joined.slice(0, 10) >= recent) cases.push(['New client', p.id]);
-        if (!posters.has(p.id)) cases.push(['No live task', p.id]);
-      } else if (p.role === 'worker') {
-        if (!p.bio) cases.push(['Missing bio', p.id]);
-        if (p.verification !== 'verified') cases.push(['Verification incomplete', p.id]);
-      }
-    }
     d.taskSummary.open.forEach(([id, client]) => cases.push(['No response • ' + id, client]));
     d.waiting.forEach((t) => cases.push(['Awaiting quotes • ' + t.id, t.client]));
     d.tickets.forEach((t) => cases.push(['Open ticket • ' + t.id + ' • ' + t.category, t.client]));
-    a?.inactive.forEach((p) => cases.push([members.has(p.id) ? 'Inactive Pro' : 'Inactive 30d', p.id]));
+    a?.inactive.forEach((p) => cases.push(['Inactive 30d', p.id]));
     return cases;
   }, [a, d]);
   const alerts: Record<string, number> = {
@@ -380,7 +391,7 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
     <div className="divide-y divide-white/10">
       {items.map((e) => {
         const x = e.data,
-          p = e.kind === 'lead' ? linked(x.Email) : lookup(x.Referred);
+          p = e.kind === 'lead' ? (e.registered ? { joined: e.registered, id: '' } : undefined) : lookup(x.Referred);
         return (
           <details key={e.id}>
             <summary>
@@ -407,7 +418,7 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
                       Owner: owner(x.Owner),
                       ...(x.Referred
                         ? {
-                            Account: person(x.Referred),
+                            Account: x.Referred,
                             'First activity': [
                               ...d.taskSummary.clients
                                 .filter(([id]) => id === p?.id)
@@ -440,15 +451,7 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
                   </Button>
                 )}
                 <h4>Activity history</h4>
-                {e.kind === 'lead' ? (
-                  <LeadHistory id={e.id} owner={owner} />
-                ) : (
-                  <Grid
-                    rows={d.history
-                      .filter((h) => h.item === e.id)
-                      .map((h) => ({ At: h.at, By: owner(h.actor), ...h.snapshot }))}
-                  />
-                )}
+                <Activity id={e.id} owner={owner} />
               </>
             )}
           </details>
@@ -607,7 +610,7 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
                   k === 'Owner'
                     ? d.staff
                     : ['Referrer', 'Referred'].includes(k)
-                      ? d.people.map((p) => ({ name: p.email, id: p.id }))
+                      ? d.people.map((p) => ({ name: p.id, id: p.id }))
                       : choices[k]?.split('|').map((id) => ({ id, name: id }));
                 return (
                   <label key={k}>
@@ -698,7 +701,7 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
                     <option key={k}>{k}</option>
                   ))}
                 </select>
-                <Button
+                {d.boss && (<Button
                   variant="outline"
                   onClick={() =>
                     run(async () => {
@@ -722,7 +725,7 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
                   }
                 >
                   Export CSV
-                </Button>
+                </Button>)}
               </div>
               <p>{due.length + d.leadStats.due} follow-ups due · Archive using Stage</p>
               {leadPage}
@@ -768,12 +771,14 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
           {tab === 5 && (
             <>
               <h3>Customer success · current</h3>
+              <PagedActivity assign={assignCase} />
+              <h4>Tasks, tickets and inactivity</h4>
               <Grid
                 rows={cases.map(([k, id]) => ({
                   Issue: k,
-                  Account: person(id),
+                  Account: id,
                   Action: (
-                    <button onClick={() => begin('follow', { Case: k + ' • ' + person(id), Due: day() })}>
+                    <button onClick={() => begin('follow', { Case: k + ' • ' + id, Due: day() })}>
                       Assign follow-up
                     </button>
                   ),
@@ -871,6 +876,7 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
               {list(due)}
               {leadPage}
               <h3>History</h3>
+              <h4>Latest 100 events</h4>
               <Grid
                 rows={d.history.map((h) => ({
                   At: h.at,
@@ -889,7 +895,7 @@ export function Workspace({ d, refresh }: { d: Data; refresh: (data: Data) => vo
             <p>
               Unique browsers use a first-party visitor ID. Activity uses sign-ins. Assignments use task
               locks. Renewal share excludes unresolved cycles. Billing through {d.cutoff || '— unavailable'}.
-              A dash means missing evidence.
+              {!a.covered && 'Partial or unavailable billing period. Billing metrics are hidden.'}
             </p>
           )}
         </>

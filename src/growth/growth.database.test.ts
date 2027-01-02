@@ -1,12 +1,16 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
+import type { Data, Entry } from './model';
 import { it, expect, beforeAll, afterAll } from 'vitest';
 const db = new PGlite();
 const uid = '11111111-1111-4111-8111-111111111111';
 const as = (role: string) => db.exec("set role authenticated;set test.role='" + role + "'");
-const call = async (op: string, k = '', doc = {}, id: string = null, file: string = null) =>
+type Results = { read: Data; save: string; leads: { rows: Entry[]; total: number };
+  lead_history: Data['history']; activity: Data['history']; file: string; digest: boolean;
+  cases: [string, string][]; export: boolean };
+const call = async <T extends keyof Results>(op: T, k = '', doc = {}, id: string = null, file: string = null) =>
   (
-    await db.query<{ r: any }>('select public.admin_growth_ops($1,$2,$3,$4,$5) r', [
+    await db.query<{ r: Results[T] }>('select public.admin_growth_ops($1,$2,$3,$4,$5) r', [
       op,
       k,
       JSON.stringify(doc),
@@ -126,9 +130,64 @@ it('rejects malformed anonymous events and bounds new writes when the quota is e
       db.query('select public.growth_visit($1,$2)', [uid, JSON.stringify(input)]),
     ).rejects.toThrow();
   await db.exec(
-    "reset role; update growth.ingress set requests=600,period=date_trunc('minute',now()) where bucket='minute'; set role anon;select growth_visit('22222222-2222-4222-8222-222222222222','{}');reset role",
+    "reset role; insert into growth.ingress select 'minute:'||i,date_trunc('minute',now()),38 from generate_series(0,15) i on conflict(bucket) do update set requests=38,period=excluded.period; set role anon;select growth_visit('22222222-2222-4222-8222-222222222222','{}');reset role",
   );
   expect(
     (await db.query("select * from growth.visit where visitor='22222222-2222-4222-8222-222222222222'")).rows,
   ).toHaveLength(0);
 });
+
+it('restricts exports and minimizes account data and shared labels', async () => {
+  await as('admin');
+  await expect(call('export', 'lead')).rejects.toThrow('Forbidden');
+  expect((await call('read')).people).toEqual([]);
+  await as('super_admin');
+  const person = (await call('read')).people[0];
+  for (const key of ['email','name','seen','verification']) expect(person).not.toHaveProperty(key);
+  await as('super_admin');
+  expect(await call('export', 'lead')).toBe(true);
+  await expect(call('save','follow',{ Case:'Inactive Pro', Status:'Not started', Due:'2025-02-01' }))
+    .rejects.toThrow('Private classification');
+});
+
+it('pages operational cases without names and isolates founder history', async () => {
+  await db.exec("reset role; update profiles set main_role='worker', email='hidden@example.invalid'");
+  await as('super_admin');
+  const id = (await call('read')).entries.find(e => e.kind === 'decision').id;
+  expect(await call('activity','',{},id)).toHaveLength(2);
+  await as('admin');
+  expect(await call('activity','',{},id)).toEqual([]);
+  expect(await call('cases')).toEqual([['Missing bio',uid],['Verification incomplete',uid]]);
+  expect(await call('cases','',{offset:'2'})).toEqual([]);
+  await expect(call('cases','',{offset:'-1'})).rejects.toThrow();
+});
+
+it('denies every private table and verifies rollback and restored evidence', async () => {
+  for (const role of ['anon', 'authenticated']) {
+    await db.exec('reset role;set role ' + role);
+    for (const table of ['visit','link','entry','history','files','billing','coverage','ingress'])
+      await expect(db.query('select * from growth.' + table)).rejects.toThrow('permission denied');
+  }
+  await db.exec('reset role');
+  const before = await db.query('select * from growth.coverage');
+  await db.exec("begin;insert into growth.coverage values(true,now())");
+  await expect(db.exec("insert into growth.coverage values(true,now())")).rejects.toThrow();
+  await db.exec('rollback');
+  expect((await db.query('select * from growth.coverage')).rows).toEqual(before.rows);
+  const restored = new PGlite({ loadDataDir: await db.dumpDataDir() });
+  try {
+    for (const query of [
+      "select item,encode(body,'hex') bytes from growth.files order by item",
+      'select * from growth.entry order by id',
+      'select * from growth.history order by at,ctid',
+    ]) {
+      const rows = (await db.query(query)).rows;
+      expect(rows.length).toBeGreaterThan(0);
+      expect((await restored.query(query)).rows).toEqual(rows);
+    }
+    await restored.exec('set role anon');
+    await expect(restored.query('select * from growth.files')).rejects.toThrow('permission denied');
+  } finally {
+    await restored.close();
+  }
+}, 30000);

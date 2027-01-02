@@ -185,3 +185,31 @@ it('counts grouped browsers once in a custom window without losing repeat-day vi
   expect(a.groups.Retention['Repeat posters']).toBe(1);
   expect(a.channels.find((c) => c.Source === 'X')).toMatchObject({ Registrations: 0, Visitors: 100 });
 });
+
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { reportingTarget, reconciledBatch } from '../../scripts/growth-billing.mjs';
+
+it('requires independent reconciliation bound to exact evidence and project', () => {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+  const pem = publicKey.export({ type: 'spki', format: 'pem' });
+  const bytes = Buffer.from(JSON.stringify(ledger));
+  const project = 'a'.repeat(20);
+  const signature = sign(null, Buffer.concat([Buffer.from('growth-v1/' + project + '\n'), bytes]), privateKey);
+  expect(reconciledBatch(bytes, signature, pem, project).events).toHaveLength(1);
+  expect(() => reconciledBatch(Buffer.from('{}'), signature, pem, project)).toThrow();
+  expect(() => reconciledBatch(bytes, signature, pem, 'b'.repeat(20))).toThrow();
+  const target = 'postgres://operator:fixture@db.' + project + '.supabase.co/postgres';
+  expect(reportingTarget(target, project).host).toBe('db.' + project + '.supabase.co');
+  for (const url of [target + '?sslmode=disable', target.replace(project, 'b'.repeat(20)),
+    target.replace('.co/', '.co.invalid/'), target.replace('/postgres', ':6432/postgres')])
+    expect(() => reportingTarget(url, project)).toThrow();
+});
+
+it('withholds partial-day, current and future billing periods', () => {
+  const today = new Date().toISOString().slice(0, 10);
+  for (const end of [today, '2099-01-01', '2025-02-28']) {
+    const partial = analyze({ ...data, cutoff: end + 'T23:59:59Z' }, ['2025-02-01', end]);
+    expect(partial.covered).toBe(false);
+    expect(partial.groups.Revenue['MRR USD']).toBe('—');
+  }
+});

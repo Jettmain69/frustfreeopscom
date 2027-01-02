@@ -1,4 +1,5 @@
 // Offline operator utility. Never uses a browser key or writes to settlement tables.
+import { createPublicKey, verify } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import postgres from 'postgres';
@@ -61,12 +62,38 @@ export function validateBatch(input) {
   }
   return data;
 }
+// The independent reconciler signs the exact bytes, including cutoff and profile mappings.
+export function reconciledBatch(bytes, signature, pem, project) {
+  const key = createPublicKey(pem);
+  const message = Buffer.concat([Buffer.from('growth-v1/' + project + '\n'), bytes]);
+  if (key.asymmetricKeyType !== 'ed25519' || !verify(null, message, key, signature))
+    throw Error('Invalid reconciliation signature');
+  return validateBatch(JSON.parse(bytes.toString('utf8')));
+}
+
+export function reportingTarget(connection, project) {
+  if (!/^[a-z]{20}$/.test(project || '')) throw Error('Missing approved project');
+  const url = new URL(connection);
+  const direct = url.hostname === 'db.' + project + '.supabase.co';
+  const pool = /^aws-\d+-[a-z0-9-]+\.pooler\.supabase\.com$/.test(url.hostname)
+    && url.username.endsWith('.' + project);
+  if (!['postgres:', 'postgresql:'].includes(url.protocol) || (!direct && !pool)
+    || !url.password || url.search || url.hash || url.pathname !== '/postgres'
+    || (url.port && url.port !== '5432')) throw Error('Unapproved reporting target');
+  // Use only the validated URL components, avoiding parser differences and fallback hosts.
+  return { host: url.hostname, port: 5432, user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password), database: 'postgres' };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const data = validateBatch(JSON.parse(readFileSync(process.argv[2], 'utf8')));
-  console.log('Validated events', data.events.length);
+ try {
+  const bytes = readFileSync(process.argv[2]);
   if (process.argv[3] === '--import') {
-    if (!process.env.GROWTH_DATABASE_URL) throw Error('Missing reporting database URL');
-    const sql = postgres(process.env.GROWTH_DATABASE_URL, { max: 1 });
+    const project = process.env.GROWTH_APPROVED_PROJECT;
+    const target = reportingTarget(process.env.GROWTH_DATABASE_URL, project);
+    const data = reconciledBatch(bytes, readFileSync(process.argv[4]),
+      readFileSync(process.env.GROWTH_RECONCILER_PUBLIC_KEY), project);
+    const sql = postgres({ ...target, max: 1, ssl: 'verify-full' });
     try {
       await sql.begin(async (tx) => {
         await tx`select pg_advisory_xact_lock(hashtext('growth.billing'))`;
@@ -87,4 +114,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       await sql.end();
     }
   }
+  else console.log('Validated event structure only', validateBatch(JSON.parse(bytes)).events.length);
+ } catch {
+   console.error('Growth validation or import failed. Check target, reconciliation and input.');
+   process.exitCode = 1;
+ }
 }

@@ -37,7 +37,7 @@ export function Visit() {
         return;
       const v = localStorage.getItem('ffo-visitor') || crypto.randomUUID();
       localStorage.setItem('ffo-visitor', v);
-      void (supabase.rpc as Function)('growth_visit', {
+      void (supabase.rpc as unknown as (name: 'growth_visit', args: { v: string; labels: ReturnType<typeof labels> }) => PromiseLike<unknown>)('growth_visit', {
         v,
         labels: labels(location.search, document.referrer),
       }).then(
